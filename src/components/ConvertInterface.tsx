@@ -1,12 +1,21 @@
-import { AmountInput, Button, Dialog, ErrorPanel, Select } from "@/components/ui";
+import { AmountInput, Button, Dialog, ErrorPanel, Panel, Select } from "@/components/ui";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { useConvertToAssets, useConvertToShares } from "@/hooks/useConvertSavingsTokens";
+import {
+  useConvertToAssets,
+  useConvertToShares,
+  usePsm3AvailableOut,
+} from "@/hooks/useConvertSavingsTokens";
 import { useSupplyAsset } from "@/hooks/useSupplySavingsTokens";
 import { useTokenBalance } from "@/hooks/useTokenBalance";
 import { useWithdrawAsset } from "@/hooks/useWithdrawSavingsTokens";
 import { Token } from "@/types";
 import { CHAIN_ID, collateral, COLLATERAL_TOKENS, DECIMALS } from "@/utils/constants";
 import { formatAmount, safeParseUnits } from "@/utils/format";
+import {
+  canPsm3Pay,
+  SEER_TRADE_COLLATERAL_URL,
+  superbridgeSusdsUrl,
+} from "@/utils/susdsBridge";
 import React, { useEffect, useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Address, formatUnits, parseUnits } from "viem";
@@ -78,6 +87,15 @@ export const ConvertInterface: React.FC<ConvertInterfaceProps> = ({
     amount: isSupply ? 0n : parsedAmount,
   });
 
+  // Spark drained the Optimism PSM3 on 2026-11-23: its quotes stay normal, but a swap above what it
+  // holds reverts. Block those and send the user to Sky's native bridge instead.
+  const assetOut = isSupply ? collateral.address : asset;
+  const outputDecimals = isSupply ? collateral.decimals : (currentAsset?.decimals ?? DECIMALS);
+  const { data: availableOut } = usePsm3AvailableOut(assetOut);
+  const quotedOut = parsedAmount > 0n ? (isSupply ? toSharesData : toAssetsData) : undefined;
+  const psm3CanPay = canPsm3Pay(quotedOut, availableOut);
+  const bridgeUrl = superbridgeSusdsUrl(isSupply ? "toOptimism" : "toEthereum");
+
   const receive = isSupply
     ? formatAmount(Number(formatUnits(toSharesData ?? 0n, collateral.decimals)))
     : formatAmount(Number(formatUnits(toAssetsData ?? 0n, currentAsset?.decimals ?? DECIMALS)));
@@ -130,7 +148,7 @@ export const ConvertInterface: React.FC<ConvertInterfaceProps> = ({
             form={formId}
             variant="primary"
             loading={mutation.isPending}
-            disabled={mutation.isPending || !isValid}
+            disabled={mutation.isPending || !isValid || psm3CanPay !== true}
             fullWidth
           >
             {isSupply ? "Buy sUSDS" : "Sell sUSDS"}
@@ -147,6 +165,19 @@ export const ConvertInterface: React.FC<ConvertInterfaceProps> = ({
             setValue("amount", "", { shouldValidate: false });
           }}
         />
+
+        <Panel tone="info" title="Direct swaps on Optimism are limited">
+          Spark withdrew the liquidity behind this swap on Nov 23, so only small amounts convert here.
+          Larger amounts move sUSDS through Sky&apos;s native bridge with Ethereum.{" "}
+          <a
+            href={bridgeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-primary underline underline-offset-2 hover:text-primary-hover"
+          >
+            {isSupply ? "Bridge sUSDS in from Ethereum" : "Bridge sUSDS out to Ethereum"}
+          </a>
+        </Panel>
 
         {mutation.isError && (
           <ErrorPanel title="Conversion failed" error={mutation.error} onDismiss={mutation.reset} />
@@ -208,6 +239,40 @@ export const ConvertInterface: React.FC<ConvertInterfaceProps> = ({
             })}
           />
         </form>
+
+        {psm3CanPay === false && (
+          <Panel tone="error" title="Not enough liquidity for a direct swap">
+            The pool can pay at most{" "}
+            <span className="font-mono">
+              {formatAmount(Number(formatUnits(availableOut ?? 0n, outputDecimals)))} {outputSymbol}
+            </span>{" "}
+            right now.{" "}
+            <a
+              href={bridgeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-primary underline underline-offset-2 hover:text-primary-hover"
+            >
+              Bridge through the native bridge instead.
+            </a>{" "}
+            {isSupply ? (
+              <>
+                Get sUSDS on Ethereum first, for example on{" "}
+                <a
+                  href={SEER_TRADE_COLLATERAL_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-primary underline underline-offset-2 hover:text-primary-hover"
+                >
+                  Seer&apos;s Trade Collateral page
+                </a>
+                , then bridge it to Optimism; that usually takes minutes.
+              </>
+            ) : (
+              "Leaving Optimism through the native bridge takes about 7 days."
+            )}
+          </Panel>
+        )}
       </div>
     </Dialog>
   );

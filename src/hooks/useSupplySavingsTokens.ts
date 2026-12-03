@@ -93,6 +93,8 @@ export const useSupplyAsset = (onSuccess?: () => unknown) => {
       onSuccess?.();
       queryClient.refetchQueries({ queryKey: ["useTokenBalance"] });
       queryClient.invalidateQueries({ queryKey: ["useTokensBalances"] });
+      // The swap changed what the PSM3 holds; a second one must be gated on the new balance.
+      queryClient.invalidateQueries({ queryKey: ["usePsm3AvailableOut"] });
     },
   });
 };
