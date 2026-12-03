@@ -1,6 +1,7 @@
 import { useDepositToTradeExecutor } from "@/hooks/useDepositToTradeExecutor";
 import { useTokenBalance } from "@/hooks/useTokenBalance";
 import { collateral } from "@/utils/constants";
+import { superbridgeSusdsUrl } from "@/utils/susdsBridge";
 import React, { useState } from "react";
 import { Address, parseUnits } from "viem";
 import { ConvertInterface } from "../ConvertInterface";
@@ -60,9 +61,19 @@ export const DepositInterface: React.FC<DepositInterfaceProps> = ({
               onClick={() => setIsConvertOpen(true)}
               className="cursor-pointer font-semibold text-primary underline underline-offset-2 hover:text-primary-hover"
             >
-              Convert USDS or USDC
+              Convert a little USDS or USDC
             </button>{" "}
-            first — it earns yield while it sits here.
+            first — it earns yield while it sits here. Direct swaps on Optimism are limited, so for
+            more,{" "}
+            <a
+              href={superbridgeSusdsUrl("toOptimism")}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-primary underline underline-offset-2 hover:text-primary-hover"
+            >
+              bridge sUSDS in from Ethereum
+            </a>
+            .
           </p>
         }
       />

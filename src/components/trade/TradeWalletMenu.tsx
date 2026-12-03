@@ -6,6 +6,7 @@ import { useProfiles } from "@/hooks/useProfiles";
 import { useTradeWalletStatus } from "@/hooks/useTradeWalletStatus";
 import { useWalletStore } from "@/stores/walletStore";
 import { collateral } from "@/utils/constants";
+import { superbridgeSusdsUrl } from "@/utils/susdsBridge";
 import { formatAddress, formatTokenAmount } from "@/utils/format";
 import { useMemo, useState } from "react";
 import { useDisconnect } from "wagmi";
@@ -104,7 +105,9 @@ export function TradeWalletMenu() {
 
                 <div className="mt-3 flex items-baseline justify-between">
                   <a
-                    href="https://app.sky.money/?network=OP&widget=savings&flow=supply&source_token=USDC"
+                    // Sky's Optimism savings widget swaps through the same drained PSM3; the native bridge works.
+                    href={superbridgeSusdsUrl("toOptimism")}
+                    title="Bridge sUSDS in from Ethereum"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-body text-ink-3 underline underline-offset-2 hover:text-ink"
