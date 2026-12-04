@@ -22,20 +22,19 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   iconRight?: React.ReactNode;
 }
 
+// The kit's buttons (InfoFi): pills, a solid violet primary, a white pill with a hairline ring for
+// the everyday secondary, tinted fills for the rest. No borders; the ring is a shadow token.
 const VARIANTS: Record<Variant, string> = {
-  primary:
-    "bg-primary text-white border border-primary shadow-raised hover:bg-primary-hover hover:border-primary-hover",
-  secondary:
-    "bg-surface text-ink border border-rule-strong shadow-raised hover:bg-sunken hover:border-ink-4",
-  ghost: "bg-transparent text-ink-2 border border-transparent hover:bg-sunken hover:text-ink",
-  danger: "bg-surface text-short border border-short-rule shadow-raised hover:bg-short-bg",
-  success:
-    "bg-long text-white border border-long shadow-raised hover:bg-long-hover hover:border-long-hover",
+  primary: "bg-primary text-on-primary hover:bg-primary-hover",
+  secondary: "bg-surface text-ink shadow-card hover:shadow-card-hover hover:bg-sunken",
+  ghost: "bg-transparent text-ink-3 hover:bg-sunken hover:text-ink",
+  danger: "bg-short-bg text-short hover:brightness-95",
+  success: "bg-long text-on-long hover:bg-long-hover",
 };
 
 const SIZES: Record<Size, string> = {
-  sm: "h-9 gap-1.5 px-3 text-data",
-  md: "h-10 gap-2 px-5 text-body",
+  sm: "h-9 gap-1.5 px-4 text-data",
+  md: "h-11 gap-2 px-5 text-body",
   lg: "h-12 gap-2 px-6 text-lede",
 };
 
@@ -78,8 +77,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         onClick?.(event);
       }}
       className={cn(
-        "inline-flex cursor-pointer items-center justify-center rounded-md font-medium whitespace-nowrap transition-colors",
-        "disabled:shadow-none aria-disabled:shadow-none",
+        "inline-flex cursor-pointer items-center justify-center rounded-full font-medium whitespace-nowrap transition-[background-color,color,box-shadow,scale] active:scale-[.97]",
+        "disabled:shadow-none aria-disabled:shadow-none disabled:active:scale-100 aria-disabled:active:scale-100",
         "disabled:cursor-not-allowed disabled:opacity-45 aria-disabled:cursor-not-allowed aria-disabled:opacity-45",
         VARIANTS[variant],
         SIZES[size],

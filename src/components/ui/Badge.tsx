@@ -4,10 +4,10 @@ import type { ReactNode } from "react";
 type Tone = "neutral" | "long" | "short" | "quiet";
 
 const TONES: Record<Tone, string> = {
-  neutral: "border-rule bg-sunken text-ink-2",
-  long: "border-long-rule bg-long-bg text-long",
-  short: "border-short-rule bg-short-bg text-short",
-  quiet: "border-transparent bg-transparent text-ink-4",
+  neutral: "bg-sunken text-ink-3",
+  long: "bg-long-bg text-long",
+  short: "bg-short-bg text-short",
+  quiet: "bg-transparent text-ink-4",
 };
 
 export function Badge({
@@ -22,7 +22,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded border px-2 py-0.5 text-label font-semibold tracking-wider uppercase",
+        "inline-flex h-[22px] items-center gap-1.5 rounded-sm px-2 text-label font-medium whitespace-nowrap",
         TONES[tone],
         className,
       )}

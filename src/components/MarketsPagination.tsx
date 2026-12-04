@@ -23,7 +23,7 @@ function MarketsPagination({
       previousLabel={<ChevronLeft fill="currentColor" />}
       renderOnZeroPageCount={null}
       className="flex items-center justify-center gap-1.5"
-      activeClassName="!border-primary !bg-primary !text-white"
+      activeClassName="!border-primary !bg-primary !text-on-primary"
       pageClassName={cell}
       nextClassName={cell}
       previousClassName={cell}

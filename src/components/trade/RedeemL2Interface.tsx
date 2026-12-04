@@ -117,7 +117,7 @@ export const RedeemL2Interface: React.FC<RedeemL2InterfaceProps> = ({
 
           {showPayout && payout && payout.amount > 0 && (
             <div className="rounded-lg border border-long-rule bg-long-bg p-4">
-              <p className="text-label font-semibold tracking-wider text-ink-3 uppercase">
+              <p className="text-label font-semibold text-ink-3">
                 You will receive
               </p>
               <p className="mt-1 font-mono text-display font-semibold tabular-nums text-long">

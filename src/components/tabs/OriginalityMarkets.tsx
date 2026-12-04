@@ -36,21 +36,11 @@ import { MarketStatus } from "@seer-pm/sdk";
 import { startTransition, useCallback, useMemo, useState } from "react";
 import { Address } from "viem";
 import { GenericCSVUpload } from "../GenericCSVUpload";
-import type { CSVFormatInfo, SampleCsvConfig } from "../GenericCSVUpload";
+import type { SampleCsvConfig } from "../GenericCSVUpload";
+import { ORIGINALITY_CSV_FORMAT } from "@/utils/csvFormats";
 import { RedeemL2Interface } from "../trade/RedeemL2Interface";
 import { SellAllTokensInterface } from "../trade/SellAllTokensInterface";
 import { SkippedMarketsNotice } from "../trade/SkippedMarketsNotice";
-
-const ORIGINALITY_CSV_FORMAT: CSVFormatInfo = {
-  headers: "repo,originality",
-  exampleRows: [
-    "https://github.com/a16z/helios,0.5",
-    "https://github.com/ethereum/go-ethereum,0.15",
-  ],
-  description:
-    "One row per repository, and the share of it you predict is original work — 0.6 means 60% original, 40% carried by dependencies.",
-  valueColumn: "originality",
-};
 
 const ORIGINALITY_SAMPLE_CONFIG: SampleCsvConfig = {
   columns: [

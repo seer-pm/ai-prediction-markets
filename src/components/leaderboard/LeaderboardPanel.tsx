@@ -162,7 +162,7 @@ export function LeaderboardPanel() {
 
       <TableToolbar>
         <div className="flex w-full items-center gap-2 sm:w-auto">
-          <span className="text-label font-semibold tracking-wider text-ink-4 uppercase">
+          <span className="text-label font-semibold text-ink-4">
             Market
           </span>
           <Select

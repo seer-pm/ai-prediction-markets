@@ -2,6 +2,7 @@ import { WagmiAdapter } from "@reown/appkit-adapter-wagmi";
 import { createAppKit } from "@reown/appkit/react";
 import { fallback, http } from "wagmi";
 import { optimism } from "wagmi/chains";
+import { useThemeStore } from "../stores/themeStore";
 import { OPTIMISM_RPC } from "./rpc";
 
 const projectId = import.meta.env.VITE_WC_PROJECT_ID;
@@ -37,6 +38,16 @@ createAppKit({
   projectId,
   features: {
     analytics: true,
+  },
+  // The InfoFi palette and type, so the wallet modal reads as part of the app. The mode follows
+  // the app's theme at runtime (see `useThemeStore` in App.tsx).
+  themeMode: useThemeStore.getState().theme,
+  themeVariables: {
+    "--w3m-accent": "#7D33FF",
+    "--w3m-color-mix": "#7D33FF",
+    "--w3m-color-mix-strength": 4,
+    "--w3m-font-family": '"Host Grotesk", "Helvetica Neue", Arial, sans-serif',
+    "--w3m-border-radius-master": "2px",
   },
 });
 

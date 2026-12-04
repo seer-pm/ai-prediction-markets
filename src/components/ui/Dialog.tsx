@@ -49,20 +49,20 @@ export function Dialog({
           browser to rasterise everything beneath it — over a long table that
           shows up as a flash every time a dialog opens.
         */}
-        <RadixDialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
+        <RadixDialog.Overlay className="fixed inset-0 z-50 bg-[var(--scrim)]" />
         <RadixDialog.Content
           onEscapeKeyDown={block}
           onPointerDownOutside={block}
           onInteractOutside={block}
           className={cn(
             "fixed top-1/2 left-1/2 z-50 flex max-h-[88vh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col",
-            "rounded-lg bg-surface shadow-pop",
+            "rounded-xl bg-surface shadow-pop",
             SIZES[size],
           )}
         >
           <div className="flex items-start justify-between gap-4 border-b border-rule px-6 py-5">
             <div className="min-w-0">
-              <RadixDialog.Title className="text-title font-bold">{title}</RadixDialog.Title>
+              <RadixDialog.Title className="text-title font-medium">{title}</RadixDialog.Title>
               {description && (
                 <RadixDialog.Description className="mt-1 text-body text-ink-3">
                   {description}

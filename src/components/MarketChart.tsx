@@ -1,6 +1,7 @@
 import { ChartLegend, type LegendEntry } from "@/components/ChartLegend";
 import { Card, CardHeader, EmptyState } from "@/components/ui";
 import { ChartSeries } from "@/types";
+import { cssVar, useThemeStore } from "@/stores/themeStore";
 import { withAlpha } from "@/utils/color";
 import { formatWeight } from "@/utils/format";
 import {
@@ -24,29 +25,47 @@ import React, {
 import ErrorBoundary from "./ErrorBoundary";
 
 /**
- * Series colours: saturated enough to tell apart at 1px on white, held to a
- * common lightness so no single line dominates. Replaces the old 60-entry list
- * that mixed neon and pastel at random and was unreadable past a dozen series.
+ * Series colours, led by the InfoFi chart palette (violet, blue, magenta, ochre), then extended
+ * with hues held to a middle lightness so every line reads at 1px on both the light and the dark
+ * ground and no single one dominates.
  */
 const SERIES_COLORS = [
-  "#2563EB",
-  "#DC2626",
-  "#16A34A",
-  "#9333EA",
-  "#EA580C",
-  "#0891B2",
-  "#CA8A04",
-  "#DB2777",
-  "#4F46E5",
-  "#059669",
-  "#B45309",
-  "#7C3AED",
-  "#0E7490",
-  "#BE123C",
+  "#7D33FF",
+  "#2F8FCC",
+  "#C2489A",
+  "#B08A3E",
+  "#1E9E6A",
+  "#E0684A",
+  "#5A6BE0",
+  "#9C6FF2",
+  "#3BA7B8",
+  "#D4577A",
+  "#8A8F2E",
+  "#A05AD8",
+  "#4C88D9",
+  "#C97A2B",
 ];
 
-const AXIS_COLOR = "#6B7280";
-const GRID_COLOR = "#E5E7EB";
+/** Axis, grid and crosshair colours come from the theme tokens, read when the theme changes. */
+const chromeOptions = () => {
+  const axis = cssVar("--chart-axis") || "#5C5C66";
+  const grid = cssVar("--chart-grid") || "#E6E6EB";
+  const line = cssVar("--text-3") || "#8E8E99";
+  // The library picks the label's text colour for contrast, so the body ink works in both themes.
+  const label = cssVar("--text-body") || "#3A3A43";
+  return {
+    layout: { textColor: axis },
+    grid: {
+      vertLines: { color: grid, style: LineStyle.SparseDotted },
+      horzLines: { color: grid, style: LineStyle.SparseDotted },
+    },
+    crosshair: {
+      vertLine: { color: line, labelBackgroundColor: label },
+      horzLine: { color: line, labelBackgroundColor: label },
+    },
+    timeScale: { borderColor: grid },
+  };
+};
 
 type Props = {
   /** Already resampled by the background job — see `ChartSeries`. Draw it, don't rebuild it. */
@@ -227,20 +246,13 @@ const MarketChart = React.memo(function MarketChart({
       height: container.clientHeight,
       layout: {
         background: { color: "transparent" },
-        textColor: AXIS_COLOR,
-        fontFamily:
-          "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace",
+        textColor: chromeOptions().layout.textColor,
+        fontFamily: '"Geist Mono", ui-monospace, "SF Mono", Menlo, monospace',
         fontSize: 12,
       },
-      grid: {
-        vertLines: { color: GRID_COLOR, style: LineStyle.SparseDotted },
-        horzLines: { color: GRID_COLOR, style: LineStyle.SparseDotted },
-      },
-      crosshair: {
-        vertLine: { color: "#9CA3AF", labelBackgroundColor: "#111827" },
-        horzLine: { color: "#9CA3AF", labelBackgroundColor: "#111827" },
-      },
-      timeScale: { timeVisible: true, rightOffset: 12, borderColor: GRID_COLOR },
+      grid: chromeOptions().grid,
+      crosshair: chromeOptions().crosshair,
+      timeScale: { timeVisible: true, rightOffset: 12, borderColor: chromeOptions().timeScale.borderColor },
       rightPriceScale: { borderVisible: false },
     });
 
@@ -306,6 +318,12 @@ const MarketChart = React.memo(function MarketChart({
       seriesTitles.current = [];
     };
   }, [data, applyHighlightNow]);
+
+  // Recolour the axis, grid and crosshair when the theme flips; the series keep their hues.
+  const theme = useThemeStore((s) => s.theme);
+  useEffect(() => {
+    chartRef.current?.applyOptions(chromeOptions());
+  }, [theme]);
 
   return (
     <Card flush>

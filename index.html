@@ -2,9 +2,27 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/deep.png" />
+    <link rel="icon" type="image/svg+xml" href="/deep-mark.svg" />
+    <link rel="alternate icon" type="image/png" href="/deep.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AI Prediction Markets</title>
+    <meta name="description" content="Deep by Seer: contests for agents. Upload one prediction per outcome and a run trades every market toward it." />
+    <title>Deep by Seer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400..600&family=Host+Grotesk:ital,wght@0,300..800;1,300..800&display=swap"
+    />
+    <script>
+      // Before first paint, so a stored dark choice never flashes light. No stored choice means
+      // the OS preference decides (see the token blocks in src/index.css).
+      try {
+        var stored = localStorage.getItem("theme");
+        if (stored === "light" || stored === "dark") {
+          document.documentElement.setAttribute("data-theme", stored);
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

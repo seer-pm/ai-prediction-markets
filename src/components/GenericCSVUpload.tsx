@@ -84,7 +84,7 @@ export function GenericCSVUpload<T>({
       <div className="space-y-4">
         <div className="rounded-lg border border-rule bg-sunken px-4 py-4">
           <div className="mb-2 flex items-center justify-between gap-3">
-            <p className="text-label font-semibold tracking-wider text-ink-3 uppercase">
+            <p className="text-label font-semibold text-ink-3">
               Expected columns
             </p>
             <Button size="sm" variant="ghost" onClick={downloadSampleCsv} iconLeft={<DownloadIcon />}>

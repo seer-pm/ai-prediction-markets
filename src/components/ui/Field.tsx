@@ -87,10 +87,10 @@ export const AmountInput = forwardRef<HTMLInputElement, AmountInputProps>(functi
     >
       <div
         className={cn(
-          "flex items-center rounded-md border bg-surface transition-colors",
+          "flex items-center rounded-md border bg-sunken transition-colors",
           error
             ? "border-short ring-2 ring-short-rule"
-            : "border-rule-strong focus-within:border-primary focus-within:ring-2 focus-within:ring-primary-rule",
+            : "border-[var(--input-border)] hover:border-ink-3 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary-rule",
           disabled && "bg-sunken",
         )}
       >
@@ -125,7 +125,7 @@ export const TextInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLIn
       <input
         ref={ref}
         className={cn(
-          "w-full rounded-md border border-rule-strong bg-surface px-3 py-2.5 text-body text-ink transition-colors outline-none placeholder:text-ink-4 focus:border-primary focus:ring-2 focus:ring-primary-rule disabled:cursor-not-allowed disabled:bg-sunken",
+          "h-11 w-full rounded-md border border-[var(--input-border)] bg-sunken px-3 text-body text-ink transition-colors outline-none placeholder:text-ink-4 hover:border-ink-3 focus:border-primary focus:ring-2 focus:ring-primary-rule disabled:cursor-not-allowed disabled:text-ink-4",
           className,
         )}
         {...rest}

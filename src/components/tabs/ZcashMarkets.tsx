@@ -31,22 +31,11 @@ import { MarketStatus } from "@seer-pm/sdk";
 import { startTransition, useCallback, useMemo, useState } from "react";
 import { Address } from "viem";
 import { GenericCSVUpload } from "../GenericCSVUpload";
-import type { CSVFormatInfo, SampleCsvConfig } from "../GenericCSVUpload";
+import type { SampleCsvConfig } from "../GenericCSVUpload";
+import { csvFormatOf } from "@/utils/csvFormats";
 import { RedeemL2Interface } from "../trade/RedeemL2Interface";
 import { SellAllTokensInterface } from "../trade/SellAllTokensInterface";
 import { SkippedMarketsNotice } from "@/components/trade/SkippedMarketsNotice";
-
-/** The first and last proposal on the ballot, as the upload dialog's example rows. */
-const csvFormatOf = (roundId: ZcashRoundId): CSVFormatInfo => {
-  const { markets } = ZCASH_ROUNDS[roundId];
-  return {
-    headers: "project,probability",
-    exampleRows: [`${markets[0].title},0.82`, `${markets[markets.length - 1].title},0.15`],
-    description:
-      "One row per proposal, and how likely you think coinholders are to fund it — a number between 0 and 1, so 0.82 means 82%.",
-    valueColumn: "probability",
-  };
-};
 
 const sampleConfigOf = (roundId: ZcashRoundId): SampleCsvConfig => ({
   columns: [

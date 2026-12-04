@@ -9,8 +9,7 @@ export const WalletConnect = () => {
 
   return (
     <Button
-      variant="primary"
-      size="sm"
+      variant="secondary"
       loading={isConnecting}
       onClick={() => open({ view: "Connect" })}
       iconLeft={isConnecting ? undefined : <WalletIcon />}

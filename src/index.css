@@ -1,79 +1,273 @@
 @import "tailwindcss";
 
 /* ---------------------------------------------------------------------------
-   Design tokens.
+   Design tokens: the InfoFi design (Seer Rebrand Contest Part II winner,
+   https://info-fin.netlify.app), itself built on the Electric Foundation kit.
 
-   The neutral ramp and the blue/green/red accents are the ones this app has
-   always used — kept because they read at higher contrast than anything
-   subtler. Depth comes from shadow on white cards over a grey page, not from
-   hairlines. What stays retired: the blue-to-purple gradient that used to sit
-   on every button, header, footer and toast, and the competing cyan/magenta
-   accents alongside it.
+   Raw values live in CSS variables so the theme can switch at runtime:
+   dark on :root, light under html[data-theme="light"] and, with no stored
+   choice, under the OS preference. The two light blocks are kept identical.
+   `@theme inline` then maps the app's own role names onto them, so every
+   component keeps its classes (bg-surface, text-ink-3, ...) and follows the
+   theme.
 
    Colour still carries meaning consistently:
-     blue  = the primary action
-     green = positive direction (undervalued, buy, succeeded, live)
-     red   = negative direction (overvalued, sell, failed, caution)
+     violet = the primary action
+     green  = positive direction (undervalued, buy, succeeded, live)
+     red    = negative direction (overvalued, sell, failed, caution)
+     ochre  = dependencies (the DOWN side of an originality market)
 --------------------------------------------------------------------------- */
-@theme {
-  /* surfaces */
-  --color-paper: #f3f4f6;
-  --color-surface: #ffffff;
-  --color-sunken: #f9fafb;
-  --color-rule: #e5e7eb;
-  --color-rule-strong: #d1d5db;
+:root {
+  color-scheme: dark;
+  --bg: #101013;
+  --surface: #1a1a1e;
+  --surface-2: #1f1f24;
+  --surface-3: #242329;
+  --border: #2a2a30;
+  --border-strong: #3a3a42;
+  --text: #ededf2;
+  --text-body: #cfcfd8;
+  --text-2: #a8a8b3;
+  --text-3: #74747d;
+  --violet: #7d33ff;
+  --violet-hover: #6a22ec;
+  --violet-soft: #241e33;
+  --violet-rule: #3d2f63;
+  --on-violet: #ffffff;
+  --link: #9c6ff2;
+  --link-hover: #b08ef5;
+  --focus: #9c6ff2;
+  --input-border: #6e6e77;
+  --pos: #58da98;
+  --pos-hover: #6fe3a8;
+  --pos-soft: #23352f;
+  --pos-rule: #2f5a45;
+  --on-pos: #0b2118;
+  --neg: #f97676;
+  --neg-soft: #39272a;
+  --neg-rule: #5e3437;
+  --on-neg: #2a0d0e;
+  --warn: #f5c25f;
+  --warn-soft: #393227;
+  --info: #8fa6ff;
+  --info-soft: #2a2e3e;
+  --jury: #d9c08a;
+  --jury-soft: #35302a;
+  --chain-op: #ff3b4f;
+  --overlay-bg: #232328;
+  --scrim: oklch(0.12 0.01 285 / 0.64);
+  --skeleton: #26262c;
+  --elev-1: 0 0 0 1px oklch(1 0 0 / 0.08);
+  --elev-1-hover: 0 0 0 1px oklch(1 0 0 / 0.13);
+  --elev-overlay: 0 0 0 1px oklch(1 0 0 / 0.12);
+  --chart-grid: #26262c;
+  --chart-axis: #a8a8b3;
+  --selection-bg: color-mix(in oklch, #7d33ff 30%, transparent);
+  --scrollbar-thumb: #3a3a42;
+  --glow-a: 18%;
+  --glow-lav: rgba(191, 190, 230, 0.09);
+  --glow-amber: rgba(245, 194, 95, 0.06);
+}
 
-  /* text ramp — high contrast top to bottom */
-  --color-ink: #111827;
-  --color-ink-2: #374151;
-  --color-ink-3: #6b7280;
-  --color-ink-4: #9ca3af;
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f7f7f9;
+  --surface: #ffffff;
+  --surface-2: #f1f1f3;
+  --surface-3: #e9e9ee;
+  --border: #e2e2e8;
+  --border-strong: #cfcfd7;
+  --text: #17171c;
+  --text-body: #3a3a43;
+  --text-2: #5c5c66;
+  --text-3: #8e8e99;
+  --violet: #7d33ff;
+  --violet-hover: #6a22ec;
+  --violet-soft: #efe9fc;
+  --violet-rule: #d9c8fb;
+  --on-violet: #ffffff;
+  --link: #6c2bd9;
+  --link-hover: #5d1ad6;
+  --focus: #7d33ff;
+  --input-border: #868691;
+  --pos: #007e4b;
+  --pos-hover: #006a3f;
+  --pos-soft: #ebf5f1;
+  --pos-rule: #b9dccd;
+  --on-pos: #ffffff;
+  --neg: #c92f33;
+  --neg-soft: #fbeeef;
+  --neg-rule: #f0c4c6;
+  --on-neg: #ffffff;
+  --warn: #935a11;
+  --warn-soft: #f6f2ec;
+  --info: #3550d6;
+  --info-soft: #eff1fc;
+  --jury: #7f6221;
+  --jury-soft: #f6f1e7;
+  --chain-op: #d8001a;
+  --overlay-bg: #ffffff;
+  --scrim: oklch(0.2 0.02 285 / 0.32);
+  --skeleton: #e9e9ee;
+  --elev-1: 0 0 0 1px oklch(0 0 0 / 0.06), 0 1px 2px -1px oklch(0 0 0 / 0.06), 0 2px 4px oklch(0 0 0 / 0.04);
+  --elev-1-hover: 0 0 0 1px oklch(0 0 0 / 0.08), 0 1px 2px -1px oklch(0 0 0 / 0.08), 0 4px 8px oklch(0 0 0 / 0.06);
+  --elev-overlay: 0 0 0 1px oklch(0 0 0 / 0.06), 0 4px 8px -2px oklch(0 0 0 / 0.08), 0 12px 32px oklch(0 0 0 / 0.1);
+  --chart-grid: #e6e6eb;
+  --chart-axis: #5c5c66;
+  --scrollbar-thumb: #c9c9d1;
+  --glow-a: 20%;
+  --glow-lav: rgba(170, 168, 225, 0.42);
+  --glow-amber: rgba(245, 194, 95, 0.22);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --bg: #f7f7f9;
+    --surface: #ffffff;
+    --surface-2: #f1f1f3;
+    --surface-3: #e9e9ee;
+    --border: #e2e2e8;
+    --border-strong: #cfcfd7;
+    --text: #17171c;
+    --text-body: #3a3a43;
+    --text-2: #5c5c66;
+    --text-3: #8e8e99;
+    --violet: #7d33ff;
+    --violet-hover: #6a22ec;
+    --violet-soft: #efe9fc;
+    --violet-rule: #d9c8fb;
+    --on-violet: #ffffff;
+    --link: #6c2bd9;
+    --link-hover: #5d1ad6;
+    --focus: #7d33ff;
+    --input-border: #868691;
+    --pos: #007e4b;
+    --pos-hover: #006a3f;
+    --pos-soft: #ebf5f1;
+    --pos-rule: #b9dccd;
+    --on-pos: #ffffff;
+    --neg: #c92f33;
+    --neg-soft: #fbeeef;
+    --neg-rule: #f0c4c6;
+    --on-neg: #ffffff;
+    --warn: #935a11;
+    --warn-soft: #f6f2ec;
+    --info: #3550d6;
+    --info-soft: #eff1fc;
+    --jury: #7f6221;
+    --jury-soft: #f6f1e7;
+    --chain-op: #d8001a;
+    --overlay-bg: #ffffff;
+    --scrim: oklch(0.2 0.02 285 / 0.32);
+    --skeleton: #e9e9ee;
+    --elev-1: 0 0 0 1px oklch(0 0 0 / 0.06), 0 1px 2px -1px oklch(0 0 0 / 0.06), 0 2px 4px oklch(0 0 0 / 0.04);
+    --elev-1-hover: 0 0 0 1px oklch(0 0 0 / 0.08), 0 1px 2px -1px oklch(0 0 0 / 0.08), 0 4px 8px oklch(0 0 0 / 0.06);
+    --elev-overlay: 0 0 0 1px oklch(0 0 0 / 0.06), 0 4px 8px -2px oklch(0 0 0 / 0.08), 0 12px 32px oklch(0 0 0 / 0.1);
+    --chart-grid: #e6e6eb;
+    --chart-axis: #5c5c66;
+    --scrollbar-thumb: #c9c9d1;
+    --glow-a: 20%;
+    --glow-lav: rgba(170, 168, 225, 0.42);
+    --glow-amber: rgba(245, 194, 95, 0.22);
+  }
+}
+
+@theme inline {
+  /* surfaces */
+  --color-paper: var(--bg);
+  --color-surface: var(--surface);
+  --color-sunken: var(--surface-2);
+  --color-raised: var(--surface-3);
+  --color-overlay: var(--overlay-bg);
+  --color-rule: var(--border);
+  --color-rule-strong: var(--border-strong);
+
+  /* text ramp */
+  --color-ink: var(--text);
+  --color-ink-2: var(--text-body);
+  --color-ink-3: var(--text-2);
+  --color-ink-4: var(--text-3);
 
   /* primary action */
-  --color-primary: #2563eb;
-  --color-primary-hover: #1d4ed8;
-  --color-primary-bg: #eff6ff;
-  --color-primary-rule: #bfdbfe;
+  --color-primary: var(--violet);
+  --color-primary-hover: var(--violet-hover);
+  --color-primary-bg: var(--violet-soft);
+  --color-primary-rule: var(--violet-rule);
+  --color-on-primary: var(--on-violet);
+  --color-link: var(--link);
 
   /* direction of trade */
-  --color-long: #16a34a;
-  --color-long-hover: #15803d;
-  --color-long-bg: #f0fdf4;
-  --color-long-rule: #bbf7d0;
-  --color-short: #dc2626;
-  --color-short-bg: #fef2f2;
-  --color-short-rule: #fecaca;
+  --color-long: var(--pos);
+  --color-long-hover: var(--pos-hover);
+  --color-long-bg: var(--pos-soft);
+  --color-long-rule: var(--pos-rule);
+  --color-on-long: var(--on-pos);
+  --color-short: var(--neg);
+  --color-short-bg: var(--neg-soft);
+  --color-short-rule: var(--neg-rule);
+  --color-on-short: var(--on-neg);
 
-  --font-sans:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell",
-    "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  /* other meanings */
+  --color-warn: var(--warn);
+  --color-warn-bg: var(--warn-soft);
+  --color-info: var(--info);
+  --color-info-bg: var(--info-soft);
+  --color-jury: var(--jury);
+  --color-jury-bg: var(--jury-soft);
+  --color-chain-op: var(--chain-op);
+  --color-skeleton: var(--skeleton);
 
-  /* type scale — role-named so sizes stay decisions, not guesses */
+  /* elevation: a hairline ring in dark, a soft shadow in light */
+  --shadow-card: var(--elev-1);
+  --shadow-raised: var(--elev-1);
+  --shadow-card-hover: var(--elev-1-hover);
+  --shadow-pop: var(--elev-overlay);
+}
+
+@theme {
+  --font-sans: "Host Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* The kit sets headings and emphasis in medium, not bold. */
+  --font-weight-semibold: 500;
+  --font-weight-bold: 600;
+
+  /* type scale: role-named so sizes stay decisions, not guesses */
   --text-micro: 12px;
   --text-micro--line-height: 16px;
   --text-label: 12px;
   --text-label--line-height: 16px;
-  --text-label--letter-spacing: 0.05em;
-  --text-data: 14px;
-  --text-data--line-height: 20px;
+  --text-label--letter-spacing: 0.02em;
+  --text-data: 13px;
+  --text-data--line-height: 18px;
   --text-body: 14px;
   --text-body--line-height: 21px;
   --text-lede: 16px;
   --text-lede--line-height: 24px;
-  --text-title: 24px;
-  --text-title--line-height: 32px;
-  --text-display: 30px;
-  --text-display--line-height: 36px;
+  --text-title: 23px;
+  --text-title--line-height: 28px;
+  --text-title--letter-spacing: -0.02em;
+  --text-display: 40px;
+  --text-display--line-height: 46px;
+  --text-display--letter-spacing: -0.03em;
 
+  /* radii (kit): chip 4, row and input 6, card 8, panel 12 */
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
+  --radius-xl: 12px;
+}
 
-  /* elevation */
-  --shadow-card: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-  --shadow-raised: 0 1px 2px 0 rgb(0 0 0 / 0.06), 0 1px 3px 0 rgb(0 0 0 / 0.1);
-  --shadow-pop: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+/* Violet is a fill colour first: as text on the dark ground it falls under 4.5:1, so text and
+   icons that use it read the lighter link violet instead. Unlayered, so it wins over the
+   utility; hover keeps its own rule for the same reason. */
+.text-primary {
+  color: var(--link);
+}
+.hover\:text-primary-hover:hover,
+.text-primary:hover:is(a, button) {
+  color: var(--link-hover);
 }
 
 @layer base {
@@ -99,9 +293,10 @@
 
   body {
     margin: 0;
-    background-color: var(--color-paper);
-    color: var(--color-ink-2);
+    background-color: var(--bg);
+    color: var(--text-body);
     font-family: var(--font-sans);
+    font-feature-settings: "ss01";
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);
     -webkit-font-smoothing: antialiased;
@@ -121,13 +316,14 @@
   h2,
   h3,
   h4 {
-    color: var(--color-ink);
-    font-weight: 700;
+    color: var(--text);
+    font-weight: 500;
+    letter-spacing: -0.02em;
   }
 
   /* One focus treatment everywhere. */
   :focus-visible {
-    outline: 2px solid var(--color-primary);
+    outline: 2px solid var(--focus);
     outline-offset: 2px;
     border-radius: var(--radius-sm);
   }
@@ -143,8 +339,12 @@
   }
 
   ::selection {
-    background-color: var(--color-primary-bg);
-    color: var(--color-ink);
+    background-color: var(--selection-bg);
+    color: var(--text);
+  }
+
+  * {
+    scrollbar-color: var(--scrollbar-thumb) transparent;
   }
 }
 
@@ -163,22 +363,22 @@
   padding: 0;
 }
 .Toastify__toast {
-  background: var(--color-surface);
-  color: var(--color-ink-2);
-  border: 1px solid var(--color-rule);
+  background: var(--overlay-bg);
+  color: var(--text-body);
+  border: 1px solid var(--border);
   font-size: var(--text-body);
-  border-left: 4px solid var(--color-primary);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-pop);
+  border-left: 4px solid var(--violet);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elev-overlay);
   padding: 10px 12px;
   min-height: 0;
   font-family: var(--font-sans);
 }
 .Toastify__toast--success {
-  border-left-color: var(--color-long);
+  border-left-color: var(--pos);
 }
 .Toastify__toast--error {
-  border-left-color: var(--color-short);
+  border-left-color: var(--neg);
 }
 .Toastify__toast-body {
   padding: 0;
@@ -192,22 +392,22 @@
   flex-shrink: 0;
 }
 .Toastify__close-button {
-  color: var(--color-ink-4);
+  color: var(--text-3);
   opacity: 1;
   align-self: flex-start;
 }
 .Toastify__close-button:hover {
-  color: var(--color-ink);
+  color: var(--text);
 }
 .Toastify__progress-bar {
   height: 3px;
-  background: var(--color-primary);
+  background: var(--violet);
 }
 .Toastify__progress-bar--success {
-  background: var(--color-long);
+  background: var(--pos);
 }
 .Toastify__progress-bar--error {
-  background: var(--color-short);
+  background: var(--neg);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -234,5 +434,86 @@
     animation: var(--animate-pulse, pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite) !important;
     animation-duration: 2.4s !important;
     animation-iteration-count: infinite !important;
+  }
+}
+
+/* The glow behind the top of every page (InfoFi): violet from the right, lavender from the left,
+   a little amber between. Painted on the scroll container's first child so it scrolls away. */
+.page-glow {
+  position: relative;
+  isolation: isolate;
+}
+.page-glow::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 900px;
+  pointer-events: none;
+  background:
+    radial-gradient(40% 58% at 84% 0%, color-mix(in oklab, var(--violet) var(--glow-a), transparent), transparent 72%),
+    radial-gradient(40% 48% at 6% 4%, var(--glow-lav), transparent 70%),
+    radial-gradient(22% 30% at 62% 30%, var(--glow-amber), transparent 70%);
+}
+
+/* The top bar sits clear on the glow and turns solid once the page scrolls under it. Opaque
+   rather than InfoFi's frosted glass: a persistent backdrop-filter re-composites the long tables
+   beneath it on every scroll and reflow. */
+.app-top {
+  transition:
+    background-color 150ms ease-out,
+    box-shadow 150ms ease-out;
+}
+.app-top.is-scrolled {
+  background: var(--bg);
+  box-shadow: 0 1px 0 var(--border);
+}
+
+/* Current page in the top nav: a soft violet pill with a short underline. */
+.nav-pill {
+  position: relative;
+}
+.nav-pill[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 6px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--violet);
+}
+
+/* Contest workspace (Tab.tsx): the panel's cards are grid items through a `display: contents`
+   wrapper. Every card spans the full width, except that on a wide screen the first one (the
+   chart) shares its row with the run rail. On a phone the rail comes first. */
+.workspace {
+  grid-template-columns: minmax(0, 1fr);
+}
+.workspace > *,
+.workspace > .contents > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.workspace > aside {
+  order: -1;
+}
+@media (min-width: 1024px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+  .workspace > aside {
+    order: 0;
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .workspace > .contents > :first-child {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .workspace:has(> aside:empty) > .contents > :first-child {
+    grid-column: 1 / -1;
   }
 }

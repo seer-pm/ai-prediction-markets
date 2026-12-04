@@ -1,6 +1,10 @@
 /**
- * Top-level views. The leaderboard is not a contest — it spans all of them — so it is a page of
- * its own reached from the header rather than a sixth entry in the contest tab bar.
+ * Top-level views.
+ *
+ * `contests` is the index at `/`: what is live, what has ended, how to take part. `markets` is one
+ * contest's workspace at `/contests/<id>` (its chart, table and run actions; the id picks the
+ * contest). `run` explains the four steps of a run and points at the live contests. The leaderboard
+ * is not a contest (it spans all of them), so it is a page of its own.
  *
  * `round3-withdraw` is the first Round 3 market set, which was built wrongly and replaced. Nothing
  * in the app links to it: the people who traded it are sent its address directly, and everyone else
@@ -12,23 +16,48 @@
  * The URL is the source of truth, so a view is linkable and survives a reload. This needs the
  * SPA redirect in `netlify.toml`; without it a direct hit on a path 404s.
  */
-export type View = "markets" | "leaderboard" | "round3-withdraw" | "recover-positions";
+export type View =
+  | "contests"
+  | "markets"
+  | "run"
+  | "leaderboard"
+  | "round3-withdraw"
+  | "recover-positions";
 
 export const ROUND3_WITHDRAW_PATH = "/round3-withdraw";
 export const RECOVER_POSITIONS_PATH = "/recover-positions";
+export const CONTESTS_PATH = "/contests";
 
 export const PATHS: Record<View, string> = {
-  markets: "/",
+  contests: "/",
+  markets: CONTESTS_PATH,
+  run: "/run",
   leaderboard: "/leaderboard",
   "round3-withdraw": ROUND3_WITHDRAW_PATH,
   "recover-positions": RECOVER_POSITIONS_PATH,
 };
 
+/** Tolerate a trailing slash and any casing, so `/Leaderboard/` is not silently the index. */
+function normalise(pathname: string): string {
+  return pathname.replace(/\/+$/, "").toLowerCase();
+}
+
 export function viewFromPath(pathname: string): View {
-  // Tolerate a trailing slash and any casing so `/Leaderboard/` is not silently the markets page.
-  const path = pathname.replace(/\/+$/, "").toLowerCase();
+  const path = normalise(pathname);
   if (path === PATHS.leaderboard) return "leaderboard";
+  if (path === PATHS.run) return "run";
   if (path === PATHS["round3-withdraw"]) return "round3-withdraw";
   if (path === PATHS["recover-positions"]) return "recover-positions";
-  return "markets";
+  if (path === CONTESTS_PATH || /^\/contests\/[a-z0-9-]+$/.test(path)) return "markets";
+  return "contests";
+}
+
+/** The contest a workspace path names, if any: `/contests/zcash-q4` gives `zcash-q4`. */
+export function contestIdFromPath(pathname: string): string | null {
+  const match = /^\/contests\/([a-z0-9-]+)$/.exec(normalise(pathname));
+  return match ? match[1] : null;
+}
+
+export function contestPath(contestId: string): string {
+  return `${CONTESTS_PATH}/${contestId}`;
 }

@@ -23,7 +23,7 @@ function Trigger({ label, muted }: { label: string; muted: boolean }) {
   return (
     <Popover.Trigger
       className={cn(
-        "flex h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-md border border-rule-strong bg-surface px-3 text-body shadow-raised transition-colors hover:border-ink-4",
+        "flex h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-md border border-[var(--input-border)] bg-sunken px-3 text-body transition-colors hover:border-ink-3",
         muted ? "text-ink-4" : "text-ink",
       )}
     >
@@ -52,7 +52,7 @@ function Surface({
         align="start"
         sideOffset={4}
         collisionPadding={12}
-        className="z-50 w-[var(--radix-popover-trigger-width)] min-w-56 overflow-hidden rounded-md border border-rule bg-surface shadow-pop"
+        className="z-50 w-[var(--radix-popover-trigger-width)] min-w-56 overflow-hidden rounded-lg bg-overlay shadow-pop"
       >
         {searchable && (
           <div className="flex items-center gap-2 border-b border-rule px-3 py-2">
@@ -227,7 +227,7 @@ export function MultiSelect({
                 <span
                   className={cn(
                     "flex size-4 shrink-0 items-center justify-center rounded-[3px] border",
-                    isChecked ? "border-primary bg-primary text-white" : "border-rule-strong",
+                    isChecked ? "border-primary bg-primary text-on-primary" : "border-rule-strong",
                   )}
                 >
                   {isChecked && <CheckIcon width={11} height={11} />}
