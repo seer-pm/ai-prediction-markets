@@ -29,7 +29,7 @@ export function SegmentedControl({
       role="tablist"
       className={cn(
         "inline-flex items-center gap-0.5",
-        !bare && "rounded-md border border-rule bg-sunken p-0.5",
+        !bare && "rounded-full bg-sunken p-[3px]",
         className,
       )}
     >
@@ -43,9 +43,9 @@ export function SegmentedControl({
             aria-selected={active}
             onClick={() => onChange(segment.id)}
             className={cn(
-              "cursor-pointer rounded-[3px] font-medium transition-colors",
-              size === "sm" ? "px-3 py-1.5 text-body" : "px-4 py-2 text-body",
-              active ? "bg-surface text-primary shadow-raised" : "text-ink-3 hover:text-ink",
+              "cursor-pointer rounded-full font-medium transition-colors",
+              size === "sm" ? "h-8 px-3 text-body" : "h-[34px] px-4 text-body",
+              active ? "bg-surface text-ink shadow-card" : "text-ink-3 hover:text-ink",
             )}
           >
             {segment.label}

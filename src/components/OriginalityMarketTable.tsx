@@ -60,7 +60,7 @@ const DifferenceHeader = ({
       type="button"
       onClick={onSort}
       className={cn(
-        "inline-flex cursor-pointer items-center gap-1 uppercase transition-colors hover:text-ink",
+        "inline-flex cursor-pointer items-center gap-1 transition-colors hover:text-ink",
         sortDirection && "text-ink",
       )}
     >
@@ -154,10 +154,10 @@ const OriginalityMarketTableInner: React.FC<MarketTableProps> = ({
                 <Th numeric rowSpan={2} className="align-bottom">
                   Predicted
                 </Th>
-                <Th colSpan={3} className="border-l border-rule text-center text-long">
+                <Th colSpan={3} className="border-l border-rule text-center text-primary">
                   Up · original work
                 </Th>
-                <Th colSpan={3} className="border-l border-rule text-center text-short">
+                <Th colSpan={3} className="border-l border-rule text-center text-jury">
                   Down · dependencies
                 </Th>
               </Thr>
@@ -189,6 +189,7 @@ const OriginalityMarketTableInner: React.FC<MarketTableProps> = ({
                     <span className="block max-w-[200px] truncate sm:max-w-xs" title={market.repo}>
                       {market.repo}
                     </span>
+                    <SplitBar up={market.upPrice} down={market.downPrice} />
                   </Td>
                   <Td numeric className="text-ink" title={preciseValue(market.predictedOriginality)}>
                     {formatWeight(market.predictedOriginality)}
@@ -246,5 +247,21 @@ const OriginalityMarketTableInner: React.FC<MarketTableProps> = ({
     </Card>
   );
 };
+
+/**
+ * Original work against dependencies, as InfoFi draws it: violet for UP, ochre for DOWN, each
+ * sized by its share of the pair. The prices themselves are in the columns beside it, so the bar
+ * only gives the shape; nothing is drawn when either side has no pool.
+ */
+function SplitBar({ up, down }: { up: number | null; down: number | null }) {
+  if (up === null || down === null || up + down <= 0) return null;
+  const share = Math.min(Math.max(up / (up + down), 0), 1) * 100;
+  return (
+    <span aria-hidden className="mt-1.5 flex h-1.5 w-full max-w-40 overflow-hidden rounded-full">
+      <span className="h-full bg-primary" style={{ width: `${share}%` }} />
+      <span className="h-full flex-1 bg-jury" />
+    </span>
+  );
+}
 
 export const OriginalityMarketTable = React.memo(OriginalityMarketTableInner);

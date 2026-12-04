@@ -32,8 +32,8 @@ function Marker({ state }: { state: RowState }) {
       aria-hidden
       className={cn(
         "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border",
-        state === "done" && "border-long bg-long text-white",
-        state === "failed" && "border-short bg-short text-white",
+        state === "done" && "border-long bg-long text-on-long",
+        state === "failed" && "border-short bg-short text-on-short",
         // A skipped stage is neither a success nor a failure: an outlined dash, so a glance down
         // the column still reads as "these ran, this one had nothing to do".
         state === "skipped" && "border-rule-strong bg-sunken text-ink-4",
@@ -90,7 +90,7 @@ export function RunLedger({
   return (
     <div className={cn("rounded-lg border border-rule bg-sunken", className)}>
       <div className="flex items-baseline justify-between border-b border-rule px-4 py-3">
-        <p className="text-label font-semibold tracking-wider text-ink-3 uppercase">Run progress</p>
+        <p className="text-label font-semibold text-ink-3">Run progress</p>
         <p className="text-body font-medium text-ink-3">
           {status === "running" && "Keep this window open"}
           {status === "succeeded" && <span className="text-long">Completed</span>}

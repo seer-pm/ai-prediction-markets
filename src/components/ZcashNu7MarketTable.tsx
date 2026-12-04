@@ -111,7 +111,7 @@ const ZcashNu7MarketTableInner: React.FC<ZcashNu7MarketTableProps> = ({
                     takes neither the hover nor the row rule. */}
                 <tr className="bg-sunken">
                   <td colSpan={COLUMN_COUNT} className="border-y border-rule px-3 py-3 sm:px-6">
-                    <span className="mr-2 text-label font-semibold tracking-wider text-ink-3 uppercase">
+                    <span className="mr-2 text-label font-semibold text-ink-3">
                       {market.shortName}
                     </span>
                     {/* The question doubles as the link out to Seer — the icon is what says so. */}

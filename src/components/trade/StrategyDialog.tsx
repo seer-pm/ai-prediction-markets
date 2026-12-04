@@ -278,7 +278,7 @@ export function StrategyDialog({
         <dl className="grid grid-cols-2 divide-x divide-y divide-rule overflow-hidden rounded-lg border border-rule sm:grid-cols-4 sm:divide-y-0">
           {stats.map((stat) => (
             <div key={stat.label} className="px-4 py-3">
-              <dt className="text-label font-semibold tracking-wider text-ink-3 uppercase">
+              <dt className="text-label font-semibold text-ink-3">
                 {stat.label}
               </dt>
               <dd className={cn("mt-1 font-mono text-title font-bold", TONES[stat.tone ?? "neutral"])}>

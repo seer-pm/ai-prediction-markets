@@ -43,7 +43,7 @@ export function TradeWalletMenu() {
   return (
     <>
       <Popover.Root>
-        <Popover.Trigger className="flex h-10 cursor-pointer items-center gap-2 rounded-md border border-rule-strong bg-surface pr-2.5 pl-2 text-body shadow-raised transition-colors hover:border-ink-4">
+        <Popover.Trigger className="flex h-11 cursor-pointer items-center gap-2 rounded-full bg-surface pr-3 pl-1.5 text-body shadow-card transition-shadow hover:shadow-card-hover">
           <Avatar address={account} src={profile?.avatarUrl} size={22} />
           {isCreated ? (
             isBalanceLoading ? (
@@ -65,10 +65,10 @@ export function TradeWalletMenu() {
             align="end"
             sideOffset={6}
             collisionPadding={12}
-            className="z-50 w-80 overflow-hidden rounded-lg bg-surface shadow-pop"
+            className="z-50 w-80 overflow-hidden rounded-lg bg-overlay shadow-pop"
           >
             <div className="border-b border-rule px-4 py-3">
-              <p className="text-label font-semibold tracking-wider text-ink-3 uppercase">
+              <p className="text-label font-semibold text-ink-3">
                 Connected account
               </p>
               <div className="mt-2 flex items-center gap-2.5">
@@ -87,7 +87,7 @@ export function TradeWalletMenu() {
             {isCreated && tradeExecutor && (
               <div className="border-b border-rule px-4 py-3">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-label font-semibold tracking-wider text-ink-3 uppercase">
+                  <p className="text-label font-semibold text-ink-3">
                     Trade wallet
                   </p>
                   {isUseOldWallet && <Badge tone="short">Deprecated</Badge>}

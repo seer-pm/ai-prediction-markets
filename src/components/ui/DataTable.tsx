@@ -107,7 +107,7 @@ export function Th({
           : undefined
       }
       className={cn(
-        "border-b border-rule bg-sunken px-3 py-3 text-label font-semibold tracking-wider whitespace-nowrap text-ink-3 uppercase sm:px-6",
+        "h-11 border-b border-rule bg-surface px-3 text-label font-medium whitespace-nowrap text-ink-3 sm:px-6",
         numeric ? "text-right" : "text-left",
         pinned &&
           "sticky left-0 z-20 after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-rule",
@@ -120,7 +120,7 @@ export function Th({
           type="button"
           onClick={onSort}
           className={cn(
-            "inline-flex cursor-pointer items-center gap-1 uppercase transition-colors hover:text-ink",
+            "inline-flex cursor-pointer items-center gap-1 transition-colors hover:text-ink",
             // The active column is the one the rank numbers follow, so it carries the emphasis.
             sortDirection && "text-ink",
           )}

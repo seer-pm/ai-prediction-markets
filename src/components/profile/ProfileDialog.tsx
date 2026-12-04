@@ -153,7 +153,7 @@ export function ProfileDialog({
         {/* The real row component, fed the values as typed — so what is shown here is literally
             what the leaderboard will render, down to the identicon fallback. */}
         <div className="rounded-lg bg-sunken px-4 py-3">
-          <p className="text-label font-semibold tracking-wider text-ink-3 uppercase">
+          <p className="text-label font-semibold text-ink-3">
             How your row will look
           </p>
           <div className="mt-2">
