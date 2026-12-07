@@ -1,11 +1,24 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
 import { Button, EmptyState } from "@/components/ui";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { ContestProvider } from "@/components/contest/ContestContext";
 import { ReadinessRail } from "@/components/ReadinessRail";
-import { SEER_MARKETS_URL } from "@/utils/constants";
-import { dataVersion, initUI, listeners, makeDeep, type TradeHook } from "./deepRuntime";
+import { collateral, SEER_MARKETS_URL } from "@/utils/constants";
+import {
+  dataVersion,
+  initUI,
+  listeners,
+  makeDeep,
+  type TradeHook,
+} from "./deepRuntime";
 import { useDeepEnvData } from "./useDeepEnv";
 
 interface Props {
@@ -29,7 +42,14 @@ interface Props {
  * page functions run once per page load); the two hosts below live outside it so the panel and its
  * trade state survive.
  */
-export function DeepContestPage({ contestId, finished, Component, active, navigate, switcher }: Props) {
+export function DeepContestPage({
+  contestId,
+  finished,
+  Component,
+  active,
+  navigate,
+  switcher,
+}: Props) {
   const { data, error } = useDeepEnvData();
   const [cardHost] = useState(() => {
     const el = document.createElement("div");
@@ -62,24 +82,53 @@ export function DeepContestPage({ contestId, finished, Component, active, naviga
       target.innerHTML = "";
       const card = document.createElement("section");
       card.className = "if-trade dp-trade";
-      card.setAttribute("aria-label", finished ? "Your positions" : "Your run");
+      const title = finished ? "Your positions" : "Your run";
+      card.setAttribute("aria-label", title);
+      // The winner's card head, then (ended contests) its settled notice, then Deep's controls
+      card.innerHTML =
+        `<div class="if-trade-head"><h2 class="if-trade-title">${title}</h2>` +
+        `<span class="if-trade-coll">${collateral.symbol} · <span class="if-chain" data-chain="10">OP Mainnet</span></span></div>` +
+        (finished
+          ? `<p class="if-trade-closed"><svg class="ef-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>` +
+            `<span>This contest has settled. Winning positions redeem for ${collateral.symbol}: Redeem shows here when your trade wallet holds any.</span></p>`
+          : "");
       card.appendChild(cardHost);
       const seer = document.createElement("a");
-      seer.className = "ef-btn ef-btn--neutral ef-btn--pill ef-btn--block dp-trade-seer";
+      seer.className = "ef-btn ef-btn--ghost ef-btn--block dp-trade-seer";
       seer.target = "_blank";
       seer.rel = "noopener noreferrer";
-      const href = model && model.id ? `https://app.seer.pm/markets/${model.chainId || 10}/${model.id}` : SEER_MARKETS_URL;
+      const href =
+        model && model.id
+          ? `https://app.seer.pm/markets/${model.chainId || 10}/${model.id}`
+          : SEER_MARKETS_URL;
       seer.href = href;
       const label = (name?: string) => {
-        seer.textContent = (finished ? "Open " : "Trade ") + (name && model?.id ? name + " " : "") + "on Seer ↗";
+        seer.textContent = model?.id
+          ? (finished ? "Open " : "Trade ") +
+            (name ? name + " " : "") +
+            "on Seer ↗"
+          : "Find these markets on Seer ↗";
       };
       label(o?.outcome);
       card.appendChild(seer);
       target.appendChild(card);
-      return { el: card, select: label, focus: () => (cardHost.querySelector("button, a, input") as HTMLElement | null)?.focus() };
+      return {
+        el: card,
+        select: label,
+        focus: () =>
+          (
+            cardHost.querySelector("button, a, input") as HTMLElement | null
+          )?.focus(),
+      };
     };
     const ls = listeners();
-    makeDeep(el, "contest", shown, trade, { contestId, navigate, setTitle, tradebar: setTradebar, listen: ls.listen }).pageContest();
+    makeDeep(el, "contest", shown, trade, {
+      contestId,
+      navigate,
+      setTitle,
+      tradebar: setTradebar,
+      listen: ls.listen,
+    }).pageContest();
     initUI(el);
     el.querySelector("#dp-app-slot")?.appendChild(appHost);
     el.querySelector("#dp-switch-slot")?.appendChild(switchHost);
@@ -104,13 +153,18 @@ export function DeepContestPage({ contestId, finished, Component, active, naviga
             </a>
             <div className="dp-switch-slot" id="dp-switch-slot"></div>
           </div>
-          <p className="sa-notice dp-notice" id="dp-notice" role="status" hidden></p>
+          <p
+            className="sa-notice dp-notice"
+            id="dp-notice"
+            role="status"
+            hidden
+          ></p>
           {!shown && !error && (
-          <p className="sa-notice dp-loading" role="status">
-            Reading the live prices from the markets…
-          </p>
-        )}
-        {error && (
+            <p className="sa-notice dp-loading" role="status">
+              Reading the live prices from the markets…
+            </p>
+          )}
+          {error && (
             <p className="sa-notice" role="alert">
               The contest could not be loaded: {error.message}
             </p>
@@ -124,10 +178,18 @@ export function DeepContestPage({ contestId, finished, Component, active, naviga
               <p className="sa-lede" id="dp-q"></p>
             </div>
             <div className="dp-ctas">
-              <a className="ef-btn ef-btn--primary ef-btn--pill" href="/run" id="dp-run">
+              <a
+                className="ef-btn ef-btn--primary ef-btn--pill"
+                href="/run"
+                id="dp-run"
+              >
                 Run your agent →
               </a>
-              <a className="ef-btn ef-btn--neutral ef-btn--pill" href="/run" id="dp-csv">
+              <a
+                className="ef-btn ef-btn--neutral ef-btn--pill"
+                href="/run"
+                id="dp-csv"
+              >
                 Download CSV template
               </a>
             </div>
@@ -135,8 +197,18 @@ export function DeepContestPage({ contestId, finished, Component, active, naviga
           <dl className="dp-stats" id="dp-stats"></dl>
           <div className="dp-layout">
             <div className="dp-treebox">
-              <section className="dp-split" id="dp-split" aria-labelledby="dp-split-h" hidden></section>
-              <section className="dp-ftc" id="dp-ft" aria-labelledby="dp-ft-h" hidden>
+              <section
+                className="dp-split"
+                id="dp-split"
+                aria-labelledby="dp-split-h"
+                hidden
+              ></section>
+              <section
+                className="dp-ftc"
+                id="dp-ft"
+                aria-labelledby="dp-ft-h"
+                hidden
+              >
                 <h2 className="sa-h2" id="dp-ft-h">
                   The funding tree
                 </h2>
@@ -148,16 +220,39 @@ export function DeepContestPage({ contestId, finished, Component, active, naviga
                     Ranking
                   </h2>
                   <div className="dp-tree-tools">
-                    <div className="ef-tabs t-tabs dp-view" role="radiogroup" aria-label="View" id="dp-view" hidden>
+                    <div
+                      className="ef-tabs t-tabs dp-view"
+                      role="radiogroup"
+                      aria-label="View"
+                      id="dp-view"
+                      hidden
+                    >
                       <span className="t-tabs-pill" aria-hidden="true"></span>
-                      <button type="button" className="t-tab" role="radio" aria-checked="true" data-value="tree">
+                      <button
+                        type="button"
+                        className="t-tab"
+                        role="radio"
+                        aria-checked="true"
+                        data-value="tree"
+                      >
                         Ranking
                       </button>
-                      <button type="button" className="t-tab" role="radio" aria-checked="false" data-value="alt" id="dp-view-alt">
+                      <button
+                        type="button"
+                        className="t-tab"
+                        role="radio"
+                        aria-checked="false"
+                        data-value="alt"
+                        id="dp-view-alt"
+                      >
                         Calibration
                       </button>
                     </div>
-                    <button type="button" className="ef-btn ef-btn--secondary ef-btn--pill" id="dp-trade-cta">
+                    <button
+                      type="button"
+                      className="ef-btn ef-btn--secondary ef-btn--pill"
+                      id="dp-trade-cta"
+                    >
                       Trade a repository
                     </button>
                   </div>
@@ -178,11 +273,20 @@ export function DeepContestPage({ contestId, finished, Component, active, naviga
           </div>
         </main>
         <div className="sa-tradebar" id="dp-tradebar" hidden>
-          <button type="button" className="ef-btn ef-btn--primary ef-btn--pill" data-sheet-open="dp-sheet">
+          <button
+            type="button"
+            className="ef-btn ef-btn--primary ef-btn--pill"
+            data-sheet-open="dp-sheet"
+          >
             <span id="dp-tradebar-label">Trade</span>
           </button>
         </div>
-        <Sheet id="dp-sheet" title="Trade" extraClass="dp-sheet" bodyId="dp-sheet-body" />
+        <Sheet
+          id="dp-sheet"
+          title={finished ? "Your positions" : "Your run"}
+          extraClass="dp-sheet"
+          bodyId="dp-sheet-body"
+        />
         <Sheet id="dp-dv-sheet" title="Details" />
       </div>
 
@@ -193,13 +297,21 @@ export function DeepContestPage({ contestId, finished, Component, active, naviga
             <EmptyState
               title="This contest could not be displayed"
               description={err.message}
-              actions={<Button onClick={() => window.location.reload()}>Reload the page</Button>}
+              actions={
+                <Button onClick={() => window.location.reload()}>
+                  Reload the page
+                </Button>
+              }
             />
           )}
         >
           {/* The three steps before a first trade; nothing once you are through or once it ended */}
           {!finished && <ReadinessRail />}
-          <ContestProvider finished={finished} contestId={contestId} rail={cardHost}>
+          <ContestProvider
+            finished={finished}
+            contestId={contestId}
+            rail={cardHost}
+          >
             <Component />
           </ContestProvider>
         </ErrorBoundary>,
@@ -209,16 +321,49 @@ export function DeepContestPage({ contestId, finished, Component, active, naviga
   );
 }
 
-function Sheet({ id, title, extraClass, bodyId }: { id: string; title: string; extraClass?: string; bodyId?: string }) {
+function Sheet({
+  id,
+  title,
+  extraClass,
+  bodyId,
+}: {
+  id: string;
+  title: string;
+  extraClass?: string;
+  bodyId?: string;
+}) {
   return (
-    <div className={"ef-sheet t-panel-slide" + (extraClass ? " " + extraClass : "")} id={id} aria-labelledby={id + "-h"} hidden data-open="false">
+    <div
+      className={
+        "ef-sheet t-panel-slide" + (extraClass ? " " + extraClass : "")
+      }
+      id={id}
+      aria-labelledby={id + "-h"}
+      hidden
+      data-open="false"
+    >
       <span className="ef-sheet-grab" aria-hidden="true"></span>
       <div className="ef-sheet-head">
         <h2 className="ef-sheet-title" id={id + "-h"}>
           {title}
         </h2>
-        <button type="button" className="ef-btn ef-btn--icon ef-btn--ghost ef-btn--sm" data-sheet-close aria-label="Close">
-          <svg className="ef-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
+        <button
+          type="button"
+          className="ef-btn ef-btn--icon ef-btn--ghost ef-btn--sm"
+          data-sheet-close
+          aria-label="Close"
+        >
+          <svg
+            className="ef-icon"
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.75"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
             <path d="M6 6l12 12M18 6 6 18" />
           </svg>
         </button>

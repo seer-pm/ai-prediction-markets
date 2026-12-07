@@ -3,9 +3,9 @@ import { Card, CardHeader, EmptyState } from "@/components/ui";
 import { ChartSeries } from "@/types";
 import { cssVar, useThemeStore } from "@/stores/themeStore";
 import { withAlpha } from "@/utils/color";
-import { formatWeight } from "@/utils/format";
 import {
   createChart,
+  type AutoscaleInfo,
   IChartApi,
   ISeriesApi,
   LineData,
@@ -45,6 +45,10 @@ const SERIES_COLORS = [
   "#4C88D9",
   "#C97A2B",
 ];
+
+/** A price as the winner prints it: percent, one decimal */
+const formatPricePct = (value: number) =>
+  `${(Math.abs(value) < 0.0005 ? 0 : value * 100).toFixed(1)}%`;
 
 /** Axis, grid and crosshair colours come from the theme tokens, read when the theme changes. */
 const chromeOptions = () => {
@@ -100,7 +104,7 @@ const MarketChart = React.memo(function MarketChart({
   eyebrow,
   description,
   actions,
-  formatValue = formatWeight,
+  formatValue = formatPricePct,
 }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -146,7 +150,11 @@ const MarketChart = React.memo(function MarketChart({
       if (!series) return;
       const isVisible = visibleRef.current.has(index);
       if (!isVisible) {
-        series.applyOptions({ visible: false, lastValueVisible: false, title: "" });
+        series.applyOptions({
+          visible: false,
+          lastValueVisible: false,
+          title: "",
+        });
         return;
       }
 
@@ -194,7 +202,8 @@ const MarketChart = React.memo(function MarketChart({
 
   useEffect(
     () => () => {
-      if (highlightFrame.current !== null) cancelAnimationFrame(highlightFrame.current);
+      if (highlightFrame.current !== null)
+        cancelAnimationFrame(highlightFrame.current);
     },
     [],
   );
@@ -225,7 +234,9 @@ const MarketChart = React.memo(function MarketChart({
 
   const toggleAll = useCallback(
     (nextVisible: boolean) => {
-      const next = nextVisible ? new Set(data.map((_, index) => index)) : new Set<number>();
+      const next = nextVisible
+        ? new Set(data.map((_, index) => index))
+        : new Set<number>();
       setVisible(next);
       visibleRef.current = next;
       refreshHighlight();
@@ -247,12 +258,18 @@ const MarketChart = React.memo(function MarketChart({
       layout: {
         background: { color: "transparent" },
         textColor: chromeOptions().layout.textColor,
-        fontFamily: '"Geist Mono", ui-monospace, "SF Mono", Menlo, monospace',
+        // The winner's charts label axes in the body face (chartkit.css), not a mono
+        fontFamily: '"Host Grotesk", system-ui, sans-serif',
         fontSize: 12,
       },
       grid: chromeOptions().grid,
       crosshair: chromeOptions().crosshair,
-      timeScale: { timeVisible: true, rightOffset: 12, borderColor: chromeOptions().timeScale.borderColor },
+      // Day ticks only, and the lines run to the right edge (no empty bars after the last price)
+      timeScale: {
+        timeVisible: false,
+        rightOffset: 0,
+        borderColor: chromeOptions().timeScale.borderColor,
+      },
       rightPriceScale: { borderVisible: false },
     });
 
@@ -268,10 +285,20 @@ const MarketChart = React.memo(function MarketChart({
         title: "",
         lastValueVisible: false,
         priceLineVisible: false,
+        // Prices as the winner prints them: percent, never below 0% or above 100%
         priceFormat: {
-          type: "price",
-          precision: 4,
-          minMove: 0.0001, // should match precision
+          type: "custom",
+          minMove: 0.0001,
+          formatter: (price: number) =>
+            `${(Math.abs(price) < 0.0005 ? 0 : price * 100).toFixed(1)}%`,
+        },
+        autoscaleInfoProvider: (original: () => AutoscaleInfo | null) => {
+          const res = original();
+          if (res?.priceRange) {
+            res.priceRange.minValue = Math.max(0, res.priceRange.minValue);
+            res.priceRange.maxValue = Math.min(1, res.priceRange.maxValue);
+          }
+          return res;
         },
       });
 
@@ -305,7 +332,10 @@ const MarketChart = React.memo(function MarketChart({
       if (resizeFrame !== null) cancelAnimationFrame(resizeFrame);
       resizeFrame = requestAnimationFrame(() => {
         resizeFrame = null;
-        chart.applyOptions({ width: Math.floor(box.width), height: Math.floor(box.height) });
+        chart.applyOptions({
+          width: Math.floor(box.width),
+          height: Math.floor(box.height),
+        });
       });
     });
     observer.observe(container);
@@ -333,8 +363,12 @@ const MarketChart = React.memo(function MarketChart({
         description={description}
         actions={
           <div className="flex items-center gap-3">
-            {totalVolumeMarket && <span className="text-body text-ink-3">{totalVolumeMarket}</span>}
-            {liquidity && <span className="text-body text-ink-3">{liquidity}</span>}
+            {totalVolumeMarket && (
+              <span className="text-body text-ink-3">{totalVolumeMarket}</span>
+            )}
+            {liquidity && (
+              <span className="text-body text-ink-3">{liquidity}</span>
+            )}
             {actions}
           </div>
         }
@@ -342,7 +376,10 @@ const MarketChart = React.memo(function MarketChart({
 
       <ErrorBoundary
         fallback={(error) => (
-          <EmptyState title="The chart could not be drawn" description={error.message} />
+          <EmptyState
+            title="The chart could not be drawn"
+            description={error.message}
+          />
         )}
       >
         {/* Chart and legend sit side by side above md; the legend drops

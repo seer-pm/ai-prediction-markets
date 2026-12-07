@@ -1,94 +1,426 @@
 /* Deep additions on top of the winner's deep.css: only what the live app needs and the winner did not draw. */
 
 /* Unclaimed payouts banner (Deep feature, every page): in the page column above the page */
-.dp-unclaimed { width: 100%; max-width: 1280px; margin: 0 auto; padding: var(--space-8) 24px 0; }
-.dp-unclaimed:empty { display: none; }
-@media (max-width: 767px) { .dp-unclaimed { padding: var(--space-6) 16px 0; } }
+.dp-unclaimed {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: var(--space-8) 24px 0;
+}
+.dp-unclaimed:empty {
+  display: none;
+}
+@media (max-width: 767px) {
+  .dp-unclaimed {
+    padding: var(--space-6) 16px 0;
+  }
+}
 
 /* ---------- Deep's shared primitives (src/components/ui) on the winner's classes ----------
    Panels take the padding and surface of the winner's product cards (.rn-panel, deep.css). */
-.dp-panel { padding: var(--space-6); border-radius: var(--radius-card); }
-.dp-panel--flush { padding: 0; overflow: hidden; }
-.dp-panel-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-3); padding: var(--space-6) var(--space-6) var(--space-4); }
-.dp-panel--flush > .dp-panel-head { border-bottom: 1px solid var(--border); }
-.dp-panel-eyebrow { margin-bottom: 4px; }
-.dp-panel-title { font-size: var(--fs-lg); font-weight: var(--fw-medium); color: var(--text); }
-.dp-panel-desc { margin-top: 4px; font-size: var(--fs-sm); color: var(--text-2); max-width: 64ch; }
-.dp-panel-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.dp-panel-body { padding: var(--space-6); }
-.dp-empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); margin-top: var(--space-2); }
-.dp-table-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border); }
+.dp-panel {
+  padding: var(--space-6);
+  border-radius: var(--radius-card);
+}
+.dp-panel--flush {
+  padding: 0;
+  overflow: hidden;
+}
+.dp-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-6) var(--space-4);
+}
+.dp-panel--flush > .dp-panel-head {
+  border-bottom: 1px solid var(--border);
+}
+.dp-panel-eyebrow {
+  margin-bottom: 4px;
+}
+.dp-panel-title {
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-medium);
+  color: var(--text);
+}
+.dp-panel-desc {
+  margin-top: 4px;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  max-width: 64ch;
+}
+.dp-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.dp-panel-body {
+  padding: var(--space-6);
+}
+.dp-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.dp-table-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
 /* The winner pins the first column; Deep's tables say which column is pinned */
-.ef-table th.dp-unpinned:first-child, .ef-table td.dp-unpinned:first-child { position: static; }
-.ef-table th.dp-unpinned:first-child { position: sticky; }
+.ef-table th.dp-unpinned:first-child,
+.ef-table td.dp-unpinned:first-child {
+  position: static;
+}
+.ef-table th.dp-unpinned:first-child {
+  position: sticky;
+}
 
 /* Danger and success: Deep's extra button tones, on the winner's soft colour pairs */
-.ef-btn.dp-btn--danger { background: var(--neg-soft); color: var(--neg); }
-.ef-btn.dp-btn--success { background: var(--pos); color: var(--on-pos); }
-@media (hover: hover) {
-  .ef-btn.dp-btn--danger:hover { background: var(--neg-soft); color: var(--neg); filter: brightness(.96); }
-  .ef-btn.dp-btn--success:hover { background: var(--pos-hover); }
+.ef-btn.dp-btn--danger {
+  background: var(--neg-soft);
+  color: var(--neg);
 }
-.ef-badge.dp-badge--quiet { background: transparent; color: var(--text-3); }
+.ef-btn.dp-btn--success {
+  background: var(--pos);
+  color: var(--on-pos);
+}
+@media (hover: hover) {
+  .ef-btn.dp-btn--danger:hover {
+    background: var(--neg-soft);
+    color: var(--neg);
+    filter: brightness(0.96);
+  }
+  .ef-btn.dp-btn--success:hover {
+    background: var(--pos-hover);
+  }
+}
+.ef-badge.dp-badge--quiet {
+  background: transparent;
+  color: var(--text-3);
+}
 
 /* SegmentedControl: the winner's segmented tabs (.ef-tabs .t-tabs) with a CSS pill */
-.dp-seg { display: inline-flex; gap: 3px; padding: 3px; border-radius: 48px; background: var(--tabs-bar-bg); }
-.dp-seg--bare { padding: 0; background: transparent; }
-.dp-seg .dp-seg-tab { height: 34px; padding: 4px 14px; border-radius: 48px; font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--tabs-text-muted); }
-.dp-seg--sm .dp-seg-tab { height: 30px; padding: 4px 12px; }
-.dp-seg .dp-seg-tab[aria-selected="true"] { background: var(--tabs-pill-bg); color: var(--tabs-text-active); box-shadow: 0 0 0 1px var(--input-border); }
+.dp-seg {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 48px;
+  background: var(--tabs-bar-bg);
+}
+.dp-seg--bare {
+  padding: 0;
+  background: transparent;
+}
+.dp-seg .dp-seg-tab {
+  height: 34px;
+  padding: 4px 14px;
+  border-radius: 48px;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--tabs-text-muted);
+}
+.dp-seg--sm .dp-seg-tab {
+  height: 30px;
+  padding: 4px 12px;
+}
+.dp-seg .dp-seg-tab[aria-selected="true"] {
+  background: var(--tabs-pill-bg);
+  color: var(--tabs-text-active);
+  box-shadow: 0 0 0 1px var(--input-border);
+}
 
 /* Contest page: Deep's contest switcher on the winner's back-link row */
-.dp-backrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
-.dp-switch { display: block; min-width: 220px; }
-.dp-switch .ef-input { height: 40px; font-size: var(--fs-sm); }
+.dp-backrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+.dp-switch {
+  display: block;
+  min-width: 220px;
+}
+
 /* The trade card holds Deep's run controls (ContestBar) */
-.dp-trade-host { display: contents; }
-.dp-app-slot { display: grid; gap: var(--space-6); min-width: 0; }
-.dp-app-slot:empty { display: none; }
-.dp-app { display: grid; gap: var(--space-6); min-width: 0; }
-.dp-app:empty { display: none; }
-.dp-run-file { display: grid; gap: var(--space-3); padding: var(--space-3); border-radius: var(--radius-row); background: var(--surface-2); }
-.dp-run-count { font-size: var(--fs-sm); color: var(--text-2); }
-.dp-run-count .font-mono { font-family: var(--font-mono); color: var(--text); }
-.dp-run-file-acts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.dp-run-acts { display: flex; flex-direction: column-reverse; gap: var(--space-2); }
-.dp-run-acts:empty { display: none; }
-.dp-run-acts .ef-btn { width: 100%; }
+.dp-trade-host {
+  display: contents;
+}
+.dp-app-slot {
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+}
+.dp-app-slot:empty {
+  display: none;
+}
+.dp-app {
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+}
+.dp-app:empty {
+  display: none;
+}
+.dp-run-file {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-row);
+  background: var(--surface-2);
+}
+.dp-run-count {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.dp-run-count .font-mono {
+  font-family: var(--font-mono);
+  color: var(--text);
+}
+.dp-run-file-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.dp-run-acts {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--space-2);
+}
+.dp-run-acts:empty {
+  display: none;
+}
+.dp-run-acts .ef-btn {
+  width: 100%;
+}
 
 /* Leaderboard: Deep's address search and paging beside the winner's controls and note */
-.lb-search { display: flex; align-items: center; gap: var(--space-2); }
-.lb-search .ef-input { width: 220px; height: 40px; font-size: var(--fs-sm); }
-.lb-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.ef-table tr.lb-own td, .ef-table tr.lb-own td:first-child { background: var(--violet-soft); }
-.ef-table tr.lb-hit td { box-shadow: inset 0 -1px 0 var(--violet); }
+.lb-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.lb-search .ef-input {
+  width: 220px;
+  height: 40px;
+  font-size: var(--fs-sm);
+}
+.lb-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.ef-table tr.lb-own td,
+.ef-table tr.lb-own td:first-child {
+  background: var(--violet-soft);
+}
+.ef-table tr.lb-hit td {
+  box-shadow: inset 0 -1px 0 var(--violet);
+}
 
 /* Paging (MarketsPagination): the winner's chips */
-.dp-pager { display: flex; align-items: center; gap: 6px; list-style: none; margin: 0; padding: 0; }
-.dp-page { padding: 0; min-width: var(--chip-h); justify-content: center; }
-.dp-page > a { display: inline-flex; align-items: center; justify-content: center; min-width: var(--chip-h); height: 100%; padding: 0 10px; color: inherit; text-decoration: none; cursor: pointer; }
-.dp-page.is-disabled { opacity: .4; pointer-events: none; }
-.dp-page--break { background: transparent; color: var(--text-3); }
-@media (hover: hover) { .dp-page:not(.is-active):not(.dp-page--break):hover { background: var(--surface-3); } }
+.dp-pager {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.dp-page {
+  padding: 0;
+  min-width: var(--chip-h);
+  justify-content: center;
+}
+.dp-page > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--chip-h);
+  height: 100%;
+  padding: 0 10px;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.dp-page.is-disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.dp-page--break {
+  background: transparent;
+  color: var(--text-3);
+}
+@media (hover: hover) {
+  .dp-page:not(.is-active):not(.dp-page--break):hover {
+    background: var(--surface-3);
+  }
+}
 
 /* Unlinked utility pages (round3-withdraw, recover-positions): the winner's page intro over Deep's panels */
-.dp-page > * + * { margin-top: var(--space-6); }
-.dp-panel .ef-empty { box-shadow: none; background: transparent; padding: var(--space-6) var(--space-4); }
+.dp-page > * + * {
+  margin-top: var(--space-6);
+}
+.dp-panel .ef-empty {
+  box-shadow: none;
+  background: transparent;
+  padding: var(--space-6) var(--space-4);
+}
 
 /* Dialogs (src/components/ui/Dialog): the winner's sheet, opened by Radix */
-.ef-sheet.dp-dialog { display: flex; flex-direction: column; }
-.dp-dialog-body { min-height: 0; flex: 1 1 auto; overflow-y: auto; font-size: var(--fs-ui); }
-.dp-dialog-foot { display: flex; flex-direction: column-reverse; gap: var(--space-3); margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--border); }
-@media (min-width: 640px) { .dp-dialog-foot { flex-direction: row; justify-content: flex-end; } }
-@media (min-width: 1024px) { .ef-sheet.dp-sheet--lg { width: 896px; margin-left: -448px; } }
-@media (min-width: 768px) and (max-width: 1023px) { .ef-sheet.dp-sheet--lg { width: 640px; margin-left: -320px; } }
+.ef-sheet.dp-dialog {
+  display: flex;
+  flex-direction: column;
+}
+.dp-dialog-body {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  font-size: var(--fs-ui);
+}
+.dp-dialog-foot {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+@media (min-width: 640px) {
+  .dp-dialog-foot {
+    flex-direction: row;
+    justify-content: flex-end;
+  }
+}
+@media (min-width: 1024px) {
+  .ef-sheet.dp-sheet--lg {
+    width: 896px;
+    margin-left: -448px;
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .ef-sheet.dp-sheet--lg {
+    width: 640px;
+    margin-left: -320px;
+  }
+}
 /* Radix's scroll lock (react-remove-scroll-bar) rewrites the body's padding while a dialog is open;
    keep the winner's offset under the fixed top bar so the page does not jump */
-body.sa-app-body[data-scroll-locked] { padding-top: 64px !important; }
-.lb-search .ef-input { height: var(--control-h); }
-.lb-wallet .font-mono { font-size: var(--fs-xs); }
-.dp-seg .dp-seg-tab { padding: 4px 12px; }
+body.sa-app-body[data-scroll-locked] {
+  padding-top: 64px !important;
+}
+.lb-search .ef-input {
+  height: var(--control-h);
+}
+.lb-wallet .font-mono {
+  font-size: var(--fs-xs);
+}
+.dp-seg .dp-seg-tab {
+  padding: 4px 12px;
+}
 
 /* Loading: the winner's pages never wait for data; ours read it live, so until it lands a page shows
    its intro and one notice rather than headings over empty sections */
-.sa-main[aria-busy="true"] > :not(.dp-intro):not(.dp-backrow):not(.dp-loading):not([role="alert"]) { display: none; }
+.sa-main[aria-busy="true"]
+  > :not(.dp-intro):not(.dp-backrow):not(.dp-loading):not([role="alert"]) {
+  display: none;
+}
+
+/* The card's run actions: the main one at the winner's .if-trade-go size (48px, row radius) */
+.dp-run-acts .ef-btn {
+  height: 48px;
+  border-radius: var(--radius-row);
+}
+.dp-trade-seer {
+  border-radius: var(--radius-row);
+}
+/* Phone trade bar: a long outcome name ends in an ellipsis */
+.sa-tradebar .ef-btn {
+  max-width: 100%;
+}
+.sa-tradebar .ef-btn > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Deep's added panels take the page's section scale (.sa-h2) */
+.dp-panel-title {
+  font-size: var(--fs-xl);
+  letter-spacing: var(--track-heading);
+  line-height: var(--lh-heading);
+}
+@media (max-width: 767px) {
+  .dp-panel-title {
+    font-size: var(--fs-lg);
+  }
+}
+
+/* Chart legend (ChartLegend): the winner's outcome rows (.if-trade-o), compact */
+.dp-key {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-row);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    opacity var(--dur-state) ease-out,
+    background-color var(--dur-state) ease-out;
+}
+.dp-key.is-off {
+  opacity: 0.4;
+}
+.dp-key.is-hover {
+  box-shadow: inset 0 0 0 2px var(--violet);
+  background: var(--violet-soft);
+}
+@media (hover: hover) {
+  .dp-key:not(.is-hover):hover {
+    background: var(--surface-3);
+  }
+}
+.dp-key-name {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dp-key-num {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.dp-step-n {
+  margin-top: 1px;
+  color: var(--text-2);
+}
+.dp-step-n.is-current {
+  background: var(--accent);
+  color: var(--bg);
+}
+.dp-step-n.is-done {
+  color: var(--pos);
+}

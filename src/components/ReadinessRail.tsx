@@ -2,7 +2,10 @@ import { Button, Card, ErrorPanel, Skeleton } from "@/components/ui";
 import { CheckIcon } from "@/components/ui/icons";
 import { DepositInterface } from "@/components/trade/DepositInterface";
 import { useCreateTradeExecutor } from "@/hooks/useCreateTradeExecutor";
-import { useTradeWalletStatus, type ReadinessStep } from "@/hooks/useTradeWalletStatus";
+import {
+  useTradeWalletStatus,
+  type ReadinessStep,
+} from "@/hooks/useTradeWalletStatus";
 import { cn } from "@/utils/cn";
 import { collateral } from "@/utils/constants";
 import { useAppKit } from "@reown/appkit/react";
@@ -22,22 +25,29 @@ const STEPS: Array<{ id: ReadinessStep; title: string; blurb: string }> = [
   {
     id: "fund",
     title: `Add ${collateral.symbol}`,
-    blurb: "Every market settles in it, and it earns Sky savings yield meanwhile.",
+    blurb:
+      "Every market settles in it, and it earns Sky savings yield meanwhile.",
   },
 ];
 
-function Marker({ state, index }: { state: "done" | "current" | "todo"; index: number }) {
+function Marker({
+  state,
+  index,
+}: {
+  state: "done" | "current" | "todo";
+  index: number;
+}) {
   return (
     <span
       aria-hidden
+      // The winner's step marker (deep.css .ft-step-n): 20px, sunken, ink when it is the step
       className={cn(
-        "flex size-6 shrink-0 items-center justify-center rounded-full border text-micro font-bold leading-none",
-        state === "done" && "border-long bg-long text-on-long",
-        state === "current" && "border-primary bg-primary text-on-primary",
-        state === "todo" && "border-rule-strong bg-surface text-ink-4",
+        "ft-step-n dp-step-n",
+        state === "current" && "is-current",
+        state === "done" && "is-done",
       )}
     >
-      {state === "done" ? <CheckIcon width={13} height={13} /> : index + 1}
+      {state === "done" ? <CheckIcon width={12} height={12} /> : index + 1}
     </span>
   );
 }
@@ -49,7 +59,8 @@ function Marker({ state, index }: { state: "done" | "current" | "todo"; index: n
  * disappears entirely once you are through.
  */
 export function ReadinessRail() {
-  const { step, account, tradeExecutor, isConnected, isCheckingExecutor } = useTradeWalletStatus();
+  const { step, account, tradeExecutor, isConnected, isCheckingExecutor } =
+    useTradeWalletStatus();
   const { open } = useAppKit();
   const createTradeExecutor = useCreateTradeExecutor();
   const [depositOpen, setDepositOpen] = useState(false);
@@ -61,13 +72,18 @@ export function ReadinessRail() {
   const action = (() => {
     if (step === "connect") {
       return (
-        <Button variant="primary" size="sm" onClick={() => open({ view: "Connect" })}>
+        <Button
+          variant="primary"
+          size="sm"
+          onClick={() => open({ view: "Connect" })}
+        >
           Connect wallet
         </Button>
       );
     }
     if (step === "create") {
-      if (isCheckingExecutor) return <Skeleton width={140} height={36} className="rounded-md" />;
+      if (isCheckingExecutor)
+        return <Skeleton width={140} height={36} className="rounded-md" />;
       return (
         <Button
           variant="primary"
@@ -91,7 +107,12 @@ export function ReadinessRail() {
       <Card flush>
         <ol className="flex flex-col divide-y divide-rule sm:flex-row sm:divide-x sm:divide-y-0">
           {STEPS.map((item, index) => {
-            const state = index < activeIndex ? "done" : index === activeIndex ? "current" : "todo";
+            const state =
+              index < activeIndex
+                ? "done"
+                : index === activeIndex
+                  ? "current"
+                  : "todo";
             return (
               <li
                 key={item.id}
@@ -112,7 +133,9 @@ export function ReadinessRail() {
                     {item.title}
                   </p>
                   <p className="mt-1 text-body text-ink-3">{item.blurb}</p>
-                  {state === "current" && <div className="mt-2.5">{action}</div>}
+                  {state === "current" && (
+                    <div className="mt-2.5">{action}</div>
+                  )}
                 </div>
               </li>
             );

@@ -1,7 +1,6 @@
 import { ScrollFade } from "@/components/ui/ScrollFade";
 import { SearchIcon } from "@/components/ui/icons";
 import { cn } from "@/utils/cn";
-import { readableTextColor } from "@/utils/color";
 import { useMemo, useState } from "react";
 
 export interface LegendEntry {
@@ -63,7 +62,7 @@ export function ChartLegend({
   const anyVisible = visible.size > 0;
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2 overflow-hidden rounded-lg border border-rule bg-sunken p-3">
+    <div className="flex h-full min-h-0 flex-col gap-2 overflow-hidden">
       <div className="flex shrink-0 items-center gap-2 rounded-md border border-rule-strong bg-surface px-2.5 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary-rule">
         <SearchIcon className="shrink-0 text-ink-4" width={15} height={15} />
         <input
@@ -75,17 +74,23 @@ export function ChartLegend({
         />
       </div>
 
-      <div className="min-h-0 flex-1 overflow-hidden" onMouseLeave={() => onHover(null)}>
+      <div
+        className="min-h-0 flex-1 overflow-hidden"
+        onMouseLeave={() => onHover(null)}
+      >
         <ScrollFade className="h-full min-h-0">
           <div className="grid grid-cols-2 gap-1 pr-0.5 sm:grid-cols-3 md:grid-cols-1">
             {filtered.length === 0 && (
-              <p className="px-1 py-1 text-body text-ink-4">No outcomes match.</p>
+              <p className="px-1 py-1 text-body text-ink-4">
+                No outcomes match.
+              </p>
             )}
 
             {filtered.map((entry) => {
               const isVisible = visible.has(entry.index);
               const isHovered = hovered === entry.index;
-              const label = entry.value === null ? "—" : formatValue(entry.value);
+              const label =
+                entry.value === null ? "—" : formatValue(entry.value);
 
               return (
                 <button
@@ -96,18 +101,20 @@ export function ChartLegend({
                   onClick={() => onToggle(entry.index)}
                   onMouseEnter={() => onHover(entry.index)}
                   onFocus={() => onHover(entry.index)}
+                  // The winner's outcome rows (.if-trade-o): a colour dot, the name, the number
                   className={cn(
-                    "flex w-full min-w-0 cursor-pointer items-baseline gap-2 overflow-hidden rounded px-2 py-1.5 text-left shadow-raised transition-opacity",
-                    isVisible ? "opacity-100" : "opacity-35",
-                    isHovered && "ring-2 ring-ink ring-offset-1 ring-offset-sunken",
+                    "dp-key",
+                    !isVisible && "is-off",
+                    isHovered && "is-hover",
                   )}
-                  style={{
-                    backgroundColor: entry.color,
-                    color: readableTextColor(entry.color),
-                  }}
                 >
-                  <span className="min-w-0 flex-1 truncate text-micro font-medium">{entry.name}</span>
-                  <span className="shrink-0 font-mono text-micro font-semibold tabular-nums">{label}</span>
+                  <span
+                    className="if-trade-dot"
+                    style={{ background: entry.color }}
+                    aria-hidden="true"
+                  />
+                  <span className="dp-key-name">{entry.name}</span>
+                  <span className="dp-key-num">{label}</span>
                 </button>
               );
             })}

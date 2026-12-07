@@ -918,7 +918,7 @@ export function createDeep(env) {
     var current = row0, perRepo = d.kind === 'orig' || d.kind === 'deps';
     function noteHTML() {
       if (d.model) return '<a class="sa-link" href="' + esc(K.marketHref(d.model.chainId, d.model.id)) + '">Full market page →</a>';
-      return 'This contest\'s market has no page in the Seer app yet.';
+      return '';
     }
     function mount() {
       var target = K.narrow() ? sheetBody : side, other = target === side ? sheetBody : side;
@@ -932,7 +932,7 @@ export function createDeep(env) {
           d.rows.map(function (r, i) { return '<option value="' + i + '"' + (r === current ? ' selected' : '') + '>' + esc(r.name) + '</option>'; }).join('') + '</select></span></label>');
         $('.dp-pick select', target).addEventListener('change', function (e) { var i = Number(e.target.value); t.select(i); onPick(d.rows[i], true); });
       }
-      target.insertAdjacentHTML('beforeend', '<p class="sa-panel-note">' + noteHTML() + '</p>');
+      if (noteHTML()) target.insertAdjacentHTML('beforeend', '<p class="sa-panel-note">' + noteHTML() + '</p>');
     }
     // quiet: no trade sheet on phones; from: the view that asked, which is already in step
     function onPick(r, quiet, from) {
