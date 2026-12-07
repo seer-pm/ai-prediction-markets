@@ -57,6 +57,11 @@ export function DeepRunPage({ active, navigate, onOpenContest }: Props) {
           </label>
         </header>
         <p className="sa-notice" id="rn-notice" role="status" hidden></p>
+        {!shown && !error && (
+          <p className="sa-notice dp-loading" role="status">
+            Reading the live prices from the markets…
+          </p>
+        )}
         {error && (
           <p className="sa-notice" role="alert">
             The contests could not be loaded: {error.message}

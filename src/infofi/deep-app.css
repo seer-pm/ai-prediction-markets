@@ -85,3 +85,10 @@
 /* Radix's scroll lock (react-remove-scroll-bar) rewrites the body's padding while a dialog is open;
    keep the winner's offset under the fixed top bar so the page does not jump */
 body.sa-app-body[data-scroll-locked] { padding-top: 64px !important; }
+.lb-search .ef-input { height: var(--control-h); }
+.lb-wallet .font-mono { font-size: var(--fs-xs); }
+.dp-seg .dp-seg-tab { padding: 4px 12px; }
+
+/* Loading: the winner's pages never wait for data; ours read it live, so until it lands a page shows
+   its intro and one notice rather than headings over empty sections */
+.sa-main[aria-busy="true"] > :not(.dp-intro):not(.dp-backrow):not(.dp-loading):not([role="alert"]) { display: none; }

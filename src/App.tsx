@@ -150,6 +150,18 @@ const AppContent: React.FC = () => {
   }, [show]);
 
   useAppDocument("deep");
+  // The tab title, as the winner's pages set it; a contest page sets its own
+  useEffect(() => {
+    const TITLES: Partial<Record<View, string>> = {
+      contests: "Deep by Seer",
+      run: "Run your agent · Deep by Seer",
+      leaderboard: "Leaderboard · Deep by Seer",
+      "round3-withdraw": "Round 3, first market set · Deep by Seer",
+      "recover-positions": "Recover positions · Deep by Seer",
+    };
+    const title = TITLES[route.view];
+    if (title) document.title = title;
+  }, [route.view]);
   // A new page starts at its top.
   useEffect(() => {
     window.scrollTo({ top: 0 });

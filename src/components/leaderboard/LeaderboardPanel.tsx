@@ -1,6 +1,6 @@
 import MarketsPagination from "@/components/MarketsPagination";
 import { Button, EmptyState, ErrorPanel, SegmentedControl, TextInput, type Option } from "@/components/ui";
-import { Identicon } from "@/infofi/Identicon";
+import { Avatar } from "@/components/ui/Avatar";
 import { useEnsNames } from "@/hooks/useEnsNames";
 import { useProfiles } from "@/hooks/useProfiles";
 import { SearchIcon } from "@/components/ui/icons";
@@ -14,9 +14,10 @@ import {
 } from "@/hooks/useLeaderboard";
 import { useTradeWalletStatus } from "@/hooks/useTradeWalletStatus";
 import { getContest, LEADERBOARD_CONTESTS } from "@/utils/contests";
-import { formatAddress, formatAmount, formatPercent, pluralize } from "@/utils/format";
+import { formatAddress } from "@/utils/format";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LeaderboardTable } from "./LeaderboardTable";
+import { usd } from "./usd";
 
 const PAGE_SIZE = 25;
 
@@ -53,11 +54,26 @@ function scopeLabel(scope: LeaderboardScope): string {
   return scope === "global" ? "All deep markets" : (getContest(scope)?.label ?? scope);
 }
 
+const PERIOD_WORDS: Record<LeaderboardPeriod, string> = { "1d": "last day", "1w": "last week", "1m": "last month", all: "all time" };
+
+/** The winner's stamp format: 7 Dec 2026, 14:48 UTC */
 function formatUpdatedAt(updatedAt: string | null | undefined): string | null {
   if (!updatedAt) return null;
   const parsed = new Date(updatedAt);
   if (Number.isNaN(parsed.getTime()) || parsed.getTime() === 0) return null;
-  return parsed.toLocaleString();
+  return (
+    parsed.toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "UTC" }) + " UTC"
+  );
+}
+
+/** The winner's clock glyph (SeerUI icon "clock", 14px) */
+function ClockIcon() {
+  return (
+    <svg className="ef-icon ef-icon--14" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </svg>
+  );
 }
 
 /**
@@ -136,7 +152,7 @@ export function LeaderboardPanel() {
 
   // The winner's podium: the top three by P/L in the current filter, wallets in profit only
   const podiumQuery = useLeaderboard({ scope, period, sortBy: "pnl", sortDir: "desc", search: "", limit: 3, offset: 0 });
-  const podium = (podiumQuery.data?.rows ?? []).filter((r) => Number.isFinite(r.pnl) && r.pnl > 0).slice(0, 3);
+  const podium = (podiumQuery.data?.rows ?? []).filter((r) => Number.isFinite(r.pnl) && r.pnl >= 0.005).slice(0, 3);
   const podiumAddresses = useMemo(() => podium.map((r) => r.address), [podiumQuery.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const podiumEns = useEnsNames(podiumAddresses);
   const podiumProfiles = useProfiles(podiumAddresses);
@@ -151,7 +167,7 @@ export function LeaderboardPanel() {
         <h1 className="sa-h1">Leaderboard</h1>
         <p className="sa-lede">
           {scope === "global"
-            ? `Every wallet that has traded Deep, ranked by ${SORT_LABELS[sortBy]}. Profit is realised and marked-to-market, in USD.`
+            ? `Every wallet across all deep markets, ranked by ${SORT_LABELS[sortBy]}. Profit is realised and marked-to-market, in USD.`
             : `Wallets in ${scopeLabel(scope)} and its child markets, ranked by ${SORT_LABELS[sortBy]}, in USD.`}
         </p>
       </header>
@@ -209,7 +225,7 @@ export function LeaderboardPanel() {
             value={searchInput}
             onChange={(event) => setSearchInput(event.target.value)}
           />
-          <Button size="sm" type="submit" iconLeft={<SearchIcon />}>
+          <Button type="submit" iconLeft={<SearchIcon />}>
             Search
           </Button>
           {search && (
@@ -249,15 +265,15 @@ export function LeaderboardPanel() {
                 {i + 1}
               </span>
               <span className="lb-pod-who">
-                <Identicon address={r.address} />
+                <Avatar address={r.address} src={podiumProfiles[r.address.toLowerCase()]?.avatarUrl} size={20} />
                 <span className={podiumName(r.address) ? "ef-truncate" : "ef-mono ef-truncate"} title={r.address}>
                   {podiumName(r.address) ?? formatAddress(r.address)}
                 </span>
               </span>
-              <span className="lb-pod-pnl">+${formatAmount(r.pnl)}</span>
+              <span className="lb-pod-pnl">+{usd(r.pnl)}</span>
               <span className="lb-pod-meta">
                 <span>
-                  {r.roi != null && Number.isFinite(r.roi) ? `${formatPercent(r.roi * 100)}%` : "-"} <span className="lb-pod-k">ROI</span>
+                  {r.roi != null && Number.isFinite(r.roi) ? `${Math.round(r.roi * 100)}%` : "-"} <span className="lb-pod-k">ROI</span>
                 </span>
                 <span>
                   {r.marketCount} <span className="lb-pod-k">{r.marketCount === 1 ? "market" : "markets"}</span>
@@ -297,9 +313,16 @@ export function LeaderboardPanel() {
       )}
 
       <div className="lb-foot">
-        <p className="lb-note">
-          {pluralize(total, "wallet")}
-          {updatedAt && <> · updated {updatedAt}</>}
+        <p className="lb-note" hidden={query.isLoading}>
+          {search
+            ? `${total} ${total === 1 ? "wallet matches" : "wallets match"}.`
+            : `Showing ${Math.min(PAGE_SIZE, Math.max(0, total - (page - 1) * PAGE_SIZE))} of ${total} wallets, ${PERIOD_WORDS[period]}.`}
+          {updatedAt && (
+            <span className="ef-snap">
+              <ClockIcon />
+              Updated {updatedAt}
+            </span>
+          )}
           {scope !== "global" && (
             <a className="sa-link" href={`/contests/${encodeURIComponent(scope)}`}>
               Open the contest →

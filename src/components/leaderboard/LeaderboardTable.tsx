@@ -12,12 +12,11 @@ import { cn } from "@/utils/cn";
 import {
   EM_DASH,
   MINUS,
-  formatAmount,
-  formatPercent,
   pluralize,
   preciseValue,
 } from "@/utils/format";
 import type { PredictionScore } from "@/utils/predictionSubmission";
+import { usd } from "./usd";
 import { memo, useMemo, type ReactNode, type RefObject } from "react";
 
 /**
@@ -25,25 +24,29 @@ import { memo, useMemo, type ReactNode, type RefObject } from "react";
  * compact per-contest card render this.
  */
 
+/** Under half a cent reads as nothing */
+const isZero = (v: number) => !Number.isFinite(v) || Math.abs(v) < 0.005;
+
 /** Signed USD with an explicit glyph: colour is never the only channel (see index.css). */
 function SignedAmount({ value }: { value: number }) {
-  if (!Number.isFinite(value) || value === 0) return <span className="muted">{EM_DASH}</span>;
+  if (isZero(value)) return <span className="muted">{EM_DASH}</span>;
   const sign = value > 0 ? "+" : MINUS;
   return (
     <span>
-      {sign}${formatAmount(Math.abs(value))}
+      {sign}
+      {usd(value)}
     </span>
   );
 }
 
 function Roi({ value }: { value: number | null }) {
   if (value === null || !Number.isFinite(value)) return <span className="muted">{EM_DASH}</span>;
+  // The winner's ROI cell: ink, one decimal, a sign only when negative
   const percent = value * 100;
-  const sign = percent > 0 ? "+" : percent < 0 ? MINUS : "";
   return (
-    <span className={percent > 0 ? "lb-pos" : percent < 0 ? "lb-neg" : undefined}>
-      {sign}
-      {formatPercent(Math.abs(percent))}%
+    <span>
+      {percent < 0 ? MINUS : ""}
+      {Math.abs(percent).toFixed(1)}%
     </span>
   );
 }
@@ -170,7 +173,7 @@ export const LeaderboardTable = memo(function LeaderboardTable({
             const isOwn = own.has(address);
             const isHighlighted = !!highlight && address === highlight;
             const p = row.pnl;
-            const w = Number.isFinite(p) ? Math.abs(p) / maxPnl : 0;
+            const w = isZero(p) ? 0 : Math.abs(p) / maxPnl;
             return (
               <tr
                 key={row.address}
@@ -188,7 +191,7 @@ export const LeaderboardTable = memo(function LeaderboardTable({
                     {isOwn && <Badge tone="neutral">You</Badge>}
                   </span>
                 </td>
-                <td className={cn("num lb-pl-td", p > 0 ? "lb-pos" : p < 0 ? "lb-neg" : "")} title={preciseValue(row.pnl)}>
+                <td className={cn("num lb-pl-td", isZero(p) ? "" : p > 0 ? "lb-pos" : "lb-neg")} title={preciseValue(row.pnl)}>
                   <span className="lb-pl">
                     <SignedAmount value={row.pnl} />
                     <span className="lb-plbar" aria-hidden="true">
@@ -197,7 +200,7 @@ export const LeaderboardTable = memo(function LeaderboardTable({
                   </span>
                 </td>
                 <td className="num" title={preciseValue(row.volume)}>
-                  {Number.isFinite(row.volume) && row.volume > 0 ? `$${formatAmount(row.volume)}` : EM_DASH}
+                  {isZero(row.volume) ? EM_DASH : usd(row.volume)}
                 </td>
                 <td className="num" title={preciseValue(row.roi)}>
                   <Roi value={row.roi} />

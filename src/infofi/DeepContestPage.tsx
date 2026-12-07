@@ -105,7 +105,12 @@ export function DeepContestPage({ contestId, finished, Component, active, naviga
             <div className="dp-switch-slot" id="dp-switch-slot"></div>
           </div>
           <p className="sa-notice dp-notice" id="dp-notice" role="status" hidden></p>
-          {error && (
+          {!shown && !error && (
+          <p className="sa-notice dp-loading" role="status">
+            Reading the live prices from the markets…
+          </p>
+        )}
+        {error && (
             <p className="sa-notice" role="alert">
               The contest could not be loaded: {error.message}
             </p>

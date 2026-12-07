@@ -39,7 +39,12 @@ export function DeepIndexPage({ navigate }: { navigate: (path: string) => void }
           </a>
         </div>
       </header>
-      {error && (
+      {!data && !error && (
+          <p className="sa-notice dp-loading" role="status">
+            Reading the live prices from the markets…
+          </p>
+        )}
+        {error && (
         <p className="sa-notice" role="alert">
           The contests could not be loaded: {error.message}
         </p>
