@@ -261,19 +261,27 @@ const AppContent: React.FC = () => {
 
             {/* The first Round 3 market set. No link in the app leads here — see `@/utils/views`. */}
             {mounted.has("round3-withdraw") && (
-              <div className="sa-main" style={{ display: route.view === "round3-withdraw" ? "block" : "none" }}>
+              <main className="sa-main dp-page" style={{ display: route.view === "round3-withdraw" ? "block" : "none" }}>
+                <header className="dp-intro">
+                  <h1 className="sa-h1">Round 3, first market set</h1>
+                  <p className="sa-lede">Withdraw what you hold in the set that was replaced.</p>
+                </header>
                 <Round3Withdraw
                   onOpenRound3={() => {
                     requestTab(ORIGINALITY_ROUND_3_INCORRECT.incorrect!.replacedBy);
                     goTo("markets");
                   }}
                 />
-              </div>
+              </main>
             )}
 
             {/* For holders of positions the old "Withdraw tokens" moved out. Unlinked too. */}
             {mounted.has("recover-positions") && (
-              <div className="sa-main" style={{ display: route.view === "recover-positions" ? "block" : "none" }}>
+              <main className="sa-main dp-page" style={{ display: route.view === "recover-positions" ? "block" : "none" }}>
+                <header className="dp-intro">
+                  <h1 className="sa-h1">Recover positions</h1>
+                  <p className="sa-lede">Move outcome tokens back into your trade wallet, where Sell all and Redeem can use them.</p>
+                </header>
                 <ErrorBoundary
                   fallback={(error) => (
                     <Card>
@@ -289,7 +297,7 @@ const AppContent: React.FC = () => {
                 >
                   <RecoverPositions onOpenMarkets={() => goTo("markets")} />
                 </ErrorBoundary>
-              </div>
+              </main>
             )}
 
             {mounted.has("leaderboard") && (

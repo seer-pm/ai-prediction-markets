@@ -70,3 +70,18 @@
 .dp-page.is-disabled { opacity: .4; pointer-events: none; }
 .dp-page--break { background: transparent; color: var(--text-3); }
 @media (hover: hover) { .dp-page:not(.is-active):not(.dp-page--break):hover { background: var(--surface-3); } }
+
+/* Unlinked utility pages (round3-withdraw, recover-positions): the winner's page intro over Deep's panels */
+.dp-page > * + * { margin-top: var(--space-6); }
+.dp-panel .ef-empty { box-shadow: none; background: transparent; padding: var(--space-6) var(--space-4); }
+
+/* Dialogs (src/components/ui/Dialog): the winner's sheet, opened by Radix */
+.ef-sheet.dp-dialog { display: flex; flex-direction: column; }
+.dp-dialog-body { min-height: 0; flex: 1 1 auto; overflow-y: auto; font-size: var(--fs-ui); }
+.dp-dialog-foot { display: flex; flex-direction: column-reverse; gap: var(--space-3); margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--border); }
+@media (min-width: 640px) { .dp-dialog-foot { flex-direction: row; justify-content: flex-end; } }
+@media (min-width: 1024px) { .ef-sheet.dp-sheet--lg { width: 896px; margin-left: -448px; } }
+@media (min-width: 768px) and (max-width: 1023px) { .ef-sheet.dp-sheet--lg { width: 640px; margin-left: -320px; } }
+/* Radix's scroll lock (react-remove-scroll-bar) rewrites the body's padding while a dialog is open;
+   keep the winner's offset under the fixed top bar so the page does not jump */
+body.sa-app-body[data-scroll-locked] { padding-top: 64px !important; }
