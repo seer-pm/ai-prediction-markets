@@ -19,7 +19,7 @@ import type { ReactNode } from "react";
  *
  * A conditional market's collateral is another market's outcome token, which has no dollar price.
  * The tab passes `unitPrice` — one sUSDS spread over that parent market's outcomes — and the cash
- * figure carries a `~` rather than naming a token the trader never sees.
+ * figure carries a `≈` (as the stats row writes it) rather than naming a token the trader never sees.
  *
  * The notional is not scaled by it: it counts every outcome token at one sUSDS, whichever market the
  * token belongs to.
@@ -40,7 +40,13 @@ interface FigureLabelProps {
   suffix?: ReactNode;
 }
 
-export function FigureLabel({ label, cash, tokens, unitPrice = 1, suffix }: FigureLabelProps) {
+export function FigureLabel({
+  label,
+  cash,
+  tokens,
+  unitPrice = 1,
+  suffix,
+}: FigureLabelProps) {
   // Until the rate arrives the figure stays in sUSDS rather than pretending one sUSDS is one dollar.
   const usdRate = useSusdsUsdRate();
   const estimated = unitPrice !== 1;
@@ -49,12 +55,12 @@ export function FigureLabel({ label, cash, tokens, unitPrice = 1, suffix }: Figu
     usdRate === undefined
       ? `${formatAmount(susds)} ${collateral.symbol}`
       : `$${formatAmount(susds * usdRate)}`;
-  const visible = `${estimated ? "~" : ""}${format(cash * unitPrice)}`;
+  const visible = `${estimated ? "≈" : ""}${format(cash * unitPrice)}`;
 
   if (tokens === undefined) {
     return (
       <span>
-        {label} <span className="font-mono text-ink">{visible}</span>
+        {label} <span className="text-ink tabular-nums">{visible}</span>
         {suffix}
       </span>
     );
@@ -70,7 +76,7 @@ export function FigureLabel({ label, cash, tokens, unitPrice = 1, suffix }: Figu
     >
       <span className="cursor-help">
         {label}{" "}
-        <span className="font-mono text-ink underline decoration-dotted decoration-ink-4 underline-offset-4">
+        <span className="text-ink tabular-nums underline decoration-dotted decoration-ink-4 underline-offset-4">
           {visible}
         </span>
         {suffix}

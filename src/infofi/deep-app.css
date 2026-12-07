@@ -212,8 +212,6 @@
 }
 .lb-search .ef-input {
   width: 220px;
-  height: 40px;
-  font-size: var(--fs-sm);
 }
 .lb-foot {
   display: flex;
@@ -423,4 +421,13 @@ body.sa-app-body[data-scroll-locked] {
 }
 .dp-step-n.is-done {
   color: var(--pos);
+}
+
+/* Wide tables (TableScroller): the winner's rule after the pinned column, and its phone hint */
+.dp-table-scroll.is-scrolled-x .ef-table td:first-child,
+.dp-table-scroll.is-scrolled-x .ef-table th:first-child {
+  box-shadow: 1px 0 0 var(--border);
+}
+.dp-scroll-hint {
+  padding: var(--space-2) var(--space-6) var(--space-3);
 }

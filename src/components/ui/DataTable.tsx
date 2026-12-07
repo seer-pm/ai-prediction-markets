@@ -1,5 +1,13 @@
 import { cn } from "@/utils/cn";
-import type { ReactNode, Ref, ThHTMLAttributes, TdHTMLAttributes } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+  type ThHTMLAttributes,
+  type TdHTMLAttributes,
+} from "react";
 import { ChevronDownIcon } from "./icons";
 import { Skeleton } from "./Skeleton";
 
@@ -26,10 +34,40 @@ export function TableScroller({
   children: ReactNode;
   className?: string;
 }) {
+  // The winner's wide-table cues (core.css .ef-table-wrap / .ef-scroll-hint, ui.js): a rule after the
+  // pinned first column once scrolled sideways, and on phones a hint under a table that scrolls.
+  const ref = useRef<HTMLDivElement>(null);
+  const [scrolledX, setScrolledX] = useState(false);
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setWide(el.scrollWidth > el.clientWidth + 1);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => ro.disconnect();
+  }, []);
   return (
-    <div className={cn("max-h-[min(72vh,46rem)] overflow-auto overscroll-contain", className)}>
-      {children}
-    </div>
+    <>
+      <div
+        ref={ref}
+        onScroll={(e) => setScrolledX(e.currentTarget.scrollLeft > 0)}
+        className={cn(
+          "dp-table-scroll max-h-[min(72vh,46rem)] overflow-auto overscroll-contain",
+          scrolledX && "is-scrolled-x",
+          className,
+        )}
+      >
+        {children}
+      </div>
+      {wide && (
+        <p className="ef-scroll-hint dp-scroll-hint" aria-hidden="true">
+          Scroll sideways for more columns →
+        </p>
+      )}
+    </>
   );
 }
 
@@ -59,15 +97,23 @@ export function Table({
  * Pass `multiRow` and supply `Thr` rows directly when the columns need a
  * grouping band above them (e.g. UP / DOWN in the originality table).
  */
-export function Thead({ children, multiRow = false }: { children: ReactNode; multiRow?: boolean }) {
-  return (
-    <thead>
-      {multiRow ? children : <tr>{children}</tr>}
-    </thead>
-  );
+export function Thead({
+  children,
+  multiRow = false,
+}: {
+  children: ReactNode;
+  multiRow?: boolean;
+}) {
+  return <thead>{multiRow ? children : <tr>{children}</tr>}</thead>;
 }
 
-export function Thr({ children, className }: { children: ReactNode; className?: string }) {
+export function Thr({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
   return <tr className={className}>{children}</tr>;
 }
 
@@ -110,11 +156,7 @@ export function Th({
       {...rest}
     >
       {onSort ? (
-        <button
-          type="button"
-          onClick={onSort}
-          className="ef-sort"
-        >
+        <button type="button" onClick={onSort} className="ef-sort">
           {children}
           {/* Always drawn, dimmed when this is not the active column — a caret that only
               appears on hover leaves the affordance invisible on touch. */}
@@ -122,7 +164,11 @@ export function Th({
             width={12}
             height={12}
             strokeWidth={2.5}
-            className={cn("ef-icon", sortDirection === "asc" && "rotate-180", !sortDirection && "opacity-30")}
+            className={cn(
+              "ef-icon",
+              sortDirection === "asc" && "rotate-180",
+              !sortDirection && "opacity-30",
+            )}
           />
         </button>
       ) : (
@@ -169,7 +215,13 @@ export function Td({ numeric, pinned, className, children, ...rest }: TdProps) {
   );
 }
 
-export function TableSkeleton({ rows = 8, columns = 6 }: { rows?: number; columns?: number }) {
+export function TableSkeleton({
+  rows = 8,
+  columns = 6,
+}: {
+  rows?: number;
+  columns?: number;
+}) {
   return (
     <div className="divide-y divide-rule border-y border-rule">
       {Array.from({ length: rows }).map((_, rowIndex) => (
@@ -195,11 +247,5 @@ export function TableToolbar({
   children: ReactNode;
   className?: string;
 }) {
-  return (
-    <div
-      className={cn("dp-table-tools", className)}
-    >
-      {children}
-    </div>
-  );
+  return <div className={cn("dp-table-tools", className)}>{children}</div>;
 }

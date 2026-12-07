@@ -326,6 +326,15 @@ const MarketChart = React.memo(function MarketChart({
      * hidden chart untouched, and one resize per frame covers real ones.
      */
     let resizeFrame: number | null = null;
+    // Until the reader pans or zooms, every resize refits the lines to the plot: a chart created
+    // while its column was still being laid out would otherwise keep its first, narrow bar spacing
+    // and draw everything against the right edge.
+    let moved = false;
+    const markMoved = () => {
+      moved = true;
+    };
+    container.addEventListener("wheel", markMoved, { passive: true });
+    container.addEventListener("pointerdown", markMoved);
     const observer = new ResizeObserver((entries) => {
       const box = entries[0]?.contentRect;
       if (!box || box.width === 0 || box.height === 0) return;
@@ -336,11 +345,14 @@ const MarketChart = React.memo(function MarketChart({
           width: Math.floor(box.width),
           height: Math.floor(box.height),
         });
+        if (!moved) chart.timeScale().fitContent();
       });
     });
     observer.observe(container);
 
     return () => {
+      container.removeEventListener("wheel", markMoved);
+      container.removeEventListener("pointerdown", markMoved);
       observer.disconnect();
       if (resizeFrame !== null) cancelAnimationFrame(resizeFrame);
       chart.remove();
