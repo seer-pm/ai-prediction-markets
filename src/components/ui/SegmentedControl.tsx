@@ -27,11 +27,7 @@ export function SegmentedControl({
   return (
     <div
       role="tablist"
-      className={cn(
-        "inline-flex items-center gap-0.5",
-        !bare && "rounded-full bg-sunken p-[3px]",
-        className,
-      )}
+      className={cn("ef-tabs dp-seg", bare && "dp-seg--bare", size === "sm" && "dp-seg--sm", className)}
     >
       {segments.map((segment) => {
         const active = segment.id === value;
@@ -42,11 +38,7 @@ export function SegmentedControl({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(segment.id)}
-            className={cn(
-              "cursor-pointer rounded-full font-medium transition-colors",
-              size === "sm" ? "h-8 px-3 text-body" : "h-[34px] px-4 text-body",
-              active ? "bg-surface text-ink shadow-card" : "text-ink-3 hover:text-ink",
-            )}
+            className="t-tab dp-seg-tab"
           >
             {segment.label}
           </button>

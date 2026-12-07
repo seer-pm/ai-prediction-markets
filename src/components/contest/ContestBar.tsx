@@ -59,34 +59,31 @@ export function ContestBar({ predictionCount, onUpload, onClear, actions }: Cont
   );
 
   if (rail) {
+    // Inside the winner's trade card (.if-trade, drawn by the contest page): its head, then the
+    // run's file and actions in its label / button styles.
     return createPortal(
-      <section className="grid gap-4 rounded-lg bg-surface p-5 shadow-card" aria-label="Your run">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-lede font-medium">{finished ? "Your positions" : "Your run"}</h2>
-          <span className="inline-flex items-center gap-1.5 text-label text-ink-3">
-            {collateral.symbol}
-            <span aria-hidden>·</span>
-            <span aria-hidden className="size-1.5 rounded-full bg-chain-op" />
-            OP Mainnet
+      <>
+        <div className="if-trade-head">
+          <h2 className="if-trade-title">{finished ? "Your positions" : "Your run"}</h2>
+          <span className="if-trade-coll">
+            {collateral.symbol} ·{" "}
+            <span className="if-chain" data-chain="10">
+              OP Mainnet
+            </span>
           </span>
         </div>
-
-        <div className="grid gap-2.5 rounded-md bg-sunken p-3">
-          <p className="text-body text-ink-3">
+        <p className="if-trade-label">Your predictions</p>
+        <div className="dp-run-file">
+          <p className="dp-run-count">
             <PredictionCount count={predictionCount} />
           </p>
-          <div className="flex flex-wrap gap-2">{fileActions}</div>
+          <div className="dp-run-file-acts">{fileActions}</div>
         </div>
-
-        {/* `empty:hidden` because `actions` is a fragment whose children gate themselves: on a
-            finished contest with nothing to redeem every one renders false. Reversed so the
-            primary action, which callers pass last, leads the stack. */}
-        {actions && (
-          <div className="flex flex-col-reverse gap-2 empty:hidden [&_button]:w-full">
-            {actions}
-          </div>
-        )}
-      </section>,
+        {/* `empty:hidden`: `actions` is a fragment whose children gate themselves; on a finished
+            contest with nothing to redeem every one renders false. Reversed so the primary
+            action, which callers pass last, leads the stack. */}
+        {actions && <div className="dp-run-acts">{actions}</div>}
+      </>,
       rail,
     );
   }

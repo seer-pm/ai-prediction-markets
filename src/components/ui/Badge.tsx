@@ -3,11 +3,12 @@ import type { ReactNode } from "react";
 
 type Tone = "neutral" | "long" | "short" | "quiet";
 
+// The winner's .ef-badge tones (core.css)
 const TONES: Record<Tone, string> = {
-  neutral: "bg-sunken text-ink-3",
-  long: "bg-long-bg text-long",
-  short: "bg-short-bg text-short",
-  quiet: "bg-transparent text-ink-4",
+  neutral: "",
+  long: "ef-badge--pos",
+  short: "ef-badge--neg",
+  quiet: "dp-badge--quiet",
 };
 
 export function Badge({
@@ -22,7 +23,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex h-[22px] items-center gap-1.5 rounded-sm px-2 text-label font-medium whitespace-nowrap",
+        "ef-badge",
         TONES[tone],
         className,
       )}

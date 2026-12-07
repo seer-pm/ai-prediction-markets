@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
+import type { ReactElement, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Every contest panel needs a wallet and live data. The workspace is what is under test, so each
@@ -19,6 +20,15 @@ vi.mock("./tabs/OriginalityMarkets", () => ({
 }));
 // Wallet readiness needs wagmi; it has its own behaviour and none of it is under test here.
 vi.mock("./ReadinessRail", () => ({ ReadinessRail: () => null }));
+// The page around the panel draws from live data; the routing between panels is under test here.
+vi.mock("@/infofi/DeepContestPage", () => ({
+  DeepContestPage: ({ Component, switcher }: { Component: () => ReactElement; switcher: ReactNode }) => (
+    <>
+      {switcher}
+      <Component />
+    </>
+  ),
+}));
 
 import { useContestTabStore } from "@/stores/contestTabStore";
 import { Tab } from "./Tab";
@@ -42,45 +52,38 @@ afterEach(cleanup);
 describe("Tab (contest workspace)", () => {
   it("opens on the corrected Round 3 when the URL names no contest", () => {
     const onSelect = vi.fn();
-    render(<Tab contestId={null} onSelectContest={onSelect} />);
+    render(<Tab navigate={vi.fn()} active contestId={null} onSelectContest={onSelect} />);
     expect(visible("panel:round3")).toBe(true);
-    expect(screen.getByRole("heading", { name: "Round 3 · Originality" })).toBeTruthy();
+    expect((screen.getByRole("combobox", { name: "Switch contest" }) as HTMLSelectElement).value).toBe("round3");
     // ...and puts that contest in the URL without adding a history entry.
     expect(onSelect).toHaveBeenCalledWith("round3", { replace: true });
   });
 
   it("opens the contest the URL names", () => {
-    render(<Tab contestId="zcash" onSelectContest={vi.fn()} />);
+    render(<Tab navigate={vi.fn()} active contestId="zcash" onSelectContest={vi.fn()} />);
     expect(visible("panel:zcash")).toBe(true);
-    expect(screen.getByRole("heading", { name: "Zcash · Grants" })).toBeTruthy();
-    expect(screen.getByText("Ended")).toBeTruthy();
+    const select = screen.getByRole("combobox", { name: "Switch contest" }) as HTMLSelectElement;
+    expect(select.value).toBe("zcash");
+    expect(select.selectedOptions[0].parentElement?.getAttribute("label")).toBe("Ended");
   });
 
   it("does not mention the incorrect set anywhere, switcher included", async () => {
-    const { container } = render(<Tab contestId={null} onSelectContest={vi.fn()} />);
-    fireEvent.pointerDown(screen.getByRole("button", { name: /Switch contest/ }), {
-      button: 0,
-      pointerType: "mouse",
-    });
-    await screen.findByRole("menu");
+    const { container } = render(<Tab navigate={vi.fn()} active contestId={null} onSelectContest={vi.fn()} />);
+    expect(screen.getByRole("combobox", { name: "Switch contest" })).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/incorrect|withdraw|relaunch/i);
     expect(container.textContent).not.toMatch(/incorrect/i);
     expect(screen.queryByText("panel:round3-incorrect")).toBeNull();
   });
 
   it("lists the live contests first in the switcher", async () => {
-    render(<Tab contestId={null} onSelectContest={vi.fn()} />);
-    fireEvent.pointerDown(screen.getByRole("button", { name: /Switch contest/ }), {
-      button: 0,
-      pointerType: "mouse",
-    });
-    const items = (await screen.findAllByRole("menuitem")).map((item) => item.textContent);
+    render(<Tab navigate={vi.fn()} active contestId={null} onSelectContest={vi.fn()} />);
+    const items = screen.getAllByRole("option").map((item) => item.textContent);
     expect(items.slice(0, 2)).toEqual(["Round 3 · Originality", "Zcash · Grants Round 2"]);
   });
 
   it("falls back to Round 3 for a link to the incorrect set", () => {
     const onSelect = vi.fn();
-    render(<Tab contestId="round3-incorrect" onSelectContest={onSelect} />);
+    render(<Tab navigate={vi.fn()} active contestId="round3-incorrect" onSelectContest={onSelect} />);
     expect(visible("panel:round3")).toBe(true);
     expect(screen.queryByText("panel:round3-incorrect")).toBeNull();
     expect(onSelect).toHaveBeenCalledWith("round3", { replace: true });
@@ -88,19 +91,19 @@ describe("Tab (contest workspace)", () => {
 
   it("falls back to the last contest opened, but never to the incorrect set", () => {
     window.localStorage.setItem("active-contest", JSON.stringify("octant"));
-    const { unmount } = render(<Tab contestId={null} onSelectContest={vi.fn()} />);
+    const { unmount } = render(<Tab navigate={vi.fn()} active contestId={null} onSelectContest={vi.fn()} />);
     expect(visible("panel:octant")).toBe(true);
     unmount();
 
     window.localStorage.setItem("active-contest", JSON.stringify("round3-incorrect"));
-    render(<Tab contestId={null} onSelectContest={vi.fn()} />);
+    render(<Tab navigate={vi.fn()} active contestId={null} onSelectContest={vi.fn()} />);
     expect(visible("panel:round3")).toBe(true);
   });
 
   it("ignores a request to open the incorrect set", () => {
     const onSelect = vi.fn();
     useContestTabStore.setState({ requestedTab: "round3-incorrect" });
-    render(<Tab contestId="round3" onSelectContest={onSelect} />);
+    render(<Tab navigate={vi.fn()} active contestId="round3" onSelectContest={onSelect} />);
     expect(screen.queryByText("panel:round3-incorrect")).toBeNull();
     expect(onSelect).not.toHaveBeenCalledWith("round3-incorrect");
     expect(useContestTabStore.getState().requestedTab).toBeNull();
@@ -109,14 +112,14 @@ describe("Tab (contest workspace)", () => {
   it("still opens a contest another part of the app asks for", () => {
     const onSelect = vi.fn();
     useContestTabStore.setState({ requestedTab: "zcash" });
-    render(<Tab contestId="round3" onSelectContest={onSelect} />);
+    render(<Tab navigate={vi.fn()} active contestId="round3" onSelectContest={onSelect} />);
     expect(onSelect).toHaveBeenCalledWith("zcash");
     expect(useContestTabStore.getState().requestedTab).toBeNull();
   });
 
   it("keeps a visited contest mounted, hidden, after moving on", () => {
-    const { rerender } = render(<Tab contestId="round3" onSelectContest={vi.fn()} />);
-    rerender(<Tab contestId="octant" onSelectContest={vi.fn()} />);
+    const { rerender } = render(<Tab navigate={vi.fn()} active contestId="round3" onSelectContest={vi.fn()} />);
+    rerender(<Tab navigate={vi.fn()} active contestId="octant" onSelectContest={vi.fn()} />);
     expect(visible("panel:octant")).toBe(true);
     expect(screen.getByText("panel:round3")).toBeTruthy();
     expect(visible("panel:round3")).toBe(false);

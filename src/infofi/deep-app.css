@@ -4,3 +4,54 @@
 .dp-unclaimed { width: 100%; max-width: 1280px; margin: 0 auto; padding: var(--space-8) 24px 0; }
 .dp-unclaimed:empty { display: none; }
 @media (max-width: 767px) { .dp-unclaimed { padding: var(--space-6) 16px 0; } }
+
+/* ---------- Deep's shared primitives (src/components/ui) on the winner's classes ----------
+   Panels take the padding and surface of the winner's product cards (.rn-panel, deep.css). */
+.dp-panel { padding: var(--space-6); border-radius: var(--radius-card); }
+.dp-panel--flush { padding: 0; overflow: hidden; }
+.dp-panel-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-3); padding: var(--space-6) var(--space-6) var(--space-4); }
+.dp-panel--flush > .dp-panel-head { border-bottom: 1px solid var(--border); }
+.dp-panel-eyebrow { margin-bottom: 4px; }
+.dp-panel-title { font-size: var(--fs-lg); font-weight: var(--fw-medium); color: var(--text); }
+.dp-panel-desc { margin-top: 4px; font-size: var(--fs-sm); color: var(--text-2); max-width: 64ch; }
+.dp-panel-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.dp-panel-body { padding: var(--space-6); }
+.dp-empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); margin-top: var(--space-2); }
+.dp-table-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border); }
+/* The winner pins the first column; Deep's tables say which column is pinned */
+.ef-table th.dp-unpinned:first-child, .ef-table td.dp-unpinned:first-child { position: static; }
+.ef-table th.dp-unpinned:first-child { position: sticky; }
+
+/* Danger and success: Deep's extra button tones, on the winner's soft colour pairs */
+.ef-btn.dp-btn--danger { background: var(--neg-soft); color: var(--neg); }
+.ef-btn.dp-btn--success { background: var(--pos); color: var(--on-pos); }
+@media (hover: hover) {
+  .ef-btn.dp-btn--danger:hover { background: var(--neg-soft); color: var(--neg); filter: brightness(.96); }
+  .ef-btn.dp-btn--success:hover { background: var(--pos-hover); }
+}
+.ef-badge.dp-badge--quiet { background: transparent; color: var(--text-3); }
+
+/* SegmentedControl: the winner's segmented tabs (.ef-tabs .t-tabs) with a CSS pill */
+.dp-seg { display: inline-flex; gap: 3px; padding: 3px; border-radius: 48px; background: var(--tabs-bar-bg); }
+.dp-seg--bare { padding: 0; background: transparent; }
+.dp-seg .dp-seg-tab { height: 34px; padding: 4px 14px; border-radius: 48px; font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--tabs-text-muted); }
+.dp-seg--sm .dp-seg-tab { height: 30px; padding: 4px 12px; }
+.dp-seg .dp-seg-tab[aria-selected="true"] { background: var(--tabs-pill-bg); color: var(--tabs-text-active); box-shadow: 0 0 0 1px var(--input-border); }
+
+/* Contest page: Deep's contest switcher on the winner's back-link row */
+.dp-backrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+.dp-switch { display: block; min-width: 220px; }
+.dp-switch .ef-input { height: 40px; font-size: var(--fs-sm); }
+/* The trade card holds Deep's run controls (ContestBar) */
+.dp-trade-host { display: contents; }
+.dp-app-slot { display: grid; gap: var(--space-6); min-width: 0; }
+.dp-app-slot:empty { display: none; }
+.dp-app { display: grid; gap: var(--space-6); min-width: 0; }
+.dp-app:empty { display: none; }
+.dp-run-file { display: grid; gap: var(--space-3); padding: var(--space-3); border-radius: var(--radius-row); background: var(--surface-2); }
+.dp-run-count { font-size: var(--fs-sm); color: var(--text-2); }
+.dp-run-count .font-mono { font-family: var(--font-mono); color: var(--text); }
+.dp-run-file-acts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.dp-run-acts { display: flex; flex-direction: column-reverse; gap: var(--space-2); }
+.dp-run-acts:empty { display: none; }
+.dp-run-acts .ef-btn { width: 100%; }

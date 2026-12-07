@@ -283,7 +283,7 @@ export function createDeep(env) {
     }
     render();
     var lastNarrow = narrowTree();
-    window.addEventListener('resize', function () { var n = narrowTree(); if (n !== lastNarrow) { lastNarrow = n; render(); } });
+    env.listen(window, 'resize', function () { var n = narrowTree(); if (n !== lastNarrow) { lastNarrow = n; render(); } });
     return {
       // soft: mark the row without unfolding the list to reach it
       select: function (i, soft) { sel = i; if (i >= shown && !query && !soft) { shown = d.rows.length; render(); } else mark(i); },
@@ -623,7 +623,7 @@ export function createDeep(env) {
     render(false);
     playOnce(canvas, function (a) { if (a) { play(canvas); setTimeout(function () { canvas.classList.add('is-settled'); }, 1200); } });
     var tm = null;
-    window.addEventListener('resize', function () { clearTimeout(tm); tm = setTimeout(function () { if (canvas.clientWidth !== lastW) render(false); }, 120); });
+    env.listen(window, 'resize', function () { clearTimeout(tm); tm = setTimeout(function () { if (canvas.clientWidth !== lastW) render(false); }, 120); });
     return { open: function (k) { if (keyOf(k) !== cur() || path.length > 1) goTo(k, true); }, focus: setFocus, el: host, key: cur };
   }
 
@@ -786,7 +786,7 @@ export function createDeep(env) {
   }
   // A map tile opens its repository in the funding tree
   function openInTree(ft, key) {
-    if (!ft) { window.location.href = '/contests/round2-l1'; return; }
+    if (!ft) { env.navigate('/contests/round2-l1'); return; }
     ft.open(key); setQS({ repo: key });
     $('#dp-ft').scrollIntoView({ block: 'start', behavior: K.rm() ? 'auto' : 'smooth' });
   }
@@ -814,7 +814,7 @@ export function createDeep(env) {
     var lastW = 0;
     function draw() {
       lastW = host.clientWidth;
-      calibration(host, c, function () { window.location.href = '/contests/' + encodeURIComponent(c.id) + '?view=calibration'; });
+      calibration(host, c, function () { env.navigate('/contests/' + encodeURIComponent(c.id) + '?view=calibration'); });
       // Each point starts on the diagonal (x + y = the reference line's x1 + y1) and moves to its place
       var ref = $('.dv-ref', host), k = ref ? Number(ref.getAttribute('x1')) + Number(ref.getAttribute('y1')) : 0;
       $$('.dv-pt', host).forEach(function (b) {
@@ -825,7 +825,7 @@ export function createDeep(env) {
     draw();
     playOnce(host, function (anim) { if (anim) play(host); });
     var tm = null;
-    window.addEventListener('resize', function () { clearTimeout(tm); tm = setTimeout(function () { if (host.clientWidth !== lastW) draw(); }, 120); });
+    env.listen(window, 'resize', function () { clearTimeout(tm); tm = setTimeout(function () { if (host.clientWidth !== lastW) draw(); }, 120); });
   }
 
   function ixLeaders(lb) {
@@ -883,14 +883,14 @@ export function createDeep(env) {
   }
 
   function pageContest() {
-    var id = K.qs('id'), c = contest(id), notice = $('#dp-notice');
+    var id = env.contestId || '', c = contest(id), notice = $('#dp-notice');
     if (!c) {
       var hidden = (DP.contests || []).filter(function (x) { return x.id === id; })[0];
       c = hidden && hidden.replacedBy ? contest(hidden.replacedBy) : LIVE;
       if (id) { notice.hidden = false; notice.innerHTML = U.icon('info', { size: 16 }) + '<span>' + esc(hidden && hidden.notice ? hidden.notice : 'No contest called "' + id + '".') + ' Showing ' + esc(c.label) + '.</span>'; }
     }
     var d = data(c);
-    doc.title = c.label + ' · Deep by Seer';
+    env.setTitle(c.label + ' · Deep by Seer');
     $('#dp-status').innerHTML = statusBadge(c) + '<span class="if-chain" data-chain="10">OP Mainnet</span><span>' + esc((DP.app && DP.app.collateral) || 'sUSDS') + '</span>';
     $('#dp-h1').textContent = c.label;
     $('#dp-q').textContent = question(c);
@@ -943,9 +943,9 @@ export function createDeep(env) {
     if (row0) t.select(d.rows.indexOf(row0), true);
     mount();
     var mq = window.matchMedia('(max-width: 1023px)');
-    if (mq.addEventListener) mq.addEventListener('change', mount);
+    env.listen(mq, 'change', mount);
     var bar = $('#dp-tradebar');
-    if (d.rows.length) { bar.hidden = false; doc.body.classList.add('sa-has-tradebar'); $('#dp-tradebar-label').textContent = (c.status === 'live' ? 'Trade ' : 'Redeem · ') + shortName(row0.name); }
+    if (d.rows.length) { bar.hidden = false; env.tradebar(true); $('#dp-tradebar-label').textContent = (c.status === 'live' ? 'Trade ' : 'Redeem · ') + shortName(row0.name); }
     $('#dp-trade-cta').addEventListener('click', function () {
       if (K.narrow()) U.sheet.open($('#dp-sheet')); else if (panel) { side.scrollIntoView({ block: 'nearest', behavior: K.rm() ? 'auto' : 'smooth' }); panel.focus(); }
     });
@@ -1015,7 +1015,7 @@ export function createDeep(env) {
       vt.hidden = view !== 'tree'; va.hidden = view === 'tree';
       // The fixed trade bar would cover the chart's lowest points; the trade sheet comes from a point's sheet instead
       var bar = $('#dp-tradebar'), showBar = view === 'tree' && d.rows.length > 0;
-      bar.hidden = !showBar; doc.body.classList.toggle('sa-has-tradebar', showBar);
+      bar.hidden = !showBar; env.tradebar(showBar);
       h.textContent = view === 'tree' ? 'Ranking' : alt === 'cal' ? 'Market against jury' : 'How the market called it';
       if (view === 'alt') draw();
     }
@@ -1023,7 +1023,7 @@ export function createDeep(env) {
     var q = K.qs('view');
     if (q === 'calibration' || q === 'calls') api.set('alt');
     var tm = null;
-    window.addEventListener('resize', function () { clearTimeout(tm); tm = setTimeout(function () { if (view === 'alt' && va.clientWidth !== lastW) draw(); }, 120); });
+    env.listen(window, 'resize', function () { clearTimeout(tm); tm = setTimeout(function () { if (view === 'alt' && va.clientWidth !== lastW) draw(); }, 120); });
     return { tree: function () { if (view !== 'tree') api.set('tree'); } };
   }
 
@@ -1042,7 +1042,7 @@ export function createDeep(env) {
   }
   function onResize(el, fn) {
     var w = el.clientWidth, tmr = null;
-    window.addEventListener('resize', function () { clearTimeout(tmr); tmr = setTimeout(function () { if (el.clientWidth !== w) { w = el.clientWidth; fn(); } }, 120); });
+    env.listen(window, 'resize', function () { clearTimeout(tmr); tmr = setTimeout(function () { if (el.clientWidth !== w) { w = el.clientWidth; fn(); } }, 120); });
   }
   function secHead(title, line) { return '<h2 class="sa-h2" id="dp-split-h">' + esc(title) + '</h2><p class="dp-sec-line">' + esc(line) + '</p>'; }
 
@@ -1358,7 +1358,7 @@ export function createDeep(env) {
     tileTips($('#dp-tm-wrap', host), tm);
     draw();
     var tmr = null;
-    window.addEventListener('resize', function () { clearTimeout(tmr); tmr = setTimeout(function () { if (!host.hidden && tm.clientWidth !== lastW) draw(); }, 120); });
+    env.listen(window, 'resize', function () { clearTimeout(tmr); tmr = setTimeout(function () { if (!host.hidden && tm.clientWidth !== lastW) draw(); }, 120); });
     return tm;
   }
 

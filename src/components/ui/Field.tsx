@@ -17,7 +17,7 @@ export function Field({ label, htmlFor, children, hint, error, aside, className 
   return (
     <div className={cn("space-y-1.5", className)}>
       <div className="flex items-end justify-between gap-3">
-        <label htmlFor={htmlFor} className="text-body font-medium text-ink">
+        <label htmlFor={htmlFor} className="ef-field-label">
           {label}
         </label>
         {aside && <div className="flex items-center gap-3 text-body text-ink-3">{aside}</div>}
@@ -25,9 +25,9 @@ export function Field({ label, htmlFor, children, hint, error, aside, className 
       {children}
       {/* Errors live under the field, never inside the submit button. */}
       {error ? (
-        <p className="text-body text-short">{error}</p>
+        <p className="ef-error" role="alert">{error}</p>
       ) : hint ? (
-        <p className="text-body text-ink-3">{hint}</p>
+        <p className="ef-hint">{hint}</p>
       ) : null}
     </div>
   );
@@ -124,10 +124,7 @@ export const TextInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLIn
     return (
       <input
         ref={ref}
-        className={cn(
-          "h-11 w-full rounded-md border border-[var(--input-border)] bg-sunken px-3 text-body text-ink transition-colors outline-none placeholder:text-ink-4 hover:border-ink-3 focus:border-primary focus:ring-2 focus:ring-primary-rule disabled:cursor-not-allowed disabled:text-ink-4",
-          className,
-        )}
+        className={cn("ef-input", className)}
         {...rest}
       />
     );

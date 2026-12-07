@@ -1,0 +1,224 @@
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { Button, EmptyState } from "@/components/ui";
+import ErrorBoundary from "@/components/ErrorBoundary";
+import { ContestProvider } from "@/components/contest/ContestContext";
+import { ReadinessRail } from "@/components/ReadinessRail";
+import { SEER_MARKETS_URL } from "@/utils/constants";
+import { initUI, listeners, makeDeep, type TradeHook } from "./deepRuntime";
+import { useDeepEnvData } from "./useDeepEnv";
+
+interface Props {
+  contestId: string;
+  finished: boolean;
+  /** The contest's own panel: its prices over time, positions table and run actions */
+  Component: ComponentType;
+  active: boolean;
+  navigate: (path: string) => void;
+  /** Deep: the contest switcher, beside the winner's back link */
+  switcher?: ReactNode;
+}
+
+/**
+ * One contest: the winner's contest page (designs/infofi/deep/contest.html), drawn by the ported
+ * deep.js pageContest() from live data. The winner's trade card holds Deep's own run controls
+ * (ContestBar portals into it), and the contest's panel (chart over time, tables, dialogs) sits in
+ * the page column after the winner's sections.
+ *
+ * The page's static markup is re-created whenever the contest or the query changes (the winner's
+ * page functions run once per page load); the two hosts below live outside it so the panel and its
+ * trade state survive.
+ */
+export function DeepContestPage({ contestId, finished, Component, active, navigate, switcher }: Props) {
+  const { data, error } = useDeepEnvData();
+  const [cardHost] = useState(() => {
+    const el = document.createElement("div");
+    el.className = "dp-trade-host";
+    return el;
+  });
+  const [appHost] = useState(() => {
+    const el = document.createElement("div");
+    el.className = "dp-app";
+    return el;
+  });
+  const [switchHost] = useState(() => document.createElement("div"));
+  const [tradebar, setTradebar] = useState(false);
+  const [title, setTitle] = useState<string | null>(null);
+
+  // The query this page was opened with (?view=calibration); kept while the page is hidden
+  const searchRef = useRef("");
+  if (active) searchRef.current = window.location.search;
+  // Data is read once per visit: a background refetch would otherwise redraw under the reader
+  const [shown, setShown] = useState(data);
+  if (data && !shown) setShown(data);
+  const key = `${contestId}|${searchRef.current}`;
+
+  const root = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el || !shown) return;
+    const trade: TradeHook = (target, model, o) => {
+      // The winner's card: its shell, with Deep's run controls inside (see ContestBar)
+      target.innerHTML = "";
+      const card = document.createElement("section");
+      card.className = "if-trade dp-trade";
+      card.setAttribute("aria-label", finished ? "Your positions" : "Your run");
+      card.appendChild(cardHost);
+      const seer = document.createElement("a");
+      seer.className = "ef-btn ef-btn--neutral ef-btn--pill ef-btn--block dp-trade-seer";
+      seer.target = "_blank";
+      seer.rel = "noopener noreferrer";
+      const href = model && model.id ? `https://app.seer.pm/markets/${model.chainId || 10}/${model.id}` : SEER_MARKETS_URL;
+      seer.href = href;
+      const label = (name?: string) => {
+        seer.textContent = (finished ? "Open " : "Trade ") + (name && model?.id ? name + " " : "") + "on Seer ↗";
+      };
+      label(o?.outcome);
+      card.appendChild(seer);
+      target.appendChild(card);
+      return { el: card, select: label, focus: () => (cardHost.querySelector("button, a, input") as HTMLElement | null)?.focus() };
+    };
+    const ls = listeners();
+    makeDeep(el, "contest", shown, trade, { contestId, navigate, setTitle, tradebar: setTradebar, listen: ls.listen }).pageContest();
+    initUI(el);
+    el.querySelector("#dp-app-slot")?.appendChild(appHost);
+    el.querySelector("#dp-switch-slot")?.appendChild(switchHost);
+    return ls.off;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, shown]);
+
+  useEffect(() => {
+    if (!active) return;
+    if (title) document.title = title;
+    document.body.classList.toggle("sa-has-tradebar", tradebar);
+    return () => document.body.classList.remove("sa-has-tradebar");
+  }, [active, title, tradebar]);
+
+  return (
+    <>
+      <div ref={root} key={key} data-sheet-scope>
+        <main className="sa-main dp-contest" aria-busy={!shown || undefined}>
+          <div className="dp-backrow">
+            <a className="sa-back" href="/">
+              ← All contests
+            </a>
+            <div className="dp-switch-slot" id="dp-switch-slot"></div>
+          </div>
+          <p className="sa-notice dp-notice" id="dp-notice" role="status" hidden></p>
+          {error && (
+            <p className="sa-notice" role="alert">
+              The contest could not be loaded: {error.message}
+            </p>
+          )}
+          <header className="dp-head">
+            <div className="dp-head-text">
+              <p className="dp-status" id="dp-status"></p>
+              <h1 className="sa-h1" id="dp-h1">
+                Contest
+              </h1>
+              <p className="sa-lede" id="dp-q"></p>
+            </div>
+            <div className="dp-ctas">
+              <a className="ef-btn ef-btn--primary ef-btn--pill" href="/run" id="dp-run">
+                Run your agent →
+              </a>
+              <a className="ef-btn ef-btn--neutral ef-btn--pill" href="/run" id="dp-csv">
+                Download CSV template
+              </a>
+            </div>
+          </header>
+          <dl className="dp-stats" id="dp-stats"></dl>
+          <div className="dp-layout">
+            <div className="dp-treebox">
+              <section className="dp-split" id="dp-split" aria-labelledby="dp-split-h" hidden></section>
+              <section className="dp-ftc" id="dp-ft" aria-labelledby="dp-ft-h" hidden>
+                <h2 className="sa-h2" id="dp-ft-h">
+                  The funding tree
+                </h2>
+                <div id="dp-ft-host"></div>
+              </section>
+              <section className="dp-ranking" aria-labelledby="dp-tree-h">
+                <div className="dp-tree-head">
+                  <h2 className="sa-h2" id="dp-tree-h">
+                    Ranking
+                  </h2>
+                  <div className="dp-tree-tools">
+                    <div className="ef-tabs t-tabs dp-view" role="radiogroup" aria-label="View" id="dp-view" hidden>
+                      <span className="t-tabs-pill" aria-hidden="true"></span>
+                      <button type="button" className="t-tab" role="radio" aria-checked="true" data-value="tree">
+                        Ranking
+                      </button>
+                      <button type="button" className="t-tab" role="radio" aria-checked="false" data-value="alt" id="dp-view-alt">
+                        Calibration
+                      </button>
+                    </div>
+                    <button type="button" className="ef-btn ef-btn--secondary ef-btn--pill" id="dp-trade-cta">
+                      Trade a repository
+                    </button>
+                  </div>
+                </div>
+                <div id="dp-v-tree">
+                  <p className="dp-hint" id="dp-hint"></p>
+                  <div id="dp-legend"></div>
+                  <div id="dp-tree"></div>
+                </div>
+                <div id="dp-v-alt" hidden></div>
+              </section>
+              <section className="dp-jury" id="dp-jury" hidden></section>
+              {/* Deep: the contest's prices over time, your positions and the run's dialogs */}
+              <div id="dp-app-slot" className="dp-app-slot"></div>
+              <p className="dp-links" id="dp-links"></p>
+            </div>
+            <aside className="dp-side" id="dp-side" aria-label="Trade"></aside>
+          </div>
+        </main>
+        <div className="sa-tradebar" id="dp-tradebar" hidden>
+          <button type="button" className="ef-btn ef-btn--primary ef-btn--pill" data-sheet-open="dp-sheet">
+            <span id="dp-tradebar-label">Trade</span>
+          </button>
+        </div>
+        <Sheet id="dp-sheet" title="Trade" extraClass="dp-sheet" bodyId="dp-sheet-body" />
+        <Sheet id="dp-dv-sheet" title="Details" />
+      </div>
+
+      {switcher && createPortal(switcher, switchHost)}
+      {createPortal(
+        <ErrorBoundary
+          fallback={(err) => (
+            <EmptyState
+              title="This contest could not be displayed"
+              description={err.message}
+              actions={<Button onClick={() => window.location.reload()}>Reload the page</Button>}
+            />
+          )}
+        >
+          {/* The three steps before a first trade; nothing once you are through or once it ended */}
+          {!finished && <ReadinessRail />}
+          <ContestProvider finished={finished} contestId={contestId} rail={cardHost}>
+            <Component />
+          </ContestProvider>
+        </ErrorBoundary>,
+        appHost,
+      )}
+    </>
+  );
+}
+
+function Sheet({ id, title, extraClass, bodyId }: { id: string; title: string; extraClass?: string; bodyId?: string }) {
+  return (
+    <div className={"ef-sheet t-panel-slide" + (extraClass ? " " + extraClass : "")} id={id} aria-labelledby={id + "-h"} hidden data-open="false">
+      <span className="ef-sheet-grab" aria-hidden="true"></span>
+      <div className="ef-sheet-head">
+        <h2 className="ef-sheet-title" id={id + "-h"}>
+          {title}
+        </h2>
+        <button type="button" className="ef-btn ef-btn--icon ef-btn--ghost ef-btn--sm" data-sheet-close aria-label="Close">
+          <svg className="ef-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </div>
+      {bodyId ? <div id={bodyId}></div> : <div data-dv-body></div>}
+    </div>
+  );
+}

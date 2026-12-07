@@ -1,21 +1,25 @@
 import { useEffect, useRef } from "react";
-import { initUI, makeDeep } from "./deepRuntime";
+import { initUI, listeners, makeDeep } from "./deepRuntime";
 import { useDeepEnvData } from "./useDeepEnv";
 
 /**
  * Deep's front page: the winner's contests index (designs/infofi/deep/index.html), its markup as
  * written there, drawn by the ported deep.js pageIndex() from live data.
  */
-export function DeepIndexPage() {
+export function DeepIndexPage({ navigate }: { navigate: (path: string) => void }) {
   const root = useRef<HTMLElement>(null);
   const { data, error } = useDeepEnvData();
 
   useEffect(() => {
     const el = root.current;
     if (!el || !data) return;
-    makeDeep(el, "contests", data).pageIndex();
+    const ls = listeners();
+    makeDeep(el, "contests", data, undefined, { navigate, listen: ls.listen }).pageIndex();
     initUI(el);
-  }, [data]);
+    return ls.off;
+    // Drawn once per load of the data: a background refetch must not redraw under the reader
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!data]);
 
   return (
     <main id="main" className="sa-main dp-index" ref={root} aria-busy={!data || undefined}>

@@ -20,14 +20,38 @@ export type TradeHook = (el: HTMLElement, model: any, o: any) => { el?: HTMLElem
  * One instance of the winner's Deep page logic, scoped to `root` (several contest pages can be
  * mounted at once). Returns the page functions of the ported deep.js.
  */
-export function makeDeep(root: HTMLElement, page: DeepPageName, data: DeepLive, trade?: TradeHook) {
+export interface PageEnv {
+  contestId?: string;
+  navigate: (path: string) => void;
+  setTitle?: (title: string) => void;
+  tradebar?: (on: boolean) => void;
+  /** addEventListener whose listener the page removes when it unmounts */
+  listen: (target: EventTarget, type: string, fn: EventListener) => void;
+}
+
+export function makeDeep(root: HTMLElement, page: DeepPageName, data: DeepLive, trade: TradeHook | undefined, env: PageEnv) {
   const { I, K } = standalone({
     root,
     snapshotLabel: readLabel(data),
     marketHref: (chainId: string, id: string) => `https://app.seer.pm/markets/${chainId}/${id}`,
     trade: trade ?? (() => ({ select() {}, focus() {} })),
   });
-  return createDeep({ page, D: data.D, DT: data.DT, juror: data.juror, I, K, guideUrl: GUIDE_URL });
+  return createDeep({
+    page, D: data.D, DT: data.DT, juror: data.juror, I, K, guideUrl: GUIDE_URL,
+    setTitle: () => {}, tradebar: () => {}, ...env,
+  });
+}
+
+/** A listener registry for one page instance: `listen` for the page, `off()` on unmount */
+export function listeners() {
+  const offs: Array<() => void> = [];
+  return {
+    listen: (t: EventTarget, type: string, fn: EventListener) => {
+      t.addEventListener(type, fn);
+      offs.push(() => t.removeEventListener(type, fn));
+    },
+    off: () => offs.splice(0).forEach((f) => f()),
+  };
 }
 
 /** Wires the winner's data-tip / sheet / tab hooks inside a freshly rendered root */

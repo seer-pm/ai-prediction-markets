@@ -47,7 +47,7 @@ export function Table({
       // `border-separate` (with zero spacing) rather than `border-collapse`:
       // collapsed borders are dropped from sticky sections, so the header rule
       // would disappear the moment the header pinned.
-      className={cn("w-full border-separate border-spacing-0 text-body", className)}
+      className={cn("ef-table dp-table", className)}
       style={{ minWidth }}
     >
       {children}
@@ -61,7 +61,7 @@ export function Table({
  */
 export function Thead({ children, multiRow = false }: { children: ReactNode; multiRow?: boolean }) {
   return (
-    <thead className="sticky top-0 z-20">
+    <thead>
       {multiRow ? children : <tr>{children}</tr>}
     </thead>
   );
@@ -106,24 +106,14 @@ export function Th({
               : "none"
           : undefined
       }
-      className={cn(
-        "h-11 border-b border-rule bg-surface px-3 text-label font-medium whitespace-nowrap text-ink-3 sm:px-6",
-        numeric ? "text-right" : "text-left",
-        pinned &&
-          "sticky left-0 z-20 after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-rule",
-        className,
-      )}
+      className={cn(numeric && "num", !pinned && "dp-unpinned", className)}
       {...rest}
     >
       {onSort ? (
         <button
           type="button"
           onClick={onSort}
-          className={cn(
-            "inline-flex cursor-pointer items-center gap-1 transition-colors hover:text-ink",
-            // The active column is the one the rank numbers follow, so it carries the emphasis.
-            sortDirection && "text-ink",
-          )}
+          className="ef-sort"
         >
           {children}
           {/* Always drawn, dimmed when this is not the active column — a caret that only
@@ -132,11 +122,7 @@ export function Th({
             width={12}
             height={12}
             strokeWidth={2.5}
-            className={cn(
-              "shrink-0 transition-transform",
-              sortDirection === "asc" && "rotate-180",
-              !sortDirection && "opacity-30",
-            )}
+            className={cn("ef-icon", sortDirection === "asc" && "rotate-180", !sortDirection && "opacity-30")}
           />
         </button>
       ) : (
@@ -161,7 +147,7 @@ export function Tr({
   ref?: Ref<HTMLTableRowElement>;
 }) {
   return (
-    <tr ref={ref} className={cn("group transition-colors hover:bg-sunken", className)}>
+    <tr ref={ref} className={cn("group", className)}>
       {children}
     </tr>
   );
@@ -175,13 +161,7 @@ interface TdProps extends TdHTMLAttributes<HTMLTableCellElement> {
 export function Td({ numeric, pinned, className, children, ...rest }: TdProps) {
   return (
     <td
-      className={cn(
-        "border-b border-rule px-3 py-4 whitespace-nowrap text-ink-2 sm:px-6",
-        numeric && "text-right font-mono",
-        pinned &&
-          "sticky left-0 z-[1] bg-surface transition-colors group-hover:bg-sunken after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-rule",
-        className,
-      )}
+      className={cn(numeric && "num", !pinned && "dp-unpinned", className)}
       {...rest}
     >
       {children}
@@ -217,10 +197,7 @@ export function TableToolbar({
 }) {
   return (
     <div
-      className={cn(
-        "flex flex-col gap-3 border-b border-rule px-6 py-4 sm:flex-row sm:items-center sm:justify-between",
-        className,
-      )}
+      className={cn("dp-table-tools", className)}
     >
       {children}
     </div>

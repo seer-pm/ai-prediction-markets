@@ -110,11 +110,12 @@ const AppContent: React.FC = () => {
    */
   const navigate = useCallback(
     (path: string, options?: { replace?: boolean }) => {
-      if (window.location.pathname !== path) {
+      if (window.location.pathname + window.location.search !== path) {
         if (options?.replace) window.history.replaceState(null, "", path);
         else window.history.pushState(null, "", path);
       }
-      show({ view: viewFromPath(path), contestId: contestIdFromPath(path) });
+      const pathname = path.split("?")[0];
+      show({ view: viewFromPath(pathname), contestId: contestIdFromPath(pathname) });
     },
     [show],
   );
@@ -230,16 +231,17 @@ const AppContent: React.FC = () => {
                 state, so a trip to the leaderboard would silently reset an in-progress trade. */}
             {mounted.has("contests") && (
               <div style={{ display: route.view === "contests" ? "block" : "none" }}>
-                <DeepIndexPage />
+                <DeepIndexPage navigate={navigate} />
               </div>
             )}
 
             {mounted.has("markets") && (
-              <div className="sa-main" style={{ display: route.view === "markets" ? "block" : "none" }}>
+              <div style={{ display: route.view === "markets" ? "block" : "none" }}>
                 <Tab
                   contestId={route.view === "markets" ? route.contestId : null}
                   onSelectContest={openContest}
-                  onOpenIndex={() => goTo("contests")}
+                  navigate={navigate}
+                  active={route.view === "markets"}
                 />
               </div>
             )}
