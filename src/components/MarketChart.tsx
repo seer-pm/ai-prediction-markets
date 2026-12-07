@@ -47,8 +47,13 @@ const SERIES_COLORS = [
 ];
 
 /** A price as the winner prints it: percent, one decimal */
-const formatPricePct = (value: number) =>
-  `${(Math.abs(value) < 0.0005 ? 0 : value * 100).toFixed(1)}%`;
+const formatPricePct = (value: number) => {
+  const p = value * 100;
+  if (!Number.isFinite(p) || Math.abs(p) < 1e-9) return "0%";
+  // Small weights keep their precision rather than all reading "0.0%" (the winner writes "<0.1%")
+  if (Math.abs(p) < 0.1) return "<0.1%";
+  return `${p.toFixed(Math.abs(p) < 1 ? 2 : 1)}%`;
+};
 
 /** Axis, grid and crosshair colours come from the theme tokens, read when the theme changes. */
 const chromeOptions = () => {
@@ -374,7 +379,7 @@ const MarketChart = React.memo(function MarketChart({
         title={title}
         description={description}
         actions={
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-x-4 gap-y-2">
             {totalVolumeMarket && (
               <span className="text-body text-ink-3">{totalVolumeMarket}</span>
             )}

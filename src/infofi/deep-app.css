@@ -431,3 +431,5 @@ body.sa-app-body[data-scroll-locked] {
 .dp-scroll-hint {
   padding: var(--space-2) var(--space-6) var(--space-3);
 }
+/* Phones: the merged-wallets tag gives its room to the name */
+@media (max-width: 639px) { .lb-merged { display: none; } }

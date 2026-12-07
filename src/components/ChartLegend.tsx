@@ -79,7 +79,7 @@ export function ChartLegend({
         onMouseLeave={() => onHover(null)}
       >
         <ScrollFade className="h-full min-h-0">
-          <div className="grid grid-cols-2 gap-1 pr-0.5 sm:grid-cols-3 md:grid-cols-1">
+          <div className="grid grid-cols-1 gap-1 pr-0.5 sm:grid-cols-2 md:grid-cols-1">
             {filtered.length === 0 && (
               <p className="px-1 py-1 text-body text-ink-4">
                 No outcomes match.

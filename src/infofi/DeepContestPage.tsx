@@ -82,7 +82,8 @@ export function DeepContestPage({
       target.innerHTML = "";
       const card = document.createElement("section");
       card.className = "if-trade dp-trade";
-      const title = finished ? "Your positions" : "Your run";
+      // The winner's card title; Deep's run controls sit inside it
+      const title = "Trade";
       card.setAttribute("aria-label", title);
       // The winner's card head, then (ended contests) its settled notice, then Deep's controls
       card.innerHTML =
@@ -90,7 +91,7 @@ export function DeepContestPage({
         `<span class="if-trade-coll">${collateral.symbol} · <span class="if-chain" data-chain="10">OP Mainnet</span></span></div>` +
         (finished
           ? `<p class="if-trade-closed"><svg class="ef-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>` +
-            `<span>This contest has settled. Winning positions redeem for ${collateral.symbol}: Redeem shows here when your trade wallet holds any.</span></p>`
+            `<span>This market has settled. Winning tokens redeem for ${collateral.symbol}.</span></p>`
           : "");
       card.appendChild(cardHost);
       const seer = document.createElement("a");
@@ -283,7 +284,7 @@ export function DeepContestPage({
         </div>
         <Sheet
           id="dp-sheet"
-          title={finished ? "Your positions" : "Your run"}
+          title="Trade"
           extraClass="dp-sheet"
           bodyId="dp-sheet-body"
         />

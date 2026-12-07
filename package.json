@@ -28,7 +28,7 @@
     "@reown/appkit-adapter-wagmi": "^1.8.4",
     "@seer-pm/react": "^0.0.9",
     "@seer-pm/sdk": "^0.0.18",
-    "@seer-pm/ui-kit": "file:vendor/seer-pm-ui-kit-0.0.3-infofi.3.tgz",
+    "@seer-pm/ui-kit": "file:vendor/seer-pm-ui-kit-0.0.3-infofi.4.tgz",
     "@supabase/supabase-js": "^2.57.4",
     "@swapr/sdk": "https://github.com/seer-pm/swapr-sdk#4a521db50bcdfafc89ef838356791e02ebc609cd",
     "@tailwindcss/vite": "^4.1.13",

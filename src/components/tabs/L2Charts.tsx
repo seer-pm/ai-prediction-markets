@@ -73,7 +73,7 @@ export default function L2Charts({
       actions={
         repoOptions.length > 0 && (
           <Select
-            className="w-full sm:w-64"
+            className="w-full max-w-full sm:w-64"
             placeholder="Select a repository"
             searchPlaceholder="Search repositories…"
             options={repoOptions}

@@ -1,3 +1,4 @@
+import { usd } from "@/components/leaderboard/usd";
 import { Tooltip } from "@/components/ui";
 import { useSusdsUsdRate } from "@/hooks/useConvertSavingsTokens";
 import { collateral } from "@/utils/constants";
@@ -54,7 +55,7 @@ export function FigureLabel({
   const format = (susds: number) =>
     usdRate === undefined
       ? `${formatAmount(susds)} ${collateral.symbol}`
-      : `$${formatAmount(susds * usdRate)}`;
+      : usd(susds * usdRate);
   const visible = `${estimated ? "≈" : ""}${format(cash * unitPrice)}`;
 
   if (tokens === undefined) {
