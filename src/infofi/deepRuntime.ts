@@ -9,12 +9,14 @@ export type DeepPageName = "contests" | "contest" | "run" | "leaderboard";
 
 /** The label the winner printed as "Snapshot 20 Oct 2026": here, when the live prices were read */
 export function readLabel(data: DeepLive): string {
-  const U = (window as any).SeerUI;
+  const U = (window as unknown as { SeerUI: SeerUIApi }).SeerUI;
   if (import.meta.env.DEV && new URLSearchParams(window.location.search).get("fixture") === "winner") return U.fmt.snapshot("2026-10-20");
   return "Prices read " + U.fmt.date(data.readAt);
 }
 
-export type TradeHook = (el: HTMLElement, model: any, o: any) => { el?: HTMLElement; select: (name: string) => void; focus: () => void };
+/** The model and options deep.js passes to K.trade (winner shapes) */
+export interface TradeModel { id?: string; chainId?: string | number }
+export type TradeHook = (el: HTMLElement, model: TradeModel | null, o: { outcome?: string } | undefined) => { el?: HTMLElement; select: (name: string) => void; focus: () => void };
 
 /**
  * One instance of the winner's Deep page logic, scoped to `root` (several contest pages can be
@@ -28,6 +30,9 @@ export interface PageEnv {
   /** addEventListener whose listener the page removes when it unmounts */
   listen: (target: EventTarget, type: string, fn: EventListener) => void;
 }
+
+/** The winner's SeerUI (src/infofi/vendor/ui.js), the parts the app calls */
+interface SeerUIApi { fmt: { snapshot: (iso?: string) => string; date: (iso: string) => string }; init?: (root: HTMLElement) => void }
 
 export function makeDeep(root: HTMLElement, page: DeepPageName, data: DeepLive, trade: TradeHook | undefined, env: PageEnv) {
   const { I, K } = standalone({
@@ -56,7 +61,7 @@ export function listeners() {
 
 /** Wires the winner's data-tip / sheet / tab hooks inside a freshly rendered root */
 export function initUI(root: HTMLElement) {
-  (window as any).SeerUI?.init?.(root);
+  (window as unknown as { SeerUI: SeerUIApi }).SeerUI?.init?.(root);
 }
 
 const versions = new WeakMap<object, number>();

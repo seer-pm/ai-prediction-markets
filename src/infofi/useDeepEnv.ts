@@ -26,6 +26,7 @@ export function useDeepEnvData(): { data: DeepLive | null; error: Error | null }
   return { data: live.data ?? null, error: (live.error as Error | null) ?? null };
 }
 
+/* eslint-disable @typescript-eslint/no-explicit-any -- the winner's snapshot, read as it is (dev only) */
 async function loadWinnerFixture(): Promise<DeepLive> {
   const win: Record<string, unknown> = {};
   for (const f of ["data.js", "tree-data.js"]) {
