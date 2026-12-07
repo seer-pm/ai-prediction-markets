@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-product="deep">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/deep-mark.svg" />
@@ -11,20 +11,14 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400..600&family=Host+Grotesk:ital,wght@0,300..800;1,300..800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400..600&family=Host+Grotesk:ital,wght@0,300..800;1,300..800&family=Instrument+Serif:ital@0;1&display=swap"
     />
     <script>
-      // Before first paint, so a stored dark choice never flashes light. No stored choice means
-      // the OS preference decides (see the token blocks in src/index.css).
-      try {
-        var stored = localStorage.getItem("theme");
-        if (stored === "light" || stored === "dark") {
-          document.documentElement.setAttribute("data-theme", stored);
-        }
-      } catch (e) {}
+      // @seer-pm/ui-kit themeScript("system"): a stored choice (seer-theme) or else the OS, before first paint.
+      (function(){try{var t=localStorage.getItem("seer-theme");if(t!=="light"&&t!=="dark"){t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}var r=document.documentElement;r.setAttribute("data-theme",t);r.classList.toggle("dark",t==="dark")}catch(e){}})();
     </script>
   </head>
-  <body>
+  <body class="sa-app-body">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

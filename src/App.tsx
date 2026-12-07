@@ -1,15 +1,14 @@
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
-import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { useAppKitTheme } from "@reown/appkit/react";
-import React, { startTransition, useCallback, useEffect, useRef, useState } from "react";
+import React, { startTransition, useCallback, useEffect, useState, type ComponentProps } from "react";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { useAccount, WagmiProvider } from "wagmi";
-import { MenuIcon, MoonIcon, SeerMark, SunIcon } from "./components/brand/Brand";
+import { AppHeader, useAppDocument, type LinkComponent, type NavItem } from "@seer-pm/ui-kit";
 import ErrorBoundary from "./components/ErrorBoundary";
 import Footer from "./components/Footer";
 import { LeaderboardPanel } from "./components/leaderboard/LeaderboardPanel";
-import { ContestsIndex } from "./components/pages/ContestsIndex";
+import { DeepIndexPage } from "./infofi/DeepIndexPage";
 import { RunPage } from "./components/pages/RunPage";
 import { ProfileDialog } from "./components/profile/ProfileDialog";
 import { RecoverPositions } from "./components/RecoverPositions";
@@ -18,7 +17,6 @@ import { Tab } from "./components/Tab";
 import { UnclaimedPayouts } from "./components/trade/UnclaimedPayouts";
 import { TradeWalletMenu } from "./components/trade/TradeWalletMenu";
 import { Button, Card, EmptyState, TooltipProvider } from "./components/ui";
-import { BookIcon, ExternalIcon } from "./components/ui/icons";
 import { WalletConnect } from "./components/WalletConnect";
 import {
   queryPersister,
@@ -31,7 +29,6 @@ import { sweepRetiredSessionKeys } from "./lib/on-chain/sessionKey";
 import { useContestTabStore } from "./stores/contestTabStore";
 import { useRunRequestStore } from "./stores/runRequestStore";
 import { useThemeStore } from "./stores/themeStore";
-import { cn } from "./utils/cn";
 import { ORIGINALITY_ROUND_3_INCORRECT } from "./utils/originalityRounds";
 import {
   contestIdFromPath,
@@ -41,9 +38,7 @@ import {
   type View,
 } from "./utils/views";
 
-const CONTAINER = "mx-auto w-full max-w-[1280px] px-4 sm:px-6";
 const GUIDE_URL = "https://deep-pm.gitbook.io/seer-docs";
-const SEER_APP_URL = "https://app.seer.pm";
 
 type Route = { view: View; contestId: string | null };
 
@@ -58,20 +53,27 @@ const NAV: Array<{ label: string; view: View; current: View[] }> = [
   { label: "Run", view: "run", current: ["run"] },
 ];
 
-function ThemeToggle() {
-  const theme = useThemeStore((s) => s.theme);
-  const toggle = useThemeStore((s) => s.toggle);
-  const label = theme === "dark" ? "Switch to light theme" : "Switch to dark theme";
+/**
+ * The kit header's links, as in-app navigation: a plain click switches the view with pushState,
+ * so the keep-alive panels survive; a modified click (new tab) is left to the browser.
+ */
+function AppLink({
+  navigate,
+  href,
+  onClick,
+  ...rest
+}: ComponentProps<LinkComponent> & { navigate: (path: string) => void }) {
   return (
-    <button
-      type="button"
-      onClick={toggle}
-      aria-label={label}
-      title={label}
-      className="inline-grid size-11 cursor-pointer place-items-center rounded-full text-ink-3 transition-colors hover:bg-sunken hover:text-ink"
-    >
-      {theme === "dark" ? <SunIcon /> : <MoonIcon />}
-    </button>
+    <a
+      href={href}
+      {...rest}
+      onClick={(e) => {
+        onClick?.();
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        navigate(href);
+      }}
+    />
   );
 }
 
@@ -123,6 +125,22 @@ const AppContent: React.FC = () => {
     [navigate],
   );
 
+  // In-app links (the winner's pages are plain <a href="/...">): a plain click switches the view.
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!a || a.target || a.hasAttribute("download") || a.origin !== window.location.origin) return;
+      if (!/^\/(contests|run|leaderboard)?(\/|$|\?)/.test(a.pathname + a.search)) return;
+      e.preventDefault();
+      const url = a.pathname + a.search;
+      if (window.location.pathname + window.location.search !== url) window.history.pushState(null, "", url);
+      show({ view: viewFromPath(a.pathname), contestId: contestIdFromPath(a.pathname) });
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, [show]);
+
   // Back/forward buttons.
   useEffect(() => {
     const onPopState = () => show(routeFromLocation());
@@ -130,192 +148,94 @@ const AppContent: React.FC = () => {
     return () => window.removeEventListener("popstate", onPopState);
   }, [show]);
 
-  // The page scrolls in this element (see index.css), so a new page starts at its top here.
-  const scroller = useRef<HTMLDivElement>(null);
-  const [scrolled, setScrolled] = useState(false);
+  useAppDocument("deep");
+  // A new page starts at its top.
   useEffect(() => {
-    scroller.current?.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0 });
   }, [route.view, route.contestId]);
 
   // The wallet modal follows the app's theme.
   const theme = useThemeStore((s) => s.theme);
-  const toggleTheme = useThemeStore((s) => s.toggle);
   const { setThemeMode } = useAppKitTheme();
   useEffect(() => {
     setThemeMode(theme);
   }, [theme, setThemeMode]);
 
-  const navButton = (item: (typeof NAV)[number]) => {
-    const current = item.current.includes(route.view);
-    return (
-      <button
-        key={item.view}
-        type="button"
-        onClick={() => goTo(item.view)}
-        aria-current={current ? "page" : undefined}
-        className={cn(
-          "nav-pill inline-flex h-10 cursor-pointer items-center rounded-full px-3 text-body font-medium transition-colors",
-          current ? "bg-primary-bg text-ink" : "text-ink-3 hover:bg-sunken hover:text-ink",
-        )}
-      >
-        {item.label}
-      </button>
-    );
-  };
+  const navItems: NavItem[] = NAV.map((item) => ({
+    label: item.label,
+    href: PATHS[item.view],
+    current: item.current.includes(route.view),
+  }));
+
+  const profileButton = isConnected && address && (
+    <button type="button" className="sa-seer" onClick={() => setProfileOpen(true)}>
+      Profile
+    </button>
+  );
+  const guideLink = (
+    <a className="sa-seer" href={GUIDE_URL} target="_blank" rel="noopener noreferrer">
+      Guide
+    </a>
+  );
 
   return (
-    // The app scrolls here rather than on the document — see the note in
-    // index.css. `mt-auto` on the footer still pins it when content is short.
-    <div
-      ref={scroller}
-      onScroll={(event) => setScrolled(event.currentTarget.scrollTop > 4)}
-      className="flex h-dvh flex-col overflow-y-auto bg-paper"
-    >
-      <div className="page-glow flex min-h-full flex-col">
-        <header className={cn("app-top sticky top-0 z-30", scrolled && "is-scrolled")}>
-          <div className={`${CONTAINER} flex h-16 items-center gap-6`}>
-            {/* The lockup doubles as the way home. */}
-            <button
-              type="button"
-              onClick={() => goTo("contests")}
-              aria-label="Deep by Seer, home"
-              className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2.5 rounded-md text-ink"
-            >
-              <SeerMark size={24} />
-              <span className="text-lede font-medium">Deep</span>
-              <span className="-ml-1 hidden text-label text-ink-3 min-[400px]:inline">by Seer</span>
-            </button>
-
-            <nav aria-label="Deep" className="hidden items-center gap-1 lg:flex">
-              {NAV.map(navButton)}
-            </nav>
-
-            <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
-              <a
-                href={SEER_APP_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hidden h-10 items-center rounded-md px-3 text-body text-ink-3 transition-colors hover:bg-sunken hover:text-ink lg:inline-flex"
-              >
-                Seer app
+    <>
+      <AppHeader
+        appId="deep"
+        name="Deep"
+        nav={navItems}
+        Link={(props) => <AppLink {...props} navigate={navigate} />}
+        actions={
+          <>
+            {guideLink}
+            {profileButton}
+          </>
+        }
+        wallet={isConnected ? <TradeWalletMenu /> : <WalletConnect />}
+        menuWallet={isConnected ? <TradeWalletMenu /> : <WalletConnect block />}
+        menuExtra={
+          <ul className="sa-menu-apps">
+            <li>
+              <a href={GUIDE_URL} target="_blank" rel="noopener noreferrer">
+                Guide ↗
               </a>
-              <a
-                href={GUIDE_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hidden h-10 items-center gap-1.5 rounded-md px-3 text-body text-ink-3 transition-colors hover:bg-sunken hover:text-ink lg:inline-flex"
-              >
-                <BookIcon />
-                Guide
-              </a>
-
-              {/* Only once there is an account to attach a profile to. It opens a dialog rather
-                  than navigating, so it never takes the `aria-current` treatment. */}
-              {isConnected && address && (
-                <button
-                  type="button"
-                  onClick={() => setProfileOpen(true)}
-                  className="hidden h-10 cursor-pointer items-center rounded-md px-3 text-body text-ink-3 transition-colors hover:bg-sunken hover:text-ink sm:inline-flex"
+            </li>
+            {isConnected && address && (
+              <li>
+                <a
+                  href="#profile"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setProfileOpen(true);
+                  }}
                 >
                   Profile
-                </button>
-              )}
-
-              {isConnected ? <TradeWalletMenu /> : <WalletConnect />}
-              {/* On a phone the toggle moves into the menu, so the header fits 360px. */}
-              <span className="hidden sm:contents">
-                <ThemeToggle />
-              </span>
-
-              {/* Below the desktop breakpoint the nav, Guide, Seer app and Profile live here. */}
-              <DropdownMenu.Root modal={false}>
-                <DropdownMenu.Trigger
-                  aria-label="Menu"
-                  className="inline-grid size-11 cursor-pointer place-items-center rounded-full text-ink-3 transition-colors hover:bg-sunken hover:text-ink lg:hidden"
-                >
-                  <MenuIcon />
-                </DropdownMenu.Trigger>
-                <DropdownMenu.Portal>
-                  <DropdownMenu.Content
-                    align="end"
-                    sideOffset={6}
-                    collisionPadding={12}
-                    className="z-50 min-w-60 overflow-hidden rounded-lg bg-overlay p-1 shadow-pop"
-                  >
-                    {NAV.map((item) => (
-                      <DropdownMenu.Item
-                        key={item.view}
-                        onSelect={() => goTo(item.view)}
-                        className={cn(
-                          "flex min-h-12 cursor-pointer items-center rounded-md px-3 text-lede outline-none data-[highlighted]:bg-sunken",
-                          item.current.includes(route.view) ? "bg-primary-bg text-ink" : "text-ink-2",
-                        )}
-                      >
-                        {item.label}
-                      </DropdownMenu.Item>
-                    ))}
-                    <DropdownMenu.Separator className="my-1 h-px bg-rule" />
-                    {isConnected && address && (
-                      <DropdownMenu.Item
-                        onSelect={() => setProfileOpen(true)}
-                        className="flex min-h-11 cursor-pointer items-center rounded-md px-3 text-body text-ink-2 outline-none data-[highlighted]:bg-sunken"
-                      >
-                        Profile
-                      </DropdownMenu.Item>
-                    )}
-                    <DropdownMenu.Item
-                      onSelect={toggleTheme}
-                      className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-3 text-body text-ink-2 outline-none data-[highlighted]:bg-sunken sm:hidden"
-                    >
-                      {theme === "dark" ? <SunIcon width={16} height={16} /> : <MoonIcon width={16} height={16} />}
-                      {theme === "dark" ? "Light theme" : "Dark theme"}
-                    </DropdownMenu.Item>
-                    {[
-                      { label: "Guide", href: GUIDE_URL },
-                      { label: "Seer app", href: SEER_APP_URL },
-                    ].map((link) => (
-                      <DropdownMenu.Item key={link.label} asChild>
-                        <a
-                          href={link.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex min-h-11 items-center gap-1.5 rounded-md px-3 text-body text-ink-2 outline-none data-[highlighted]:bg-sunken"
-                        >
-                          {link.label}
-                          <ExternalIcon width={12} height={12} className="text-ink-4" />
-                        </a>
-                      </DropdownMenu.Item>
-                    ))}
-                  </DropdownMenu.Content>
-                </DropdownMenu.Portal>
-              </DropdownMenu.Root>
-            </div>
-          </div>
-        </header>
-
-        <main className={`${CONTAINER} flex-1 pt-8 pb-16`}>
-          <div className="space-y-8">
+                </a>
+              </li>
+            )}
+          </ul>
+        }
+      />
+        <>
             {/* Settled payouts nobody has claimed. Renders nothing unless there are some, so it
                 costs no space on the common path — but nothing else in the app looks across
                 contests, so without it an archived contest's payout is never surfaced at all.
                 The request it files is picked up by the workspace once it is on screen. */}
-            <UnclaimedPayouts onOpenMarkets={() => goTo("markets")} />
+            <div className="dp-unclaimed">
+              <UnclaimedPayouts onOpenMarkets={() => goTo("markets")} />
+            </div>
 
             {/* Once shown, a view stays mounted and toggles with `display`, like the contest panels
                 inside the workspace: unmounting would drop each contest's lazy-mount and local
                 state, so a trip to the leaderboard would silently reset an in-progress trade. */}
             {mounted.has("contests") && (
               <div style={{ display: route.view === "contests" ? "block" : "none" }}>
-                <ContestsIndex
-                  onOpenContest={(id) => openContest(id)}
-                  onOpenRun={() => goTo("run")}
-                  onOpenLeaderboard={() => goTo("leaderboard")}
-                />
+                <DeepIndexPage />
               </div>
             )}
 
             {mounted.has("markets") && (
-              <div style={{ display: route.view === "markets" ? "block" : "none" }}>
+              <div className="sa-main" style={{ display: route.view === "markets" ? "block" : "none" }}>
                 <Tab
                   contestId={route.view === "markets" ? route.contestId : null}
                   onSelectContest={openContest}
@@ -325,7 +245,7 @@ const AppContent: React.FC = () => {
             )}
 
             {mounted.has("run") && (
-              <div style={{ display: route.view === "run" ? "block" : "none" }}>
+              <div className="sa-main" style={{ display: route.view === "run" ? "block" : "none" }}>
                 <RunPage
                   onOpenContest={(id, options) => {
                     if (options?.upload) requestUpload(id);
@@ -337,7 +257,7 @@ const AppContent: React.FC = () => {
 
             {/* The first Round 3 market set. No link in the app leads here — see `@/utils/views`. */}
             {mounted.has("round3-withdraw") && (
-              <div style={{ display: route.view === "round3-withdraw" ? "block" : "none" }}>
+              <div className="sa-main" style={{ display: route.view === "round3-withdraw" ? "block" : "none" }}>
                 <Round3Withdraw
                   onOpenRound3={() => {
                     requestTab(ORIGINALITY_ROUND_3_INCORRECT.incorrect!.replacedBy);
@@ -349,7 +269,7 @@ const AppContent: React.FC = () => {
 
             {/* For holders of positions the old "Withdraw tokens" moved out. Unlinked too. */}
             {mounted.has("recover-positions") && (
-              <div style={{ display: route.view === "recover-positions" ? "block" : "none" }}>
+              <div className="sa-main" style={{ display: route.view === "recover-positions" ? "block" : "none" }}>
                 <ErrorBoundary
                   fallback={(error) => (
                     <Card>
@@ -371,7 +291,7 @@ const AppContent: React.FC = () => {
             {mounted.has("leaderboard") && (
               <div
                 style={{ display: route.view === "leaderboard" ? "block" : "none" }}
-                className="space-y-8"
+                className="sa-main space-y-8"
               >
                 <div className="max-w-2xl">
                   <h1 className="text-display font-medium">Leaderboard.</h1>
@@ -396,16 +316,14 @@ const AppContent: React.FC = () => {
                 </ErrorBoundary>
               </div>
             )}
-          </div>
-        </main>
+        </>
 
         <Footer />
-      </div>
 
       {address && (
         <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} account={address} />
       )}
-    </div>
+    </>
   );
 };
 

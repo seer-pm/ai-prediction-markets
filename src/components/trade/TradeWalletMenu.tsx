@@ -43,7 +43,7 @@ export function TradeWalletMenu() {
   return (
     <>
       <Popover.Root>
-        <Popover.Trigger className="flex h-11 cursor-pointer items-center gap-2 rounded-full bg-surface pr-3 pl-1.5 text-body shadow-card transition-shadow hover:shadow-card-hover">
+        <Popover.Trigger className="ef-pill-btn">
           <Avatar address={account} src={profile?.avatarUrl} size={22} />
           {isCreated ? (
             isBalanceLoading ? (

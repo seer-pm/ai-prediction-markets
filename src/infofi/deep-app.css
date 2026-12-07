@@ -1,0 +1,6 @@
+/* Deep additions on top of the winner's deep.css: only what the live app needs and the winner did not draw. */
+
+/* Unclaimed payouts banner (Deep feature, every page): in the page column above the page */
+.dp-unclaimed { width: 100%; max-width: 1280px; margin: 0 auto; padding: var(--space-8) 24px 0; }
+.dp-unclaimed:empty { display: none; }
+@media (max-width: 767px) { .dp-unclaimed { padding: var(--space-6) 16px 0; } }

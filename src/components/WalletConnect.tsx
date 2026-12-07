@@ -1,20 +1,20 @@
-import { Button } from "@/components/ui";
-import { WalletIcon } from "@/components/ui/icons";
+import { pillButtonClass } from "@seer-pm/ui-kit";
 import { useAppKit } from "@reown/appkit/react";
 import { useAccount } from "wagmi";
 
-export const WalletConnect = () => {
+/** The winner's "Connect wallet": the white pill in the top bar, a full-width pill in the menu sheet. */
+export const WalletConnect = ({ block = false }: { block?: boolean }) => {
   const { isConnecting } = useAccount();
   const { open } = useAppKit();
 
   return (
-    <Button
-      variant="secondary"
-      loading={isConnecting}
+    <button
+      type="button"
+      className={block ? "ef-btn ef-btn--neutral ef-btn--pill ef-btn--block" : pillButtonClass}
+      aria-busy={isConnecting || undefined}
       onClick={() => open({ view: "Connect" })}
-      iconLeft={isConnecting ? undefined : <WalletIcon />}
     >
       {isConnecting ? "Connecting" : "Connect wallet"}
-    </Button>
+    </button>
   );
 };

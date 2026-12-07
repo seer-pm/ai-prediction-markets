@@ -2,7 +2,8 @@ import { create } from "zustand";
 
 export type Theme = "light" | "dark";
 
-const STORAGE_KEY = "theme";
+/** The kit's key (@seer-pm/ui-kit THEME_STORAGE_KEY), shared by every Seer site. */
+const STORAGE_KEY = "seer-theme";
 const media = () =>
   typeof window !== "undefined" && typeof window.matchMedia === "function"
     ? window.matchMedia("(prefers-color-scheme: light)")
@@ -42,6 +43,13 @@ export const useThemeStore = create<ThemeStore>()((set, get) => {
   media()?.addEventListener?.("change", () => {
     if (!get().stored) set({ theme: systemTheme() });
   });
+  // The kit's ThemeToggle in the header sets <html data-theme>; follow it.
+  if (typeof MutationObserver !== "undefined" && typeof document !== "undefined") {
+    new MutationObserver(() => {
+      const a = document.documentElement.getAttribute("data-theme");
+      if ((a === "light" || a === "dark") && a !== get().theme) set({ stored: readStored(), theme: a });
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  }
 
   return {
     stored,
