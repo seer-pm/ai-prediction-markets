@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { initUI, listeners, makeDeep } from "./deepRuntime";
+import { dataVersion, initUI, listeners, makeDeep } from "./deepRuntime";
 import { useDeepEnvData } from "./useDeepEnv";
 
 /**
@@ -17,12 +17,12 @@ export function DeepIndexPage({ navigate }: { navigate: (path: string) => void }
     makeDeep(el, "contests", data, undefined, { navigate, listen: ls.listen }).pageIndex();
     initUI(el);
     return ls.off;
-    // Drawn once per load of the data: a background refetch must not redraw under the reader
+    // Redrawn when the data changes: the pool figures land shortly after the prices
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [!!data]);
+  }, [data]);
 
   return (
-    <main id="main" className="sa-main dp-index" ref={root} aria-busy={!data || undefined}>
+    <main id="main" className="sa-main dp-index" ref={root} key={dataVersion(data)} aria-busy={!data || undefined}>
       <header className="dp-intro dp-intro--run">
         <div className="dp-intro-text">
           <h1 className="sa-h1">Run your agent on Deep.</h1>

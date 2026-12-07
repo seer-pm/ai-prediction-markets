@@ -150,7 +150,7 @@ export function createDeep(env) {
     } else if (c.id === 'round1') {
       o.kind = 'weight'; o.juryWord = 'jury';
       o.rows = (mw.round1 && mw.round1.rows || []).map(function (r) { return { name: r.repo, key: keyOf(r.repo), value: r.marketPct, jury: r.resolvedPct }; });
-      o.source = 'Last pool prices and jury weights for the twelve projects in Round 1';
+      o.source = 'Last pool prices and jury weights for the projects in Round 1';
     } else if (c.id === 'octant') {
       o.kind = 'weight'; o.juryWord = 'jury';
       o.rows = (DP.featuredContest && DP.featuredContest.rows || []).map(function (r) { return { name: r.project, key: keyOf(r.project), value: r.marketPct, jury: r.resolvedPct, sample: r.samplePredictionPct }; });
@@ -159,6 +159,10 @@ export function createDeep(env) {
       o.kind = 'odds'; o.valueWord = 'yes';
       o.rows = (mw.zcashGrants && mw.zcashGrants.rows || []).map(function (r) { return { name: r.proposal, key: keyOf(r.proposal), value: r.yesPct, flag: r.result === 'Yes' ? 'funded' : 'not funded', hit: r.marketCalledIt }; });
       o.source = 'Final YES prices per proposal and the coinholder result';
+    } else if (mw.zcashGrantsByContest && mw.zcashGrantsByContest[c.id]) {
+      o.kind = 'odds'; o.valueWord = 'yes';
+      o.rows = (mw.zcashGrantsByContest[c.id].rows || []).map(function (r) { return { name: r.proposal, key: keyOf(r.proposal), value: r.yesPct, flag: r.result == null ? null : r.result === 'Yes' ? 'funded' : 'not funded', hit: r.marketCalledIt }; });
+      o.source = 'YES prices per proposal on OP Mainnet';
     } else if (c.id === 'zcash-nu7') {
       o.kind = 'ballot'; o.valueWord = 'favourite';
       o.rows = (mw.zcashNu7 || []).map(function (q) { var f = q.outcomes.filter(function (x) { return x.outcome === q.favourite; })[0] || {}; return { name: q.topic + ': ' + q.favourite, key: keyOf(q.q), value: f.pricePct, flag: q.favouriteWon ? 'favourite won' : 'favourite lost', hit: q.favouriteWon }; });
@@ -221,7 +225,7 @@ export function createDeep(env) {
     }
     function rowHTML(i, k) {
       var r = d.rows[i], w = Math.max(0.6, 100 * (r.value || 0) / max), yv = you && isNum(you[r.key]) ? you[r.key] : null;
-      var l2 = orig ? pct(r.value, 0) + ' original, ' + pct(r.down, 0) + ' dependencies' : d.kind === 'odds' ? pct(r.value) + ' yes · ' + r.flag : d.kind === 'ballot' ? pct(r.value) + ' · ' + r.flag : d.kind === 'deps' ? 'largest dependency ' + r.flag + ', ' + pct(r.value) : pct(r.value);
+      var l2 = orig ? pct(r.value, 0) + ' original, ' + pct(r.down, 0) + ' dependencies' : d.kind === 'odds' ? pct(r.value) + ' yes' + (r.flag ? ' · ' + r.flag : '') : d.kind === 'ballot' ? pct(r.value) + ' · ' + r.flag : d.kind === 'deps' ? 'largest dependency ' + r.flag + ', ' + pct(r.value) : pct(r.value);
       var aria = r.name + ', ' + l2 + (isNum(r.jury) ? ', jury ' + pct(r.jury) : '') + (yv != null ? ', your file ' + pct(yv) : '');
       var bar = orig
         ? '<span class="dp-pair2"><span class="dp-bar" style="width:' + w.toFixed(2) + '%"></span><span class="dp-bar dp-bar--deps" style="width:' + Math.max(0.6, 100 * (r.down || 0) / max).toFixed(2) + '%"></span></span>'
@@ -643,7 +647,7 @@ export function createDeep(env) {
   function altKind(c) {
     var d = data(c);
     if (d.kind === 'weight' && d.rows.some(function (r) { return isNum(r.jury) && isNum(r.value); })) return 'cal';
-    if ((d.kind === 'odds' || d.kind === 'ballot') && d.rows.length) return 'calls';
+    if ((d.kind === 'odds' && d.rows.some(function (r) { return r.hit != null; })) || (d.kind === 'ballot' && d.rows.length)) return 'calls';
     return null;
   }
   function pp(v) { return fmt.num(v, 1) + ' pp'; }
@@ -976,7 +980,7 @@ export function createDeep(env) {
           '<span class="dp-pair-row"><span class="dp-pair-bar dp-pair-bar--j" style="width:' + (100 * r.jury / mx).toFixed(1) + '%"></span><span class="dp-pair-v">jury ' + esc(pct(r.jury)) + '</span></span></span></li>';
       }).join('') + '</ul>';
     }
-    if (d.kind === 'odds' && mw.zcashGrants) {
+    if (c.id === 'zcash' && mw.zcashGrants) {
       var zg = mw.zcashGrants;
       jv.hidden = false;
       jv.innerHTML = '<h2 class="sa-h2">How the market did</h2><p class="dp-acc"><b>' + n0(zg.proposals - zg.calledWrongAt50pct) + ' of ' + n0(zg.proposals) + '</b> proposals finished on the right side of 50%. Brier score ' + esc(String(zg.brierScore)) + ' over the final prices.</p>';
@@ -1476,25 +1480,16 @@ export function createDeep(env) {
     // Step 3: the run, as a Concept
     var PLAIN = ['Buy every outcome as a set, then sell what is priced above your number.', 'Spend the proceeds on what is priced below your number.', 'Turn leftover sets back into sUSDS.'];
     $('#rn-strat').innerHTML = PLAIN.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('');
-    $('#rn-strat-tip').setAttribute('data-tip', (strat.unverifiedNote || '') + ' Deep calls the steps: ' + (strat.steps || []).join(', ') + '.');
+    if (strat.steps && strat.steps.length) $('#rn-strat-tip').setAttribute('data-tip', 'Deep calls the steps: ' + strat.steps.join(', ') + '.');
     $('#rn-wallet').textContent = strat.tradeWallet || '';
     $('#rn-states').innerHTML = (strat.runStates || []).slice(0, 4).map(function (s, i) { return '<li data-k="' + i + '"><span class="rn-dot" aria-hidden="true"></span>' + esc(s) + '</li>'; }).join('');
     $('#rn-errors').innerHTML = (strat.errors || []).map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('');
-    $('#rn-go').addEventListener('click', function () {
-      var lis = $$('#rn-states li'), i = 0;
-      $$('#rn-states li').forEach(function (li) { li.classList.remove('is-done', 'is-now'); });
-      U.toast('Concept: a real run would ask your trade wallet to sign. Nothing is sent.', { tone: 'info' });
-      function tick() {
-        if (i > 0) { lis[i - 1].classList.remove('is-now'); lis[i - 1].classList.add('is-done'); }
-        if (i < lis.length) { lis[i].classList.add('is-now'); i++; setTimeout(tick, K.rm() ? 0 : 450); } else setStep(4);
-      }
-      tick();
-    });
+    $('#rn-go').addEventListener('click', function () { env.runIn(c.id, state.you && state.you.text); });
     var rd = strat.redeem || {};
     $('#rn-redeem-h').textContent = rd.title || 'Redeem';
     $('#rn-redeem-p').textContent = rd.body || '';
     $('#rn-redeem').textContent = rd.action || 'Redeem';
-    $('#rn-redeem').addEventListener('click', function () { U.toast('Concept: redeeming would sign with your trade wallet. Nothing is sent.', { tone: 'info' }); });
+    $('#rn-redeem').addEventListener('click', function () { env.openContest(c.id); });
     render();
   }
 

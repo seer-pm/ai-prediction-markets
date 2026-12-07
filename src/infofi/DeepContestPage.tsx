@@ -5,7 +5,7 @@ import ErrorBoundary from "@/components/ErrorBoundary";
 import { ContestProvider } from "@/components/contest/ContestContext";
 import { ReadinessRail } from "@/components/ReadinessRail";
 import { SEER_MARKETS_URL } from "@/utils/constants";
-import { initUI, listeners, makeDeep, type TradeHook } from "./deepRuntime";
+import { dataVersion, initUI, listeners, makeDeep, type TradeHook } from "./deepRuntime";
 import { useDeepEnvData } from "./useDeepEnv";
 
 interface Props {
@@ -48,10 +48,10 @@ export function DeepContestPage({ contestId, finished, Component, active, naviga
   // The query this page was opened with (?view=calibration); kept while the page is hidden
   const searchRef = useRef("");
   if (active) searchRef.current = window.location.search;
-  // Data is read once per visit: a background refetch would otherwise redraw under the reader
+  // Redrawn when the data changes: the pool figures land shortly after the prices (src/infofi/live)
   const [shown, setShown] = useState(data);
-  if (data && !shown) setShown(data);
-  const key = `${contestId}|${searchRef.current}`;
+  if (data && data !== shown) setShown(data);
+  const key = `${contestId}|${searchRef.current}|${dataVersion(shown)}`;
 
   const root = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {

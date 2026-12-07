@@ -1,16 +1,8 @@
 import MarketsPagination from "@/components/MarketsPagination";
-import {
-  Button,
-  Card,
-  CardHeader,
-  EmptyState,
-  ErrorPanel,
-  SegmentedControl,
-  Select,
-  TableToolbar,
-  TextInput,
-  type Option,
-} from "@/components/ui";
+import { Button, EmptyState, ErrorPanel, SegmentedControl, TextInput, type Option } from "@/components/ui";
+import { Identicon } from "@/infofi/Identicon";
+import { useEnsNames } from "@/hooks/useEnsNames";
+import { useProfiles } from "@/hooks/useProfiles";
 import { SearchIcon } from "@/components/ui/icons";
 import {
   fetchLeaderboardRank,
@@ -22,7 +14,7 @@ import {
 } from "@/hooks/useLeaderboard";
 import { useTradeWalletStatus } from "@/hooks/useTradeWalletStatus";
 import { getContest, LEADERBOARD_CONTESTS } from "@/utils/contests";
-import { pluralize } from "@/utils/format";
+import { formatAddress, formatAmount, formatPercent, pluralize } from "@/utils/format";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LeaderboardTable } from "./LeaderboardTable";
 
@@ -43,8 +35,17 @@ const SORT_LABELS: Record<LeaderboardSort, string> = {
   score: "submission score",
 };
 
+/** The winner's sort tabs (P/L, Volume, ROI), plus Deep's submission score */
+const SORTS: { id: LeaderboardSort; label: string }[] = [
+  { id: "pnl", label: "P/L" },
+  { id: "volume", label: "Volume" },
+  { id: "roi", label: "ROI" },
+  { id: "score", label: "Score" },
+];
+const MEDALS = ["gold", "silver", "bronze"];
+
 const SCOPE_OPTIONS: Option[] = [
-  { id: "global", text: "All deep markets" },
+  { id: "global", text: "All contests" },
   ...LEADERBOARD_CONTESTS.map(({ id, label }) => ({ id, text: label })),
 ];
 
@@ -133,138 +134,177 @@ export function LeaderboardPanel() {
 
   const updatedAt = formatUpdatedAt(query.data?.updatedAt);
 
-  if (query.error) {
-    return <ErrorPanel title="The leaderboard could not be loaded" error={query.error} />;
-  }
+  // The winner's podium: the top three by P/L in the current filter, wallets in profit only
+  const podiumQuery = useLeaderboard({ scope, period, sortBy: "pnl", sortDir: "desc", search: "", limit: 3, offset: 0 });
+  const podium = (podiumQuery.data?.rows ?? []).filter((r) => Number.isFinite(r.pnl) && r.pnl > 0).slice(0, 3);
+  const podiumAddresses = useMemo(() => podium.map((r) => r.address), [podiumQuery.data]); // eslint-disable-line react-hooks/exhaustive-deps
+  const podiumEns = useEnsNames(podiumAddresses);
+  const podiumProfiles = useProfiles(podiumAddresses);
+  const podiumName = (address: string) => {
+    const a = address.toLowerCase();
+    return podiumProfiles[a]?.displayName || podiumEns[a] || null;
+  };
 
   return (
-    <Card flush>
-      <CardHeader
-        eyebrow="Leaderboard"
-        title={scopeLabel(scope)}
-        description={
-          scope === "global"
-            ? `Every wallet across all deep markets, ranked by ${SORT_LABELS[sortBy]}. Profit is realised and marked-to-market, in USD.`
-            : `Wallets in this contest and its child markets, ranked by ${SORT_LABELS[sortBy]}, in USD.`
-        }
-        actions={
-          <SegmentedControl
-            size="sm"
-            segments={PERIODS.map(({ id, label }) => ({ id, label }))}
-            value={period}
-            onChange={(id) => {
-              setPeriod(id as LeaderboardPeriod);
-              resetView();
-            }}
-          />
-        }
-      />
+    <main className="sa-main dp-lb">
+      <header className="dp-intro">
+        <h1 className="sa-h1">Leaderboard</h1>
+        <p className="sa-lede">
+          {scope === "global"
+            ? `Every wallet that has traded Deep, ranked by ${SORT_LABELS[sortBy]}. Profit is realised and marked-to-market, in USD.`
+            : `Wallets in ${scopeLabel(scope)} and its child markets, ranked by ${SORT_LABELS[sortBy]}, in USD.`}
+        </p>
+      </header>
 
-      <TableToolbar>
-        <div className="flex w-full items-center gap-2 sm:w-auto">
-          <span className="text-label font-semibold text-ink-4">
-            Market
+      <div className="lb-controls">
+        <SegmentedControl
+          segments={PERIODS.map(({ id, label }) => ({ id, label }))}
+          value={period}
+          onChange={(id) => {
+            setPeriod(id as LeaderboardPeriod);
+            resetView();
+          }}
+        />
+        <SegmentedControl
+          segments={SORTS}
+          value={sortBy}
+          onChange={(id) => {
+            setSortBy(id as LeaderboardSort);
+            setSortDir("desc");
+            resetView();
+          }}
+        />
+        <label className="lb-contest">
+          <span className="ef-sr-only">Contest</span>
+          <span className="sa-select">
+            <select
+              className="ef-input"
+              value={scope}
+              onChange={(event) => {
+                setScope(event.target.value as LeaderboardScope);
+                resetView();
+              }}
+            >
+              {SCOPE_OPTIONS.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.text}
+                </option>
+              ))}
+            </select>
           </span>
-          <Select
-            className="w-full sm:w-64"
-            placeholder="All deep markets"
-            options={SCOPE_OPTIONS}
-            selectedId={scope}
-            onChange={(id) => {
-              if (!id || id === scope) return;
-              setScope(id);
-              resetView();
-            }}
+        </label>
+        <form
+          className="lb-search"
+          role="search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setSearch(searchInput.trim());
+            resetView();
+          }}
+        >
+          <TextInput
+            type="search"
+            aria-label="Search by address"
+            placeholder="Search by address"
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
           />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {account && (
+          <Button size="sm" type="submit" iconLeft={<SearchIcon />}>
+            Search
+          </Button>
+          {search && (
             <Button
               size="sm"
-              variant="secondary"
-              loading={rankStatus === "loading"}
-              onClick={() => void jumpToMyRank()}
+              variant="ghost"
+              onClick={() => {
+                setSearch("");
+                setSearchInput("");
+                resetView();
+              }}
             >
-              Your rank
+              Clear
             </Button>
           )}
-          <form
-            className="flex items-center gap-2"
-            onSubmit={(event) => {
-              event.preventDefault();
-              setSearch(searchInput.trim());
-              resetView();
-            }}
-          >
-            <TextInput
-              type="search"
-              className="w-full py-1.5 sm:w-56"
-              placeholder="Search by address"
-              value={searchInput}
-              onChange={(event) => setSearchInput(event.target.value)}
-            />
-            <Button size="sm" type="submit" variant="secondary" iconLeft={<SearchIcon />}>
-              Search
-            </Button>
-            {search && (
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  setSearch("");
-                  setSearchInput("");
-                  resetView();
-                }}
-              >
-                Clear
-              </Button>
-            )}
-          </form>
-        </div>
-      </TableToolbar>
+        </form>
+        {account && (
+          <Button size="sm" loading={rankStatus === "loading"} onClick={() => void jumpToMyRank()}>
+            Your rank
+          </Button>
+        )}
+      </div>
 
-      {rankStatus === "missing" && (
-        <p className="border-b border-rule px-6 py-3 text-body text-ink-3">
-          Your wallet has no ranked position here yet.
-        </p>
-      )}
+      {rankStatus === "missing" && <p className="sa-notice">Your wallet has no ranked position here yet.</p>}
       {rankStatus === "error" && (
-        <p className="border-b border-rule px-6 py-3 text-body text-short">
+        <p className="sa-notice" role="alert">
           Your rank could not be looked up. Try again.
         </p>
       )}
+      {query.error && <ErrorPanel title="The leaderboard could not be loaded" error={query.error} />}
 
-      <LeaderboardTable
-        rows={query.data?.rows ?? []}
-        scope={scope}
-        isLoading={query.isLoading}
-        sortBy={sortBy}
-        sortDir={sortDir}
-        onSortChange={(nextSortBy, nextSortDir) => {
-          setSortBy(nextSortBy);
-          setSortDir(nextSortDir);
-          resetView();
-        }}
-        ownAddresses={ownAddresses}
-        highlightAddress={highlightAddress}
-        highlightRef={highlightRef}
-        emptyState={
-          <EmptyState
-            title={search ? "No wallet matches that address" : "No ranked wallets yet"}
-            description={
-              search
-                ? "Clear the search to see the full ranking."
-                : "Rankings appear once the refresh job has scored this market's traders."
-            }
-          />
-        }
-      />
+      {podium.length > 0 && (
+        <ol className="lb-podium" aria-label="Top three by P/L">
+          {podium.map((r, i) => (
+            <li key={r.address} className={`lb-pod lb-pod--${MEDALS[i]}`} style={{ ["--i" as string]: i }}>
+              <span className="lb-pod-rank" aria-label={`Rank ${i + 1}`}>
+                {i + 1}
+              </span>
+              <span className="lb-pod-who">
+                <Identicon address={r.address} />
+                <span className={podiumName(r.address) ? "ef-truncate" : "ef-mono ef-truncate"} title={r.address}>
+                  {podiumName(r.address) ?? formatAddress(r.address)}
+                </span>
+              </span>
+              <span className="lb-pod-pnl">+${formatAmount(r.pnl)}</span>
+              <span className="lb-pod-meta">
+                <span>
+                  {r.roi != null && Number.isFinite(r.roi) ? `${formatPercent(r.roi * 100)}%` : "-"} <span className="lb-pod-k">ROI</span>
+                </span>
+                <span>
+                  {r.marketCount} <span className="lb-pod-k">{r.marketCount === 1 ? "market" : "markets"}</span>
+                </span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
 
-      <div className="flex flex-col gap-3 border-t border-rule px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-body text-ink-3">
+      {!query.error && (
+        <LeaderboardTable
+          rows={query.data?.rows ?? []}
+          scope={scope}
+          isLoading={query.isLoading}
+          sortBy={sortBy}
+          sortDir={sortDir}
+          onSortChange={(nextSortBy, nextSortDir) => {
+            setSortBy(nextSortBy);
+            setSortDir(nextSortDir);
+            resetView();
+          }}
+          ownAddresses={ownAddresses}
+          highlightAddress={highlightAddress}
+          highlightRef={highlightRef}
+          emptyState={
+            <EmptyState
+              title={search ? "No wallet matches that address" : "No ranked wallets yet"}
+              description={
+                search
+                  ? "Clear the search to see the full ranking."
+                  : "Rankings appear once the refresh job has scored this market's traders."
+              }
+            />
+          }
+        />
+      )}
+
+      <div className="lb-foot">
+        <p className="lb-note">
           {pluralize(total, "wallet")}
           {updatedAt && <> · updated {updatedAt}</>}
+          {scope !== "global" && (
+            <a className="sa-link" href={`/contests/${encodeURIComponent(scope)}`}>
+              Open the contest →
+            </a>
+          )}
         </p>
         {pageCount > 1 && (
           <MarketsPagination
@@ -277,6 +317,6 @@ export function LeaderboardPanel() {
           />
         )}
       </div>
-    </Card>
+    </main>
   );
 }

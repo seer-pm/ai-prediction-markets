@@ -9,7 +9,7 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import Footer from "./components/Footer";
 import { LeaderboardPanel } from "./components/leaderboard/LeaderboardPanel";
 import { DeepIndexPage } from "./infofi/DeepIndexPage";
-import { RunPage } from "./components/pages/RunPage";
+import { DeepRunPage } from "./infofi/DeepRunPage";
 import { ProfileDialog } from "./components/profile/ProfileDialog";
 import { RecoverPositions } from "./components/RecoverPositions";
 import { Round3Withdraw } from "./components/Round3Withdraw";
@@ -247,8 +247,10 @@ const AppContent: React.FC = () => {
             )}
 
             {mounted.has("run") && (
-              <div className="sa-main" style={{ display: route.view === "run" ? "block" : "none" }}>
-                <RunPage
+              <div style={{ display: route.view === "run" ? "block" : "none" }}>
+                <DeepRunPage
+                  active={route.view === "run"}
+                  navigate={navigate}
                   onOpenContest={(id, options) => {
                     if (options?.upload) requestUpload(id);
                     openContest(id);
@@ -291,16 +293,7 @@ const AppContent: React.FC = () => {
             )}
 
             {mounted.has("leaderboard") && (
-              <div
-                style={{ display: route.view === "leaderboard" ? "block" : "none" }}
-                className="sa-main space-y-8"
-              >
-                <div className="max-w-2xl">
-                  <h1 className="text-display font-medium">Leaderboard.</h1>
-                  <p className="mt-3 text-lede text-ink-3">
-                    Every wallet that has traded Deep, ranked across all contests or one at a time.
-                  </p>
-                </div>
+              <div style={{ display: route.view === "leaderboard" ? "block" : "none" }}>
                 <ErrorBoundary
                   fallback={(error) => (
                     <Card>

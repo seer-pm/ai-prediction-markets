@@ -1,7 +1,7 @@
 import { createDeep } from "./vendor/deep.js";
 import { standalone } from "./vendor/standalone.js";
 import "./vendor/chartkit.js";
-import type { DeepLive } from "./live-stub";
+import type { DeepLive } from "./live";
 
 export const GUIDE_URL = "https://deep-pm.gitbook.io/seer-docs";
 
@@ -57,4 +57,14 @@ export function listeners() {
 /** Wires the winner's data-tip / sheet / tab hooks inside a freshly rendered root */
 export function initUI(root: HTMLElement) {
   (window as any).SeerUI?.init?.(root);
+}
+
+const versions = new WeakMap<object, number>();
+let nextVersion = 1;
+/** A number per data object: part of a page's React key, so each redraw starts from fresh markup */
+export function dataVersion(data: object | null | undefined): number {
+  if (!data) return 0;
+  let v = versions.get(data);
+  if (!v) versions.set(data, (v = nextVersion++));
+  return v;
 }

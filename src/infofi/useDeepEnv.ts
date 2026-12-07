@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import type { DeepLive } from "./live-stub";
-import { useDeepData } from "./live-stub";
+import type { DeepLive } from "./live";
+import { useDeepData } from "./live";
 
 /**
  * The data the winner's renderers read (SEER_DATA.deep, DEEP_TREE and the juror-weight market),
