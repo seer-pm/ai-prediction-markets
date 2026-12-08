@@ -37,7 +37,7 @@ export function RunEndedView({ contest, settlement, onOpenContest }: Props) {
     settlement === "all"
       ? `${contest.label} has ended and its result is in. Winning positions redeem for ${symbol}.`
       : settlement === "some"
-        ? `${contest.label} has ended and part of its result is in. Those markets redeem for ${symbol} now, the rest once their results are in.`
+        ? `${contest.label} has ended and part of its result is in. The markets that have settled redeem for ${symbol}.`
         : waiting
           ? `${contest.label} has ended. Its result is not in yet, and redeeming opens once it is.`
           : `${contest.label} has ended. Winning positions redeem for ${symbol} once its result is in.`;

@@ -43,7 +43,17 @@ export function DeepRunPage({ active, navigate, onOpenContest }: Props) {
     searchRef.current = window.location.search;
     ownSearch.current = null;
   }
-  const key = `${searchRef.current}|${dataVersion(shown)}`;
+  // deep.js reads ?id= from the address bar, so a redraw made while another page is showing (the
+  // pool figures landing) draws the wrong contest: it is drawn again once this page is shown.
+  const activeRef = useRef(active);
+  activeRef.current = active;
+  const drawnHidden = useRef(false);
+  const redraws = useRef(0);
+  if (active && drawnHidden.current) {
+    drawnHidden.current = false;
+    redraws.current += 1;
+  }
+  const key = `${searchRef.current}|${dataVersion(shown)}|${redraws.current}`;
   const [readyHost] = useState(() => document.createElement("div"));
   const root = useRef<HTMLElement>(null);
 
@@ -57,6 +67,7 @@ export function DeepRunPage({ active, navigate, onOpenContest }: Props) {
   useLayoutEffect(() => {
     const el = root.current;
     if (!el || !shown) return;
+    if (!activeRef.current) drawnHidden.current = true;
     const ls = listeners();
     makeDeep(el, "run", shown, undefined, {
       navigate,
@@ -73,7 +84,7 @@ export function DeepRunPage({ active, navigate, onOpenContest }: Props) {
       const contests = shown.D.deep.contests;
       // deep.js only offers contests that take a file. An ended one without (Round 1) still has
       // its redeem view: by its link, and in the select while that link is open.
-      const asked = new URLSearchParams(searchRef.current).get("id");
+      const asked = new URLSearchParams(window.location.search).get("id"); // what pageRun() read
       const askedEnded = contests.find((c) => c.id === asked && c.status === "ended" && !c.hiddenFromSwitcher);
       if (askedEnded && !askedEnded.csv) {
         const opt = document.createElement("option");
