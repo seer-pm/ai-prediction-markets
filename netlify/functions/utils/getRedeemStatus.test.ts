@@ -1,10 +1,11 @@
+// In utils/: Netlify deploys every file at the top of netlify/functions as a function.
 import { MarketStatus } from "@seer-pm/sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const chain = vi.hoisted(() => ({ fetchMarketsOnChain: vi.fn() }));
-vi.mock("./utils/marketView", () => ({ fetchMarketsOnChain: chain.fetchMarketsOnChain }));
+vi.mock("./marketView", () => ({ fetchMarketsOnChain: chain.fetchMarketsOnChain }));
 
-import handler from "./get-redeem-status";
+import handler from "../get-redeem-status";
 
 const call = async () => {
   const res = await handler(new Request("https://deep.seer.pm/.netlify/functions/get-redeem-status"));
