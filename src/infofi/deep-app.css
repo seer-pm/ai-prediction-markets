@@ -433,3 +433,15 @@ body.sa-app-body[data-scroll-locked] {
 }
 /* Phones: the merged-wallets tag gives its room to the name */
 @media (max-width: 639px) { .lb-merged { display: none; } }
+
+/* Run page, a contest that has ended: only the redeem card (RunEndedView), drawn as the winner's run
+   panel (.rn-panel, deep.css). Not that class itself: deep.js re-enables every button in a .rn-panel
+   when it redraws its steps, which would wake the disabled Redeem. */
+.rn-flow[hidden] { display: none; }
+.rn-endview { padding: var(--space-6); margin-bottom: var(--space-4); border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--elev-1); }
+.rn-endview > .sa-h2 { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-3); }
+@media (max-width: 767px) { .rn-endview { padding: var(--space-4); } }
+.rn-endview .rn-end-status { margin-top: 0; }
+.rn-endview .rn-end-label { margin-top: var(--space-6); }
+.rn-endview .rn-end-held { margin-top: 4px; max-width: 70ch; }
+.rn-endview .rn-end-hint { margin-top: var(--space-3); }

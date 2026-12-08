@@ -131,6 +131,9 @@ export function DeepContestPage({
       listen: ls.listen,
     }).pageContest();
     initUI(el);
+    // An ended contest has nothing left to run: its Run page link opens the redeem view there
+    const runA = el.querySelector<HTMLAnchorElement>("#dp-run");
+    if (finished && runA?.getAttribute("href")?.startsWith("/run?id=")) runA.textContent = "Redeem your positions →";
     el.querySelector("#dp-app-slot")?.appendChild(appHost);
     el.querySelector("#dp-switch-slot")?.appendChild(switchHost);
     return ls.off;
