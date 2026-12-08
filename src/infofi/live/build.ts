@@ -36,6 +36,7 @@ import type {
   Nu7Question,
   OriginalitySample,
   OriginalityTreeRow,
+  Settlement,
 } from "./types";
 
 const FN = "https://deep.seer.pm/.netlify/functions/";
@@ -474,6 +475,39 @@ function contests(raw: DeepRaw, boards: Record<string, ContestBoard>): DeepConte
     });
 }
 
+/* ---------- settlement ---------- */
+
+/**
+ * How far each contest's result is in, read from the field its contest panel gates Redeem on:
+ * a market's marketStatus "closed" (MarketStatus.CLOSED in @seer-pm/sdk); Round 1, whose response
+ * carries no status, by its reported payout. Round 2 counts its parent with the children, as its
+ * panel redeems both. A contest whose source did not load is left out.
+ */
+export function settlement(raw: DeepRaw): Record<string, Settlement> {
+  const closed = (status?: string) => status === "closed";
+  const of = (statuses: (string | undefined)[]): Settlement | undefined => {
+    if (!statuses.length) return undefined;
+    const n = statuses.filter(closed).length;
+    return n === 0 ? "none" : n === statuses.length ? "all" : "some";
+  };
+  const paid = (numerators?: string[]): Settlement | undefined =>
+    numerators ? (numerators.some((x) => x !== "0") ? "all" : "none") : undefined;
+  const originality = (r?: OriginalityResponse) =>
+    r ? of([r.parentMarketStatus, ...r.markets.map((m) => m.marketStatus)]) : undefined;
+  const out: Record<string, Settlement | undefined> = {
+    round1: raw.round1 ? (raw.round1.marketStatus ? of([raw.round1.marketStatus]) : paid(raw.round1.payoutNumerators)) : undefined,
+    octant: raw.octant ? (raw.octant.marketStatus ? of([raw.octant.marketStatus]) : paid(raw.octant.payoutNumerators)) : undefined,
+    "round2-l1": raw.l1 ? of([raw.l1.parentMarket.marketStatus, raw.l1.otherMarket.marketStatus]) : undefined,
+    "round2-l2": raw.l2 ? of(raw.l2.markets.map((m) => m.marketStatus)) : undefined,
+    round2: originality(raw.round2),
+    round3: originality(raw.round3),
+    zcash: raw.zcash ? of(raw.zcash.markets.map((m) => m.marketStatus)) : undefined,
+    "zcash-q4": raw.zcashQ4 ? of(raw.zcashQ4.markets.map((m) => m.marketStatus)) : undefined,
+    "zcash-nu7": raw.nu7 ? of(raw.nu7.markets.map((m) => m.marketStatus)) : undefined,
+  };
+  return Object.fromEntries(Object.entries(out).filter((e): e is [string, Settlement] => !!e[1]));
+}
+
 /* ---------- entry point ---------- */
 
 export function buildDeepLive(raw: DeepRaw): DeepLive {
@@ -592,5 +626,5 @@ export function buildDeepLive(raw: DeepRaw): DeepLive {
     dependencies: dependencies(raw), // [fn:get-l2-markets-data]
   };
 
-  return { D: { deep }, DT, juror: j, readAt: raw.readAt };
+  return { D: { deep }, DT, juror: j, readAt: raw.readAt, settlement: settlement(raw) };
 }

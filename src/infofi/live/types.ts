@@ -221,10 +221,21 @@ export interface JurorModel {
   url: string;
 }
 
+/**
+ * How far a contest's result is in: "all" of its markets have settled, "some" of them (those redeem
+ * now, the rest as they settle), or "none" yet.
+ */
+export type Settlement = "all" | "some" | "none";
+
 export interface DeepLive {
   D: { deep: DeepData };
   DT: DeepTree;
   juror: JurorModel | null;
   /** ISO time the prices were read */
   readAt: string;
+  /**
+   * Added (not in the winner's data): contest id -> how far its result is in. A contest whose
+   * source did not load is absent; the winner's fixture has none.
+   */
+  settlement?: Record<string, Settlement>;
 }

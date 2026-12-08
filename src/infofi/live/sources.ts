@@ -33,13 +33,13 @@ export interface L1Response {
 /** get-l2-markets-data: one child market per repository, priced per dependency */
 export interface L2Response {
   marketsData: Record<string, { id: string; prices: (number | null)[] }>;
-  markets: { id: string; outcomes: string[]; payoutReported: boolean }[];
+  markets: { id: string; outcomes: string[]; payoutReported: boolean; marketStatus?: string }[];
 }
 
 /** get-originality-markets-data, get-originality-r3-v3-markets-data: an UP/DOWN pair per repository */
 export interface OriginalityResponse {
   marketsData: Record<string, { id: string; upPrice: number | null; downPrice: number | null }>;
-  markets: { id: string }[];
+  markets: { id: string; marketStatus?: string }[];
   parentWrappedTokens: string[];
   parentMarketStatus: string;
 }
@@ -47,7 +47,7 @@ export interface OriginalityResponse {
 /** get-zcash-markets-data[?round=zcash-q4]: a YES/NO market per proposal */
 export interface ZcashResponse {
   marketsData: Record<string, { id: string; yesPrice: number | null; noPrice: number | null }>;
-  markets: { id: string; payoutReported: boolean; payoutNumerators: string[] }[];
+  markets: { id: string; payoutReported: boolean; payoutNumerators: string[]; marketStatus?: string }[];
 }
 
 /** get-zcash-nu7-markets-data: five categorical ballot questions */
@@ -58,6 +58,7 @@ export interface Nu7Response {
     outcomes: string[];
     payoutReported: boolean;
     payoutNumerators: string[];
+    marketStatus?: string;
     shortName: string;
     topic: string;
     prices: (number | null)[];
