@@ -253,3 +253,30 @@
     grid-column: 1 / -1;
   }
 }
+
+/* Seer's crow in place of InfoFi's bolt (manager's call, 2026-12-09). The kit's AppHeader and
+   AppFooter draw the bolt with no slot for another mark, so their svg box is kept, its shapes hidden,
+   and the crow painted in currentColor through a mask: it follows the theme like the bolt did.
+   Sizes follow Seer One (its lines are fine and read faint any smaller). Header: the crow alone at
+   34px. Footer: the crow at 30px plus the same "seer" wordmark, at the size the kit draws it.
+   Both files are in public/. */
+.sa-lock > svg:first-child,
+.if-foot-brand > a > svg {
+  background-color: currentColor;
+  -webkit-mask: url("/seer-crow.svg") center / contain no-repeat;
+  mask: url("/seer-crow.svg") center / contain no-repeat;
+}
+.sa-lock > svg:first-child {
+  width: 34px;
+  height: 34px;
+}
+.if-foot-brand > a > svg {
+  width: 90.93px;
+  height: 30px;
+  -webkit-mask-image: url("/seer-lockup.svg");
+  mask-image: url("/seer-lockup.svg");
+}
+.sa-lock > svg:first-child > *,
+.if-foot-brand > a > svg > * {
+  visibility: hidden;
+}
