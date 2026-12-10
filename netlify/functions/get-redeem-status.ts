@@ -1,37 +1,27 @@
 import { AI_PREDICTION_MARKET_ID } from "@/utils/constants";
 import { getCorsHeaders, handleCorsPreflight } from "./utils/cors";
-import { getMarketStatus, MarketStatusInput } from "./utils/marketStatus";
+import { fetchMarketsOnChain } from "./utils/marketView";
 import { MarketStatus } from "@seer-pm/sdk";
-import { createClient } from "@supabase/supabase-js";
 import { Address } from "viem";
 
-const supabase = createClient(process.env.SUPABASE_PROJECT_URL!, process.env.SUPABASE_API_KEY!);
-
-
-interface Market extends MarketStatusInput {
-  wrappedTokens: Address[];
-  conditionId: Address;
-}
-
+/**
+ * Whether Round 1 has resolved far enough to pay out: `{ isRedeemable }`.
+ *
+ * Read from the chain (MarketView), like the L1 and Zcash functions. The Supabase row this used to
+ * read could not be relied on: the lookup had no `chain_id` filter, so `.single()` failed and every
+ * request answered "Market not found", and Seer's indexer stalled on Optimism on 2026-08-29 (see
+ * `./utils/marketView`), so its resolution fields can lag the chain anyway.
+ */
 export default async (req: Request) => {
   const preflight = handleCorsPreflight(req);
   if (preflight) return preflight;
   const corsHeaders = getCorsHeaders(req);
   try {
-    const { data, error } = await supabase
-      .from("markets")
-      .select(
-        "subgraph_data->payoutReported,subgraph_data->conditionId,subgraph_data->wrappedTokens,subgraph_data->questions"
-      )
-      .eq("id", AI_PREDICTION_MARKET_ID)
-      .single();
-    if (!data) {
+    const [market] = await fetchMarketsOnChain([AI_PREDICTION_MARKET_ID as Address]);
+    if (!market) {
       throw { message: "Market not found" };
     }
-    if (error) {
-      throw error;
-    }
-    const isRedeemable = getMarketStatus(data as Market) === MarketStatus.CLOSED;
+    const isRedeemable = market.marketStatus === MarketStatus.CLOSED;
 
     return new Response(JSON.stringify({ isRedeemable }), {
       status: 200,
@@ -40,9 +30,10 @@ export default async (req: Request) => {
         ...corsHeaders,
       },
     });
-  } catch (e: any) {
+  } catch (e) {
     console.log(e);
-    return new Response(JSON.stringify({ error: e.message || "Internal server error" }), {
+    const message = (e as { message?: string } | null)?.message;
+    return new Response(JSON.stringify({ error: message || "Internal server error" }), {
       status: 500,
       headers: {
         "Content-Type": "application/json",
