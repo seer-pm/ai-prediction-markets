@@ -276,6 +276,11 @@
   -webkit-mask-image: url("/seer-lockup.svg");
   mask-image: url("/seer-lockup.svg");
 }
+/* The footer note's second line (the Kleros credit, under the data-source line) */
+.dp-foot-line {
+  display: block;
+  margin-top: 4px;
+}
 .sa-lock > svg:first-child > *,
 .if-foot-brand > a > svg > * {
   visibility: hidden;
