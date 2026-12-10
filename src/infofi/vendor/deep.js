@@ -1393,15 +1393,20 @@ export function createDeep(env) {
     var ki = ['repo', 'project'].map(function (h) { return heads.indexOf(h); }).filter(function (x) { return x >= 0; })[0];
     if (ki == null || !rows.length) return [c.csv.headers].concat(c.csv.exampleRows || []).join('\n');
     var NUDGE = [1.3, 0.75, 1.15, 0.85, 1.4, 0.7, 1.2, 0.9, 1.25, 0.8];
-    return [c.csv.headers].concat(rows.map(function (r, i) {
+    var out = rows.map(function (r, i) {
       var v = Math.min(99, r.value * NUDGE[i]);
       return heads.map(function (h, j) {
         if (j === ki) return h === 'repo' && !/^https?:/i.test(r.name) ? 'https://github.com/' + r.key : (/,/.test(r.name) ? '"' + r.name + '"' : r.name);
         if (h === c.csv.valueColumn) return c.csv.valueColumn === 'percent' ? v.toFixed(2) : (v / 100).toFixed(4);
         if (h === 'parent') return 'ethereum';
+        // Round 2 · L2: each repository's largest dependency, at that dependency's weight
+        if (h === 'dependency' && r.deps && r.deps.length) return /^https?:/i.test(r.deps[0][0]) ? r.deps[0][0] : 'https://github.com/' + keyOf(r.deps[0][0]);
         return '';
-      }).join(',');
-    })).join('\n');
+      });
+    });
+    // A column the live rows cannot fill: the contest's own example rows, which its upload accepts
+    if (out.some(function (cells) { return cells.indexOf('') >= 0; })) return [c.csv.headers].concat(c.csv.exampleRows || []).join('\n');
+    return [c.csv.headers].concat(out.map(function (cells) { return cells.join(','); })).join('\n');
   }
 
   function csvLink(a, c) {
@@ -1561,5 +1566,5 @@ export function createDeep(env) {
     });
     render();
   }
-  return { pageIndex: pageIndex, pageContest: pageContest, pageRun: pageRun, pageLeaderboard: pageLeaderboard, data: data, contest: contest, contests: CONTESTS, tree: tree, fundTree: fundTree, legend: legend, miniTree: miniTree, question: question, unitWord: unitWord, statusBadge: statusBadge };
+  return { pageIndex: pageIndex, pageContest: pageContest, pageRun: pageRun, pageLeaderboard: pageLeaderboard, data: data, exampleText: exampleText, contest: contest, contests: CONTESTS, tree: tree, fundTree: fundTree, legend: legend, miniTree: miniTree, question: question, unitWord: unitWord, statusBadge: statusBadge };
 }
