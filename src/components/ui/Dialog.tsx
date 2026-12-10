@@ -41,6 +41,14 @@ export function Dialog({
   const block = (event: Event) => {
     if (!dismissible) event.preventDefault();
   };
+  // Below 1024px the Upload button sits in the winner's Trade sheet (#dp-sheet), whose ui.js closes it
+  // on any Escape keydown at the document. Radix hears Escape first (a capture listener on the
+  // document), so stopping it here closes only this dialog and leaves the sheet under it open, as the
+  // close button and a tap on the backdrop already do.
+  const onEscape = (event: KeyboardEvent) => {
+    event.stopPropagation();
+    block(event);
+  };
 
   return (
     <RadixDialog.Root open={open} onOpenChange={(next) => (next || dismissible) && onOpenChange(next)}>
@@ -52,7 +60,7 @@ export function Dialog({
         */}
         <RadixDialog.Overlay className="ef-scrim" data-open="true" />
         <RadixDialog.Content
-          onEscapeKeyDown={block}
+          onEscapeKeyDown={onEscape}
           onPointerDownOutside={block}
           onInteractOutside={block}
           data-open="true"
