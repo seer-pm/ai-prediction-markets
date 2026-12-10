@@ -445,3 +445,143 @@ body.sa-app-body[data-scroll-locked] {
 .rn-endview .rn-end-label { margin-top: var(--space-6); }
 .rn-endview .rn-end-held { margin-top: 4px; max-width: 70ch; }
 .rn-endview .rn-end-hint { margin-top: var(--space-3); }
+
+/* ---------- User guides (/guide/beginner, /guide/advanced): Markdown drawn as InfoFi prose ----------
+   Own class prefix (dp-guide), so nothing here is a class the ported deep.js looks for. */
+.dp-guide-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-8);
+}
+.dp-guide-tabs a {
+  padding: var(--space-1) var(--space-3);
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  text-decoration: none;
+}
+.dp-guide-tabs a:hover {
+  color: var(--text);
+}
+.dp-guide-tabs a[aria-current="page"] {
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: var(--fw-semibold);
+}
+.dp-guide {
+  max-width: 72ch;
+  color: var(--text);
+}
+.dp-guide h1 {
+  font-size: var(--fs-4xl);
+  font-weight: var(--fw-medium);
+  letter-spacing: var(--track-heading);
+  line-height: var(--lh-heading);
+  margin: 0 0 var(--space-4);
+}
+.dp-guide h2 {
+  font-size: var(--fs-2xl);
+  font-weight: var(--fw-medium);
+  letter-spacing: var(--track-heading);
+  line-height: var(--lh-heading);
+  margin: var(--space-12) 0 var(--space-3);
+  scroll-margin-top: 88px;
+}
+.dp-guide h3 {
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-heading);
+  margin: var(--space-8) 0 var(--space-2);
+  scroll-margin-top: 88px;
+}
+.dp-guide p,
+.dp-guide ul,
+.dp-guide ol,
+.dp-guide blockquote,
+.dp-guide pre,
+.dp-guide .ef-table-wrap {
+  margin: 0 0 var(--space-4);
+}
+.dp-guide ul,
+.dp-guide ol {
+  padding-left: 1.4em;
+}
+.dp-guide ul {
+  list-style: disc;
+}
+.dp-guide ol {
+  list-style: decimal;
+}
+.dp-guide li + li {
+  margin-top: var(--space-1);
+}
+.dp-guide li > ul,
+.dp-guide li > ol {
+  margin: var(--space-1) 0 0;
+}
+.dp-guide a {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.dp-guide strong {
+  font-weight: var(--fw-semibold);
+}
+.dp-guide code {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+}
+.dp-guide pre {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+  overflow-x: auto;
+}
+.dp-guide pre code {
+  font-size: var(--fs-sm);
+}
+.dp-guide blockquote {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+.dp-guide blockquote > :last-child {
+  margin-bottom: 0;
+}
+.dp-guide hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: var(--space-12) 0;
+}
+.dp-guide img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: var(--space-2) 0 var(--space-6);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border);
+}
+.dp-guide .ef-table th,
+.dp-guide .ef-table td {
+  text-align: left;
+}
+.dp-guide-next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  margin: var(--space-12) 0 0;
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--border);
+  max-width: 72ch;
+}
+@media (max-width: 767px) {
+  .dp-guide h1 {
+    font-size: var(--fs-3xl);
+  }
+  .dp-guide h2 {
+    font-size: var(--fs-xl);
+  }
+}

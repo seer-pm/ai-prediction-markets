@@ -41,6 +41,7 @@
     "graphql-combine-query": "https://github.com/xyzseer/graphql-combine-query#ab552af27b3badb975f7dcad88b140bdb017a6fe",
     "idb-keyval": "^6.3.0",
     "lightweight-charts": "^5.1.0",
+    "marked": "12.0.2",
     "p-limit": "^7.2.0",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
