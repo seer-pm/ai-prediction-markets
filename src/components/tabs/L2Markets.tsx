@@ -1,9 +1,10 @@
 import { ContestBar } from "@/components/contest/ContestBar";
+import { ContestVolumeRefresh } from "@/components/contest/ContestVolumeRefresh";
+import { balanceCell, diffCell, mineRows, usePublishMine, type MineCell } from "@/components/contest/contestMine";
 import { useContest } from "@/components/contest/contestState";
 import { tradeDisabledReason } from "@/utils/contest";
 import { balancesResolved, redeemAvailability } from "@/utils/redeem";
-import { PredictionDropzone } from "@/components/predictions/PredictionDropzone";
-import { Button, EmptyState, ErrorPanel } from "@/components/ui";
+import { Button, ErrorPanel } from "@/components/ui";
 import { useL2MarketsData } from "@/hooks/useL2MarketsData";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useProcessL2Predictions } from "@/hooks/useProcessL2Predictions";
@@ -11,7 +12,7 @@ import { useRedeemL2 } from "@/hooks/useRedeemL2";
 import { useSellL2ToCollateral } from "@/hooks/useSellL2ToCollateral";
 import { useTokensBalances } from "@/hooks/useTokensBalances";
 import { useTradeWalletStatus } from "@/hooks/useTradeWalletStatus";
-import { L2Row } from "@/types";
+import { L2Row, type L2TableData } from "@/types";
 import { downloadCsv, minBigIntArray } from "@/utils/common";
 import { parseL2CSV } from "@/utils/csvParser";
 import { l2MarketOutcomes } from "@/utils/l2MarketOutcomes";
@@ -21,11 +22,9 @@ import { startTransition, useCallback, useMemo, useState } from "react";
 import { Address } from "viem";
 import { GenericCSVUpload } from "../GenericCSVUpload";
 import type { CSVFormatInfo, SampleCsvConfig } from "../GenericCSVUpload";
-import { L2MarketTable } from "../L2MarketTable";
 import { L2TradingInterface } from "../trade/L2TradingInterface";
 import { RedeemL2Interface } from "../trade/RedeemL2Interface";
 import { SellAllTokensInterface } from "../trade/SellAllTokensInterface";
-import L2Charts from "./L2Charts";
 
 const L2_CSV_FORMAT: CSVFormatInfo = {
   headers: "dependency,repo,weight",
@@ -64,7 +63,6 @@ export const L2Markets = () => {
   const {
     data: tableData,
     isLoading,
-    isFetching,
     isLoadingBalances,
     error,
   } = useProcessL2Predictions(predictions);
@@ -102,15 +100,38 @@ export const L2Markets = () => {
     l2MarketOutcomes as Address[],
   );
 
-  const repoOptions = useMemo(
-    () =>
-      tableData
-        ? Array.from(
-            new Map(tableData.map((x) => [x.repo, { text: x.repo, id: x.marketId }])).values(),
-          ).sort((a, b) => (a.text.toLowerCase() > b.text.toLowerCase() ? 1 : -1))
-        : [],
-    [tableData],
-  );
+  // The contest's volume figure sums every repository's market; its refresh asks about all of them
+  const marketIds = useMemo(() => (l2Data?.markets ?? []).map((m) => m.id), [l2Data?.markets]);
+
+  // The ranking has a row per repository: yours sums its dependencies (how many your file weighs,
+  // what you hold across them, and the dependency your file is furthest from the market on)
+  const mine = useMemo(() => {
+    const on = { account, hasPredictions: predictions.length > 0 };
+    const byRepo = new Map<string, L2TableData[]>();
+    for (const r of tableData ?? []) {
+      if (r.dependency.includes("Invalid result")) continue;
+      byRepo.set(r.repo, [...(byRepo.get(r.repo) ?? []), r]);
+    }
+    return mineRows([...byRepo.entries()], on, ([repo]) => repo, ([, deps]) => {
+      const inFile = deps.filter((d) => d.predictedWeight !== null).length;
+      const held = deps.some((d) => typeof d.balance === "bigint")
+        ? deps.reduce((t, d) => t + (d.balance ?? 0n), 0n)
+        : undefined;
+      const widest = deps.reduce<L2TableData | null>(
+        (w, d) => (d.difference !== null && (!w || Math.abs(d.difference) > Math.abs(w.difference ?? 0)) ? d : w),
+        null,
+      );
+      const file: MineCell | null = on.hasPredictions && inFile
+        ? { label: "Your file", value: `${inFile} ${inFile === 1 ? "dependency" : "dependencies"}` }
+        : null;
+      return [
+        file,
+        balanceCell(held, on),
+        widest ? diffCell(widest.difference, on, `Difference ${widest.dependency.split("/").pop()}`) : null,
+      ];
+    });
+  }, [tableData, account, predictions.length]);
+  usePublishMine(mine);
 
   const hasMergeAmount = minBigIntArray(balances ?? []) > 0n;
   const hasSellTokens = useMemo(
@@ -165,27 +186,6 @@ export const L2Markets = () => {
     );
   }, [tableData]);
 
-  // Memoised: the tables are React.memo'd, and a freshly built element
-  // here would re-render every row each time a dialog opens.
-  const emptyState = useMemo(
-    () => (
-    <EmptyState
-      title="Load your predictions to see your edge"
-      description="A CSV of predicted dependency weights, diffed against what the market currently prices."
-    >
-      <PredictionDropzone
-        storageKey={"l2-default"}
-        loadedCount={0}
-        className="w-full max-w-lg"
-        compact
-        parseFn={parseL2CSV}
-        onDataParsed={setPredictions}
-      />
-    </EmptyState>
-    ),
-    [setPredictions],
-  );
-
   if (error) {
     return <ErrorPanel title="Market data could not be loaded" error={error} />;
   }
@@ -198,12 +198,14 @@ export const L2Markets = () => {
 
   return (
     <>
-      <L2Charts repoOptions={repoOptions} isLoading={isLoading || isFetching} />
+      <ContestVolumeRefresh marketIds={marketIds} />
 
       <ContestBar
         predictionCount={predictions.length}
         onUpload={() => startTransition(() => setIsCsvDialogOpen(true))}
         onClear={() => startTransition(() => setPredictions([]))}
+        onExport={exportWeight}
+        exportDisabled={!tableData}
         actions={
           canTrade && (
             <>
@@ -242,15 +244,6 @@ export const L2Markets = () => {
             </>
           )
         }
-      />
-
-      <L2MarketTable
-        rows={tableData || []}
-        isLoading={isLoading}
-        isLoadingBalances={isLoadingBalances}
-        emptyState={emptyState}
-        onExport={exportWeight}
-        exportDisabled={!tableData}
       />
 
       <GenericCSVUpload<L2Row>

@@ -168,7 +168,8 @@
   gap: var(--space-6);
   min-width: 0;
 }
-.dp-app-slot:empty {
+.dp-app-slot:empty,
+.dp-app-slot:not(:has(.dp-app > *)) {
   display: none;
 }
 .dp-app {
@@ -339,7 +340,121 @@ body.sa-app-body[data-scroll-locked] {
 /* Loading: the winner's pages never wait for data; ours read it live, so until it lands a page shows
    its intro and one notice rather than headings over empty sections */
 .sa-main[aria-busy="true"]
-  > :not(.dp-intro):not(.dp-backrow):not(.dp-loading):not([role="alert"]) {
+  > :not(.dp-intro):not(.dp-backrow):not(.dp-loading):not([role="alert"]):not(.dp-layout) {
+  display: none;
+}
+/* The contest page keeps its trade card (Deep's run controls) and panel while it loads (audit D8) */
+.sa-main[aria-busy="true"] .dp-treebox > :not(.dp-app-slot) {
+  display: none;
+}
+
+/* Ranking rows with the reader's own figures (env.mine): a third line, the tree's rows 20px taller */
+.dp-tree--you {
+  --row: 72px;
+}
+.dp-tree--you .dp-br {
+  grid-template-rows: 22px 22px 20px;
+}
+.dp-you {
+  display: flex;
+  align-items: baseline;
+  gap: 2px var(--space-3);
+  min-width: 0;
+  padding-left: 4px;
+  overflow: hidden;
+  font-size: var(--fs-xs);
+  line-height: 20px;
+  color: var(--text-2);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.dp-you-h {
+  flex: none;
+  color: var(--accent);
+  font-weight: 600;
+}
+.dp-you-c {
+  flex: none;
+  font-family: var(--font-mono);
+}
+.dp-you-k {
+  font-family: var(--font-sans, inherit);
+  color: var(--text-3);
+}
+.dp-you-c.is-pos {
+  color: var(--pos);
+}
+.dp-you-c.is-neg {
+  color: var(--neg);
+}
+/* A row too narrow for every figure: the last ones end in an ellipsis rather than wrap */
+.dp-you-c:last-child {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The steps before a first trade (ReadinessRail variant="card"), at the top of the trade card */
+.dp-setup-host {
+  display: contents;
+}
+.dp-setup {
+  display: grid;
+  gap: var(--space-2);
+}
+.dp-setup-steps {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  list-style: none;
+  border-radius: var(--radius-row);
+  background: var(--surface-2);
+}
+.dp-setup-step {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.dp-setup-step.is-todo {
+  opacity: 0.55;
+}
+.dp-setup-body {
+  min-width: 0;
+  flex: 1;
+}
+.dp-setup-title {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-2);
+}
+.dp-setup-step.is-current .dp-setup-title {
+  color: var(--text);
+}
+.dp-setup-blurb {
+  margin-top: 2px;
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+.dp-setup-act {
+  margin-top: var(--space-2);
+}
+
+/* The market export, at the foot of the trade card (it sat on the old positions table) */
+.dp-run-export {
+  display: flex;
+  justify-content: center;
+}
+
+/* The volume refresh beside the page's "traded" figure */
+.dp-refresh-host {
+  display: inline-flex;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+.dp-refresh-host:empty {
   display: none;
 }
 

@@ -1,4 +1,5 @@
 import { Button, Card } from "@/components/ui";
+import { ExportWeightsButton } from "./ExportWeightsButton";
 import { TrashIcon, UploadIcon } from "@/components/ui/icons";
 import { useRunRequestStore } from "@/stores/runRequestStore";
 import { useEffect, type ReactNode } from "react";
@@ -11,6 +12,10 @@ interface ContestBarProps {
   onClear?: () => void;
   /** Contest-specific trade actions, already gated by wallet readiness. */
   actions?: ReactNode;
+  /** Downloads the market's current prices as a CSV (it sat on the positions table the page no longer shows) */
+  onExport?: () => void;
+  exportDisabled?: boolean;
+  exportLabel?: string;
 }
 
 function PredictionCount({ count }: { count: number }) {
@@ -36,6 +41,9 @@ export function ContestBar({
   onUpload,
   onClear,
   actions,
+  onExport,
+  exportDisabled,
+  exportLabel,
 }: ContestBarProps) {
   const { rail, contestId } = useContest();
   const hasPredictions = predictionCount > 0;
@@ -83,6 +91,11 @@ export function ContestBar({
             contest with nothing to redeem every one renders false. Reversed so the primary
             action, which callers pass last, leads the stack. */}
         {actions && <div className="dp-run-acts">{actions}</div>}
+        {onExport && (
+          <div className="dp-run-export">
+            <ExportWeightsButton onClick={onExport} disabled={exportDisabled} label={exportLabel} />
+          </div>
+        )}
       </>,
       rail,
     );
@@ -97,9 +110,10 @@ export function ContestBar({
         {fileActions}
       </div>
 
-      {actions && (
+      {(actions || onExport) && (
         <div className="flex flex-wrap items-center gap-3 empty:hidden">
           {actions}
+          {onExport && <ExportWeightsButton onClick={onExport} disabled={exportDisabled} label={exportLabel} />}
         </div>
       )}
     </Card>

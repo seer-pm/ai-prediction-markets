@@ -29,13 +29,11 @@ vi.mock("@/hooks/useProcessOriginalityPredictions", () => ({
   }),
 }));
 vi.mock("@/hooks/useMarketCharts", () => ({
-  chartLiquidity: () => undefined,
-  chartVolume: () => undefined,
-  liveSeries: () => undefined,
   useMarketCharts: (ids: string[] | undefined) => {
     state.chartIds.push(ids);
     return { data: undefined, isLoading: false, error: null };
   },
+  useRefreshMarketVolume: () => ({ mutate: vi.fn(), isPending: false, isError: false, error: null }),
 }));
 vi.mock("@/hooks/useOriginalityMarketsData", () => ({
   useOriginalityMarketsData: () => ({ data: state.marketData }),
@@ -54,13 +52,6 @@ vi.mock("@/hooks/useRedeemOriginality", () => ({
   useRedeemOriginality: () => ({ ...idle, mutate: vi.fn() }),
 }));
 
-// Reads the sUSDS rate through wagmi, which would start a wallet client.
-vi.mock("@/components/contest/FigureLabel", () => ({ FigureLabel: () => null }));
-vi.mock("@/components/contest/ContestChart", () => ({ ContestChart: () => <div>the chart</div> }));
-vi.mock("@/components/OriginalityMarketTable", () => ({
-  OriginalityMarketTable: () => <div>the table</div>,
-}));
-vi.mock("@/components/predictions/PredictionDropzone", () => ({ PredictionDropzone: () => null }));
 vi.mock("@/components/predictions/SubmitPredictionsButton", () => ({
   SubmitPredictionsButton: ({ submission }: { submission: { contest: string; legs: unknown[] } }) => (
     <button data-contest={submission.contest} data-legs={JSON.stringify(submission.legs)}>
@@ -99,6 +90,8 @@ vi.mock("../trade/SellAllTokensInterface", () => ({
     ) : null,
 }));
 
+import { ContestProvider } from "@/components/contest/ContestContext";
+import type { MineRows } from "@/components/contest/contestMine";
 import { TooltipProvider } from "@/components/ui";
 import { ORIGINALITY_R3_V3_MARKET_IDS } from "@/utils/originalityR3V3Markets";
 import { ORIGINALITY_ROUND_3, ORIGINALITY_ROUND_3_INCORRECT } from "@/utils/originalityRounds";
@@ -139,10 +132,8 @@ describe("the incorrect Round 3 set (withdraw page)", () => {
     expect(screen.getByText("You hold positions in these markets.")).toBeTruthy();
   });
 
-  it("has no chart, no table and no predictions upload", () => {
+  it("has no predictions upload, no export and no ranking figures", () => {
     const { container } = render(<OriginalityR3IncorrectMarkets />);
-    expect(screen.queryByText("the chart")).toBeNull();
-    expect(screen.queryByText("the table")).toBeNull();
     expect(container.textContent).not.toMatch(/prediction|upload|export|withdraw tokens|start trading/i);
   });
 
@@ -217,16 +208,50 @@ describe("the incorrect Round 3 set (withdraw page)", () => {
 });
 
 describe("the corrected Round 3 tab", () => {
-  it("keeps its chart, table and full set of actions", () => {
+  // The contest page dropped the over-time chart and the positions table (2026-12-10): every
+  // action stays, the table's export joins them, and its per-row figures go to the ranking
+  it("keeps its full set of actions, and the market export", () => {
     render(<OriginalityR3Markets />);
-    expect(screen.getByText("the chart")).toBeTruthy();
-    expect(screen.getByText("the table")).toBeTruthy();
     expect(buttons()).toEqual([
       "Upload predictions",
       "Sell all positions",
       "Submit predictions",
       "Start trading",
+      "Export market weights",
     ]);
+  });
+
+  it("hands the ranking your balances, and your target and difference once a file is loaded", () => {
+    const published: Array<MineRows | null> = [];
+    const page = (ui: ReactElement) =>
+      render(
+        <ContestProvider finished={false} contestId="round3" publishMine={(r) => published.push(r)}>
+          {ui}
+        </ContestProvider>,
+      );
+    state.rows = [{ ...HELD_ROW, upBalance: 5n * 10n ** 18n, predictedOriginality: 0.62, upDifference: 0.1 }];
+    page(<OriginalityR3Markets />);
+    expect(published.at(-1)?.["a16z/helios"]?.map((c) => `${c.label} ${c.value}`)).toEqual(["UP 5.00", "DOWN 0.00"]);
+    cleanup();
+    window.localStorage.setItem(ORIGINALITY_ROUND_3.predictionsStorageKey, JSON.stringify([{ repo: "a16z/helios", originality: 0.62 }]));
+    page(<OriginalityR3Markets />);
+    expect(published.at(-1)?.["a16z/helios"]?.map((c) => `${c.label} ${c.value}`)).toEqual([
+      "Your target 0.6200",
+      "UP 5.00",
+      "DOWN 0.00",
+      "Difference UP +0.1000",
+    ]);
+  });
+
+  it("shows nothing of yours to a visitor with no wallet and no file", () => {
+    const published: Array<MineRows | null> = [];
+    state.wallet = { account: undefined, tradeExecutor: undefined, canTrade: false, isCreated: false, isUseOldWallet: false };
+    render(
+      <ContestProvider finished={false} contestId="round3" publishMine={(r) => published.push(r)}>
+        <OriginalityR3Markets />
+      </ContestProvider>,
+    );
+    expect(published.at(-1)).toBeNull();
   });
 
   it("submits each predicted repo to the Round 3 contest, against its UP outcome", () => {
@@ -247,7 +272,7 @@ describe("the corrected Round 3 tab", () => {
   it("offers Submit predictions to a wallet with no trade wallet, which can still sign", () => {
     state.wallet = { ...connected, tradeExecutor: undefined, canTrade: false, isCreated: false };
     render(<OriginalityR3Markets />);
-    expect(buttons()).toEqual(["Upload predictions", "Submit predictions"]);
+    expect(buttons()).toEqual(["Upload predictions", "Submit predictions", "Export market weights"]);
   });
 
   it("keeps its Sell all name, and says matched pairs are merged before the rest is sold", () => {
@@ -266,10 +291,6 @@ describe("the corrected Round 3 tab", () => {
     });
   });
 
-  it("asks for its chart history", () => {
-    render(<OriginalityR3Markets />);
-    expect(state.chartIds.at(-1)).toEqual(["0xmarket"]);
-  });
 });
 
 // A run that stopped after its mint: no UP or DOWN anywhere, the sUSDS held as a complete set of the

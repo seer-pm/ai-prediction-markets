@@ -58,7 +58,7 @@ function Marker({
  * three happened to be true. The rail states them, marks where you are, and
  * disappears entirely once you are through.
  */
-export function ReadinessRail() {
+export function ReadinessRail({ variant = "rail" }: { variant?: "rail" | "card" }) {
   const { step, account, tradeExecutor, isConnected, isCheckingExecutor } =
     useTradeWalletStatus();
   const { open } = useAppKit();
@@ -102,6 +102,59 @@ export function ReadinessRail() {
     );
   })();
 
+  const error = createTradeExecutor.isError && (
+    <ErrorPanel
+      title="Could not create the trade wallet"
+      error={createTradeExecutor.error}
+      onDismiss={createTradeExecutor.reset}
+    />
+  );
+  const deposit = isConnected && account && tradeExecutor && (
+    <DepositInterface
+      open={depositOpen}
+      onOpenChange={setDepositOpen}
+      account={account}
+      tradeExecutor={tradeExecutor}
+    />
+  );
+
+  // The contest page: the same steps at the top of the winner's trade card, one line each, the
+  // current one with its blurb and its action
+  if (variant === "card") {
+    return (
+      <>
+        <div className="dp-setup">
+          <p className="if-trade-label">Before your first trade</p>
+          <ol className="dp-setup-steps">
+            {STEPS.map((item, index) => {
+              const state = index < activeIndex ? "done" : index === activeIndex ? "current" : "todo";
+              return (
+                <li
+                  key={item.id}
+                  className={cn("dp-setup-step", `is-${state}`)}
+                  aria-current={state === "current" ? "step" : undefined}
+                >
+                  <Marker state={state} index={index} />
+                  <div className="dp-setup-body">
+                    <p className="dp-setup-title">{item.title}</p>
+                    {state === "current" && (
+                      <>
+                        <p className="dp-setup-blurb">{item.blurb}</p>
+                        <div className="dp-setup-act">{action}</div>
+                      </>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+          {error}
+        </div>
+        {deposit}
+      </>
+    );
+  }
+
   return (
     <>
       <Card flush>
@@ -142,25 +195,10 @@ export function ReadinessRail() {
           })}
         </ol>
 
-        {createTradeExecutor.isError && (
-          <div className="border-t border-rule p-4">
-            <ErrorPanel
-              title="Could not create the trade wallet"
-              error={createTradeExecutor.error}
-              onDismiss={createTradeExecutor.reset}
-            />
-          </div>
-        )}
+        {error && <div className="border-t border-rule p-4">{error}</div>}
       </Card>
 
-      {isConnected && account && tradeExecutor && (
-        <DepositInterface
-          open={depositOpen}
-          onOpenChange={setDepositOpen}
-          account={account}
-          tradeExecutor={tradeExecutor}
-        />
-      )}
+      {deposit}
     </>
   );
 }

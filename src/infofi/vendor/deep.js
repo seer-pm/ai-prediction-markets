@@ -226,7 +226,8 @@ export function createDeep(env) {
     function rowHTML(i, k) {
       var r = d.rows[i], w = Math.max(0.6, 100 * (r.value || 0) / max), yv = you && isNum(you[r.key]) ? you[r.key] : null;
       var l2 = orig ? pct(r.value, 0) + ' original, ' + pct(r.down, 0) + ' dependencies' : d.kind === 'odds' ? pct(r.value) + ' yes' + (r.flag ? ' · ' + r.flag : '') : d.kind === 'ballot' ? pct(r.value) + ' · ' + r.flag : d.kind === 'deps' ? 'largest dependency ' + r.flag + ', ' + pct(r.value) : pct(r.value);
-      var aria = r.name + ', ' + l2 + (isNum(r.jury) ? ', jury ' + pct(r.jury) : '') + (yv != null ? ', your file ' + pct(yv) : '');
+      var mine = o.mine ? o.mine(r) : null;
+      var aria = r.name + ', ' + l2 + (isNum(r.jury) ? ', jury ' + pct(r.jury) : '') + (yv != null ? ', your file ' + pct(yv) : '') + (mine ? ', ' + mine.text : '');
       var bar = orig
         ? '<span class="dp-pair2"><span class="dp-bar" style="width:' + w.toFixed(2) + '%"></span><span class="dp-bar dp-bar--deps" style="width:' + Math.max(0.6, 100 * (r.down || 0) / max).toFixed(2) + '%"></span></span>'
         : '<span class="dp-bar" style="width:' + w.toFixed(2) + '%"></span>';
@@ -236,12 +237,15 @@ export function createDeep(env) {
         '<span class="dp-bars' + (orig ? ' dp-bars--2' : '') + '"><span class="dp-track">' + bar +
         (isNum(r.jury) ? '<span class="dp-bar dp-bar--jury" style="width:' + Math.max(0.6, 100 * r.jury / max).toFixed(2) + '%"></span>' : '') +
         (yv != null ? '<span class="dp-bar dp-bar--you" style="width:' + Math.max(0.6, 100 * yv / max).toFixed(2) + '%"></span>' : '') +
-        '</span><span class="dp-val">' + (orig ? esc(pct(r.value, 0)) + '<span class="dp-val-d">' + esc(pct(r.down, 0)) + '</span>' : esc(pct(r.value))) + '</span></span></button></li>';
+        '</span><span class="dp-val">' + (orig ? esc(pct(r.value, 0)) + '<span class="dp-val-d">' + esc(pct(r.down, 0)) + '</span>' : esc(pct(r.value))) + '</span></span>' + (mine ? mine.html : '') + '</button></li>';
     }
+    // Deep: rows grow by a line when they carry the reader's own figures (env.mine)
+    function youOn() { return !!(o.youOn && o.youOn()); }
+    function rowH() { return youOn() ? ROW + 20 : ROW; }
     function woodSVG(ix) {
-      var n = ix.length, H = n * ROW + 8, G = narrowTree() ? 28 : 56, x = 10, s = '', remaining = ix.reduce(function (t, i) { return t + (d.rows[i].value || 0); }, 0), sumAll = remaining || 1, top = 0;
+      var RW = rowH(), n = ix.length, H = n * RW + 8, G = narrowTree() ? 28 : 56, x = 10, s = '', remaining = ix.reduce(function (t, i) { return t + (d.rows[i].value || 0); }, 0), sumAll = remaining || 1, top = 0;
       ix.forEach(function (i, k) {
-        var r = d.rows[i], y = k * ROW + 37, tw = 2 + 6 * remaining / (query ? sumAll : total), bw = 1.5 + 4.5 * (r.value || 0) / max;
+        var r = d.rows[i], y = k * RW + 37, tw = 2 + 6 * remaining / (query ? sumAll : total), bw = 1.5 + 4.5 * (r.value || 0) / max;
         s += '<path class="dp-trunk" stroke-width="' + tw.toFixed(1) + '" d="M' + x + ' ' + top + 'V' + (y - 13) + '"/>';
         s += '<path class="dp-branch" data-i="' + i + '" stroke-width="' + bw.toFixed(1) + '" d="M' + x + ' ' + (y - 14) + 'Q' + x + ' ' + y + ' ' + (x + 14) + ' ' + y + 'H' + G + '"/>';
         remaining -= r.value || 0; top = y - 14;
@@ -256,7 +260,7 @@ export function createDeep(env) {
         return;
       }
       var ix = vis(), more = query ? 0 : d.rows.length - shown, beyond = Math.max(0, (c.outcomeCount || d.count) - d.rows.length);
-      body.innerHTML = '<div class="dp-tree"><div class="dp-root"><span class="dp-root-dot" aria-hidden="true"></span><span><b>' + esc(c.label) + '</b><span class="dp-root-sub">' +
+      body.innerHTML = '<div class="dp-tree' + (youOn() ? ' dp-tree--you' : '') + '"><div class="dp-root"><span class="dp-root-dot" aria-hidden="true"></span><span><b>' + esc(c.label) + '</b><span class="dp-root-sub">' +
         (isNum(c.volumeUsd) ? usd(c.volumeUsd, c.valuesApproximate) + ' traded · ' : '') + esc(n0(c.outcomeCount || d.count)) + ' ' + esc(unitWord(c)) + '</span></span></div>' +
         (ix.length ? '<div class="dp-branches">' + woodSVG(ix) + '<ol class="dp-rows" aria-label="' + esc(c.label + ', ' + d.valueWord + ' per ' + unitWord(c).replace(/ies$/, 'y').replace(/s$/, '')) + '">' + ix.map(rowHTML).join('') + '</ol></div>'
           : '<p class="dp-beyond">No ' + esc(unitWord(c)) + ' match "' + esc(query) + '".</p>') +
@@ -292,6 +296,7 @@ export function createDeep(env) {
       // soft: mark the row without unfolding the list to reach it
       select: function (i, soft) { sel = i; if (i >= shown && !query && !soft) { shown = d.rows.length; render(); } else mark(i); },
       setYou: function (map) { you = map; calcMax(); render(); },
+      refresh: function () { render(); },
       data: d
     };
   }
@@ -945,7 +950,9 @@ export function createDeep(env) {
       if (chart && chart.mark) chart.mark(d.rows.indexOf(r));
       if (!quiet && K.narrow()) U.sheet.open($('#dp-sheet'));
     }
-    var t = tree(host, c, { onSelect: function (r) { onPick(r); }, search: true });
+    var t = tree(host, c, { onSelect: function (r) { onPick(r); }, search: true,
+      mine: env.mine ? function (r) { return env.mine(c.id, r); } : null, youOn: env.mineOn ? function () { return env.mineOn(c.id); } : null });
+    if (env.onTree) env.onTree(t);
     if (row0) t.select(d.rows.indexOf(row0), true);
     mount();
     var mq = window.matchMedia('(max-width: 1023px)');

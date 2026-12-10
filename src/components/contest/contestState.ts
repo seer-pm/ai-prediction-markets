@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import type { MineRows } from "./contestMine";
 
 export interface ContestState {
   /** True once the contest has ended and its markets are no longer traded. */
@@ -10,6 +11,13 @@ export interface ContestState {
    * mounted, and absent outside the workspace (the withdraw page), where they stay inline.
    */
   rail?: HTMLElement | null;
+  /**
+   * The contest page's ranking: the reader's own figures per row (balance, target, difference),
+   * drawn as a line under each row. Absent outside the contest page.
+   */
+  publishMine?: (rows: MineRows | null) => void;
+  /** Beside the page's "traded" figure: where the volume refresh button renders. */
+  refreshSlot?: HTMLElement | null;
 }
 
 export const ContestContext = createContext<ContestState>({ finished: false });

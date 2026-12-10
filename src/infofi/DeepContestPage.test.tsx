@@ -6,6 +6,7 @@
 import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ContestBar } from "@/components/contest/ContestBar";
+import { rowKey, usePublishMine, type MineRows } from "@/components/contest/contestMine";
 import raw from "./live/__fixtures__/deep-raw-2026-12-10.json";
 import { buildDeepLive } from "./live/build";
 import type { DeepLive } from "./live";
@@ -25,9 +26,9 @@ import { DeepContestPage } from "./DeepContestPage";
 const live = () => buildDeepLive(raw as unknown as DeepRaw);
 const Panel = () => <ContestBar predictionCount={0} onUpload={() => {}} />;
 
-function page(contestId = "round3") {
+function page(contestId = "round3", active = true, Component: React.ComponentType = Panel) {
   return render(
-    <DeepContestPage contestId={contestId} finished={false} Component={Panel} active navigate={() => {}} />,
+    <DeepContestPage contestId={contestId} finished={false} Component={Component} active={active} navigate={() => {}} />,
   );
 }
 const card = (c: HTMLElement) => c.querySelector(".if-trade");
@@ -71,5 +72,25 @@ describe("DeepContestPage run controls", () => {
     const { container } = page();
     await waitFor(() => expect(upload(container)).toBeTruthy());
     expect(container.querySelector("#dp-notice")?.textContent).toMatch(/could not be drawn/);
+  });
+});
+
+describe("DeepContestPage drawing", () => {
+  it("puts the panel's per-row figures (the old table's Balance, target and Difference) in the ranking rows", async () => {
+    const d = live();
+    env.data = d;
+    // The top-ranked repository, so it is among the rows drawn before "Show all"
+    const top = [...d.DT.originality].sort((a, b) => b.up - a.up)[0];
+    const key = rowKey(top.repo);
+    const mine: MineRows = { [key]: [{ label: "Your target", value: "0.7000" }, { label: "Difference UP", value: "-0.1000", tone: "neg" }] };
+    const WithMine = () => {
+      usePublishMine(mine);
+      return <Panel />;
+    };
+    const { container } = page("round3", true, WithMine);
+    await waitFor(() => expect(container.querySelector("#dp-tree .dp-you")).toBeTruthy());
+    expect(container.querySelector(".dp-tree")?.classList.contains("dp-tree--you")).toBe(true);
+    expect(container.querySelectorAll("#dp-tree .dp-you")).toHaveLength(1);
+    expect(container.querySelector("#dp-tree .dp-you")?.textContent).toMatch(/Your target\s*0\.7000.*Difference UP\s*-0\.1000/);
   });
 });

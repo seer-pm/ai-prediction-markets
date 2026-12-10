@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -10,6 +11,7 @@ import { createPortal } from "react-dom";
 import { Button, EmptyState } from "@/components/ui";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { ContestProvider } from "@/components/contest/ContestContext";
+import type { MineRows } from "@/components/contest/contestMine";
 import { ReadinessRail } from "@/components/ReadinessRail";
 import { collateral, SEER_MARKETS_URL } from "@/utils/constants";
 import {
@@ -62,6 +64,25 @@ export function DeepContestPage({
     return el;
   });
   const [switchHost] = useState(() => document.createElement("div"));
+  // The steps before a first trade (connect, trade wallet, sUSDS), at the top of the trade card
+  const [setupHost] = useState(() => {
+    const el = document.createElement("div");
+    el.className = "dp-setup-host";
+    return el;
+  });
+  // Beside the "traded" figure: the contest panel's volume refresh
+  const [refreshHost] = useState(() => {
+    const el = document.createElement("span");
+    el.className = "dp-refresh-host";
+    return el;
+  });
+  // The panel's per-row figures of the reader's (balance, target, difference), drawn by the ranking
+  const mineRef = useRef<MineRows | null>(null);
+  const treeRef = useRef<{ refresh: () => void } | null>(null);
+  const publishMine = useCallback((rows: MineRows | null) => {
+    mineRef.current = rows;
+    treeRef.current?.refresh();
+  }, []);
   const [tradebar, setTradebar] = useState(false);
   const [title, setTitle] = useState<string | null>(null);
 
@@ -93,6 +114,7 @@ export function DeepContestPage({
           ? `<p class="if-trade-closed"><svg class="ef-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>` +
             `<span>This market has settled. Winning tokens redeem for ${collateral.symbol}.</span></p>`
           : "");
+      card.appendChild(setupHost);
       card.appendChild(cardHost);
       const seer = document.createElement("a");
       seer.className = "ef-btn ef-btn--ghost ef-btn--block dp-trade-seer";
@@ -143,6 +165,11 @@ export function DeepContestPage({
           setTitle,
           tradebar: setTradebar,
           listen: ls.listen,
+          mine: (_id, row) => mineHTML(mineRef.current?.[row.key]),
+          mineOn: () => !!mineRef.current && Object.keys(mineRef.current).length > 0,
+          onTree: (t) => {
+            treeRef.current = t;
+          },
         }).pageContest();
       } catch (err) {
         console.error("Deep contest page:", err);
@@ -160,7 +187,11 @@ export function DeepContestPage({
     if (finished && runA?.getAttribute("href")?.startsWith("/run?id=")) runA.textContent = "Redeem your positions →";
     el.querySelector("#dp-app-slot")?.appendChild(appHost);
     el.querySelector("#dp-switch-slot")?.appendChild(switchHost);
-    return ls.off;
+    el.querySelector("#dp-stats > div:nth-child(2) > dt")?.appendChild(refreshHost);
+    return () => {
+      treeRef.current = null;
+      ls.off();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, shown]);
 
@@ -333,20 +364,41 @@ export function DeepContestPage({
             />
           )}
         >
-          {/* The three steps before a first trade; nothing once you are through or once it ended */}
-          {!finished && <ReadinessRail />}
           <ContestProvider
             finished={finished}
             contestId={contestId}
             rail={cardHost}
+            publishMine={publishMine}
+            refreshSlot={refreshHost}
           >
             <Component />
           </ContestProvider>
         </ErrorBoundary>,
         appHost,
       )}
+      {/* The three steps before a first trade, in the trade card; nothing once you are through or once it ended */}
+      {!finished && createPortal(<ReadinessRail variant="card" />, setupHost)}
     </>
   );
+}
+
+const escHTML = (s: string) =>
+  s.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch] as string);
+
+/** One ranking row's line of the reader's figures (deep.js tree, env.mine) */
+function mineHTML(cells: MineRows[string] | undefined): { html: string; text: string } | null {
+  if (!cells?.length) return null;
+  const html =
+    '<span class="dp-you"><span class="dp-you-h">You</span>' +
+    cells
+      .map(
+        (c) =>
+          `<span class="dp-you-c${c.tone ? ` is-${c.tone}` : ""}"${c.title ? ` title="${escHTML(c.title)}"` : ""}>` +
+          `<span class="dp-you-k">${escHTML(c.label)}</span> ${escHTML(c.value)}</span>`,
+      )
+      .join("") +
+    "</span>";
+  return { html, text: "yours: " + cells.map((c) => `${c.label} ${c.value}`).join(", ") };
 }
 
 function Sheet({

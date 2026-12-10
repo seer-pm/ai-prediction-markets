@@ -1,10 +1,11 @@
 import { ContestBar } from "@/components/contest/ContestBar";
+import { ContestVolumeRefresh } from "@/components/contest/ContestVolumeRefresh";
+import { balanceCell, diffCell, mineRows, usePublishMine, type MineCell } from "@/components/contest/contestMine";
 import { useContest } from "@/components/contest/contestState";
 import { RedeemL2Interface } from "@/components/trade/RedeemL2Interface";
 import { SellAllTokensInterface } from "@/components/trade/SellAllTokensInterface";
 import { ZcashNu7TradingInterface } from "@/components/trade/ZcashNu7TradingInterface";
 import { Button, ErrorPanel, Panel } from "@/components/ui";
-import { ZcashNu7MarketTable } from "@/components/ZcashNu7MarketTable";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useProcessZcashNu7Predictions } from "@/hooks/useProcessZcashNu7Predictions";
 import { useRedeemZcashNu7 } from "@/hooks/useRedeemZcashNu7";
@@ -20,7 +21,6 @@ import { isZcashNu7RowFundable } from "@/utils/zcashNu7Budget";
 import { invalidIndexOf } from "@/utils/zcashNu7Markets";
 import { MarketStatus } from "@seer-pm/sdk";
 import { startTransition, useCallback, useMemo, useState } from "react";
-import ZcashNu7Charts from "./ZcashNu7Charts";
 import { GenericCSVUpload } from "../GenericCSVUpload";
 import type { CSVFormatInfo, SampleCsvConfig } from "../GenericCSVUpload";
 
@@ -146,6 +146,34 @@ export const ZcashNu7Markets = () => {
     [tableData],
   );
 
+  // The contest's volume figure sums all five questions; its refresh asks about every one
+  const marketIds = useMemo(() => (tableData ?? []).map((m) => m.marketId), [tableData]);
+
+  // The ranking has a row per question: yours sums its outcomes (how many your file sets, what you
+  // hold across them, and the outcome your file is furthest from the market on)
+  const mine = useMemo(() => {
+    const on = { account, hasPredictions: predictions.length > 0 };
+    return mineRows(tableData, on, (m) => m.shortName, (m) => {
+      const inFile = m.outcomes.filter((o) => o.target !== null).length;
+      const held = m.outcomes.some((o) => typeof o.balance === "bigint")
+        ? m.outcomes.reduce((t, o) => t + (o.balance ?? 0n), 0n)
+        : undefined;
+      const widest = m.outcomes.reduce<(typeof m.outcomes)[number] | null>(
+        (w, o) => (o.difference !== null && (!w || Math.abs(o.difference) > Math.abs(w.difference ?? 0)) ? o : w),
+        null,
+      );
+      const file: MineCell | null = on.hasPredictions && inFile
+        ? { label: "Your file", value: `${inFile} ${inFile === 1 ? "outcome" : "outcomes"}` }
+        : null;
+      return [
+        file,
+        balanceCell(held, on),
+        widest ? diffCell(widest.difference, on, `Difference ${widest.outcome}`) : null,
+      ];
+    });
+  }, [tableData, account, predictions.length]);
+  usePublishMine(mine);
+
   const exportMarketView = useCallback(() => {
     if (!tableData) return;
     downloadCsv(
@@ -187,12 +215,15 @@ export const ZcashNu7Markets = () => {
 
   return (
     <>
-      <ZcashNu7Charts markets={tableData ?? []} isLoading={isLoading} />
+      <ContestVolumeRefresh marketIds={marketIds} />
 
       <ContestBar
         predictionCount={predictions.length}
         onUpload={() => startTransition(() => setIsCsvDialogOpen(true))}
         onClear={() => startTransition(() => setPredictions([]))}
+        onExport={exportMarketView}
+        exportDisabled={!tableData || hasNoLiquidity}
+        exportLabel="Export market view"
         actions={
           <>
             {canTrade && (
@@ -261,14 +292,6 @@ export const ZcashNu7Markets = () => {
           <p className="mt-2">These rows are ignored; everything else was loaded.</p>
         </Panel>
       )}
-
-      <ZcashNu7MarketTable
-        markets={tableData ?? []}
-        isLoading={isLoading && !tableData?.length}
-        isLoadingBalances={isLoadingBalances}
-        onExport={exportMarketView}
-        exportDisabled={!tableData || hasNoLiquidity}
-      />
 
       <GenericCSVUpload<ZcashNu7Row>
         storageKey={"zcash-nu7-predictions"}

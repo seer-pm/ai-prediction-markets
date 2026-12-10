@@ -1,13 +1,11 @@
 import { ContestBar } from "@/components/contest/ContestBar";
-import { FigureLabel } from "@/components/contest/FigureLabel";
+import { ContestVolumeRefresh } from "@/components/contest/ContestVolumeRefresh";
+import { balanceCell, diffCell, mineRows, targetCell, usePublishMine } from "@/components/contest/contestMine";
 import { useContest } from "@/components/contest/contestState";
 import { tradeDisabledReason } from "@/utils/contest";
 import { balancesResolved, redeemAvailability } from "@/utils/redeem";
-import { ContestChart } from "@/components/contest/ContestChart";
-import { PredictionDropzone } from "@/components/predictions/PredictionDropzone";
-import { Button, EmptyState, ErrorPanel } from "@/components/ui";
+import { Button, ErrorPanel } from "@/components/ui";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
-import { chartLiquidity, chartVolume, liveSeries, useMarketChart } from "@/hooks/useMarketCharts";
 import { useOctantMarketsData } from "@/hooks/useOctantMarketsData";
 import { useProcessOctantPredictions } from "@/hooks/useProcessOctantPredictions";
 import { useRedeemOctant } from "@/hooks/useRedeemOctant";
@@ -15,17 +13,16 @@ import { useSellOctantToCollateral } from "@/hooks/useSellOctantToCollateral";
 import { useTokensBalances } from "@/hooks/useTokensBalances";
 import { useTradeWalletStatus } from "@/hooks/useTradeWalletStatus";
 import { OctantRow } from "@/types";
-import { downloadCsv, isUndefined } from "@/utils/common";
+import { downloadCsv } from "@/utils/common";
 import { OCTANT_MARKET_ID } from "@/utils/constants";
 import { parseOctantCSV } from "@/utils/csvParser";
-import { formatPercent } from "@/utils/format";
+import { formatPercent, formatSignedPercent } from "@/utils/format";
 import { sampleOctantPredictions } from "@/utils/sampleOctantPredictions";
 import { MarketStatus } from "@seer-pm/sdk";
 import { startTransition, useCallback, useMemo, useState } from "react";
 import { Address } from "viem";
 import { GenericCSVUpload } from "../GenericCSVUpload";
 import type { CSVFormatInfo, SampleCsvConfig } from "../GenericCSVUpload";
-import { OctantMarketTable } from "../OctantMarketTable";
 import { OctantTradingInterface } from "../trade/OctantTradingInterface";
 import { RedeemL2Interface } from "../trade/RedeemL2Interface";
 import { SellAllTokensInterface } from "../trade/SellAllTokensInterface";
@@ -50,9 +47,6 @@ const OCTANT_SAMPLE_CONFIG: SampleCsvConfig = {
   filename: "octant-predictions",
 };
 
-// Module scope so the memoised chart isn't handed a new function each render.
-const formatOctantShare = (value: number) => `${formatPercent(value * 100)}%`;
-
 export const OctantMarkets = () => {
   const [predictions, setPredictions] = useLocalStorage<OctantRow[]>("octant-default", []);
   const { finished } = useContest();
@@ -69,13 +63,6 @@ export const OctantMarkets = () => {
     isLoadingBalances,
     error,
   } = useProcessOctantPredictions(predictions);
-
-  // Its own query, so the table need not wait on the price history — see `useMarketCharts`.
-  const {
-    data: chart,
-    isLoading: isLoadingChart,
-    error: chartError,
-  } = useMarketChart(OCTANT_MARKET_ID);
 
   const sellAll = useSellOctantToCollateral();
   const redeem = useRedeemOctant();
@@ -110,22 +97,16 @@ export const OctantMarkets = () => {
       balancesResolved(outcomeBalances, wrappedTokens),
   });
 
-  const volumeLabel = useMemo(() => {
-    const volume = chartVolume(chart);
-    if (!volume) return undefined;
-    return <FigureLabel label="Volume" cash={volume.collateral} tokens={volume.tokens} />;
-  }, [chart]);
-
-  const liquidityLabel = useMemo(() => {
-    const liquidity = chartLiquidity(chart);
-    if (!liquidity) return undefined;
-    return <FigureLabel label="Liquidity" cash={liquidity.collateral} />;
-  }, [chart]);
-
-  const chartData = useMemo(
-    () => liveSeries(chart)?.filter((x) => !x.outcomeName.toLowerCase().includes("invalid result")),
-    [chart],
-  );
+  // The ranking's line per project: what the old table showed of yours, in percent as it did
+  const mine = useMemo(() => {
+    const on = { account, hasPredictions: predictions.length > 0 };
+    return mineRows(tableData, on, (r) => r.repo, (r) => [
+      targetCell(r.predictedWeight, on, "Your target", (v) => `${formatPercent(v * 100)}%`),
+      balanceCell(r.balance, on),
+      diffCell(r.difference, on, "Difference", (v) => `${formatSignedPercent(v * 100)} pts`),
+    ]);
+  }, [tableData, account, predictions.length]);
+  usePublishMine(mine);
 
   const tradableCount = useMemo(
     () => tableData?.filter((row) => row.difference).length ?? 0,
@@ -156,27 +137,6 @@ export const OctantMarkets = () => {
     );
   }, [tableData]);
 
-  // Memoised: the tables are React.memo'd, and a freshly built element
-  // here would re-render every row each time a dialog opens.
-  const emptyState = useMemo(
-    () => (
-    <EmptyState
-      title="Load your predictions to see your edge"
-      description="A CSV of predicted funding shares, diffed against what the market currently prices."
-    >
-      <PredictionDropzone
-        storageKey={"octant-default"}
-        loadedCount={0}
-        className="w-full max-w-lg"
-        compact
-        parseFn={parseOctantCSV}
-        onDataParsed={setPredictions}
-      />
-    </EmptyState>
-    ),
-    [setPredictions],
-  );
-
   if (error) {
     return <ErrorPanel title="Market data could not be loaded" error={error} />;
   }
@@ -189,22 +149,14 @@ export const OctantMarkets = () => {
 
   return (
     <>
-      <ContestChart
-        data={isUndefined(chartData) ? undefined : chartData}
-        isLoading={isLoadingChart}
-        error={chartError}
-        eyebrow="Octant"
-        title="Project funding share over time"
-        volume={volumeLabel}
-        liquidity={liquidityLabel}
-        refreshMarketIds={OCTANT_VOLUME_MARKETS}
-        formatValue={formatOctantShare}
-      />
+      <ContestVolumeRefresh marketIds={OCTANT_VOLUME_MARKETS} />
 
       <ContestBar
         predictionCount={predictions.length}
         onUpload={() => startTransition(() => setIsCsvDialogOpen(true))}
         onClear={() => startTransition(() => setPredictions([]))}
+        onExport={exportWeight}
+        exportDisabled={!tableData}
         actions={
           canTrade && (
             <>
@@ -243,15 +195,6 @@ export const OctantMarkets = () => {
             </>
           )
         }
-      />
-
-      <OctantMarketTable
-        rows={tableData || []}
-        isLoading={isLoading}
-        isLoadingBalances={isLoadingBalances}
-        emptyState={emptyState}
-        onExport={exportWeight}
-        exportDisabled={!tableData}
       />
 
       <GenericCSVUpload<OctantRow>

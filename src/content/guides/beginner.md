@@ -37,9 +37,9 @@ Open a contest from the [contests page](/). Each one asks one question about man
 
 Ended contests stay on the contests page with their results: Zcash · NU7, Zcash · Grants, Octant, Round 2 · L1, L2 and Originality, and Round 1.
 
-A contest page shows the question, how much has been traded and how much is in the pools, a chart of every outcome's price, and a table you can sort and filter. On the right is the trade card, where you load your file and start a run.
+A contest page shows the question, how much has been traded and how much is in the pools, and the ranking: every outcome by its current price, with a filter. On the right is the trade card, where you get set up, load your file and start a run.
 
-![A contest page: the question, the figures and the chart, with the trade card on the right](/guide/contest-page.png)
+![A contest page: the question, the figures and the ranking, with the trade card on the right](/guide/contest-page.png)
 
 Every contest runs in the same steps: get set up once, upload a file, run it, wait for the result, then redeem.
 
@@ -56,7 +56,7 @@ You need:
 
 Click **Connect wallet** at the top right and pick your wallet. Deep runs only on OP Mainnet; if your wallet is on another network, it will ask you to switch.
 
-Until you are fully set up, each contest page shows the three set-up steps under the ranking, with the next one to do highlighted.
+Until you are fully set up, the trade card on each contest page starts with the three set-up steps, with the next one to do highlighted.
 
 ![The three set-up steps: connect your wallet, create a trade wallet, add sUSDS](/guide/setup-steps.png)
 
@@ -112,7 +112,7 @@ In the trade card, click **Upload predictions**. The dialog shows the columns th
 
 ![The Upload predictions dialog: the expected columns, a sample CSV and the drop box](/guide/upload-dialog.png "=560")
 
-The card then says how many predictions are loaded, and the table fills in your prediction, your balance and the difference from the market for each outcome. **Replace file** loads a new one, **Clear** removes it.
+The card then says how many predictions are loaded, and each row of the ranking gets a line with your target, your balance and the difference from the market. **Replace file** loads a new one, **Clear** removes it.
 
 The contest's **Download CSV template** button gives you a file with every outcome already listed. Fill in your numbers and upload it. The formats are in the [advanced guide](/guide/advanced#csv-formats).
 
@@ -127,7 +127,7 @@ With your predictions loaded, click **Start trading** in the trade card.
 
 A run first asks you to **authorise the run**: you sign one permission that lets a temporary key in your browser drive your trade wallet for an hour, and approve a small ETH top-up for its gas. Then the run goes through its stages without more prompts: mint complete sets, sell what is priced above your numbers, refresh quotes, merge leftover sets back into sUSDS, buy what is priced below your numbers, finish up. Leftover gas goes back to your wallet afterwards.
 
-When it is done the dialog says **Strategy executed**, and the table shows your new balances. The outcome tokens stay in your trade wallet.
+When it is done the dialog says **Strategy executed**, and the ranking shows your new balances. The outcome tokens stay in your trade wallet.
 
 <!-- TODO(screenshot): the Start trading dialog and a finished run. Need a connected, funded trade wallet; not taken headless. -->
 
@@ -141,7 +141,7 @@ Upload a new file and run again. Leave the amount empty to trade only with what 
 
 ## 6. Follow the results
 
-Prices move as people trade. Each contest page shows the chart over time and the current price of every outcome. The contests page shows the funding tree, who gets the funding, and how well past markets did against their final results.
+Prices move as people trade. Each contest page ranks every outcome by its current price, and **Export market weights** in the trade card downloads them as a CSV. Each market's page on Seer has its price history. The contests page shows the funding tree, who gets the funding, and how well past markets did against their final results.
 
 The [Leaderboard](/leaderboard) ranks every wallet that has traded on Deep, across all contests or one at a time, over a day, a week, a month or all time. You can sort it by:
 

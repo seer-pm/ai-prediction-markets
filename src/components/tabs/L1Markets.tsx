@@ -1,20 +1,18 @@
 import { ContestBar } from "@/components/contest/ContestBar";
-import { FigureLabel } from "@/components/contest/FigureLabel";
+import { ContestVolumeRefresh } from "@/components/contest/ContestVolumeRefresh";
+import { balanceCell, diffCell, mineRows, targetCell, usePublishMine } from "@/components/contest/contestMine";
 import { useContest } from "@/components/contest/contestState";
 import { tradeDisabledReason } from "@/utils/contest";
-import { ContestChart } from "@/components/contest/ContestChart";
-import { PredictionDropzone } from "@/components/predictions/PredictionDropzone";
-import { Button, EmptyState, ErrorPanel } from "@/components/ui";
+import { Button, ErrorPanel } from "@/components/ui";
 import { useL1MarketsData } from "@/hooks/useL1MarketsData";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
-import { chartLiquidity, chartVolume, liveSeries, useMarketChart } from "@/hooks/useMarketCharts";
 import { useProcessL1Predictions } from "@/hooks/useProcessL1Predictions";
 import { useRedeemL1 } from "@/hooks/useRedeemL1";
 import { useSellL1ToCollateral } from "@/hooks/useSellL1ToCollateral";
 import { useTokensBalances } from "@/hooks/useTokensBalances";
 import { useTradeWalletStatus } from "@/hooks/useTradeWalletStatus";
 import { PredictionRow } from "@/types";
-import { downloadCsv, isUndefined } from "@/utils/common";
+import { downloadCsv } from "@/utils/common";
 import { COLLATERAL_TOKENS, CHAIN_ID, L1_MARKET_ID } from "@/utils/constants";
 import { parseCSV } from "@/utils/csvParser";
 
@@ -31,7 +29,6 @@ import { startTransition, useCallback, useMemo, useState } from "react";
 import { Address } from "viem";
 import { GenericCSVUpload } from "../GenericCSVUpload";
 import type { CSVFormatInfo, SampleCsvConfig } from "../GenericCSVUpload";
-import { L1MarketTable } from "../L1MarketTable";
 import { RedeemL2Interface } from "../trade/RedeemL2Interface";
 import { SellAllTokensInterface } from "../trade/SellAllTokensInterface";
 import { TradingInterface } from "../trade/TradingInterface";
@@ -84,14 +81,6 @@ export const L1Markets = () => {
     isLoadingBalances,
     error,
   } = useProcessL1Predictions(predictions);
-
-  // Chart history is its own query: it is far larger than the table data and changes on a different
-  // clock, so bundling the two only meant neither could be shown until both had arrived.
-  const {
-    data: chart,
-    isLoading: isLoadingChart,
-    error: chartError,
-  } = useMarketChart(L1_MARKET_ID);
 
   const sellAll = useSellL1ToCollateral();
   const redeem = useRedeemL1();
@@ -170,28 +159,16 @@ export const L1Markets = () => {
     [parentClosed, otherClosed, parentBalances, otherBalances],
   );
 
-  const volumeLabel = useMemo(() => {
-    const volume = chartVolume(chart);
-    if (!volume) return undefined;
-    return <FigureLabel label="Volume" cash={volume.collateral} tokens={volume.tokens} />;
-  }, [chart]);
-
-  const liquidityLabel = useMemo(() => {
-    const liquidity = chartLiquidity(chart);
-    if (!liquidity) return undefined;
-    return <FigureLabel label="Liquidity" cash={liquidity.collateral} />;
-  }, [chart]);
-
-  const chartData = useMemo(
-    () =>
-      liveSeries(chart)?.filter(
-        (x) =>
-          !["invalid result", "other repositories"].some((name) =>
-            x.outcomeName.toLowerCase().includes(name),
-          ),
-      ),
-    [chart],
-  );
+  // The ranking's line per repository: what the old table showed of yours (contest page only)
+  const mine = useMemo(() => {
+    const on = { account, hasPredictions: predictions.length > 0 };
+    return mineRows(tableData, on, (r) => r.repo, (r) => [
+      targetCell(r.predictedWeight, on),
+      balanceCell(r.balance, on),
+      diffCell(r.difference, on),
+    ]);
+  }, [tableData, account, predictions.length]);
+  usePublishMine(mine);
 
   const tradableCount = useMemo(
     () => tableData?.filter((row) => row.difference).length ?? 0,
@@ -235,27 +212,6 @@ export const L1Markets = () => {
     );
   }, [tableData]);
 
-  // Memoised: the tables are React.memo'd, and a freshly built element
-  // here would re-render every row each time a dialog opens.
-  const emptyState = useMemo(
-    () => (
-    <EmptyState
-      title="Load your predictions to see your edge"
-      description="A CSV of predicted repository weights, diffed against what the market currently prices."
-    >
-      <PredictionDropzone
-        storageKey={"l1-default"}
-        loadedCount={0}
-        className="w-full max-w-lg"
-        compact
-        parseFn={parseCSV}
-        onDataParsed={setPredictions}
-      />
-    </EmptyState>
-    ),
-    [setPredictions],
-  );
-
   if (error) {
     return <ErrorPanel title="Market data could not be loaded" error={error} />;
   }
@@ -282,21 +238,14 @@ export const L1Markets = () => {
 
   return (
     <>
-      <ContestChart
-        data={isUndefined(chartData) ? undefined : chartData}
-        isLoading={isLoadingChart}
-        error={chartError}
-        eyebrow="Round 2 · L1"
-        title="Repository weight in the Ethereum ecosystem"
-        volume={volumeLabel}
-        liquidity={liquidityLabel}
-        refreshMarketIds={L1_VOLUME_MARKETS}
-      />
+      <ContestVolumeRefresh marketIds={L1_VOLUME_MARKETS} />
 
       <ContestBar
         predictionCount={predictions.length}
         onUpload={() => startTransition(() => setIsCsvDialogOpen(true))}
         onClear={() => startTransition(() => setPredictions([]))}
+        onExport={exportWeight}
+        exportDisabled={!tableData}
         actions={
           canTrade && (
             <>
@@ -335,15 +284,6 @@ export const L1Markets = () => {
             </>
           )
         }
-      />
-
-      <L1MarketTable
-        rows={tableData || []}
-        isLoading={isLoading}
-        isLoadingBalances={isLoadingBalances}
-        emptyState={emptyState}
-        onExport={exportWeight}
-        exportDisabled={!tableData}
       />
 
       <GenericCSVUpload<PredictionRow>
