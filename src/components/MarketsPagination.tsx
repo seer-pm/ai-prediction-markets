@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight } from "@/lib/icons";
 import ReactPaginate from "react-paginate";
 
 // The winner's chips (.ef-chip, core.css): the current page takes the violet fill
-const cell = "ef-chip dp-page";
+const cell = "ef-chip dp-pg";
 
 function MarketsPagination({
   pageCount,
@@ -27,7 +27,7 @@ function MarketsPagination({
       pageClassName={cell}
       nextClassName={cell}
       previousClassName={cell}
-      breakClassName="dp-page dp-page--break"
+      breakClassName="dp-pg dp-pg--break"
       disabledClassName="is-disabled"
     />
   );
