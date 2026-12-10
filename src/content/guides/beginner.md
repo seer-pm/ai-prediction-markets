@@ -58,7 +58,7 @@ Click **Connect wallet** at the top right and pick your wallet. Deep runs only o
 
 Until you are fully set up, the trade card on each contest page starts with the three set-up steps, with the next one to do highlighted.
 
-![The three set-up steps: connect your wallet, create a trade wallet, add sUSDS](/guide/setup-steps.png)
+![The three set-up steps in the trade card: connect your wallet, create a trade wallet, add sUSDS](/guide/setup-steps.png "=336")
 
 ## 2. Create a trade wallet
 
