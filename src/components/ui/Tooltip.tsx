@@ -29,7 +29,7 @@ export function Tooltip({ content, children, side = "top", asChild = true }: Too
           className="z-50 max-w-[20rem] rounded-md bg-overlay px-3 py-2 text-data text-ink shadow-pop"
         >
           {content}
-          <RadixTooltip.Arrow className="fill-ink" width={10} height={5} />
+          <RadixTooltip.Arrow className="fill-overlay" width={10} height={5} />
         </RadixTooltip.Content>
       </RadixTooltip.Portal>
     </RadixTooltip.Root>

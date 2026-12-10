@@ -1,5 +1,12 @@
 /* Deep additions on top of the winner's deep.css: only what the live app needs and the winner did not draw. */
 
+/* Radix popper layers (Select, Tooltip, Popover: the Convert token picker, the wallet menu in the phone menu
+   sheet) open above the kit's scrim (70) and sheets and dialogs (80), under its toasts (95). Radix copies the
+   content's z-index onto the wrapper as an inline style, hence !important. */
+[data-radix-popper-content-wrapper] {
+  z-index: 90 !important;
+}
+
 /* Unclaimed payouts banner (Deep feature, every page): in the page column above the page */
 .dp-unclaimed {
   width: 100%;
