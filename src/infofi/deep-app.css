@@ -374,7 +374,7 @@ body.sa-app-body[data-scroll-locked] {
 }
 
 /* Chart legend (ChartLegend): the winner's outcome rows (.if-trade-o), compact */
-.dp-key {
+.dp-lgd {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -392,26 +392,26 @@ body.sa-app-body[data-scroll-locked] {
     opacity var(--dur-state) ease-out,
     background-color var(--dur-state) ease-out;
 }
-.dp-key.is-off {
+.dp-lgd.is-off {
   opacity: 0.4;
 }
-.dp-key.is-hover {
+.dp-lgd.is-hover {
   box-shadow: inset 0 0 0 2px var(--violet);
   background: var(--violet-soft);
 }
 @media (hover: hover) {
-  .dp-key:not(.is-hover):hover {
+  .dp-lgd:not(.is-hover):hover {
     background: var(--surface-3);
   }
 }
-.dp-key-name {
+.dp-lgd-name {
   min-width: 0;
   flex: 1 1 auto;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.dp-key-num {
+.dp-lgd-num {
   flex: none;
   font-family: var(--font-mono);
   font-size: var(--fs-xs);

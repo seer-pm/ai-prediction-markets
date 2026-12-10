@@ -103,7 +103,7 @@ export function ChartLegend({
                   onFocus={() => onHover(entry.index)}
                   // The winner's outcome rows (.if-trade-o): a colour dot, the name, the number
                   className={cn(
-                    "dp-key",
+                    "dp-lgd",
                     !isVisible && "is-off",
                     isHovered && "is-hover",
                   )}
@@ -113,8 +113,8 @@ export function ChartLegend({
                     style={{ background: entry.color }}
                     aria-hidden="true"
                   />
-                  <span className="dp-key-name">{entry.name}</span>
-                  <span className="dp-key-num">{label}</span>
+                  <span className="dp-lgd-name">{entry.name}</span>
+                  <span className="dp-lgd-num">{label}</span>
                 </button>
               );
             })}
