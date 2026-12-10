@@ -886,6 +886,8 @@ export function createDeep(env) {
     } catch (e) { /* file:// may refuse */ }
   }
 
+  // Deep: 'reading' while the pool figures load, 'unread' when a read failed; neither means the contest has none
+  function figureWord(c, what) { return c.figureNote === 'reading' ? 'reading ' + what + '…' : c.figureNote === 'unread' ? 'couldn\'t read ' + what : what + ' not published'; }
   function pageContest() {
     var id = env.contestId || '', c = contest(id), notice = $('#dp-notice');
     if (!c) {
@@ -900,8 +902,8 @@ export function createDeep(env) {
     $('#dp-q').textContent = question(c);
     $('#dp-stats').innerHTML = [
       [n0(c.outcomeCount || d.count), unitWord(c)],
-      [isNum(c.volumeUsd) ? usd(c.volumeUsd, c.valuesApproximate) : '-', isNum(c.volumeUsd) ? 'traded' : 'volume not published'],
-      [isNum(c.liquidityUsd) ? usd(c.liquidityUsd, c.valuesApproximate) : '-', isNum(c.liquidityUsd) ? 'in pools' : 'liquidity not published'],
+      [isNum(c.volumeUsd) ? usd(c.volumeUsd, c.valuesApproximate) : '-', isNum(c.volumeUsd) ? 'traded' : figureWord(c, 'volume')],
+      [isNum(c.liquidityUsd) ? usd(c.liquidityUsd, c.valuesApproximate) : '-', isNum(c.liquidityUsd) ? 'in pools' : figureWord(c, 'liquidity')],
       [c.leaderboardWallets ? n0(c.leaderboardWallets) : '-', 'wallets traded it']
     ].map(function (s) { return '<div><dt>' + esc(s[1]) + '</dt><dd>' + esc(s[0]) + '</dd></div>'; }).join('');
     var runA = $('#dp-run');
@@ -923,7 +925,7 @@ export function createDeep(env) {
     function mount() {
       var target = K.narrow() ? sheetBody : side, other = target === side ? sheetBody : side;
       other.innerHTML = '';
-      if (!d.rows.length) { target.innerHTML = '<div class="sa-notice">' + U.icon('info', { size: 16 }) + '<span>No published prices to trade for ' + esc(c.label) + '.</span></div>'; panel = null; return; }
+      if (!d.rows.length) { panel = K.trade(target, d.model || null, {}); target.insertAdjacentHTML('afterbegin', '<div class="sa-notice">' + U.icon('info', { size: 16 }) + '<span>No published prices to trade for ' + esc(c.label) + '.</span></div>'); return; }
       var m = tradeModel(c, current);
       panel = K.trade(target, m, { outcome: d.kind === 'orig' ? 'More original' : d.kind === 'deps' ? current.deps[0][0] : current && current.name, onPick: function (name) { if (perRepo) return; var i = d.rows.map(function (r) { return r.name; }).indexOf(name); if (i >= 0) t.select(i); } });
       // One market per repository: the picker covers every repository in the round
@@ -950,6 +952,7 @@ export function createDeep(env) {
     env.listen(mq, 'change', mount);
     var bar = $('#dp-tradebar');
     if (d.rows.length) { bar.hidden = false; env.tradebar(true); $('#dp-tradebar-label').textContent = (c.status === 'live' ? 'Trade ' : 'Redeem · ') + shortName(row0.name); }
+    else { bar.hidden = false; env.tradebar(true); $('#dp-tradebar-label').textContent = c.status === 'live' ? 'Trade' : 'Redeem'; }
     $('#dp-trade-cta').addEventListener('click', function () {
       if (K.narrow()) U.sheet.open($('#dp-sheet')); else if (panel) { side.scrollIntoView({ block: 'nearest', behavior: K.rm() ? 'auto' : 'smooth' }); panel.focus(); }
     });

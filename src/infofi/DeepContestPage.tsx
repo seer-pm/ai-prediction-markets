@@ -76,7 +76,7 @@ export function DeepContestPage({
   const root = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = root.current;
-    if (!el || !shown) return;
+    if (!el) return;
     const trade: TradeHook = (target, model, o) => {
       // The winner's card: its shell, with Deep's run controls inside (see ContestBar)
       target.innerHTML = "";
@@ -123,13 +123,37 @@ export function DeepContestPage({
       };
     };
     const ls = listeners();
-    makeDeep(el, "contest", shown, trade, {
-      contestId,
-      navigate,
-      setTitle,
-      tradebar: setTradebar,
-      listen: ls.listen,
-    }).pageContest();
+    // Until the live data is read (about 20 requests) and if the winner's page cannot be drawn,
+    // the card still holds Deep's run controls and the panel its dialogs (audit D8)
+    const shell = () => {
+      const narrow = window.matchMedia("(max-width: 1023px)").matches;
+      const target = el.querySelector<HTMLElement>(narrow ? "#dp-sheet-body" : "#dp-side");
+      if (target) trade(target, null, undefined);
+      const bar = el.querySelector<HTMLElement>("#dp-tradebar");
+      if (bar && narrow) {
+        bar.hidden = false;
+        setTradebar(true);
+      }
+    };
+    if (shown) {
+      try {
+        makeDeep(el, "contest", shown, trade, {
+          contestId,
+          navigate,
+          setTitle,
+          tradebar: setTradebar,
+          listen: ls.listen,
+        }).pageContest();
+      } catch (err) {
+        console.error("Deep contest page:", err);
+        const notice = el.querySelector<HTMLElement>("#dp-notice");
+        if (notice) {
+          notice.hidden = false;
+          notice.textContent = "Part of this contest page could not be drawn. Your run controls are below.";
+        }
+      }
+    }
+    if (!cardHost.isConnected) shell();
     initUI(el);
     // An ended contest has nothing left to run: its Run page link opens the redeem view there
     const runA = el.querySelector<HTMLAnchorElement>("#dp-run");

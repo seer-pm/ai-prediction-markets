@@ -170,9 +170,15 @@ export function applyFigures(
   raw: DeepRaw,
   charts: Record<string, ChartFigure> | undefined,
   susdsUsd: number | undefined,
+  /** Whether a missing `charts` / `susdsUsd` is still loading (else its read failed) */
+  pending = false,
 ): DeepLive {
-  if (!charts || !(typeof susdsUsd === "number" && susdsUsd > 0)) return live;
   const sets = contestChartMarkets(raw);
+  if (!charts || !(typeof susdsUsd === "number" && susdsUsd > 0)) {
+    const note = pending ? "reading" : "unread";
+    const contests = live.D.deep.contests.map((c) => (sets[c.id] && Number.isFinite(sets[c.id].unitPrice) ? { ...c, figureNote: note } : c));
+    return { ...live, D: { deep: { ...live.D.deep, contests } } } as DeepLive;
+  }
   const sum = (ids: string[], field: keyof ChartFigure) => {
     const v = ids.map((id) => cash(charts[id]?.[field]));
     return v.length && v.every((x) => x !== undefined) ? v.reduce<number>((a, b) => a + (b as number), 0) : null;
@@ -187,7 +193,12 @@ export function applyFigures(
       liquidityUsd: liq === null ? null : liq * s.unitPrice * susdsUsd,
     };
   };
-  const contests = live.D.deep.contests.map((c) => ({ ...c, ...figure(c.id) }));
+  const contests = live.D.deep.contests.map((c) => {
+    const f = figure(c.id);
+    // A set with a figure whose sum came back partial: a failed read, not a missing figure
+    const unread = sets[c.id] && Number.isFinite(sets[c.id].unitPrice) && (f.volumeUsd === null || f.liquidityUsd === null);
+    return unread ? { ...c, ...f, figureNote: "unread" as const } : { ...c, ...f };
+  });
   const l1 = figure("round2-l1");
   return {
     ...live,

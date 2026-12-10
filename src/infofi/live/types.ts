@@ -39,6 +39,11 @@ export interface DeepContest {
   /** USD, from the chart figures the app shows. Null until they load, or where the app shows none. */
   volumeUsd: number | null;
   liquidityUsd: number | null;
+  /**
+   * Why a figure the contest does have is null: "reading" while the pool figures or the sUSDS→USD
+   * rate load, "unread" when one of those reads failed. Absent: the contest has no such figure.
+   */
+  figureNote?: "reading" | "unread";
   /** The app prints these with "~": a conditional market valued at an even share of its parent. */
   valuesApproximate: boolean;
   csv: CsvFormat | null;

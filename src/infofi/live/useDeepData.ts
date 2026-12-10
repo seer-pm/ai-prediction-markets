@@ -1,4 +1,6 @@
-import { useSusdsUsdRate } from "@/hooks/useConvertSavingsTokens";
+import { useConvertToAssets } from "@/hooks/useConvertSavingsTokens";
+import { CHAIN_ID, TOKENS_BY_CHAIN } from "@/utils/constants";
+import { formatUnits } from "viem";
 import { fetchAppJson } from "@/utils/common";
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { useMemo } from "react";
@@ -28,7 +30,7 @@ const STALE = 5 * 60 * 1000;
  * gives the whole object. The second, the pool figures behind each contest's volume and liquidity,
  * is about as big again and only fills `volumeUsd` / `liquidityUsd` (and the juror's), so the page
  * paints without waiting for it; until it lands, and wherever the sUSDS→USD rate cannot be read,
- * those stay null and the renderer prints "not published".
+ * those stay null, and `figureNote` tells the renderer which: still reading, or a failed read.
  */
 export function useDeepData(opts?: { enabled?: boolean }): UseQueryResult<DeepLive> {
   const enabled = opts?.enabled ?? true;
@@ -56,11 +58,14 @@ export function useDeepData(opts?: { enabled?: boolean }): UseQueryResult<DeepLi
     refetchOnWindowFocus: false,
     queryFn: () => loadChartFigures(appFetch, chartIds),
   });
-  const susdsUsd = useSusdsUsdRate(); // the rate FigureLabel prints dollars with
+  // The rate FigureLabel prints dollars with (useSusdsUsdRate), with its load state
+  const rate = useConvertToAssets({ asset: TOKENS_BY_CHAIN[CHAIN_ID].USDS, amount: 10n ** 18n });
+  const susdsUsd = rate.data === undefined ? undefined : Number(formatUnits(rate.data, 18));
+  const pending = (figures.isPending && chartIds.length > 0) || rate.isPending;
 
   const data = useMemo(
-    () => (core.data ? applyFigures(core.data.live, core.data.raw, figures.data, susdsUsd) : undefined),
-    [core.data, figures.data, susdsUsd],
+    () => (core.data ? applyFigures(core.data.live, core.data.raw, figures.data, susdsUsd, pending) : undefined),
+    [core.data, figures.data, susdsUsd, pending],
   );
 
   return { ...core, data } as unknown as UseQueryResult<DeepLive>;
