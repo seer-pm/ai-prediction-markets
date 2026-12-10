@@ -347,7 +347,7 @@ const AppContent: React.FC = () => {
                     </Card>
                   )}
                 >
-                  <LeaderboardPanel />
+                  <LeaderboardPanel active={route.view === "leaderboard"} />
                 </ErrorBoundary>
               </div>
             )}

@@ -50,6 +50,24 @@ const SCOPE_OPTIONS: Option[] = [
   ...LEADERBOARD_CONTESTS.map(({ id, label }) => ({ id, text: label })),
 ];
 
+/** `?contest=<id>` (the contest page's "Top wallets in this contest" link), when it names a ranked contest */
+function scopeFromUrl(): LeaderboardScope {
+  const id = new URLSearchParams(window.location.search).get("contest");
+  return id && LEADERBOARD_CONTESTS.some((c) => c.id === id) ? id : "global";
+}
+
+/** Keeps `?contest=` in step with the contest select, so the URL can be shared and Back returns to it */
+function writeScopeToUrl(scope: LeaderboardScope) {
+  try {
+    const u = new URL(window.location.href);
+    if (scope === "global") u.searchParams.delete("contest");
+    else u.searchParams.set("contest", scope);
+    window.history.replaceState(window.history.state, "", u);
+  } catch {
+    /* a sandboxed frame may refuse */
+  }
+}
+
 function scopeLabel(scope: LeaderboardScope): string {
   return scope === "global" ? "All deep markets" : (getContest(scope)?.label ?? scope);
 }
@@ -83,10 +101,14 @@ function ClockIcon() {
  * `netlify/functions/utils/seerLeaderboard.ts`); the Market dropdown below scopes it to one contest.
  * Everything is denominated in USD, which is what Seer materializes.
  */
-export function LeaderboardPanel() {
+export function LeaderboardPanel({ active = true }: { active?: boolean }) {
   const { account, tradeExecutor } = useTradeWalletStatus();
 
-  const [scope, setScope] = useState<LeaderboardScope>("global");
+  const [scope, setScope] = useState<LeaderboardScope>(scopeFromUrl);
+  // The view is kept alive while hidden: each time it is shown, the URL's ?contest= decides the
+  // scope again (a link from a contest page opens on that contest)
+  const urlScope = active ? scopeFromUrl() : null;
+  const appliedUrlScope = useRef(urlScope);
   const [period, setPeriod] = useState<LeaderboardPeriod>("all");
   const [sortBy, setSortBy] = useState<LeaderboardSort>("pnl");
   const [sortDir, setSortDir] = useState<LeaderboardSortDir>("desc");
@@ -127,6 +149,15 @@ export function LeaderboardPanel() {
     setHighlightAddress(undefined);
     setRankStatus("idle");
   };
+
+  useEffect(() => {
+    if (urlScope === null || urlScope === appliedUrlScope.current) return;
+    appliedUrlScope.current = urlScope;
+    setScope(urlScope);
+    setPage(1);
+    setHighlightAddress(undefined);
+    setRankStatus("idle");
+  }, [urlScope]);
 
   const jumpToMyRank = async () => {
     if (!account) return;
@@ -197,7 +228,10 @@ export function LeaderboardPanel() {
               className="ef-input"
               value={scope}
               onChange={(event) => {
-                setScope(event.target.value as LeaderboardScope);
+                const next = event.target.value as LeaderboardScope;
+                setScope(next);
+                appliedUrlScope.current = next;
+                writeScopeToUrl(next);
                 resetView();
               }}
             >
