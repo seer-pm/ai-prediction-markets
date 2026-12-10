@@ -201,14 +201,6 @@ The amount you enter is shared across all the markets that trade, and each needs
 
 If you created a trade wallet with an earlier version of Deep, the wallet menu offers **Use deprecated wallet**. Switch to it to withdraw or redeem what it holds; deposits go to the current one.
 
-### I used the old "Withdraw tokens" button and my positions are in my own wallet
-
-Open the [Recover positions](/recover-positions) page. It moves outcome tokens back into your trade wallet, where Sell all and Redeem can use them.
-
-### I traded the first Round 3 market set
-
-The first Round 3 · Originality market set was built wrongly and replaced on 1 October 2026. If you hold positions in it, the [Round 3, first market set](/round3-withdraw) page withdraws them.
-
 ### Where do I get help?
 
 Ask in Seer's [Telegram](https://t.me/Seerpredictionmarket) or [Discord](https://discord.com/invite/rBEB4MYQwV). The [advanced guide](/guide/advanced) has the details on prices, settlement and the contracts.
