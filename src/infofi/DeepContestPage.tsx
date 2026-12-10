@@ -89,9 +89,12 @@ export function DeepContestPage({
   // The query this page was opened with (?view=calibration); kept while the page is hidden
   const searchRef = useRef("");
   if (active) searchRef.current = window.location.search;
-  // Redrawn when the data changes: the pool figures land shortly after the prices (src/infofi/live)
-  const [shown, setShown] = useState(data);
-  if (data && data !== shown) setShown(data);
+  // Redrawn when the data changes: the pool figures land shortly after the prices (src/infofi/live).
+  // Only while the page is visible: deep.js sizes its charts by their measured width, which is 0
+  // inside a hidden kept-alive view, so data that lands meanwhile is drawn when the page is shown
+  // again (the "Original against dependencies" chart came back empty after a round trip).
+  const [shown, setShown] = useState(active ? data : null);
+  if (active && data && data !== shown) setShown(data);
   const key = `${contestId}|${searchRef.current}|${dataVersion(shown)}`;
 
   const root = useRef<HTMLDivElement>(null);

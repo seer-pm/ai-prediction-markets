@@ -76,6 +76,15 @@ describe("DeepContestPage run controls", () => {
 });
 
 describe("DeepContestPage drawing", () => {
+  it("draws data that landed while the page was hidden only once it is shown (a hidden chart measures 0 wide)", async () => {
+    env.data = live();
+    const { container, rerender } = page("round3", false);
+    await waitFor(() => expect(upload(container)).toBeTruthy());
+    expect(container.querySelector("#dp-tree .dp-br")).toBeNull();
+    rerender(<DeepContestPage contestId="round3" finished={false} Component={Panel} active navigate={() => {}} />);
+    await waitFor(() => expect(container.querySelectorAll("#dp-tree .dp-br").length).toBeGreaterThan(5));
+  });
+
   it("puts the panel's per-row figures (the old table's Balance, target and Difference) in the ranking rows", async () => {
     const d = live();
     env.data = d;
