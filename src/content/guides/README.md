@@ -18,6 +18,6 @@ one more entry in `GUIDES` in `src/components/pages/guides.ts`.
 - Links starting with `http` open in a new tab with ↗; links like `/run` or `/guide/advanced#csv-formats` stay in the app.
 - Screenshots live in `public/guide/` and are referenced as `/guide/name.png`. Take them from the app at desktop width
   (2x pixel density), cropped to the part being explained, with no wallet address or personal data visible.
-- A small picture (a dialog) can be capped in width: `![Alt text](/guide/upload-dialog.png "=440")`.
+- A small picture (a dialog) can be capped in width: `![Alt text](/guide/upload-dialog.png "=560")`.
 - Tables use the usual Markdown pipes; they scroll sideways on a phone.
 - `src/components/pages/GuidePage.test.tsx` fails if an in-app link, a `#section` anchor or an image path points nowhere.

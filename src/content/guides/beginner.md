@@ -68,7 +68,7 @@ Creating it is one transaction from your wallet. You only do this once; the same
 
 Once it exists, the wallet button in the header shows your account and opens a menu with the trade wallet's address, its sUSDS balance, **Deposit** and **Withdraw**.
 
-<!-- TODO(screenshot): the wallet menu (needs a connected wallet). -->
+<!-- TODO(screenshot): the wallet menu. Needs a connected wallet with a trade wallet; not taken headless. -->
 
 ## 3. Add sUSDS
 
@@ -81,7 +81,7 @@ If you don't hold sUSDS yet:
 
 > Since 23 November 2026, the liquidity behind direct USDC and USDS swaps on OP Mainnet is almost gone, so only small swaps go through. When a swap is too large, the dialog says so and offers the bridge instead.
 
-<!-- TODO(screenshot): the Deposit dialog and Convert sUSDS dialog, once the dialog centring fix is on the redesign branch. -->
+<!-- TODO(screenshot): the Deposit and Convert sUSDS dialogs. Need a connected wallet with a trade wallet; not taken headless. -->
 
 ## 4. Upload your predictions
 
@@ -108,11 +108,13 @@ Click **Continue to the run**. Step 3 sums up what the run does and shows any se
 
 ### On a contest page
 
-In the trade card, click **Upload predictions**, choose your CSV and load it. The card then says how many predictions are loaded, and the table fills in your prediction, your balance and the difference from the market for each outcome. **Replace file** loads a new one, **Clear** removes it.
+In the trade card, click **Upload predictions**. The dialog shows the columns that contest expects and offers a **Sample CSV** to download. Drop your file on it or click **Choose file**. You don't need to predict every outcome: leave a row out, or leave its number blank, and that outcome is skipped and never traded.
+
+![The Upload predictions dialog: the expected columns, a sample CSV and the drop box](/guide/upload-dialog.png "=560")
+
+The card then says how many predictions are loaded, and the table fills in your prediction, your balance and the difference from the market for each outcome. **Replace file** loads a new one, **Clear** removes it.
 
 The contest's **Download CSV template** button gives you a file with every outcome already listed. Fill in your numbers and upload it. The formats are in the [advanced guide](/guide/advanced#csv-formats).
-
-<!-- TODO(screenshot): the Upload predictions dialog, once the dialog centring fix is on the redesign branch. -->
 
 ## 5. Run the strategy
 
@@ -127,7 +129,7 @@ A run first asks you to **authorise the run**: you sign one permission that lets
 
 When it is done the dialog says **Strategy executed**, and the table shows your new balances. The outcome tokens stay in your trade wallet.
 
-<!-- TODO(screenshot): the Start trading dialog and a finished run, once the dialog centring fix is on the redesign branch. -->
+<!-- TODO(screenshot): the Start trading dialog and a finished run. Need a connected, funded trade wallet; not taken headless. -->
 
 ### Changing your mind
 
