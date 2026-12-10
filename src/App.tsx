@@ -10,6 +10,7 @@ import Footer from "./components/Footer";
 import { LeaderboardPanel } from "./components/leaderboard/LeaderboardPanel";
 import { DeepIndexPage } from "./infofi/DeepIndexPage";
 import { DeepRunPage } from "./infofi/DeepRunPage";
+import { GuidePage } from "./components/pages/GuidePage";
 import { ProfileDialog } from "./components/profile/ProfileDialog";
 import { RecoverPositions } from "./components/RecoverPositions";
 import { Round3Withdraw } from "./components/Round3Withdraw";
@@ -33,19 +34,21 @@ import { ORIGINALITY_ROUND_3_INCORRECT } from "./utils/originalityRounds";
 import {
   contestIdFromPath,
   contestPath,
+  guideSlugFromPath,
   PATHS,
   viewFromPath,
   type View,
 } from "./utils/views";
 
-const GUIDE_URL = "https://deep-pm.gitbook.io/seer-docs";
+type Route = { view: View; contestId: string | null; guideSlug: string | null };
 
-type Route = { view: View; contestId: string | null };
-
-const routeFromLocation = (): Route => ({
-  view: viewFromPath(window.location.pathname),
-  contestId: contestIdFromPath(window.location.pathname),
+const routeFromPath = (pathname: string): Route => ({
+  view: viewFromPath(pathname),
+  contestId: contestIdFromPath(pathname),
+  guideSlug: guideSlugFromPath(pathname),
 });
+
+const routeFromLocation = (): Route => routeFromPath(window.location.pathname);
 
 const NAV: Array<{ label: string; view: View; current: View[] }> = [
   { label: "Contests", view: "contests", current: ["contests", "markets"] },
@@ -114,8 +117,7 @@ const AppContent: React.FC = () => {
         if (options?.replace) window.history.replaceState(null, "", path);
         else window.history.pushState(null, "", path);
       }
-      const pathname = path.split("?")[0];
-      show({ view: viewFromPath(pathname), contestId: contestIdFromPath(pathname) });
+      show(routeFromPath(path.split(/[?#]/)[0]));
     },
     [show],
   );
@@ -132,11 +134,13 @@ const AppContent: React.FC = () => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
       if (!a || a.target || a.hasAttribute("download") || a.origin !== window.location.origin) return;
-      if (!/^\/(contests|run|leaderboard)?(\/|$|\?)/.test(a.pathname + a.search)) return;
+      if (!/^\/(contests|run|leaderboard|guide|recover-positions|round3-withdraw)?(\/|$|\?)/.test(a.pathname + a.search)) return;
+      // A jump within the page (a guide's own #section links): the browser scrolls to it
+      if (a.hash && a.pathname === window.location.pathname && a.search === window.location.search) return;
       e.preventDefault();
-      const url = a.pathname + a.search;
-      if (window.location.pathname + window.location.search !== url) window.history.pushState(null, "", url);
-      show({ view: viewFromPath(a.pathname), contestId: contestIdFromPath(a.pathname) });
+      const url = a.pathname + a.search + a.hash;
+      if (window.location.pathname + window.location.search + window.location.hash !== url) window.history.pushState(null, "", url);
+      show(routeFromPath(a.pathname));
     };
     document.addEventListener("click", onClick);
     return () => document.removeEventListener("click", onClick);
@@ -165,7 +169,7 @@ const AppContent: React.FC = () => {
   // A new page starts at its top.
   useEffect(() => {
     window.scrollTo({ top: 0 });
-  }, [route.view, route.contestId]);
+  }, [route.view, route.contestId, route.guideSlug]);
 
   // The wallet modal follows the app's theme.
   const theme = useThemeStore((s) => s.theme);
@@ -186,7 +190,7 @@ const AppContent: React.FC = () => {
     </button>
   );
   const guideLink = (
-    <a className="sa-seer" href={GUIDE_URL} target="_blank" rel="noopener noreferrer">
+    <a className="sa-seer" href={PATHS.guide} aria-current={route.view === "guide" ? "page" : undefined}>
       Guide
     </a>
   );
@@ -209,8 +213,18 @@ const AppContent: React.FC = () => {
         menuExtra={
           <ul className="sa-menu-apps">
             <li>
-              <a href={GUIDE_URL} target="_blank" rel="noopener noreferrer">
-                Guide ↗
+              {/* The kit gives menuExtra no way to close its sheet; its nav links close it, this one
+                  presses the sheet's own close button once the click has switched the view. */}
+              <a
+                href={PATHS.guide}
+                onClick={(e) => {
+                  const close = e.currentTarget
+                    .closest(".sa-menu")
+                    ?.querySelector<HTMLButtonElement>('button[aria-label="Close menu"]');
+                  window.setTimeout(() => close?.click(), 0);
+                }}
+              >
+                Guide
               </a>
             </li>
             {isConnected && address && (
@@ -310,6 +324,12 @@ const AppContent: React.FC = () => {
                   <RecoverPositions onOpenMarkets={() => goTo("markets")} />
                 </ErrorBoundary>
               </main>
+            )}
+
+            {mounted.has("guide") && (
+              <div style={{ display: route.view === "guide" ? "block" : "none" }}>
+                <GuidePage slug={route.guideSlug} active={route.view === "guide"} />
+              </div>
             )}
 
             {mounted.has("leaderboard") && (
