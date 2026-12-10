@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { dataVersion, initUI, listeners, makeDeep } from "./deepRuntime";
+import { closeSheetIn, dataVersion, initUI, listeners, makeDeep } from "./deepRuntime";
 import { useDeepEnvData } from "./useDeepEnv";
 
 /**
@@ -16,7 +16,11 @@ export function DeepIndexPage({ navigate }: { navigate: (path: string) => void }
     const ls = listeners();
     makeDeep(el, "contests", data, undefined, { navigate, listen: ls.listen }).pageIndex();
     initUI(el);
-    return ls.off;
+    return () => {
+      ls.off();
+      // The redraw throws this markup away: a sheet open in it would leave only its scrim
+      closeSheetIn(el);
+    };
     // Redrawn when the data changes: the pool figures land shortly after the prices
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data]);

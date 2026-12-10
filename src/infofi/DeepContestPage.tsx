@@ -15,10 +15,12 @@ import type { MineRows } from "@/components/contest/contestMine";
 import { ReadinessRail } from "@/components/ReadinessRail";
 import { collateral, SEER_MARKETS_URL } from "@/utils/constants";
 import {
+  closeSheetIn,
   dataVersion,
   initUI,
   listeners,
   makeDeep,
+  openSheetIn,
   type TradeHook,
 } from "./deepRuntime";
 import { useDeepEnvData } from "./useDeepEnv";
@@ -98,6 +100,11 @@ export function DeepContestPage({
   const key = `${contestId}|${searchRef.current}|${dataVersion(shown)}`;
 
   const root = useRef<HTMLDivElement>(null);
+  const reopen = useRef<string | null>(null);
+  // A page hidden with a sheet open would leave the sheet's scrim over the next page
+  useEffect(() => {
+    if (!active) closeSheetIn(root.current);
+  }, [active]);
   useLayoutEffect(() => {
     const el = root.current;
     if (!el) return;
@@ -191,9 +198,16 @@ export function DeepContestPage({
     el.querySelector("#dp-app-slot")?.appendChild(appHost);
     el.querySelector("#dp-switch-slot")?.appendChild(switchHost);
     el.querySelector("#dp-stats > div:nth-child(2) > dt")?.appendChild(refreshHost);
+    // The trade sheet was open when new data redrew the page: open it again (a Details sheet's
+    // content went with the old markup, so that one stays closed)
+    if (reopen.current) {
+      openSheetIn(el, reopen.current);
+      reopen.current = null;
+    }
     return () => {
       treeRef.current = null;
       ls.off();
+      reopen.current = closeSheetIn(el) === "dp-sheet" ? "dp-sheet" : null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, shown]);

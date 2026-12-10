@@ -85,6 +85,18 @@ describe("DeepContestPage drawing", () => {
     await waitFor(() => expect(container.querySelectorAll("#dp-tree .dp-br").length).toBeGreaterThan(5));
   });
 
+  it("closes a sheet open when new data redraws the page, so its dark scrim is not left on screen alone", async () => {
+    env.data = live();
+    const { container, rerender } = page();
+    await waitFor(() => expect(container.querySelectorAll("#dp-tree .dp-br").length).toBeGreaterThan(5));
+    const ui = (window as unknown as { SeerUI: { sheet: { open: (el: HTMLElement) => void } } }).SeerUI;
+    ui.sheet.open(container.querySelector<HTMLElement>("#dp-dv-sheet")!);
+    await waitFor(() => expect(document.querySelector(".ef-scrim")?.getAttribute("data-open")).toBe("true"));
+    env.data = live(); // the pool figures landing: a new data object, so the page is drawn again
+    rerender(<DeepContestPage contestId="round3" finished={false} Component={Panel} active navigate={() => {}} />);
+    await waitFor(() => expect(document.querySelector(".ef-scrim")?.getAttribute("data-open")).toBe("false"));
+  });
+
   it("puts the panel's per-row figures (the old table's Balance, target and Difference) in the ranking rows", async () => {
     const d = live();
     env.data = d;

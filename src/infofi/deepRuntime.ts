@@ -40,7 +40,12 @@ export interface PageEnv {
 }
 
 /** The winner's SeerUI (src/infofi/vendor/ui.js), the parts the app calls */
-interface SeerUIApi { fmt: { snapshot: (iso?: string) => string; date: (iso: string) => string }; init?: (root: HTMLElement) => void }
+interface SeerUIApi {
+  fmt: { snapshot: (iso?: string) => string; date: (iso: string) => string };
+  init?: (root: HTMLElement) => void;
+  sheet?: { open: (el: HTMLElement) => void; close: () => void };
+}
+const seerUI = () => (window as unknown as { SeerUI?: SeerUIApi }).SeerUI;
 
 export function makeDeep(root: HTMLElement, page: DeepPageName, data: DeepLive, trade: TradeHook | undefined, env: PageEnv) {
   const { I, K } = standalone({
@@ -69,7 +74,25 @@ export function listeners() {
 
 /** Wires the winner's data-tip / sheet / tab hooks inside a freshly rendered root */
 export function initUI(root: HTMLElement) {
-  (window as unknown as { SeerUI: SeerUIApi }).SeerUI?.init?.(root);
+  seerUI()?.init?.(root);
+}
+
+/**
+ * Closes the sheet open inside `root`, if any, and returns its id. Call it before a page's markup is
+ * thrown away (a redraw with new data, the page hidden): ui.js keeps the dark scrim on <body>, so
+ * a sheet removed while open left only the scrim on screen (Octant's calibration dots on a phone).
+ */
+export function closeSheetIn(root: HTMLElement | null): string | null {
+  const open = root?.querySelector<HTMLElement>('.ef-sheet[data-open="true"]');
+  if (!open) return null;
+  seerUI()?.sheet?.close();
+  return open.id || null;
+}
+
+/** Opens the sheet with this id inside `root` (the trade sheet again, after a redraw) */
+export function openSheetIn(root: HTMLElement, id: string) {
+  const el = root.querySelector<HTMLElement>(`#${id}`);
+  if (el) seerUI()?.sheet?.open(el);
 }
 
 const versions = new WeakMap<object, number>();
