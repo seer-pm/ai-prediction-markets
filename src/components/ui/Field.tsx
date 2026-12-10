@@ -17,7 +17,7 @@ export function Field({ label, htmlFor, children, hint, error, aside, className 
   return (
     <div className={cn("space-y-1.5", className)}>
       <div className="flex items-end justify-between gap-3">
-        <label htmlFor={htmlFor} className="text-body font-medium text-ink">
+        <label htmlFor={htmlFor} className="ef-field-label">
           {label}
         </label>
         {aside && <div className="flex items-center gap-3 text-body text-ink-3">{aside}</div>}
@@ -25,9 +25,9 @@ export function Field({ label, htmlFor, children, hint, error, aside, className 
       {children}
       {/* Errors live under the field, never inside the submit button. */}
       {error ? (
-        <p className="text-body text-short">{error}</p>
+        <p className="ef-error" role="alert">{error}</p>
       ) : hint ? (
-        <p className="text-body text-ink-3">{hint}</p>
+        <p className="ef-hint">{hint}</p>
       ) : null}
     </div>
   );
@@ -87,10 +87,10 @@ export const AmountInput = forwardRef<HTMLInputElement, AmountInputProps>(functi
     >
       <div
         className={cn(
-          "flex items-center rounded-md border bg-surface transition-colors",
+          "flex items-center rounded-md border bg-sunken transition-colors",
           error
             ? "border-short ring-2 ring-short-rule"
-            : "border-rule-strong focus-within:border-primary focus-within:ring-2 focus-within:ring-primary-rule",
+            : "border-[var(--input-border)] hover:border-ink-3 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary-rule",
           disabled && "bg-sunken",
         )}
       >
@@ -124,10 +124,7 @@ export const TextInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLIn
     return (
       <input
         ref={ref}
-        className={cn(
-          "w-full rounded-md border border-rule-strong bg-surface px-3 py-2.5 text-body text-ink transition-colors outline-none placeholder:text-ink-4 focus:border-primary focus:ring-2 focus:ring-primary-rule disabled:cursor-not-allowed disabled:bg-sunken",
-          className,
-        )}
+        className={cn("ef-input", className)}
         {...rest}
       />
     );

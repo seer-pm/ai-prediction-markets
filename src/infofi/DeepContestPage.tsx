@@ -1,0 +1,471 @@
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type ReactNode,
+} from "react";
+import { createPortal } from "react-dom";
+import { Button, EmptyState } from "@/components/ui";
+import ErrorBoundary from "@/components/ErrorBoundary";
+import { ContestProvider } from "@/components/contest/ContestContext";
+import type { MineRows } from "@/components/contest/contestMine";
+import { ReadinessRail } from "@/components/ReadinessRail";
+import { collateral, SEER_MARKETS_URL } from "@/utils/constants";
+import {
+  closeSheetIn,
+  dataVersion,
+  initUI,
+  listeners,
+  makeDeep,
+  openSheetIn,
+  type TradeHook,
+} from "./deepRuntime";
+import { useDeepEnvData } from "./useDeepEnv";
+
+interface Props {
+  contestId: string;
+  finished: boolean;
+  /** The contest's own panel: its prices over time, positions table and run actions */
+  Component: ComponentType;
+  active: boolean;
+  navigate: (path: string) => void;
+  /** Deep: the contest switcher, beside the winner's back link */
+  switcher?: ReactNode;
+}
+
+/**
+ * One contest: the winner's contest page (designs/infofi/deep/contest.html), drawn by the ported
+ * deep.js pageContest() from live data. The winner's trade card holds Deep's own run controls
+ * (ContestBar portals into it), and the contest's panel (chart over time, tables, dialogs) sits in
+ * the page column after the winner's sections.
+ *
+ * The page's static markup is re-created whenever the contest or the query changes (the winner's
+ * page functions run once per page load); the two hosts below live outside it so the panel and its
+ * trade state survive.
+ */
+export function DeepContestPage({
+  contestId,
+  finished,
+  Component,
+  active,
+  navigate,
+  switcher,
+}: Props) {
+  const { data, error } = useDeepEnvData();
+  const [cardHost] = useState(() => {
+    const el = document.createElement("div");
+    el.className = "dp-trade-host";
+    return el;
+  });
+  const [appHost] = useState(() => {
+    const el = document.createElement("div");
+    el.className = "dp-app";
+    return el;
+  });
+  const [switchHost] = useState(() => document.createElement("div"));
+  // The steps before a first trade (connect, trade wallet, sUSDS), at the top of the trade card
+  const [setupHost] = useState(() => {
+    const el = document.createElement("div");
+    el.className = "dp-setup-host";
+    return el;
+  });
+  // Beside the "traded" figure: the contest panel's volume refresh
+  const [refreshHost] = useState(() => {
+    const el = document.createElement("span");
+    el.className = "dp-refresh-host";
+    return el;
+  });
+  // The panel's per-row figures of the reader's (balance, target, difference), drawn by the ranking
+  const mineRef = useRef<MineRows | null>(null);
+  const treeRef = useRef<{ refresh: () => void } | null>(null);
+  const publishMine = useCallback((rows: MineRows | null) => {
+    mineRef.current = rows;
+    treeRef.current?.refresh();
+  }, []);
+  const [tradebar, setTradebar] = useState(false);
+  const [title, setTitle] = useState<string | null>(null);
+
+  // The query this page was opened with (?view=calibration); kept while the page is hidden
+  const searchRef = useRef("");
+  if (active) searchRef.current = window.location.search;
+  // Redrawn when the data changes: the pool figures land shortly after the prices (src/infofi/live).
+  // Only while the page is visible: deep.js sizes its charts by their measured width, which is 0
+  // inside a hidden kept-alive view, so data that lands meanwhile is drawn when the page is shown
+  // again (the "Original against dependencies" chart came back empty after a round trip).
+  const [shown, setShown] = useState(active ? data : null);
+  if (active && data && data !== shown) setShown(data);
+  const key = `${contestId}|${searchRef.current}|${dataVersion(shown)}`;
+
+  const root = useRef<HTMLDivElement>(null);
+  const reopen = useRef<string | null>(null);
+  // A page hidden with a sheet open would leave the sheet's scrim over the next page
+  useEffect(() => {
+    if (!active) closeSheetIn(root.current);
+  }, [active]);
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const trade: TradeHook = (target, model, o) => {
+      // The winner's card: its shell, with Deep's run controls inside (see ContestBar)
+      target.innerHTML = "";
+      const card = document.createElement("section");
+      card.className = "if-trade dp-trade";
+      // The winner's card title; Deep's run controls sit inside it
+      const title = "Trade";
+      card.setAttribute("aria-label", title);
+      // The winner's card head, then (ended contests) its settled notice, then Deep's controls
+      card.innerHTML =
+        `<div class="if-trade-head"><h2 class="if-trade-title">${title}</h2>` +
+        `<span class="if-trade-coll">${collateral.symbol} · <span class="if-chain" data-chain="10">OP Mainnet</span></span></div>` +
+        (finished
+          ? `<p class="if-trade-closed"><svg class="ef-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>` +
+            `<span>This market has settled. Winning tokens redeem for ${collateral.symbol}.</span></p>`
+          : "");
+      card.appendChild(setupHost);
+      card.appendChild(cardHost);
+      const seer = document.createElement("a");
+      seer.className = "ef-btn ef-btn--ghost ef-btn--block dp-trade-seer";
+      seer.target = "_blank";
+      seer.rel = "noopener noreferrer";
+      const href =
+        model && model.id
+          ? `https://app.seer.pm/markets/${model.chainId || 10}/${model.id}`
+          : SEER_MARKETS_URL;
+      seer.href = href;
+      const label = (name?: string) => {
+        seer.textContent = model?.id
+          ? (finished ? "Open " : "Trade ") +
+            (name ? name + " " : "") +
+            "on Seer ↗"
+          : "Find these markets on Seer ↗";
+      };
+      label(o?.outcome);
+      card.appendChild(seer);
+      target.appendChild(card);
+      return {
+        el: card,
+        select: label,
+        focus: () =>
+          (
+            cardHost.querySelector("button, a, input") as HTMLElement | null
+          )?.focus(),
+      };
+    };
+    const ls = listeners();
+    // Until the live data is read (about 20 requests) and if the winner's page cannot be drawn,
+    // the card still holds Deep's run controls and the panel its dialogs (audit D8)
+    const shell = () => {
+      const narrow = window.matchMedia("(max-width: 1023px)").matches;
+      const target = el.querySelector<HTMLElement>(narrow ? "#dp-sheet-body" : "#dp-side");
+      if (target) trade(target, null, undefined);
+      const bar = el.querySelector<HTMLElement>("#dp-tradebar");
+      if (bar && narrow) {
+        bar.hidden = false;
+        setTradebar(true);
+      }
+    };
+    if (shown) {
+      try {
+        makeDeep(el, "contest", shown, trade, {
+          contestId,
+          navigate,
+          setTitle,
+          tradebar: setTradebar,
+          listen: ls.listen,
+          mine: (_id, row) => mineHTML(mineRef.current?.[row.key]),
+          mineOn: () => !!mineRef.current && Object.keys(mineRef.current).length > 0,
+          onTree: (t) => {
+            treeRef.current = t;
+          },
+        }).pageContest();
+      } catch (err) {
+        console.error("Deep contest page:", err);
+        const notice = el.querySelector<HTMLElement>("#dp-notice");
+        if (notice) {
+          notice.hidden = false;
+          notice.textContent = "Part of this contest page could not be drawn. Your run controls are below.";
+        }
+      }
+    }
+    if (!cardHost.isConnected) shell();
+    initUI(el);
+    // An ended contest has nothing left to run: its Run page link opens the redeem view there
+    const runA = el.querySelector<HTMLAnchorElement>("#dp-run");
+    if (finished && runA?.getAttribute("href")?.startsWith("/run?id=")) runA.textContent = "Redeem your positions →";
+    el.querySelector("#dp-app-slot")?.appendChild(appHost);
+    el.querySelector("#dp-switch-slot")?.appendChild(switchHost);
+    el.querySelector("#dp-stats > div:nth-child(2) > dt")?.appendChild(refreshHost);
+    // The trade sheet was open when new data redrew the page: open it again (a Details sheet's
+    // content went with the old markup, so that one stays closed)
+    if (reopen.current) {
+      openSheetIn(el, reopen.current);
+      reopen.current = null;
+    }
+    return () => {
+      treeRef.current = null;
+      ls.off();
+      reopen.current = closeSheetIn(el) === "dp-sheet" ? "dp-sheet" : null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, shown]);
+
+  useEffect(() => {
+    if (!active) return;
+    if (title) document.title = title;
+    document.body.classList.toggle("sa-has-tradebar", tradebar);
+    return () => document.body.classList.remove("sa-has-tradebar");
+  }, [active, title, tradebar]);
+
+  return (
+    <>
+      <div ref={root} key={key} data-sheet-scope>
+        <main className="sa-main dp-contest" aria-busy={!shown || undefined}>
+          <div className="dp-backrow">
+            <a className="sa-back" href="/">
+              ← All contests
+            </a>
+            <div className="dp-switch-slot" id="dp-switch-slot"></div>
+          </div>
+          <p
+            className="sa-notice dp-notice"
+            id="dp-notice"
+            role="status"
+            hidden
+          ></p>
+          {!shown && !error && (
+            <p className="sa-notice dp-loading" role="status">
+              Reading the live prices from the markets…
+            </p>
+          )}
+          {error && (
+            <p className="sa-notice" role="alert">
+              The contest could not be loaded: {error.message}
+            </p>
+          )}
+          <header className="dp-head">
+            <div className="dp-head-text">
+              <p className="dp-status" id="dp-status"></p>
+              <h1 className="sa-h1" id="dp-h1">
+                Contest
+              </h1>
+              <p className="sa-lede" id="dp-q"></p>
+            </div>
+            <div className="dp-ctas">
+              <a
+                className="ef-btn ef-btn--primary ef-btn--pill"
+                href="/run"
+                id="dp-run"
+              >
+                Run your agent →
+              </a>
+              <a
+                className="ef-btn ef-btn--neutral ef-btn--pill"
+                href="/run"
+                id="dp-csv"
+              >
+                Download CSV template
+              </a>
+            </div>
+          </header>
+          <dl className="dp-stats" id="dp-stats"></dl>
+          <div className="dp-layout">
+            <div className="dp-treebox">
+              <section
+                className="dp-split"
+                id="dp-split"
+                aria-labelledby="dp-split-h"
+                hidden
+              ></section>
+              <section
+                className="dp-ftc"
+                id="dp-ft"
+                aria-labelledby="dp-ft-h"
+                hidden
+              >
+                <h2 className="sa-h2" id="dp-ft-h">
+                  The funding tree
+                </h2>
+                <div id="dp-ft-host"></div>
+              </section>
+              <section className="dp-ranking" aria-labelledby="dp-tree-h">
+                <div className="dp-tree-head">
+                  <h2 className="sa-h2" id="dp-tree-h">
+                    Ranking
+                  </h2>
+                  <div className="dp-tree-tools">
+                    <div
+                      className="ef-tabs t-tabs dp-view"
+                      role="radiogroup"
+                      aria-label="View"
+                      id="dp-view"
+                      hidden
+                    >
+                      <span className="t-tabs-pill" aria-hidden="true"></span>
+                      <button
+                        type="button"
+                        className="t-tab"
+                        role="radio"
+                        aria-checked="true"
+                        data-value="tree"
+                      >
+                        Ranking
+                      </button>
+                      <button
+                        type="button"
+                        className="t-tab"
+                        role="radio"
+                        aria-checked="false"
+                        data-value="alt"
+                        id="dp-view-alt"
+                      >
+                        Calibration
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      className="ef-btn ef-btn--secondary ef-btn--pill"
+                      id="dp-trade-cta"
+                    >
+                      Trade a repository
+                    </button>
+                  </div>
+                </div>
+                <div id="dp-v-tree">
+                  <p className="dp-hint" id="dp-hint"></p>
+                  <div id="dp-legend"></div>
+                  <div id="dp-tree"></div>
+                </div>
+                <div id="dp-v-alt" hidden></div>
+              </section>
+              <section className="dp-jury" id="dp-jury" hidden></section>
+              {/* Deep: the contest's prices over time, your positions and the run's dialogs */}
+              <div id="dp-app-slot" className="dp-app-slot"></div>
+              <p className="dp-links" id="dp-links"></p>
+            </div>
+            <aside className="dp-side" id="dp-side" aria-label="Trade"></aside>
+          </div>
+        </main>
+        <div className="sa-tradebar" id="dp-tradebar" hidden>
+          <button
+            type="button"
+            className="ef-btn ef-btn--primary ef-btn--pill"
+            data-sheet-open="dp-sheet"
+          >
+            <span id="dp-tradebar-label">Trade</span>
+          </button>
+        </div>
+        <Sheet
+          id="dp-sheet"
+          title="Trade"
+          extraClass="dp-sheet"
+          bodyId="dp-sheet-body"
+        />
+        <Sheet id="dp-dv-sheet" title="Details" />
+      </div>
+
+      {switcher && createPortal(switcher, switchHost)}
+      {createPortal(
+        <ErrorBoundary
+          fallback={(err) => (
+            <EmptyState
+              title="This contest could not be displayed"
+              description={err.message}
+              actions={
+                <Button onClick={() => window.location.reload()}>
+                  Reload the page
+                </Button>
+              }
+            />
+          )}
+        >
+          <ContestProvider
+            finished={finished}
+            contestId={contestId}
+            rail={cardHost}
+            publishMine={publishMine}
+            refreshSlot={refreshHost}
+          >
+            <Component />
+          </ContestProvider>
+        </ErrorBoundary>,
+        appHost,
+      )}
+      {/* The three steps before a first trade, in the trade card; nothing once you are through or once it ended */}
+      {!finished && createPortal(<ReadinessRail variant="card" />, setupHost)}
+    </>
+  );
+}
+
+const escHTML = (s: string) =>
+  s.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch] as string);
+
+/** One ranking row's line of the reader's figures (deep.js tree, env.mine) */
+function mineHTML(cells: MineRows[string] | undefined): { html: string; text: string } | null {
+  if (!cells?.length) return null;
+  const html =
+    '<span class="dp-you"><span class="dp-you-h">You</span>' +
+    cells
+      .map(
+        (c) =>
+          `<span class="dp-you-c${c.tone ? ` is-${c.tone}` : ""}"${c.title ? ` title="${escHTML(c.title)}"` : ""}>` +
+          `<span class="dp-you-k">${escHTML(c.label)}</span> ${escHTML(c.value)}</span>`,
+      )
+      .join("") +
+    "</span>";
+  return { html, text: "yours: " + cells.map((c) => `${c.label} ${c.value}`).join(", ") };
+}
+
+function Sheet({
+  id,
+  title,
+  extraClass,
+  bodyId,
+}: {
+  id: string;
+  title: string;
+  extraClass?: string;
+  bodyId?: string;
+}) {
+  return (
+    <div
+      className={
+        "ef-sheet t-panel-slide" + (extraClass ? " " + extraClass : "")
+      }
+      id={id}
+      aria-labelledby={id + "-h"}
+      hidden
+      data-open="false"
+    >
+      <span className="ef-sheet-grab" aria-hidden="true"></span>
+      <div className="ef-sheet-head">
+        <h2 className="ef-sheet-title" id={id + "-h"}>
+          {title}
+        </h2>
+        <button
+          type="button"
+          className="ef-btn ef-btn--icon ef-btn--ghost ef-btn--sm"
+          data-sheet-close
+          aria-label="Close"
+        >
+          <svg
+            className="ef-icon"
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.75"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </div>
+      {bodyId ? <div id={bodyId}></div> : <div data-dv-body></div>}
+    </div>
+  );
+}

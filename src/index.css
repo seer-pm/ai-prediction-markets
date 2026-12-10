@@ -1,137 +1,127 @@
 @import "tailwindcss";
 
+@import "@seer-pm/ui-kit/styles.css";
+@import "@seer-pm/ui-kit/standalone.css";
+/* The winner's Deep page CSS, last in the same layer as the kit's, as its <link> order had it */
+@import "./infofi/deep.css" layer(components);
+@import "./infofi/deep-app.css" layer(components);
+
 /* ---------------------------------------------------------------------------
-   Design tokens.
-
-   The neutral ramp and the blue/green/red accents are the ones this app has
-   always used — kept because they read at higher contrast than anything
-   subtler. Depth comes from shadow on white cards over a grey page, not from
-   hairlines. What stays retired: the blue-to-purple gradient that used to sit
-   on every button, header, footer and toast, and the competing cyan/magenta
-   accents alongside it.
-
-   Colour still carries meaning consistently:
-     blue  = the primary action
-     green = positive direction (undervalued, buy, succeeded, live)
-     red   = negative direction (overvalued, sell, failed, caution)
+   Design tokens come from @seer-pm/ui-kit: the InfoFi design (Seer Rebrand
+   Contest Part II winner), dark by default, light under html[data-theme="light"]
+   or the OS preference. The names below are the app's own, for the components
+   that predate the redesign; each points at a winner token.
 --------------------------------------------------------------------------- */
-@theme {
-  /* surfaces */
-  --color-paper: #f3f4f6;
-  --color-surface: #ffffff;
-  --color-sunken: #f9fafb;
-  --color-rule: #e5e7eb;
-  --color-rule-strong: #d1d5db;
+:root {
+  --text-ink-2: var(--text);
+  --border-strong: var(--input-border);
+  --violet-rule: color-mix(in oklab, var(--violet) 35%, var(--border));
+  --link-hover: var(--btn-2-fg-hover);
+  --pos-hover: color-mix(in oklab, var(--pos) 88%, var(--text));
+  --pos-rule: color-mix(in oklab, var(--pos) 30%, var(--border));
+  --on-pos: var(--on-violet);
+  --neg-rule: color-mix(in oklab, var(--neg) 30%, var(--border));
+  --on-neg: var(--on-violet);
+}
 
-  /* text ramp — high contrast top to bottom */
-  --color-ink: #111827;
-  --color-ink-2: #374151;
-  --color-ink-3: #6b7280;
-  --color-ink-4: #9ca3af;
+@theme inline {
+  /* surfaces */
+  --color-paper: var(--bg);
+  --color-surface: var(--surface);
+  --color-sunken: var(--surface-2);
+  --color-raised: var(--surface-3);
+  --color-overlay: var(--overlay-bg);
+  --color-rule: var(--border);
+  --color-rule-strong: var(--border-strong);
+
+  /* text ramp */
+  --color-ink: var(--text);
+  --color-ink-2: var(--text-ink-2);
+  --color-ink-3: var(--text-2);
+  --color-ink-4: var(--text-3);
 
   /* primary action */
-  --color-primary: #2563eb;
-  --color-primary-hover: #1d4ed8;
-  --color-primary-bg: #eff6ff;
-  --color-primary-rule: #bfdbfe;
+  --color-primary: var(--violet);
+  --color-primary-hover: var(--violet-hover);
+  --color-primary-bg: var(--violet-soft);
+  --color-primary-rule: var(--violet-rule);
+  --color-on-primary: var(--on-violet);
+  --color-link: var(--link);
 
   /* direction of trade */
-  --color-long: #16a34a;
-  --color-long-hover: #15803d;
-  --color-long-bg: #f0fdf4;
-  --color-long-rule: #bbf7d0;
-  --color-short: #dc2626;
-  --color-short-bg: #fef2f2;
-  --color-short-rule: #fecaca;
+  --color-long: var(--pos);
+  --color-long-hover: var(--pos-hover);
+  --color-long-bg: var(--pos-soft);
+  --color-long-rule: var(--pos-rule);
+  --color-on-long: var(--on-pos);
+  --color-short: var(--neg);
+  --color-short-bg: var(--neg-soft);
+  --color-short-rule: var(--neg-rule);
+  --color-on-short: var(--on-neg);
 
-  --font-sans:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell",
-    "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  /* other meanings */
+  --color-warn: var(--warn);
+  --color-warn-bg: var(--warn-soft);
+  --color-info: var(--info);
+  --color-info-bg: var(--info-soft);
+  --color-jury: var(--jury);
+  --color-jury-bg: var(--jury-soft);
+  --color-chain-op: var(--chain-op);
+  --color-skeleton: var(--skeleton);
 
-  /* type scale — role-named so sizes stay decisions, not guesses */
+  /* elevation: a hairline ring in dark, a soft shadow in light */
+  --shadow-card: var(--elev-1);
+  --shadow-raised: var(--elev-1);
+  --shadow-card-hover: var(--elev-1-hover);
+  --shadow-pop: var(--elev-overlay);
+}
+
+@theme {
+  --font-sans: "Host Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* The kit sets headings and emphasis in medium, not bold. */
+  --font-weight-semibold: 500;
+  --font-weight-bold: 600;
+
+  /* type scale: role-named so sizes stay decisions, not guesses */
   --text-micro: 12px;
   --text-micro--line-height: 16px;
   --text-label: 12px;
   --text-label--line-height: 16px;
-  --text-label--letter-spacing: 0.05em;
-  --text-data: 14px;
-  --text-data--line-height: 20px;
+  --text-label--letter-spacing: 0.02em;
+  --text-data: 13px;
+  --text-data--line-height: 18px;
   --text-body: 14px;
   --text-body--line-height: 21px;
   --text-lede: 16px;
   --text-lede--line-height: 24px;
-  --text-title: 24px;
-  --text-title--line-height: 32px;
-  --text-display: 30px;
-  --text-display--line-height: 36px;
+  --text-title: 23px;
+  --text-title--line-height: 28px;
+  --text-title--letter-spacing: -0.02em;
+  --text-display: 40px;
+  --text-display--line-height: 46px;
+  --text-display--letter-spacing: -0.03em;
 
+  /* radii (kit): chip 4, row and input 6, card 8, panel 12 */
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
+  --radius-xl: 12px;
+}
 
-  /* elevation */
-  --shadow-card: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-  --shadow-raised: 0 1px 2px 0 rgb(0 0 0 / 0.06), 0 1px 3px 0 rgb(0 0 0 / 0.1);
-  --shadow-pop: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+/* Violet is a fill colour first: as text on the dark ground it falls under 4.5:1, so text and
+   icons that use it read the lighter link violet instead. Unlayered, so it wins over the
+   utility; hover keeps its own rule for the same reason. */
+.text-primary {
+  color: var(--link);
+}
+.hover\:text-primary-hover:hover,
+.text-primary:hover:is(a, button) {
+  color: var(--link-hover);
 }
 
 @layer base {
-  /*
-   * The page scrolls in an element, not in the document.
-   *
-   * Radix locks scrolling by way of react-remove-scroll, which compensates for
-   * the vanishing scrollbar with `margin-right: 15px !important` on <body>.
-   * That narrows the body box, so opening any dialog re-laid-out and repainted
-   * the whole page — the flash behind the dialog. It measures the gap as
-   * `innerWidth - documentElement.clientWidth`; with no scrollbar on the
-   * document that is zero, so it injects nothing and nothing moves.
-   *
-   * `#root` (see App.tsx) is the scroll container instead. Sticky positioning
-   * resolves against it, which the app header and table headers rely on.
-   */
-  html,
-  body,
-  #root {
-    height: 100%;
-    overflow: hidden;
-  }
-
-  body {
-    margin: 0;
-    background-color: var(--color-paper);
-    color: var(--color-ink-2);
-    font-family: var(--font-sans);
-    font-size: var(--text-body);
-    line-height: var(--text-body--line-height);
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-
-  /* Every number in the product lines up in a column. */
-  code,
-  kbd,
-  samp,
-  pre,
-  .font-mono {
-    font-variant-numeric: tabular-nums;
-  }
-
-  h1,
-  h2,
-  h3,
-  h4 {
-    color: var(--color-ink);
-    font-weight: 700;
-  }
-
-  /* One focus treatment everywhere. */
-  :focus-visible {
-    outline: 2px solid var(--color-primary);
-    outline-offset: 2px;
-    border-radius: var(--radius-sm);
-  }
-
   /* Native number spinners fight right-aligned monospaced amounts. */
   input[type="number"]::-webkit-outer-spin-button,
   input[type="number"]::-webkit-inner-spin-button {
@@ -140,11 +130,6 @@
   }
   input[type="number"] {
     -moz-appearance: textfield;
-  }
-
-  ::selection {
-    background-color: var(--color-primary-bg);
-    color: var(--color-ink);
   }
 }
 
@@ -163,22 +148,22 @@
   padding: 0;
 }
 .Toastify__toast {
-  background: var(--color-surface);
-  color: var(--color-ink-2);
-  border: 1px solid var(--color-rule);
-  font-size: var(--text-body);
-  border-left: 4px solid var(--color-primary);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-pop);
+  background: var(--overlay-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  font-size: var(--fs-ui);
+  border-left: 4px solid var(--violet);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elev-overlay);
   padding: 10px 12px;
   min-height: 0;
   font-family: var(--font-sans);
 }
 .Toastify__toast--success {
-  border-left-color: var(--color-long);
+  border-left-color: var(--pos);
 }
 .Toastify__toast--error {
-  border-left-color: var(--color-short);
+  border-left-color: var(--neg);
 }
 .Toastify__toast-body {
   padding: 0;
@@ -192,22 +177,22 @@
   flex-shrink: 0;
 }
 .Toastify__close-button {
-  color: var(--color-ink-4);
+  color: var(--text-3);
   opacity: 1;
   align-self: flex-start;
 }
 .Toastify__close-button:hover {
-  color: var(--color-ink);
+  color: var(--text);
 }
 .Toastify__progress-bar {
   height: 3px;
-  background: var(--color-primary);
+  background: var(--violet);
 }
 .Toastify__progress-bar--success {
-  background: var(--color-long);
+  background: var(--pos);
 }
 .Toastify__progress-bar--error {
-  background: var(--color-short);
+  background: var(--neg);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -235,4 +220,68 @@
     animation-duration: 2.4s !important;
     animation-iteration-count: infinite !important;
   }
+}
+
+/* Contest workspace (Tab.tsx): the panel's cards are grid items through a `display: contents`
+   wrapper. Every card spans the full width, except that on a wide screen the first one (the
+   chart) shares its row with the run rail. On a phone the rail comes first. */
+.workspace {
+  grid-template-columns: minmax(0, 1fr);
+}
+.workspace > *,
+.workspace > .contents > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.workspace > aside {
+  order: -1;
+}
+@media (min-width: 1024px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+  .workspace > aside {
+    order: 0;
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .workspace > .contents > :first-child {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .workspace:has(> aside:empty) > .contents > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Seer's crow in place of InfoFi's bolt (manager's call, 2026-12-09). The kit's AppHeader and
+   AppFooter draw the bolt with no slot for another mark, so their svg box is kept, its shapes hidden,
+   and the crow painted in currentColor through a mask: it follows the theme like the bolt did.
+   Both at the winner's 24px (audit 2026-12-10, design 8). Header: the crow alone. Footer: the crow
+   plus the "seer" wordmark.
+   Both files are in public/. */
+.sa-lock > svg:first-child,
+.if-foot-brand > a > svg {
+  background-color: currentColor;
+  -webkit-mask: url("/seer-crow.svg") center / contain no-repeat;
+  mask: url("/seer-crow.svg") center / contain no-repeat;
+}
+.sa-lock > svg:first-child {
+  width: 24px;
+  height: 24px;
+}
+.if-foot-brand > a > svg {
+  width: 72.74px;
+  height: 24px;
+  -webkit-mask-image: url("/seer-lockup.svg");
+  mask-image: url("/seer-lockup.svg");
+}
+/* The footer note's second line (the Kleros credit, under the data-source line) */
+.dp-foot-line {
+  display: block;
+  margin-top: 4px;
+}
+.sa-lock > svg:first-child > *,
+.if-foot-brand > a > svg > * {
+  visibility: hidden;
 }

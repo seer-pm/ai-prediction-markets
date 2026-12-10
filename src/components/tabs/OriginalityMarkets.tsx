@@ -1,17 +1,14 @@
 import { ContestBar } from "@/components/contest/ContestBar";
-import { FigureLabel } from "@/components/contest/FigureLabel";
+import { ContestVolumeRefresh } from "@/components/contest/ContestVolumeRefresh";
+import { balanceCell, diffCell, mineRows, targetCell, usePublishMine } from "@/components/contest/contestMine";
 import { useContest } from "@/components/contest/contestState";
 import { tradeDisabledReason } from "@/utils/contest";
 import { balancesResolved, redeemAvailability } from "@/utils/redeem";
 import { WITHDRAW_PHASES, mergeFirstSellCopy } from "@/utils/txPhases";
-import { ContestChart } from "@/components/contest/ContestChart";
-import { OriginalityMarketTable } from "@/components/OriginalityMarketTable";
-import { PredictionDropzone } from "@/components/predictions/PredictionDropzone";
 import { SubmitPredictionsButton } from "@/components/predictions/SubmitPredictionsButton";
 import { OriginalityTradingInterface } from "@/components/trade/OriginalityTradingInterface";
-import { Button, Card, EmptyState, ErrorPanel } from "@/components/ui";
+import { Button, Card, ErrorPanel } from "@/components/ui";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
-import { chartLiquidity, chartVolume, liveSeries, useMarketCharts } from "@/hooks/useMarketCharts";
 import { useOriginalityMarketsData } from "@/hooks/useOriginalityMarketsData";
 import { useProcessOriginalityPredictions } from "@/hooks/useProcessOriginalityPredictions";
 import { useRedeemOriginality } from "@/hooks/useRedeemOriginality";
@@ -20,7 +17,7 @@ import type { LeaderboardSubmission } from "@/hooks/useSubmitPredictions";
 import { useTokensBalances } from "@/hooks/useTokensBalances";
 import { useTradeWalletStatus } from "@/hooks/useTradeWalletStatus";
 import { OriginalityRow } from "@/types";
-import { downloadCsv, isUndefined, minBigIntArray } from "@/utils/common";
+import { downloadCsv, minBigIntArray } from "@/utils/common";
 import { getContest } from "@/utils/contests";
 import { parseOriginalityCSV } from "@/utils/csvParser";
 import { originalityPredictionLegs } from "@/utils/originalitySubmission";
@@ -36,21 +33,11 @@ import { MarketStatus } from "@seer-pm/sdk";
 import { startTransition, useCallback, useMemo, useState } from "react";
 import { Address } from "viem";
 import { GenericCSVUpload } from "../GenericCSVUpload";
-import type { CSVFormatInfo, SampleCsvConfig } from "../GenericCSVUpload";
+import type { SampleCsvConfig } from "../GenericCSVUpload";
+import { ORIGINALITY_CSV_FORMAT } from "@/utils/csvFormats";
 import { RedeemL2Interface } from "../trade/RedeemL2Interface";
 import { SellAllTokensInterface } from "../trade/SellAllTokensInterface";
 import { SkippedMarketsNotice } from "../trade/SkippedMarketsNotice";
-
-const ORIGINALITY_CSV_FORMAT: CSVFormatInfo = {
-  headers: "repo,originality",
-  exampleRows: [
-    "https://github.com/a16z/helios,0.5",
-    "https://github.com/ethereum/go-ethereum,0.15",
-  ],
-  description:
-    "One row per repository, and the share of it you predict is original work — 0.6 means 60% original, 40% carried by dependencies.",
-  valueColumn: "originality",
-};
 
 const ORIGINALITY_SAMPLE_CONFIG: SampleCsvConfig = {
   columns: [
@@ -95,15 +82,21 @@ export const OriginalityMarkets = ({ round = ORIGINALITY_ROUND_2 }: { round?: Or
     };
   }, [round.submissionContest, tableData]);
 
-  // One chart, one line per repository — so every child market is needed at once, and the batch
-  // endpoint fetches them in a single request rather than one per repository.
+  // The contest's volume figure sums every child market; its refresh asks about all of them
   const chartMarketIds = useMemo(() => Object.keys(marketIdToRepo), [marketIdToRepo]);
-  // The withdraw-only view draws no chart, so it asks for none.
-  const {
-    data: charts,
-    isLoading: isLoadingCharts,
-    error: chartsError,
-  } = useMarketCharts(round.incorrect ? undefined : chartMarketIds);
+
+  // The ranking's line per repository: what the old table showed of yours (contest page only)
+  const mine = useMemo(
+    () =>
+      mineRows(tableData, { account, hasPredictions: predictions.length > 0 }, (r) => r.repo, (r) => [
+        targetCell(r.predictedOriginality, { account, hasPredictions: predictions.length > 0 }),
+        balanceCell(r.upBalance, { account, hasPredictions: false }, "UP"),
+        balanceCell(r.downBalance, { account, hasPredictions: false }, "DOWN"),
+        diffCell(r.upDifference, { account, hasPredictions: predictions.length > 0 }, "Difference UP"),
+      ]),
+    [tableData, account, predictions.length],
+  );
+  usePublishMine(round.incorrect ? null : mine);
 
   // Raw market data for withdraw (React Query will deduplicate with useProcessOriginalityPredictions)
   const { data: originalityMarketData } = useOriginalityMarketsData(round);
@@ -166,49 +159,6 @@ export const OriginalityMarkets = ({ round = ORIGINALITY_ROUND_2 }: { round?: Or
     tradeExecutor as Address,
     middleTokens,
   );
-
-  const chartData = useMemo(() => {
-    if (!charts) return undefined;
-    return Object.entries(marketIdToRepo).flatMap(([marketId, repo]) => {
-      const series = liveSeries(charts[marketId.toLowerCase()])?.[1]; //outcome UP
-      return series ? [{ ...series, outcomeName: repo }] : [];
-    });
-  }, [charts, marketIdToRepo]);
-
-  // A repo market is split against a parent outcome token, not sUSDS. The parent's outcomes (Invalid
-  // aside) share one sUSDS between them, so each token is valued at an even share of it. Until the
-  // parent's tokens load there is no price, and no figure rather than a wrong one. A round with a
-  // middle level states the price itself: its repo tokens are two splits away from sUSDS.
-  const unitPrice =
-    round.collateralUnitPrice ??
-    (parentTokens.length > 1 ? 1 / (parentTokens.length - 1) : undefined);
-
-  const volumeLabel = useMemo(() => {
-    const volumes = Object.values(charts ?? {}).flatMap((chart) => chartVolume(chart) ?? []);
-    if (!volumes.length || unitPrice === undefined) return undefined;
-    const cash = volumes.reduce((acc, curr) => acc + curr.collateral, 0);
-    // Same rule as the other aggregate tabs: a sum over a partial set would understate it.
-    const tokens = volumes.every((v) => v.tokens !== undefined)
-      ? volumes.reduce((acc, curr) => acc + curr.tokens!, 0)
-      : undefined;
-    return (
-      <FigureLabel
-        label="Total volume"
-        cash={cash}
-        tokens={tokens}
-        unitPrice={unitPrice}
-      />
-    );
-  }, [charts, unitPrice]);
-
-  // Summed across repositories, matching the volume figure beside it. Each child market is
-  // collateralised in its own parent outcome token, all valued at the same share of a sUSDS.
-  const liquidityLabel = useMemo(() => {
-    const pools = Object.values(charts ?? {}).flatMap((chart) => chartLiquidity(chart) ?? []);
-    if (!pools.length || unitPrice === undefined) return undefined;
-    const cash = pools.reduce((acc, curr) => acc + curr.collateral, 0);
-    return <FigureLabel label="Total liquidity" cash={cash} unitPrice={unitPrice} />;
-  }, [charts, unitPrice]);
 
   // Besides traded UP/DOWN, Sell all merges complete sets: per middle market (its repo tokens and
   // its Invalid) and at the parent (the bundle tokens, or round 2's repo tokens, and the parent's
@@ -312,27 +262,6 @@ export const OriginalityMarkets = ({ round = ORIGINALITY_ROUND_2 }: { round?: Or
       "originality-weights",
     );
   }, [tableData]);
-
-  // Memoised: the tables are React.memo'd, and a freshly built element
-  // here would re-render every row each time a dialog opens.
-  const emptyState = useMemo(
-    () => (
-    <EmptyState
-      title="Load your predictions to see your edge"
-      description="A CSV of predicted originality per repository, diffed against what the market currently prices."
-    >
-      <PredictionDropzone
-        storageKey={round.predictionsStorageKey}
-        loadedCount={0}
-        className="w-full max-w-lg"
-        compact
-        parseFn={parseOriginalityCSV}
-        onDataParsed={setPredictions}
-      />
-    </EmptyState>
-    ),
-    [setPredictions, round.predictionsStorageKey],
-  );
 
   if (error) {
     return <ErrorPanel title="Market data could not be loaded" error={error} />;
@@ -465,22 +394,14 @@ export const OriginalityMarkets = ({ round = ORIGINALITY_ROUND_2 }: { round?: Or
 
   return (
     <>
-      <ContestChart
-        data={isUndefined(chartData) ? undefined : chartData}
-        isLoading={isLoadingCharts}
-        error={chartsError}
-        eyebrow={round.eyebrow}
-        title="Share of original work over time"
-        description="Each line is a repository's UP price — the market's estimate of how much of it is original."
-        volume={volumeLabel}
-        liquidity={liquidityLabel}
-        refreshMarketIds={chartMarketIds}
-      />
+      <ContestVolumeRefresh marketIds={chartMarketIds} />
 
       <ContestBar
         predictionCount={predictions.length}
         onUpload={() => startTransition(() => setIsCsvDialogOpen(true))}
         onClear={() => startTransition(() => setPredictions([]))}
+        onExport={exportWeight}
+        exportDisabled={!tableData}
         actions={
           <>
             {canTrade && (
@@ -511,15 +432,6 @@ export const OriginalityMarkets = ({ round = ORIGINALITY_ROUND_2 }: { round?: Or
             {isCreated && isUseOldWallet && redeemButton}
           </>
         }
-      />
-
-      <OriginalityMarketTable
-        markets={tableData || []}
-        isLoading={isLoading}
-        isLoadingBalances={isLoadingBalances}
-        emptyState={emptyState}
-        onExport={exportWeight}
-        exportDisabled={!tableData}
       />
 
       <GenericCSVUpload<OriginalityRow>

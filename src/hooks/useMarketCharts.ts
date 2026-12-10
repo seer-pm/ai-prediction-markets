@@ -281,6 +281,21 @@ export function useRefreshMarketVolume() {
             Object.entries(charts).map(([id, chart]) => [id, applyTo(chart, id) ?? chart]),
           ),
       );
+
+      // The contest page's own read of the same figures (src/infofi/live: "traded" / "in pools")
+      queryClient.setQueriesData<Record<string, Pick<MarketChart, "totalVolumeMarket" | "totalLiquidityMarket">>>(
+        { queryKey: ["infofi", "deepLiveFigures"] },
+        (figures) =>
+          figures &&
+          Object.fromEntries(
+            Object.entries(figures).map(([id, f]) => [
+              id,
+              volumes[id] !== undefined
+                ? { ...f, totalVolumeMarket: volumes[id].totalVolumeMarket, totalLiquidityMarket: volumes[id].totalLiquidityMarket }
+                : f,
+            ]),
+          ),
+      );
     },
   });
 }

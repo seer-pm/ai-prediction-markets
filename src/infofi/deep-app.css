@@ -1,0 +1,709 @@
+/* Deep additions on top of the winner's deep.css: only what the live app needs and the winner did not draw. */
+
+/* Radix popper layers (Select, Tooltip, Popover: the Convert token picker, the wallet menu in the phone menu
+   sheet) open above the kit's scrim (70) and sheets and dialogs (80), under its toasts (95). Radix copies the
+   content's z-index onto the wrapper as an inline style, hence !important. */
+[data-radix-popper-content-wrapper] {
+  z-index: 90 !important;
+}
+
+/* Unclaimed payouts banner (Deep feature, every page): in the page column above the page */
+.dp-unclaimed {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: var(--space-8) 24px 0;
+}
+.dp-unclaimed:empty {
+  display: none;
+}
+@media (max-width: 767px) {
+  .dp-unclaimed {
+    padding: var(--space-6) 16px 0;
+  }
+}
+
+/* ---------- Deep's shared primitives (src/components/ui) on the winner's classes ----------
+   Panels take the padding and surface of the winner's product cards (.rn-panel, deep.css). */
+.dp-panel {
+  padding: var(--space-6);
+  border-radius: var(--radius-card);
+}
+.dp-panel--flush {
+  padding: 0;
+  overflow: hidden;
+}
+.dp-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-6) var(--space-4);
+}
+.dp-panel--flush > .dp-panel-head {
+  border-bottom: 1px solid var(--border);
+}
+.dp-panel-eyebrow {
+  margin-bottom: 4px;
+}
+.dp-panel-title {
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-medium);
+  color: var(--text);
+}
+.dp-panel-desc {
+  margin-top: 4px;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  max-width: 64ch;
+}
+.dp-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.dp-panel-body {
+  padding: var(--space-6);
+}
+.dp-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.dp-table-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+/* The winner pins the first column; Deep's tables say which column is pinned */
+.ef-table th.dp-unpinned:first-child,
+.ef-table td.dp-unpinned:first-child {
+  position: static;
+}
+.ef-table th.dp-unpinned:first-child {
+  position: sticky;
+}
+
+/* Danger and success: Deep's extra button tones, on the winner's soft colour pairs */
+.ef-btn.dp-btn--danger {
+  background: var(--neg-soft);
+  color: var(--neg);
+}
+.ef-btn.dp-btn--success {
+  background: var(--pos);
+  color: var(--on-pos);
+}
+@media (hover: hover) {
+  .ef-btn.dp-btn--danger:hover {
+    background: var(--neg-soft);
+    color: var(--neg);
+    filter: brightness(0.96);
+  }
+  .ef-btn.dp-btn--success:hover {
+    background: var(--pos-hover);
+  }
+}
+.ef-badge.dp-badge--quiet {
+  background: transparent;
+  color: var(--text-3);
+}
+
+/* SegmentedControl: the winner's segmented tabs (.ef-tabs .t-tabs) with a CSS pill */
+.dp-seg {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 48px;
+  background: var(--tabs-bar-bg);
+}
+.dp-seg--bare {
+  padding: 0;
+  background: transparent;
+}
+.dp-seg .dp-seg-tab {
+  height: 34px;
+  padding: 4px 14px;
+  border-radius: 48px;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--tabs-text-muted);
+}
+.dp-seg--sm .dp-seg-tab {
+  height: 30px;
+  padding: 4px 12px;
+}
+.dp-seg .dp-seg-tab[aria-selected="true"] {
+  background: var(--tabs-pill-bg);
+  color: var(--tabs-text-active);
+  box-shadow: 0 0 0 1px var(--input-border);
+}
+
+/* Contest page: Deep's contest switcher on the winner's back-link row */
+.dp-backrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+.dp-switch {
+  display: block;
+  min-width: 220px;
+}
+
+/* The trade card holds Deep's run controls (ContestBar) */
+.dp-trade-host {
+  display: contents;
+}
+.dp-app-slot {
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+}
+.dp-app-slot:empty,
+.dp-app-slot:not(:has(.dp-app > *)) {
+  display: none;
+}
+.dp-app {
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+}
+.dp-app:empty {
+  display: none;
+}
+.dp-run-file {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-row);
+  background: var(--surface-2);
+}
+.dp-run-count {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.dp-run-count .font-mono {
+  font-family: var(--font-mono);
+  color: var(--text);
+}
+.dp-run-file-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.dp-run-acts {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--space-2);
+}
+.dp-run-acts:empty {
+  display: none;
+}
+.dp-run-acts .ef-btn {
+  width: 100%;
+}
+
+/* Leaderboard: Deep's address search and paging beside the winner's controls and note */
+.lb-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.lb-search .ef-input {
+  width: 220px;
+}
+.lb-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.ef-table tr.lb-own td,
+.ef-table tr.lb-own td:first-child {
+  background: var(--violet-soft);
+}
+.ef-table tr.lb-hit td {
+  box-shadow: inset 0 -1px 0 var(--violet);
+}
+
+/* Paging (MarketsPagination): the winner's chips. dp-pg, not dp-page: that one is the utility pages' wrapper */
+.dp-pager {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.dp-pg {
+  padding: 0;
+  min-width: var(--chip-h);
+  justify-content: center;
+}
+.dp-pg > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--chip-h);
+  height: 100%;
+  padding: 0 10px;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.dp-pg.is-disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.dp-pg--break {
+  background: transparent;
+  color: var(--text-3);
+}
+@media (hover: hover) {
+  .dp-pg:not(.is-active):not(.dp-pg--break):hover {
+    background: var(--surface-3);
+  }
+}
+
+/* Unlinked utility pages (round3-withdraw, recover-positions): the winner's page intro over Deep's panels */
+.dp-page > * + * {
+  margin-top: var(--space-6);
+}
+.dp-panel .ef-empty {
+  box-shadow: none;
+  background: transparent;
+  padding: var(--space-6) var(--space-4);
+}
+
+/* Dialogs (src/components/ui/Dialog): the winner's sheet, opened by Radix */
+.ef-sheet.dp-dialog {
+  display: flex;
+  flex-direction: column;
+}
+.dp-dialog-body {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  font-size: var(--fs-ui);
+}
+.dp-dialog-foot {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+@media (min-width: 640px) {
+  .dp-dialog-foot {
+    flex-direction: row;
+    justify-content: flex-end;
+  }
+}
+@media (min-width: 1024px) {
+  .ef-sheet.dp-sheet--lg {
+    width: 896px;
+    margin-left: -448px;
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .ef-sheet.dp-sheet--lg {
+    width: 640px;
+    margin-left: -320px;
+  }
+}
+/* Radix's scroll lock (react-remove-scroll-bar) rewrites the body's padding while a dialog is open;
+   keep the winner's offset under the fixed top bar so the page does not jump */
+body.sa-app-body[data-scroll-locked] {
+  padding-top: 64px !important;
+}
+.lb-search .ef-input {
+  height: var(--control-h);
+}
+.lb-wallet .font-mono {
+  font-size: var(--fs-xs);
+}
+.dp-seg .dp-seg-tab {
+  padding: 4px 12px;
+}
+
+/* Loading: the winner's pages never wait for data; ours read it live, so until it lands a page shows
+   its intro and one notice rather than headings over empty sections */
+.sa-main[aria-busy="true"]
+  > :not(.dp-intro):not(.dp-backrow):not(.dp-loading):not([role="alert"]):not(.dp-layout) {
+  display: none;
+}
+/* The contest page keeps its trade card (Deep's run controls) and panel while it loads (audit D8) */
+.sa-main[aria-busy="true"] .dp-treebox > :not(.dp-app-slot) {
+  display: none;
+}
+
+/* Ranking rows with the reader's own figures (env.mine): a third line, the tree's rows 20px taller */
+.dp-tree--you {
+  --row: 72px;
+}
+.dp-tree--you .dp-br {
+  grid-template-rows: 22px 22px 20px;
+}
+.dp-you {
+  display: flex;
+  align-items: baseline;
+  gap: 2px var(--space-3);
+  min-width: 0;
+  padding-left: 4px;
+  overflow: hidden;
+  font-size: var(--fs-xs);
+  line-height: 20px;
+  color: var(--text-2);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.dp-you-h {
+  flex: none;
+  color: var(--accent);
+  font-weight: 600;
+}
+.dp-you-c {
+  flex: none;
+  font-family: var(--font-mono);
+}
+.dp-you-k {
+  font-family: var(--font-sans, inherit);
+  color: var(--text-3);
+}
+.dp-you-c.is-pos {
+  color: var(--pos);
+}
+.dp-you-c.is-neg {
+  color: var(--neg);
+}
+/* A row too narrow for every figure: the last ones end in an ellipsis rather than wrap */
+.dp-you-c:last-child {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The steps before a first trade (ReadinessRail variant="card"), at the top of the trade card */
+.dp-setup-host {
+  display: contents;
+}
+.dp-setup {
+  display: grid;
+  gap: var(--space-2);
+}
+.dp-setup-steps {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  list-style: none;
+  border-radius: var(--radius-row);
+  background: var(--surface-2);
+}
+.dp-setup-step {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.dp-setup-step.is-todo {
+  opacity: 0.55;
+}
+.dp-setup-body {
+  min-width: 0;
+  flex: 1;
+}
+.dp-setup-title {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-2);
+}
+.dp-setup-step.is-current .dp-setup-title {
+  color: var(--text);
+}
+.dp-setup-blurb {
+  margin-top: 2px;
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+}
+.dp-setup-act {
+  margin-top: var(--space-2);
+}
+
+/* The market export, at the foot of the trade card (it sat on the old positions table) */
+.dp-run-export {
+  display: flex;
+  justify-content: center;
+}
+
+/* The volume refresh beside the page's "traded" figure */
+.dp-refresh-host {
+  display: inline-flex;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+.dp-refresh-host:empty {
+  display: none;
+}
+
+/* The card's run actions: the main one at the winner's .if-trade-go size (48px, row radius) */
+.dp-run-acts .ef-btn {
+  height: 48px;
+  border-radius: var(--radius-row);
+}
+.dp-trade-seer {
+  border-radius: var(--radius-row);
+}
+/* Phone trade bar: a long outcome name ends in an ellipsis */
+.sa-tradebar .ef-btn {
+  max-width: 100%;
+}
+.sa-tradebar .ef-btn > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Deep's added panels take the page's section scale (.sa-h2) */
+.dp-panel-title {
+  font-size: var(--fs-xl);
+  letter-spacing: var(--track-heading);
+  line-height: var(--lh-heading);
+}
+@media (max-width: 767px) {
+  .dp-panel-title {
+    font-size: var(--fs-lg);
+  }
+}
+
+/* Chart legend (ChartLegend): the winner's outcome rows (.if-trade-o), compact */
+.dp-lgd {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-row);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    opacity var(--dur-state) ease-out,
+    background-color var(--dur-state) ease-out;
+}
+.dp-lgd.is-off {
+  opacity: 0.4;
+}
+.dp-lgd.is-hover {
+  box-shadow: inset 0 0 0 2px var(--violet);
+  background: var(--violet-soft);
+}
+@media (hover: hover) {
+  .dp-lgd:not(.is-hover):hover {
+    background: var(--surface-3);
+  }
+}
+.dp-lgd-name {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dp-lgd-num {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.dp-step-n {
+  margin-top: 1px;
+  color: var(--text-2);
+}
+.dp-step-n.is-current {
+  background: var(--accent);
+  color: var(--bg);
+}
+.dp-step-n.is-done {
+  color: var(--pos);
+}
+
+/* Wide tables (TableScroller): the winner's rule after the pinned column, and its phone hint */
+.dp-table-scroll.is-scrolled-x .ef-table td:first-child,
+.dp-table-scroll.is-scrolled-x .ef-table th:first-child {
+  box-shadow: 1px 0 0 var(--border);
+}
+.dp-scroll-hint {
+  padding: var(--space-2) var(--space-6) var(--space-3);
+}
+/* Phones: the merged-wallets tag gives its room to the name */
+@media (max-width: 639px) { .lb-merged { display: none; } }
+
+/* Run page, a contest that has ended: only the redeem card (RunEndedView), drawn as the winner's run
+   panel (.rn-panel, deep.css). Not that class itself: deep.js re-enables every button in a .rn-panel
+   when it redraws its steps, which would wake the disabled Redeem. */
+.rn-flow[hidden] { display: none; }
+.rn-endview { padding: var(--space-6); margin-bottom: var(--space-4); border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--elev-1); }
+.rn-endview > .sa-h2 { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-3); }
+@media (max-width: 767px) { .rn-endview { padding: var(--space-4); } }
+.rn-endview .rn-end-status { margin-top: 0; }
+.rn-endview .rn-end-label { margin-top: var(--space-6); }
+.rn-endview .rn-end-held { margin-top: 4px; max-width: 70ch; }
+.rn-endview .rn-end-hint { margin-top: var(--space-3); }
+
+/* ---------- User guides (/guide/beginner, /guide/advanced): Markdown drawn as InfoFi prose ----------
+   Own class prefix (dp-guide), so nothing here is a class the ported deep.js looks for. */
+.dp-guide-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-8);
+}
+.dp-guide-tabs a {
+  padding: var(--space-1) var(--space-3);
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  text-decoration: none;
+}
+.dp-guide-tabs a:hover {
+  color: var(--text);
+}
+.dp-guide-tabs a[aria-current="page"] {
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: var(--fw-semibold);
+}
+.dp-guide {
+  max-width: 72ch;
+  color: var(--text);
+}
+.dp-guide h1 {
+  font-size: var(--fs-4xl);
+  font-weight: var(--fw-medium);
+  letter-spacing: var(--track-heading);
+  line-height: var(--lh-heading);
+  margin: 0 0 var(--space-4);
+}
+.dp-guide h2 {
+  font-size: var(--fs-2xl);
+  font-weight: var(--fw-medium);
+  letter-spacing: var(--track-heading);
+  line-height: var(--lh-heading);
+  margin: var(--space-12) 0 var(--space-3);
+  scroll-margin-top: 88px;
+}
+.dp-guide h3 {
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-heading);
+  margin: var(--space-8) 0 var(--space-2);
+  scroll-margin-top: 88px;
+}
+.dp-guide p,
+.dp-guide ul,
+.dp-guide ol,
+.dp-guide blockquote,
+.dp-guide pre,
+.dp-guide .ef-table-wrap {
+  margin: 0 0 var(--space-4);
+}
+.dp-guide ul,
+.dp-guide ol {
+  padding-left: 1.4em;
+}
+.dp-guide ul {
+  list-style: disc;
+}
+.dp-guide ol {
+  list-style: decimal;
+}
+.dp-guide li + li {
+  margin-top: var(--space-1);
+}
+.dp-guide li > ul,
+.dp-guide li > ol {
+  margin: var(--space-1) 0 0;
+}
+.dp-guide a {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.dp-guide strong {
+  font-weight: var(--fw-semibold);
+}
+.dp-guide code {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+}
+.dp-guide pre {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+  overflow-x: auto;
+}
+.dp-guide pre code {
+  font-size: var(--fs-sm);
+}
+.dp-guide blockquote {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+.dp-guide blockquote > :last-child {
+  margin-bottom: 0;
+}
+.dp-guide hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: var(--space-12) 0;
+}
+.dp-guide img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: var(--space-2) 0 var(--space-6);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border);
+}
+.dp-guide .ef-table th,
+.dp-guide .ef-table td {
+  text-align: left;
+}
+.dp-guide-next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  margin: var(--space-12) 0 0;
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--border);
+  max-width: 72ch;
+}
+@media (max-width: 767px) {
+  .dp-guide h1 {
+    font-size: var(--fs-3xl);
+  }
+  .dp-guide h2 {
+    font-size: var(--fs-xl);
+  }
+}

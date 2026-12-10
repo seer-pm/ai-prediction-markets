@@ -1,14 +1,11 @@
 import { ContestBar } from "@/components/contest/ContestBar";
-import { FigureLabel } from "@/components/contest/FigureLabel";
-import { ContestChart } from "@/components/contest/ContestChart";
+import { ContestVolumeRefresh } from "@/components/contest/ContestVolumeRefresh";
+import { balanceCell, diffCell, mineRows, targetCell, usePublishMine } from "@/components/contest/contestMine";
 import { useContest } from "@/components/contest/contestState";
-import { PredictionDropzone } from "@/components/predictions/PredictionDropzone";
 import { SubmitPredictionsButton } from "@/components/predictions/SubmitPredictionsButton";
 import { ZcashTradingInterface } from "@/components/trade/ZcashTradingInterface";
-import { Button, EmptyState, ErrorPanel, Panel } from "@/components/ui";
-import { ZcashMarketTable } from "@/components/ZcashMarketTable";
+import { Button, ErrorPanel, Panel } from "@/components/ui";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
-import { chartLiquidity, chartVolume, liveSeries, useMarketCharts } from "@/hooks/useMarketCharts";
 import { useProcessZcashPredictions } from "@/hooks/useProcessZcashPredictions";
 import { useRedeemZcash } from "@/hooks/useRedeemZcash";
 import type { LeaderboardSubmission } from "@/hooks/useSubmitPredictions";
@@ -17,7 +14,7 @@ import { useTokensBalances } from "@/hooks/useTokensBalances";
 import { useTradeWalletStatus } from "@/hooks/useTradeWalletStatus";
 import { useZcashMarketsData } from "@/hooks/useZcashMarketsData";
 import { ZcashRow } from "@/types";
-import { downloadCsv, isUndefined } from "@/utils/common";
+import { downloadCsv } from "@/utils/common";
 import { tradeDisabledReason } from "@/utils/contest";
 import { getContest } from "@/utils/contests";
 import { parseZcashCSV } from "@/utils/csvParser";
@@ -31,22 +28,11 @@ import { MarketStatus } from "@seer-pm/sdk";
 import { startTransition, useCallback, useMemo, useState } from "react";
 import { Address } from "viem";
 import { GenericCSVUpload } from "../GenericCSVUpload";
-import type { CSVFormatInfo, SampleCsvConfig } from "../GenericCSVUpload";
+import type { SampleCsvConfig } from "../GenericCSVUpload";
+import { csvFormatOf } from "@/utils/csvFormats";
 import { RedeemL2Interface } from "../trade/RedeemL2Interface";
 import { SellAllTokensInterface } from "../trade/SellAllTokensInterface";
 import { SkippedMarketsNotice } from "@/components/trade/SkippedMarketsNotice";
-
-/** The first and last proposal on the ballot, as the upload dialog's example rows. */
-const csvFormatOf = (roundId: ZcashRoundId): CSVFormatInfo => {
-  const { markets } = ZCASH_ROUNDS[roundId];
-  return {
-    headers: "project,probability",
-    exampleRows: [`${markets[0].title},0.82`, `${markets[markets.length - 1].title},0.15`],
-    description:
-      "One row per proposal, and how likely you think coinholders are to fund it — a number between 0 and 1, so 0.82 means 82%.",
-    valueColumn: "probability",
-  };
-};
 
 const sampleConfigOf = (roundId: ZcashRoundId): SampleCsvConfig => ({
   columns: [
@@ -89,13 +75,20 @@ const ZcashGrantsMarkets = ({ roundId }: { roundId: ZcashRoundId }) => {
     marketIdToProject,
   } = useProcessZcashPredictions(predictions, roundId);
 
-  // Every proposal shares one chart, so they are fetched together rather than once each.
+  // The contest's volume figure sums every proposal's market; its refresh asks about all of them
   const chartMarketIds = useMemo(() => Object.keys(marketIdToProject), [marketIdToProject]);
-  const {
-    data: charts,
-    isLoading: isLoadingCharts,
-    error: chartsError,
-  } = useMarketCharts(chartMarketIds);
+
+  // The ranking's line per proposal: what the old table showed of yours (contest page only)
+  const mine = useMemo(() => {
+    const on = { account, hasPredictions: predictions.length > 0 };
+    return mineRows(tableData, on, (r) => r.project, (r) => [
+      targetCell(r.predictedProbability, on, "Your YES"),
+      balanceCell(r.yesBalance, on, "YES"),
+      balanceCell(r.noBalance, on, "NO"),
+      diffCell(r.yesDifference, on, "Difference YES"),
+    ]);
+  }, [tableData, account, predictions.length]);
+  usePublishMine(mine);
 
   // Raw market data for redeem scope (React Query dedupes with useProcessZcashPredictions).
   const { data: zcashMarketData } = useZcashMarketsData(roundId);
@@ -122,43 +115,6 @@ const ZcashGrantsMarkets = ({ roundId }: { roundId: ZcashRoundId }) => {
     tradeExecutor as Address,
     closedTokens,
   );
-
-  const chartData = useMemo(() => {
-    if (!charts) return undefined;
-    return Object.entries(marketIdToProject).flatMap(([marketId, project]) => {
-      // Index 0 is YES — the number this pilot exists to publish.
-      const series = liveSeries(charts[marketId.toLowerCase()])?.[YES_INDEX];
-      return series ? [{ ...series, outcomeName: project }] : [];
-    });
-  }, [charts, marketIdToProject]);
-
-  const volumeLabel = useMemo(() => {
-    const volumes = Object.values(charts ?? {}).flatMap((chart) => chartVolume(chart) ?? []);
-    if (!volumes.length) return undefined;
-    const cash = volumes.reduce((acc, curr) => acc + curr.collateral, 0);
-    // One market missing the count would make the total read as if it had not traded, so the
-    // notional figure is only shown once every market carries one.
-    const tokens = volumes.every((v) => v.tokens !== undefined)
-      ? volumes.reduce((acc, curr) => acc + curr.tokens!, 0)
-      : undefined;
-    return (
-      <FigureLabel
-        label="Total volume"
-        cash={cash}
-        tokens={tokens}
-        suffix={` across ${volumes.length} markets`}
-      />
-    );
-  }, [charts]);
-
-  // Summed, like the volume beside it: every market here is collateralised in sUSDS, so the totals
-  // are in one unit.
-  const liquidityLabel = useMemo(() => {
-    const pools = Object.values(charts ?? {}).flatMap((chart) => chartLiquidity(chart) ?? []);
-    if (!pools.length) return undefined;
-    const cash = pools.reduce((acc, curr) => acc + curr.collateral, 0);
-    return <FigureLabel label="Liquidity" cash={cash} />;
-  }, [charts]);
 
   const hasSellTokens = useMemo(
     () => !!tableData?.filter((row) => row.yesBalance || row.noBalance)?.length,
@@ -238,27 +194,6 @@ const ZcashGrantsMarkets = ({ roundId }: { roundId: ZcashRoundId }) => {
     );
   }, [tableData, round.exportFilename]);
 
-  // Memoised: the tables are React.memo'd, and a freshly built element
-  // here would re-render every row each time a dialog opens.
-  const emptyState = useMemo(
-    () => (
-      <EmptyState
-        title="Say how likely each grant is to get funded"
-        description="Upload a file giving each proposal a probability between 0 and 1. It sits next to the market price so you can see where you disagree."
-      >
-        <PredictionDropzone
-          storageKey={round.storageKey}
-          loadedCount={0}
-          className="w-full max-w-lg"
-          compact
-          parseFn={parseCsv}
-          onDataParsed={setPredictions}
-        />
-      </EmptyState>
-    ),
-    [setPredictions, round.storageKey, parseCsv],
-  );
-
   if (error) {
     return <ErrorPanel title="Market data could not be loaded" error={error} />;
   }
@@ -274,19 +209,8 @@ const ZcashGrantsMarkets = ({ roundId }: { roundId: ZcashRoundId }) => {
 
   return (
     <>
-      <ContestChart
-        data={isUndefined(chartData) ? undefined : chartData}
-        isLoading={isLoadingCharts}
-        error={chartsError}
-        eyebrow={`Zcash · ${round.poll}`}
-        title="Approval odds over time"
-        description="Each line is one proposal's YES price — the market's estimate of its chance of being approved."
-        volume={volumeLabel}
-        liquidity={liquidityLabel}
-        refreshMarketIds={chartMarketIds}
-      />
+      <ContestVolumeRefresh marketIds={chartMarketIds} />
 
-      {/* Pools can be pulled after resolution; on a settled contest that is not "not tradable yet". */}
       {hasNoLiquidity && !finished && (
         <Panel tone="info" title="Not tradable yet">
           All {round.markets.length} markets are live on Optimism, but no liquidity has been
@@ -299,6 +223,9 @@ const ZcashGrantsMarkets = ({ roundId }: { roundId: ZcashRoundId }) => {
         predictionCount={predictions.length}
         onUpload={() => startTransition(() => setIsCsvDialogOpen(true))}
         onClear={() => startTransition(() => setPredictions([]))}
+        onExport={exportMarketView}
+        exportDisabled={!tableData || hasNoLiquidity}
+        exportLabel="Export market view"
         actions={
           <>
             {/* Outside `canTrade`: submitting needs a signature, not a trade wallet. */}
@@ -346,16 +273,6 @@ const ZcashGrantsMarkets = ({ roundId }: { roundId: ZcashRoundId }) => {
             )}
           </>
         }
-      />
-
-      <ZcashMarketTable
-        roundId={roundId}
-        markets={tableData || []}
-        isLoading={isLoading}
-        isLoadingBalances={isLoadingBalances}
-        emptyState={emptyState}
-        onExport={exportMarketView}
-        exportDisabled={!tableData || hasNoLiquidity}
       />
 
       <GenericCSVUpload<ZcashRow>

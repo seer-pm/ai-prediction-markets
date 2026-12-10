@@ -7,10 +7,10 @@ import { Spinner } from "./Spinner";
 type Tone = "info" | "working" | "success" | "error";
 
 const TONES: Record<Tone, { box: string; icon: string; title: string }> = {
-  info: { box: "border-rule bg-sunken", icon: "text-ink-3", title: "text-ink" },
-  working: { box: "border-primary-rule bg-primary-bg", icon: "text-primary", title: "text-primary" },
-  success: { box: "border-long-rule bg-long-bg", icon: "text-long", title: "text-long" },
-  error: { box: "border-short-rule bg-short-bg", icon: "text-short", title: "text-short" },
+  info: { box: "bg-sunken", icon: "text-ink-3", title: "text-ink" },
+  working: { box: "bg-primary-bg", icon: "text-primary", title: "text-primary" },
+  success: { box: "bg-long-bg", icon: "text-long", title: "text-long" },
+  error: { box: "bg-short-bg", icon: "text-short", title: "text-short" },
 };
 
 interface PanelProps {
@@ -31,7 +31,7 @@ export function Panel({ tone = "info", title, children, actions, className }: Pa
   return (
     <div
       className={cn(
-        "flex gap-3 rounded-lg border p-4",
+        "flex gap-3 rounded-lg p-4",
         box,
         className,
       )}
@@ -49,7 +49,7 @@ export function Panel({ tone = "info", title, children, actions, className }: Pa
         )}
       </span>
       <div className="min-w-0 flex-1">
-        <p className={cn("text-body font-semibold", titleColor)}>{title}</p>
+        <p className={cn("text-body font-medium", titleColor)}>{title}</p>
         {children && <div className="mt-1 text-body text-ink-2">{children}</div>}
       </div>
       {actions && <div className="shrink-0">{actions}</div>}

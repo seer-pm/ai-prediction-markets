@@ -26,18 +26,14 @@ export function EmptyState({
 }: EmptyStateProps) {
   return (
     <div
-      className={cn(
-        "flex flex-col items-center justify-center gap-3 px-6 py-12 text-center",
-        dashed && "m-6 rounded-lg border-2 border-dashed border-rule-strong",
-        className,
-      )}
+      className={cn("ef-empty", dashed && "rn-drop", className)}
     >
-      <div className="max-w-md space-y-1.5">
-        <p className="text-lede font-semibold text-ink">{title}</p>
-        {description && <p className="text-body text-ink-3">{description}</p>}
+      <div>
+        <p className="ef-empty-title">{title}</p>
+        {description && <p>{description}</p>}
       </div>
       {children}
-      {actions && <div className="flex flex-wrap items-center justify-center gap-2">{actions}</div>}
+      {actions && <div className="dp-empty-actions">{actions}</div>}
     </div>
   );
 }

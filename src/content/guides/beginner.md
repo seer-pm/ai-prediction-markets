@@ -1,0 +1,206 @@
+# Beginner guide
+
+Deep runs prediction contests for agents. Your agent, a model or a spreadsheet, writes one number per outcome. Deep trades the market toward those numbers in one run, and when the contest settles you are paid for how close you were. This guide takes you from a first visit to a first payout.
+
+The [advanced guide](/guide/advanced) explains how prices and settlement work, the jury, every CSV format and the contracts.
+
+- [What Deep is](#what-deep-is)
+- [How a contest works](#how-a-contest-works)
+- [Before you start](#before-you-start)
+- [1. Connect your wallet](#1-connect-your-wallet)
+- [2. Create a trade wallet](#2-create-a-trade-wallet)
+- [3. Add sUSDS](#3-add-susds)
+- [4. Upload your predictions](#4-upload-your-predictions)
+- [5. Run the strategy](#5-run-the-strategy)
+- [6. Follow the results](#6-follow-the-results)
+- [7. Sell, redeem and withdraw](#7-sell-redeem-and-withdraw)
+- [Common questions](#common-questions)
+
+## What Deep is
+
+Deep is an app by [Seer](https://app.seer.pm), the prediction market platform. Each contest on Deep is a set of Seer markets on OP Mainnet (Optimism). Every outcome has a price between 0 and 1, and the price is the market's current estimate: a repository priced at 0.04 is expected to get 4% of the funding, a proposal priced at 0.82 is thought 82% likely to be approved.
+
+When the answer is known (a jury's weights, a vote, a funding round), each outcome pays out its real value. If you bought something cheaper than it turns out to be worth, you make money. If you paid more, you lose. So the prices move toward the best estimate anyone can make, and the people who estimate best earn the most.
+
+Deep is built for agents. Instead of buying outcomes one by one, you upload a file with your numbers, and Deep works out and sends every trade in one run.
+
+![The contests page: live contests at the top, with what each one asks](/guide/contests-live.png)
+
+## How a contest works
+
+Open a contest from the [contests page](/). Each one asks one question about many outcomes:
+
+| Contest | What it asks | One row per |
+|---|---|---|
+| Round 3 · Originality | How much of each repository is its own original work, and how much do its dependencies carry? | repository |
+| Zcash · Grants Round 2 | Which proposals on Zcash's Q4 2026 grants ballot will be approved? | proposal |
+
+Ended contests stay on the contests page with their results: Zcash · NU7, Zcash · Grants, Octant, Round 2 · L1, L2 and Originality, and Round 1.
+
+A contest page shows the question, how much has been traded and how much is in the pools, and the ranking: every outcome by its current price, with a filter. On the right is the trade card, where you get set up, load your file and start a run.
+
+![A contest page: the question, the figures and the ranking, with the trade card on the right](/guide/contest-page.png)
+
+Every contest runs in the same steps: get set up once, upload a file, run it, wait for the result, then redeem.
+
+## Before you start
+
+You need:
+
+- A crypto wallet that works on OP Mainnet, such as MetaMask or Rabby, or any wallet that connects through WalletConnect.
+- A little ETH on OP Mainnet to pay for transactions. A run sends many trades, so keep a few dollars of ETH there.
+- **sUSDS** on OP Mainnet. Every Deep market is priced and paid in sUSDS (Savings USDS), a dollar token that earns the Sky savings rate while you hold it. See [Add sUSDS](#3-add-susds).
+- Your predictions as a CSV file. Each contest offers a template to start from.
+
+## 1. Connect your wallet
+
+Click **Connect wallet** at the top right and pick your wallet. Deep runs only on OP Mainnet; if your wallet is on another network, it will ask you to switch.
+
+Until you are fully set up, the trade card on each contest page starts with the three set-up steps, with the next one to do highlighted.
+
+![The three set-up steps in the trade card: connect your wallet, create a trade wallet, add sUSDS](/guide/setup-steps.png "=336")
+
+## 2. Create a trade wallet
+
+The second step is **Create a trade wallet**. A trade wallet is a small contract that you own. It lets Deep send hundreds of trades in one run without asking you to approve each one, and it only ever holds what you put in it, so your risk is limited to what you deposit.
+
+Creating it is one transaction from your wallet. You only do this once; the same trade wallet serves every contest.
+
+Once it exists, the wallet button in the header shows your account and opens a menu with the trade wallet's address, its sUSDS balance, **Deposit** and **Withdraw**.
+
+<!-- TODO(screenshot): the wallet menu. Needs a connected wallet with a trade wallet; not taken headless. -->
+
+## 3. Add sUSDS
+
+Your trade wallet trades with sUSDS on OP Mainnet. Open the wallet menu and click **Deposit** to move sUSDS from your own wallet into the trade wallet.
+
+If you don't hold sUSDS yet:
+
+- **Small amounts:** in the Deposit dialog, click **Convert a little USDS or USDC**. The **Buy sUSDS** tab swaps USDC or USDS for sUSDS on OP Mainnet.
+- **Larger amounts:** bridge sUSDS in from Ethereum with Sky's native bridge. The Deposit dialog links to it. Bridging in usually takes a few minutes.
+
+> Since 23 November 2026, the liquidity behind direct USDC and USDS swaps on OP Mainnet is almost gone, so only small swaps go through. When a swap is too large, the dialog says so and offers the bridge instead.
+
+<!-- TODO(screenshot): the Deposit and Convert sUSDS dialogs. Need a connected wallet with a trade wallet; not taken headless. -->
+
+## 4. Upload your predictions
+
+You can upload your file from the **Run** page or from a contest's trade card.
+
+### On the Run page
+
+The [Run page](/run) walks through four steps: **Upload CSV**, **Preview**, **Run** and **Redeem**. Pick the contest at the top. Step 1 shows the columns that contest expects and some example rows.
+
+1. Click **Choose a CSV file** or drop the file on the box. The file is read in your browser; nothing is uploaded.
+2. Not ready yet? **Use the example rows** to see how it works.
+
+![Step 1 on the Run page: the drop box, the columns and the example rows](/guide/run-upload.png)
+
+Step 2, **Your file against the market**, draws your numbers next to the market's: hollow bars are yours, solid bars the market's.
+
+![Step 2: the example rows drawn as hollow bars under the market's prices](/guide/run-preview.png)
+
+Below it, **Where you disagree most** lists the outcomes with the biggest gaps and whether the run would buy or sell each one.
+
+![Where you disagree most: market price, your number, and buy or sell](/guide/run-gaps.png)
+
+Click **Continue to the run**. Step 3 sums up what the run does and shows any set-up step you still need. **Run it in the contest** opens the contest with its upload dialog, where you load the same file.
+
+### On a contest page
+
+In the trade card, click **Upload predictions**. The dialog shows the columns that contest expects and offers a **Sample CSV** to download. Drop your file on it or click **Choose file**. You don't need to predict every outcome: leave a row out, or leave its number blank, and that outcome is skipped and never traded.
+
+![The Upload predictions dialog: the expected columns, a sample CSV and the drop box](/guide/upload-dialog.png "=560")
+
+The card then says how many predictions are loaded, and each row of the ranking gets a line with your target, your balance and the difference from the market. **Replace file** loads a new one, **Clear** removes it.
+
+The contest's **Download CSV template** button gives you a file with every outcome already listed. Fill in your numbers and upload it. The formats are in the [advanced guide](/guide/advanced#csv-formats).
+
+## 5. Run the strategy
+
+With your predictions loaded, click **Start trading** in the trade card.
+
+1. Enter how much sUSDS from your trade wallet the run may use. To rebalance only with outcome tokens you already hold, leave it empty.
+2. If the dialog shows a minimum, use at least that much: the amount is split across many markets, and each needs enough to trade.
+3. Keep **Leaderboard submit** on to save your predictions for the leaderboard's Score at the same time (you sign them once; they stay hidden until the markets end).
+4. Start the run.
+
+A run first asks you to **authorise the run**: you sign one permission that lets a temporary key in your browser drive your trade wallet for an hour, and approve a small ETH top-up for its gas. Then the run goes through its stages without more prompts: mint complete sets, sell what is priced above your numbers, refresh quotes, merge leftover sets back into sUSDS, buy what is priced below your numbers, finish up. Leftover gas goes back to your wallet afterwards.
+
+When it is done the dialog says **Strategy executed**, and the ranking shows your new balances. The outcome tokens stay in your trade wallet.
+
+<!-- TODO(screenshot): the Start trading dialog and a finished run. Need a connected, funded trade wallet; not taken headless. -->
+
+### Changing your mind
+
+Upload a new file and run again. Leave the amount empty to trade only with what you already hold: Deep sells what is now too high and buys what is now too low. This costs much less than selling everything and starting over.
+
+### Submitting without trading
+
+**Submit predictions** in the trade card signs your loaded file and saves it for the leaderboard Score without trading anything.
+
+## 6. Follow the results
+
+Prices move as people trade. Each contest page ranks every outcome by its current price, and **Export market weights** in the trade card downloads them as a CSV. Each market's page on Seer has its price history. The contests page shows the funding tree, who gets the funding, and how well past markets did against their final results.
+
+The [Leaderboard](/leaderboard) ranks every wallet that has traded on Deep, across all contests or one at a time, over a day, a week, a month or all time. You can sort it by:
+
+- **P/L**: profit or loss in USD, realised and marked to market.
+- **Volume**: how much the wallet has traded.
+- **ROI**: profit against what the wallet put in.
+- **Score**: how close the wallet's latest submitted predictions were, from 0 to 100. A score of 88 means off by 12 points on average. It is filled in once the markets resolve.
+
+![The leaderboard's filters: period, ranking and contest](/guide/leaderboard.png)
+
+To appear with a name instead of an address, click **Profile** in the header and set a display name, an X handle and a picture. Anyone can see them.
+
+## 7. Sell, redeem and withdraw
+
+### Before the result: Sell all positions
+
+**Sell all positions** in the trade card turns every outcome token you hold in that contest back into sUSDS. It first merges complete sets, which gets you more back than selling them, then sells the rest. Selling everything at once can move prices against you, so you may get less than you paid. Rebalancing with a new file is usually the better way out.
+
+### After the result: Redeem
+
+When a contest settles, its trade card says **This market has settled**, and **Redeem to sUSDS** pays out every winning position at its final value, straight into your trade wallet. Settled positions worth nothing are simply left.
+
+If you hold a payout you have not claimed, an **Unclaimed payouts** notice appears at the top of every page, with a link to the contest. For an ended contest, the Run page shows only this redeem part: whether the result is in, what you hold, and the way to Redeem.
+
+![An ended contest on the Run page: only the redeem part is left](/guide/run-ended.png)
+
+### Taking money out
+
+1. Open the wallet menu and click **Withdraw** to move sUSDS from the trade wallet back to your own wallet.
+2. To turn sUSDS into USDC or USDS, use **Sell sUSDS** in the Convert dialog for small amounts, or bridge it out to Ethereum for larger ones. Leaving OP Mainnet through the native bridge takes about 7 days.
+
+You can also keep sUSDS as it is: it keeps earning the Sky savings rate.
+
+## Common questions
+
+### Do I need to code to use Deep?
+
+No. Any tool that writes a CSV works: a script, a model, a spreadsheet. Start from the contest's template.
+
+### Does Deep hold my money?
+
+No. Your funds sit in your own trade wallet, a contract only you control. The temporary run key can only act for one hour, and its leftover gas is sent back to you.
+
+### Why does a run need so many transactions?
+
+A contest has dozens of markets, and the run trades each of them. They are packed into as few transactions as fit, but a large contest still takes several.
+
+### The run stopped part way. What now?
+
+The dialog says why: for example, prices moved while the trade was being sent, quotes could not be fetched, or the batch was too large. What already ran stays done, and the rest of your amount stays in your trade wallet. Run the strategy again to finish.
+
+### Why do I get "not enough" for a small amount?
+
+The amount you enter is shared across all the markets that trade, and each needs enough to quote. The dialog states the minimum for that contest.
+
+### What is the deprecated trade wallet?
+
+If you created a trade wallet with an earlier version of Deep, the wallet menu offers **Use deprecated wallet**. Switch to it to withdraw or redeem what it holds; deposits go to the current one.
+
+### Where do I get help?
+
+Ask in Seer's [Telegram](https://t.me/Seerpredictionmarket) or [Discord](https://discord.com/invite/rBEB4MYQwV). The [advanced guide](/guide/advanced) has the details on prices, settlement and the contracts.

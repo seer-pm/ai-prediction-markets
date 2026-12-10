@@ -5,10 +5,11 @@ import { XIcon } from "./icons";
 
 type Size = "sm" | "md" | "lg";
 
+// The winner's sheet (.ef-sheet, core.css: 440px), the kit's wide one (640px) and a Deep one for tables
 const SIZES: Record<Size, string> = {
-  sm: "max-w-lg",
-  md: "max-w-2xl",
-  lg: "max-w-4xl",
+  sm: "",
+  md: "ef-sheet--wide",
+  lg: "dp-sheet--lg",
 };
 
 interface DialogProps {
@@ -40,6 +41,14 @@ export function Dialog({
   const block = (event: Event) => {
     if (!dismissible) event.preventDefault();
   };
+  // Below 1024px the Upload button sits in the winner's Trade sheet (#dp-sheet), whose ui.js closes it
+  // on any Escape keydown at the document. Radix hears Escape first (a capture listener on the
+  // document), so stopping it here closes only this dialog and leaves the sheet under it open, as the
+  // close button and a tap on the backdrop already do.
+  const onEscape = (event: KeyboardEvent) => {
+    event.stopPropagation();
+    block(event);
+  };
 
   return (
     <RadixDialog.Root open={open} onOpenChange={(next) => (next || dismissible) && onOpenChange(next)}>
@@ -49,55 +58,30 @@ export function Dialog({
           browser to rasterise everything beneath it — over a long table that
           shows up as a flash every time a dialog opens.
         */}
-        <RadixDialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
+        <RadixDialog.Overlay className="ef-scrim" data-open="true" />
         <RadixDialog.Content
-          onEscapeKeyDown={block}
+          onEscapeKeyDown={onEscape}
           onPointerDownOutside={block}
           onInteractOutside={block}
-          className={cn(
-            "fixed top-1/2 left-1/2 z-50 flex max-h-[88vh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col",
-            "rounded-lg bg-surface shadow-pop",
-            SIZES[size],
-          )}
+          data-open="true"
+          className={cn("ef-sheet dp-dialog", SIZES[size])}
         >
-          <div className="flex items-start justify-between gap-4 border-b border-rule px-6 py-5">
-            <div className="min-w-0">
-              <RadixDialog.Title className="text-title font-bold">{title}</RadixDialog.Title>
-              {description && (
-                <RadixDialog.Description className="mt-1 text-body text-ink-3">
-                  {description}
-                </RadixDialog.Description>
-              )}
-            </div>
+          <span className="ef-sheet-grab" aria-hidden="true"></span>
+          <div className="ef-sheet-head">
+            <RadixDialog.Title className="ef-sheet-title">{title}</RadixDialog.Title>
             {dismissible && (
-              <RadixDialog.Close
-                className="-mt-1 -mr-1 cursor-pointer rounded-md p-1.5 text-ink-4 transition-colors hover:bg-sunken hover:text-ink"
-                aria-label="Close"
-              >
+              <RadixDialog.Close className="ef-btn ef-btn--icon ef-btn--ghost ef-btn--sm" aria-label="Close">
                 <XIcon />
               </RadixDialog.Close>
             )}
           </div>
+          {description && <RadixDialog.Description className="ef-sheet-desc">{description}</RadixDialog.Description>}
 
-          {/*
-            A body that renders nothing would otherwise leave an empty padded
-            band, and its own rule would stack against the header's. Callers
-            pass a falsy child when they have nothing to say.
-          */}
-          {children && (
-            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">{children}</div>
-          )}
+          {/* A body that renders nothing would leave an empty padded band: callers pass a falsy
+              child when they have nothing to say. */}
+          {children && <div className="dp-dialog-body">{children}</div>}
 
-          {footer && (
-            <div
-              className={cn(
-                "flex flex-col-reverse gap-3 px-6 py-5 sm:flex-row sm:justify-end",
-                !!children && "border-t border-rule",
-              )}
-            >
-              {footer}
-            </div>
-          )}
+          {footer && <div className="dp-dialog-foot">{footer}</div>}
         </RadixDialog.Content>
       </RadixDialog.Portal>
     </RadixDialog.Root>

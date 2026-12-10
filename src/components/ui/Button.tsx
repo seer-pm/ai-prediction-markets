@@ -1,6 +1,5 @@
 import { cn } from "@/utils/cn";
 import React, { forwardRef } from "react";
-import { Spinner } from "./Spinner";
 import { Tooltip } from "./Tooltip";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger" | "success";
@@ -22,21 +21,14 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   iconRight?: React.ReactNode;
 }
 
+// The winner's buttons (InfoFi, EF kit core.css): .ef-btn pills. Deep's "secondary" is the kit's
+// everyday neutral pill; danger and success are Deep additions in deep-app.css on the same base.
 const VARIANTS: Record<Variant, string> = {
-  primary:
-    "bg-primary text-white border border-primary shadow-raised hover:bg-primary-hover hover:border-primary-hover",
-  secondary:
-    "bg-surface text-ink border border-rule-strong shadow-raised hover:bg-sunken hover:border-ink-4",
-  ghost: "bg-transparent text-ink-2 border border-transparent hover:bg-sunken hover:text-ink",
-  danger: "bg-surface text-short border border-short-rule shadow-raised hover:bg-short-bg",
-  success:
-    "bg-long text-white border border-long shadow-raised hover:bg-long-hover hover:border-long-hover",
-};
-
-const SIZES: Record<Size, string> = {
-  sm: "h-9 gap-1.5 px-3 text-data",
-  md: "h-10 gap-2 px-5 text-body",
-  lg: "h-12 gap-2 px-6 text-lede",
+  primary: "ef-btn--primary",
+  secondary: "ef-btn--neutral",
+  ghost: "ef-btn--ghost",
+  danger: "dp-btn--danger",
+  success: "dp-btn--success",
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
@@ -78,17 +70,16 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         onClick?.(event);
       }}
       className={cn(
-        "inline-flex cursor-pointer items-center justify-center rounded-md font-medium whitespace-nowrap transition-colors",
-        "disabled:shadow-none aria-disabled:shadow-none",
-        "disabled:cursor-not-allowed disabled:opacity-45 aria-disabled:cursor-not-allowed aria-disabled:opacity-45",
+        "ef-btn ef-btn--pill",
         VARIANTS[variant],
-        SIZES[size],
-        fullWidth && "w-full",
+        size === "sm" && "ef-btn--sm",
+        fullWidth && "ef-btn--block",
+        loading && "is-loading",
         className,
       )}
       {...rest}
     >
-      {loading ? <Spinner size={size === "sm" ? 14 : 16} /> : iconLeft}
+      {loading ? null : iconLeft}
       {children}
       {iconRight}
     </button>

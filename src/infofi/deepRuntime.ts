@@ -1,0 +1,106 @@
+import { createDeep } from "./vendor/deep.js";
+import { standalone } from "./vendor/standalone.js";
+import "./vendor/chartkit.js";
+import type { DeepLive } from "./live";
+import { SETTLEMENT_GUIDE_PATH } from "@/utils/views";
+
+/** deep.js's `guideUrl`: its "How Deep settles →" link (see `SETTLEMENT_GUIDE_PATH`) */
+export const GUIDE_URL = SETTLEMENT_GUIDE_PATH;
+
+export type DeepPageName = "contests" | "contest" | "run" | "leaderboard";
+
+/** The label the winner printed as "Snapshot 20 Oct 2026": here, when the live prices were read */
+export function readLabel(data: DeepLive): string {
+  const U = (window as unknown as { SeerUI: SeerUIApi }).SeerUI;
+  if (import.meta.env.DEV && new URLSearchParams(window.location.search).get("fixture") === "winner") return U.fmt.snapshot("2026-10-20");
+  return "Prices read " + U.fmt.date(data.readAt);
+}
+
+/** The model and options deep.js passes to K.trade (winner shapes) */
+export interface TradeModel { id?: string; chainId?: string | number }
+export type TradeHook = (el: HTMLElement, model: TradeModel | null, o: { outcome?: string } | undefined) => { el?: HTMLElement; select: (name: string) => void; focus: () => void };
+
+/**
+ * One instance of the winner's Deep page logic, scoped to `root` (several contest pages can be
+ * mounted at once). Returns the page functions of the ported deep.js.
+ */
+export interface PageEnv {
+  contestId?: string;
+  navigate: (path: string) => void;
+  setTitle?: (title: string) => void;
+  tradebar?: (on: boolean) => void;
+  /** addEventListener whose listener the page removes when it unmounts */
+  listen: (target: EventTarget, type: string, fn: EventListener) => void;
+  /** The ranking's line of the reader's own figures for a row, if any (contest page) */
+  mine?: (contestId: string, row: { key: string; name: string }) => { html: string; text: string } | null;
+  /** Whether the ranking's rows carry that line, so they are drawn a line taller */
+  mineOn?: (contestId: string) => boolean;
+  /** The ranking, once drawn: `refresh()` redraws its rows */
+  onTree?: (tree: { refresh: () => void }) => void;
+}
+
+/** The winner's SeerUI (src/infofi/vendor/ui.js), the parts the app calls */
+interface SeerUIApi {
+  fmt: { snapshot: (iso?: string) => string; date: (iso: string) => string };
+  init?: (root: HTMLElement) => void;
+  sheet?: { open: (el: HTMLElement) => void; close: () => void };
+}
+const seerUI = () => (window as unknown as { SeerUI?: SeerUIApi }).SeerUI;
+
+export function makeDeep(root: HTMLElement, page: DeepPageName, data: DeepLive, trade: TradeHook | undefined, env: PageEnv) {
+  const { I, K } = standalone({
+    root,
+    snapshotLabel: readLabel(data),
+    marketHref: (chainId: string, id: string) => `https://app.seer.pm/markets/${chainId}/${id}`,
+    trade: trade ?? (() => ({ select() {}, focus() {} })),
+  });
+  return createDeep({
+    page, D: data.D, DT: data.DT, juror: data.juror, I, K, guideUrl: GUIDE_URL,
+    setTitle: () => {}, tradebar: () => {}, ...env,
+  });
+}
+
+/** A listener registry for one page instance: `listen` for the page, `off()` on unmount */
+export function listeners() {
+  const offs: Array<() => void> = [];
+  return {
+    listen: (t: EventTarget, type: string, fn: EventListener) => {
+      t.addEventListener(type, fn);
+      offs.push(() => t.removeEventListener(type, fn));
+    },
+    off: () => offs.splice(0).forEach((f) => f()),
+  };
+}
+
+/** Wires the winner's data-tip / sheet / tab hooks inside a freshly rendered root */
+export function initUI(root: HTMLElement) {
+  seerUI()?.init?.(root);
+}
+
+/**
+ * Closes the sheet open inside `root`, if any, and returns its id. Call it before a page's markup is
+ * thrown away (a redraw with new data, the page hidden): ui.js keeps the dark scrim on <body>, so
+ * a sheet removed while open left only the scrim on screen (Octant's calibration dots on a phone).
+ */
+export function closeSheetIn(root: HTMLElement | null): string | null {
+  const open = root?.querySelector<HTMLElement>('.ef-sheet[data-open="true"]');
+  if (!open) return null;
+  seerUI()?.sheet?.close();
+  return open.id || null;
+}
+
+/** Opens the sheet with this id inside `root` (the trade sheet again, after a redraw) */
+export function openSheetIn(root: HTMLElement, id: string) {
+  const el = root.querySelector<HTMLElement>(`#${id}`);
+  if (el) seerUI()?.sheet?.open(el);
+}
+
+const versions = new WeakMap<object, number>();
+let nextVersion = 1;
+/** A number per data object: part of a page's React key, so each redraw starts from fresh markup */
+export function dataVersion(data: object | null | undefined): number {
+  if (!data) return 0;
+  let v = versions.get(data);
+  if (!v) versions.set(data, (v = nextVersion++));
+  return v;
+}

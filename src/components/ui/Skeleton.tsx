@@ -10,7 +10,7 @@ export function Skeleton({ className, width, height = 10 }: SkeletonProps) {
   return (
     <span
       aria-hidden
-      className={cn("block animate-pulse rounded-sm bg-rule", className)}
+      className={cn("block animate-pulse rounded-sm bg-skeleton", className)}
       style={{ width, height }}
     />
   );

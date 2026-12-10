@@ -8,15 +8,11 @@ interface CardProps {
   flush?: boolean;
 }
 
-/** A white surface lifted off the grey page — depth carries the hierarchy. */
+/** The winner's surface card (.ef-panel), at the padding its product cards use. */
 export function Card({ children, className, flush = false }: CardProps) {
   return (
     <section
-      className={cn(
-        "overflow-hidden rounded-lg bg-surface shadow-card",
-        !flush && "p-6",
-        className,
-      )}
+      className={cn("ef-panel dp-panel", flush && "dp-panel--flush", className)}
     >
       {children}
     </section>
@@ -34,25 +30,18 @@ interface CardHeaderProps {
 export function CardHeader({ title, eyebrow, description, actions, className }: CardHeaderProps) {
   return (
     <div
-      className={cn(
-        "flex flex-col gap-3 border-b border-rule px-6 py-5 sm:flex-row sm:items-start sm:justify-between",
-        className,
-      )}
+      className={cn("dp-panel-head", className)}
     >
       <div className="min-w-0">
-        {eyebrow && (
-          <p className="mb-1 text-label font-semibold tracking-wider text-ink-3 uppercase">
-            {eyebrow}
-          </p>
-        )}
-        <h2 className="text-title font-bold">{title}</h2>
-        {description && <p className="mt-1 text-body text-ink-3">{description}</p>}
+        {eyebrow && <p className="ef-label dp-panel-eyebrow">{eyebrow}</p>}
+        <h2 className="dp-panel-title">{title}</h2>
+        {description && <p className="dp-panel-desc">{description}</p>}
       </div>
-      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="dp-panel-actions">{actions}</div>}
     </div>
   );
 }
 
 export function CardBody({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("p-6", className)}>{children}</div>;
+  return <div className={cn("dp-panel-body", className)}>{children}</div>;
 }

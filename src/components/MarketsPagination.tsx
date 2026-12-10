@@ -1,8 +1,8 @@
 import { ChevronLeft, ChevronRight } from "@/lib/icons";
 import ReactPaginate from "react-paginate";
 
-const cell =
-  "h-9 min-w-9 px-1 flex items-center justify-center rounded-md border border-rule-strong bg-surface text-body text-ink-2 cursor-pointer shadow-raised transition-colors hover:bg-sunken";
+// The winner's chips (.ef-chip, core.css): the current page takes the violet fill
+const cell = "ef-chip dp-pg";
 
 function MarketsPagination({
   pageCount,
@@ -22,17 +22,13 @@ function MarketsPagination({
       pageCount={pageCount}
       previousLabel={<ChevronLeft fill="currentColor" />}
       renderOnZeroPageCount={null}
-      className="flex items-center justify-center gap-1.5"
-      activeClassName="!border-primary !bg-primary !text-white"
+      className="dp-pager"
+      activeClassName="is-active"
       pageClassName={cell}
       nextClassName={cell}
       previousClassName={cell}
-      breakClassName="h-9 min-w-9 flex items-center justify-center text-body text-ink-4"
-      disabledClassName="opacity-40 pointer-events-none"
-      pageLinkClassName="w-full h-full flex items-center justify-center px-1"
-      previousLinkClassName="w-full h-full flex items-center justify-center"
-      nextLinkClassName="w-full h-full flex items-center justify-center"
-      breakLinkClassName="w-full h-full flex items-center justify-center"
+      breakClassName="dp-pg dp-pg--break"
+      disabledClassName="is-disabled"
     />
   );
 }

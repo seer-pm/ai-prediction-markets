@@ -1,39 +1,38 @@
-import { GithubIcon, SecuredByKleros, TelegramIcon, TwitterIcon } from "@/lib/icons";
+import { AppFooter } from "@seer-pm/ui-kit";
 
-const SOCIALS = [
-  { href: "https://t.me/kleros", label: "Telegram", Icon: TelegramIcon },
-  { href: "https://x.com/kleros_io", label: "X", Icon: TwitterIcon },
-  { href: "https://github.com/kleros", label: "GitHub", Icon: GithubIcon },
-];
-
+/**
+ * The winner's footer from @seer-pm/ui-kit: the Seer apps (Deep marked current), Seer's link
+ * columns and the legal row. The note is the winner's data-source line, with the Kleros credit and
+ * links the old footer carried on the line under it (audit 2026-12-10, design 7).
+ */
 export default function Footer() {
   return (
-    <footer className="mt-auto border-t border-rule bg-surface">
-      <div className="mx-auto flex max-w-[86rem] flex-col items-center justify-between gap-4 px-4 py-5 sm:px-6 lg:flex-row lg:px-8">
-        <a
-          href="https://kleros.io/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-ink-3 transition-opacity hover:opacity-70"
-        >
-          <SecuredByKleros />
-        </a>
-
-        <div className="flex items-center gap-4 text-ink-3">
-          {SOCIALS.map(({ href, label, Icon }) => (
-            <a
-              key={label}
-              href={href}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={label}
-              className="transition-opacity hover:opacity-70"
-            >
-              <Icon />
+    <AppFooter
+      appId="deep"
+      note={
+        <>
+          Numbers are live prices from Deep&apos;s markets and their pools on OP Mainnet, in sUSDS; dollar figures use
+          the sUSDS rate.
+          <span className="dp-foot-line">
+            Secured by{" "}
+            <a href="https://kleros.io/" target="_blank" rel="noopener noreferrer">
+              Kleros ↗
+            </a>{" "}
+            ·{" "}
+            <a href="https://t.me/kleros" target="_blank" rel="noopener noreferrer">
+              Telegram ↗
+            </a>{" "}
+            ·{" "}
+            <a href="https://x.com/kleros_io" target="_blank" rel="noopener noreferrer">
+              X ↗
+            </a>{" "}
+            ·{" "}
+            <a href="https://github.com/kleros" target="_blank" rel="noopener noreferrer">
+              GitHub ↗
             </a>
-          ))}
-        </div>
-      </div>
-    </footer>
+          </span>
+        </>
+      }
+    />
   );
 }

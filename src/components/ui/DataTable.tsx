@@ -1,5 +1,13 @@
 import { cn } from "@/utils/cn";
-import type { ReactNode, Ref, ThHTMLAttributes, TdHTMLAttributes } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+  type ThHTMLAttributes,
+  type TdHTMLAttributes,
+} from "react";
 import { ChevronDownIcon } from "./icons";
 import { Skeleton } from "./Skeleton";
 
@@ -26,10 +34,40 @@ export function TableScroller({
   children: ReactNode;
   className?: string;
 }) {
+  // The winner's wide-table cues (core.css .ef-table-wrap / .ef-scroll-hint, ui.js): a rule after the
+  // pinned first column once scrolled sideways, and on phones a hint under a table that scrolls.
+  const ref = useRef<HTMLDivElement>(null);
+  const [scrolledX, setScrolledX] = useState(false);
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setWide(el.scrollWidth > el.clientWidth + 1);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => ro.disconnect();
+  }, []);
   return (
-    <div className={cn("max-h-[min(72vh,46rem)] overflow-auto overscroll-contain", className)}>
-      {children}
-    </div>
+    <>
+      <div
+        ref={ref}
+        onScroll={(e) => setScrolledX(e.currentTarget.scrollLeft > 0)}
+        className={cn(
+          "dp-table-scroll max-h-[min(72vh,46rem)] overflow-auto overscroll-contain",
+          scrolledX && "is-scrolled-x",
+          className,
+        )}
+      >
+        {children}
+      </div>
+      {wide && (
+        <p className="ef-scroll-hint dp-scroll-hint" aria-hidden="true">
+          Scroll sideways for more columns →
+        </p>
+      )}
+    </>
   );
 }
 
@@ -47,7 +85,7 @@ export function Table({
       // `border-separate` (with zero spacing) rather than `border-collapse`:
       // collapsed borders are dropped from sticky sections, so the header rule
       // would disappear the moment the header pinned.
-      className={cn("w-full border-separate border-spacing-0 text-body", className)}
+      className={cn("ef-table dp-table", className)}
       style={{ minWidth }}
     >
       {children}
@@ -59,15 +97,23 @@ export function Table({
  * Pass `multiRow` and supply `Thr` rows directly when the columns need a
  * grouping band above them (e.g. UP / DOWN in the originality table).
  */
-export function Thead({ children, multiRow = false }: { children: ReactNode; multiRow?: boolean }) {
-  return (
-    <thead className="sticky top-0 z-20">
-      {multiRow ? children : <tr>{children}</tr>}
-    </thead>
-  );
+export function Thead({
+  children,
+  multiRow = false,
+}: {
+  children: ReactNode;
+  multiRow?: boolean;
+}) {
+  return <thead>{multiRow ? children : <tr>{children}</tr>}</thead>;
 }
 
-export function Thr({ children, className }: { children: ReactNode; className?: string }) {
+export function Thr({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
   return <tr className={className}>{children}</tr>;
 }
 
@@ -106,25 +152,11 @@ export function Th({
               : "none"
           : undefined
       }
-      className={cn(
-        "border-b border-rule bg-sunken px-3 py-3 text-label font-semibold tracking-wider whitespace-nowrap text-ink-3 uppercase sm:px-6",
-        numeric ? "text-right" : "text-left",
-        pinned &&
-          "sticky left-0 z-20 after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-rule",
-        className,
-      )}
+      className={cn(numeric && "num", !pinned && "dp-unpinned", className)}
       {...rest}
     >
       {onSort ? (
-        <button
-          type="button"
-          onClick={onSort}
-          className={cn(
-            "inline-flex cursor-pointer items-center gap-1 uppercase transition-colors hover:text-ink",
-            // The active column is the one the rank numbers follow, so it carries the emphasis.
-            sortDirection && "text-ink",
-          )}
-        >
+        <button type="button" onClick={onSort} className="ef-sort">
           {children}
           {/* Always drawn, dimmed when this is not the active column — a caret that only
               appears on hover leaves the affordance invisible on touch. */}
@@ -133,7 +165,7 @@ export function Th({
             height={12}
             strokeWidth={2.5}
             className={cn(
-              "shrink-0 transition-transform",
+              "ef-icon",
               sortDirection === "asc" && "rotate-180",
               !sortDirection && "opacity-30",
             )}
@@ -161,7 +193,7 @@ export function Tr({
   ref?: Ref<HTMLTableRowElement>;
 }) {
   return (
-    <tr ref={ref} className={cn("group transition-colors hover:bg-sunken", className)}>
+    <tr ref={ref} className={cn("group", className)}>
       {children}
     </tr>
   );
@@ -175,13 +207,7 @@ interface TdProps extends TdHTMLAttributes<HTMLTableCellElement> {
 export function Td({ numeric, pinned, className, children, ...rest }: TdProps) {
   return (
     <td
-      className={cn(
-        "border-b border-rule px-3 py-4 whitespace-nowrap text-ink-2 sm:px-6",
-        numeric && "text-right font-mono",
-        pinned &&
-          "sticky left-0 z-[1] bg-surface transition-colors group-hover:bg-sunken after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-rule",
-        className,
-      )}
+      className={cn(numeric && "num", !pinned && "dp-unpinned", className)}
       {...rest}
     >
       {children}
@@ -189,7 +215,13 @@ export function Td({ numeric, pinned, className, children, ...rest }: TdProps) {
   );
 }
 
-export function TableSkeleton({ rows = 8, columns = 6 }: { rows?: number; columns?: number }) {
+export function TableSkeleton({
+  rows = 8,
+  columns = 6,
+}: {
+  rows?: number;
+  columns?: number;
+}) {
   return (
     <div className="divide-y divide-rule border-y border-rule">
       {Array.from({ length: rows }).map((_, rowIndex) => (
@@ -215,14 +247,5 @@ export function TableToolbar({
   children: ReactNode;
   className?: string;
 }) {
-  return (
-    <div
-      className={cn(
-        "flex flex-col gap-3 border-b border-rule px-6 py-4 sm:flex-row sm:items-center sm:justify-between",
-        className,
-      )}
-    >
-      {children}
-    </div>
-  );
+  return <div className={cn("dp-table-tools", className)}>{children}</div>;
 }
