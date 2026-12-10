@@ -2,8 +2,10 @@ import { createDeep } from "./vendor/deep.js";
 import { standalone } from "./vendor/standalone.js";
 import "./vendor/chartkit.js";
 import type { DeepLive } from "./live";
+import { SETTLEMENT_GUIDE_PATH } from "@/utils/views";
 
-export const GUIDE_URL = "https://deep-pm.gitbook.io/seer-docs";
+/** deep.js's `guideUrl`: its "How Deep settles →" link (see `SETTLEMENT_GUIDE_PATH`) */
+export const GUIDE_URL = SETTLEMENT_GUIDE_PATH;
 
 export type DeepPageName = "contests" | "contest" | "run" | "leaderboard";
 
