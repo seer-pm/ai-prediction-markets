@@ -7,6 +7,8 @@ import { formatWeight } from "@/utils/format";
 import React, { useMemo } from "react";
 import { Address } from "viem";
 import { OriginalityMiddleMarket } from "@/utils/originalityRounds";
+import { OldPricesNotice, type PricesState } from "@/components/contest/OldPricesNotice";
+import { LIVE_STRATEGY_PHASES } from "@/utils/txPhases";
 import { SkippedMarketsNotice } from "./SkippedMarketsNotice";
 import { StrategyDialog } from "./StrategyDialog";
 
@@ -16,6 +18,9 @@ interface TradingInterfaceProps {
   markets: OriginalityTableData[];
   tradeExecutor: Address;
   isLoadingBalances: boolean;
+  prices: PricesState;
+  /** The same rows from prices read when it is called: what a run sizes its trades on. */
+  readRows: () => Promise<OriginalityTableData[]>;
   /** The parent market the sUSDS is split on. */
   parentMarketId: Address;
   /** The parent's Invalid outcome token, for undoing a mint when a run stops part-way. */
@@ -32,6 +37,8 @@ export const OriginalityTradingInterface: React.FC<TradingInterfaceProps> = ({
   tradeExecutor,
   markets,
   isLoadingBalances,
+  prices,
+  readRows,
   parentMarketId,
   parentInvalidToken,
   middleMarkets,
@@ -80,6 +87,8 @@ export const OriginalityTradingInterface: React.FC<TradingInterfaceProps> = ({
       balancesLoading={isLoadingBalances}
       hasPositions={hasPositions}
       mutation={executeTradeMutation}
+      phases={LIVE_STRATEGY_PHASES}
+      priceNotice={<OldPricesNotice {...prices} />}
       runNotice={
         executeTradeMutation.data && (
           <SkippedMarketsNotice
@@ -105,7 +114,7 @@ export const OriginalityTradingInterface: React.FC<TradingInterfaceProps> = ({
       onSubmit={(value) =>
         executeTradeMutation.mutate({
           amount: value,
-          tableData: markets,
+          readRows,
           tradeExecutor,
           parentMarketId,
           parentInvalidToken,

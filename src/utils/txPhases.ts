@@ -2,6 +2,7 @@ import type { TxPhase } from "@/types";
 
 /** What each stage is called in the run ledger. */
 export const TX_PHASE_LABELS: Record<TxPhase, string> = {
+  prices: "Read the current prices",
   authorize: "Authorise the run",
   mint: "Mint complete sets",
   sell: "Sell overvalued outcomes",
@@ -29,6 +30,9 @@ export const STRATEGY_PHASES: TxPhase[] = [
   "buy",
   "settle",
 ];
+
+/** The live contests' runs: their sizes come from prices read there and then (`readPricesForRun`). */
+export const LIVE_STRATEGY_PHASES: TxPhase[] = ["prices", ...STRATEGY_PHASES];
 
 // Quoting leads here: a sell-all prices every position off-chain before it asks
 // for a signature, and that read is the slowest part of the run.

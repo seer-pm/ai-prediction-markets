@@ -18,6 +18,7 @@ import {
 import { CHAIN_ID, collateral, DECIMALS, ROUTER_ADDRESSES, VOLUME_MIN } from "@/utils/constants";
 import { noTradeError, TradeError } from "@/utils/errors";
 import { safeParseUnits } from "@/utils/format";
+import { refreshAfterOwnTrade } from "@/utils/freshData";
 import { getQuoteTradeCalls } from "@/utils/trade";
 import { NO_INDEX, YES_INDEX } from "@/utils/zcashMarkets";
 import { useMutation } from "@tanstack/react-query";
@@ -62,10 +63,13 @@ const getTradeExecutorCalls = ({
 
 const executeZcashStrategy = async ({
   amount,
-  tableData,
+  readRows,
   tradeExecutor,
   onStateChange,
 }: ZcashTradeProps & { onStateChange: TxStateChange }) => {
+  // 0. The sizes below come from these prices, so they are read now, not taken from the page.
+  onStateChange({ phase: "prices", label: "Reading the current prices" });
+  const tableData = await readRows();
   if (!tableData?.length) {
     throw new Error("No prediction data");
   }
@@ -216,9 +220,9 @@ const skippedMarketNames = (failures: ZcashQuoteFailure[]) => [
   ...new Set(failures.map(({ row }) => row.project)),
 ];
 
-const refreshAfterRun = () => {
+const refreshAfterRun = (error?: unknown) => {
+  refreshAfterOwnTrade("fetchZcashMarketsData", error);
   setTimeout(() => {
-    queryClient.refetchQueries({ queryKey: ["fetchZcashMarketsData"] });
     queryClient.refetchQueries({ queryKey: ["useTokenBalance"] });
     queryClient.refetchQueries({ queryKey: ["useTokensBalances"] });
   }, 3000);
@@ -237,8 +241,8 @@ export const useExecuteZcashStrategy = (onSuccess?: () => unknown) => {
       onSuccess?.();
       refreshAfterRun();
     },
-    onError() {
-      refreshAfterRun();
+    onError(error) {
+      refreshAfterRun(error);
     },
   });
   return {

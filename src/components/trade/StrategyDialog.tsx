@@ -93,6 +93,8 @@ export interface StrategyDialogProps {
    * Omit on contests that take no submissions.
    */
   leaderboardSubmission?: LeaderboardSubmission;
+  /** Said above the figures while a run can still be started (`OldPricesNotice`). */
+  priceNotice?: ReactNode;
   /** Shown under "Strategy executed": what the run left out, when it left anything out. */
   runNotice?: ReactNode;
 }
@@ -136,6 +138,7 @@ export function StrategyDialog({
   minAmount,
   phases = STRATEGY_PHASES,
   leaderboardSubmission,
+  priceNotice,
   runNotice,
 }: StrategyDialogProps) {
   const {
@@ -262,6 +265,8 @@ export function StrategyDialog({
           </Panel>
         )}
         {status === "succeeded" && runNotice}
+
+        {(status === "idle" || status === "failed") && priceNotice}
 
         {status !== "idle" && (
           <RunLedger

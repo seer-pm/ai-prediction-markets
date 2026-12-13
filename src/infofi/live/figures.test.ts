@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import raw from "./__fixtures__/deep-raw-2026-12-10.json";
-import { applyFigures, buildDeepLive, contestChartMarkets } from "./build";
+import { applyFigures, buildDeepLive } from "./build";
+import { contestChartMarkets } from "./chartMarkets";
 import type { DeepRaw } from "./sources";
 
 const R = raw as unknown as DeepRaw;

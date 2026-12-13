@@ -3,10 +3,11 @@ import { GetPoolsDocument, GetPoolsQuery, GetPoolsQueryVariables } from "@/gql/g
 import { PoolInfo } from "@/types";
 import { getToken0Token1, isTwoStringsEqual, tickToTokenPrices } from "@/utils/common";
 import { Address } from "viem";
-import { EDGE_CACHE_HEADERS } from "./cacheHeaders";
+import { livePriceHeaders } from "./cacheHeaders";
 import { getCorsHeaders, handleCorsPreflight } from "./cors";
 import type { MarketOnChain } from "./marketView";
 import type { MiddleMarketOnChain } from "./originalityR3OnChain";
+import { pricesBehindMs } from "./pricesBehind";
 
 interface OriginalityOnChainSet {
   /** Repo and address of each market, in the order `fetchMarkets` returns them. */
@@ -134,11 +135,17 @@ export async function serveOriginalityOnChainData(
         parentMarketStatus: parent.marketStatus,
         // Tokens are static in the round's market list; only whether each has settled is live.
         middleMarkets: middleMarkets?.map(({ id, payoutReported }) => ({ id, payoutReported })),
+        pricesBehindMs: pricesBehindMs(queryResult.data),
       }),
       {
         status: 200,
         headers: {
-          ...EDGE_CACHE_HEADERS,
+          ...livePriceHeaders(req, [
+            parent.marketStatus,
+            ...markets.map((market) => market.marketStatus),
+            // The bundles' own payouts are redeemed too, and may land after the rest
+            ...(middleMarkets ?? []).map((market) => (market.payoutReported ? "closed" : "open")),
+          ]),
           ...corsHeaders,
         },
       },

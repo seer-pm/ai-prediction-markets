@@ -1,33 +1,14 @@
-import type { ComponentType } from "react";
 import { TAB_CONTESTS } from "@/utils/contests";
-import { AiMarkets } from "./tabs/AiMarkets";
-import { L1Markets } from "./tabs/L1Markets";
-import { L2Markets } from "./tabs/L2Markets";
-import { OctantMarkets } from "./tabs/OctantMarkets";
-import { OriginalityMarkets, OriginalityR3Markets } from "./tabs/OriginalityMarkets";
-import { ZcashMarkets, ZcashQ4Markets } from "./tabs/ZcashMarkets";
-import { ZcashNu7Markets } from "./tabs/ZcashNu7Markets";
+import { CONTEST_PANELS } from "./lazyViews";
 
 /**
- * Which component renders each contest. The id / label / finished flag come from the shared
- * registry (`@/utils/contests`) so the leaderboard job and this workspace cannot disagree about
- * what the contests are.
+ * Which component renders each contest is in ./lazyViews. The id / label / finished flag come from
+ * the shared registry (`@/utils/contests`) so the leaderboard job and this workspace cannot disagree
+ * about what the contests are.
  */
-const CONTEST_COMPONENTS: Record<string, ComponentType> = {
-  round3: OriginalityR3Markets,
-  "zcash-q4": ZcashQ4Markets,
-  "zcash-nu7": ZcashNu7Markets,
-  zcash: ZcashMarkets,
-  octant: OctantMarkets,
-  "round2-l2": L2Markets,
-  "round2-l1": L1Markets,
-  round2: OriginalityMarkets,
-  round1: AiMarkets,
-};
-
 export const TABS = TAB_CONTESTS.map((contest) => ({
   ...contest,
-  Component: CONTEST_COMPONENTS[contest.id],
+  Component: CONTEST_PANELS[contest.id],
 }));
 
 export const LIVE_TABS = TABS.filter((tab) => !tab.finished);

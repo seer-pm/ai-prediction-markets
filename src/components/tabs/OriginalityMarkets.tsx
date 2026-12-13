@@ -1,6 +1,7 @@
 import { ContestBar } from "@/components/contest/ContestBar";
 import { ContestVolumeRefresh } from "@/components/contest/ContestVolumeRefresh";
 import { balanceCell, diffCell, mineRows, targetCell, usePublishMine } from "@/components/contest/contestMine";
+import { OldPricesNotice } from "@/components/contest/OldPricesNotice";
 import { useContest } from "@/components/contest/contestState";
 import { tradeDisabledReason } from "@/utils/contest";
 import { balancesResolved, redeemAvailability } from "@/utils/redeem";
@@ -67,6 +68,8 @@ export const OriginalityMarkets = ({ round = ORIGINALITY_ROUND_2 }: { round?: Or
     isLoading,
     isLoadingBalances,
     error,
+    prices,
+    readRows,
     marketIdToRepo,
   } = useProcessOriginalityPredictions(predictions, round);
 
@@ -379,6 +382,7 @@ export const OriginalityMarkets = ({ round = ORIGINALITY_ROUND_2 }: { round?: Or
 
     return (
       <>
+        <OldPricesNotice {...prices} />
         <Card className="flex flex-col gap-4 !px-6 !py-4 sm:flex-row sm:items-center sm:justify-between">
           <span className="text-body text-ink-3">{status}</span>
           <div className="flex flex-wrap items-center gap-3 empty:hidden">
@@ -402,6 +406,7 @@ export const OriginalityMarkets = ({ round = ORIGINALITY_ROUND_2 }: { round?: Or
         onClear={() => startTransition(() => setPredictions([]))}
         onExport={exportWeight}
         exportDisabled={!tableData}
+        notice={!finished && <OldPricesNotice {...prices} />}
         actions={
           <>
             {canTrade && (
@@ -452,6 +457,8 @@ export const OriginalityMarkets = ({ round = ORIGINALITY_ROUND_2 }: { round?: Or
           tradeExecutor={tradeExecutor}
           markets={tableData}
           isLoadingBalances={isLoadingBalances}
+          prices={prices}
+          readRows={readRows}
           parentMarketId={round.parentMarketId}
           parentInvalidToken={round.parentInvalidToken}
           middleMarkets={round.middleMarkets}

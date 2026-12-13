@@ -6,6 +6,7 @@ import { skippedNames } from "@/lib/trade/settleWithRetry";
 import { CallBatchesInput, OriginalityTableData, TxStateChange } from "@/types";
 import { minBigIntArray } from "@/utils/common";
 import { CHAIN_ID, ROUTER_ADDRESSES } from "@/utils/constants";
+import { refreshAfterOwnTrade } from "@/utils/freshData";
 import { useMutation } from "@tanstack/react-query";
 import { useTxProgress } from "./useTxProgress";
 import { Address } from "viem";
@@ -231,7 +232,10 @@ export const useSellToCollateral = (onSuccess?: () => unknown) => {
       onSuccess?.();
       queryClient.refetchQueries({ queryKey: ["useTokenBalance"] });
       queryClient.invalidateQueries({ queryKey: ["useTokensBalances"] });
+      refreshAfterOwnTrade("fetchOriginalityMarketsData");
     },
+    // It may have stopped part-way, with some of the sells done
+    onError: (error) => refreshAfterOwnTrade("fetchOriginalityMarketsData", error),
   });
   return {
     ...mutation,

@@ -82,6 +82,19 @@ beforeEach(() => {
   chain.sendRawTransaction.mockReset().mockResolvedValue("0xignored");
 });
 
+describe("what counts as a trade of the user's own", () => {
+  it("is a run that sent something, not one that stopped before", async () => {
+    chain.simulateContract.mockRejectedValue(new Error("execution reverted"));
+    const { toastifyBatchTxSessionKey } = await load();
+    const { useOwnTradeStore } = await import("@/stores/ownTradeStore");
+    await toastifyBatchTxSessionKey(EXECUTOR, [batch("mint")], vi.fn());
+    expect(useOwnTradeStore.getState().sent).toBe(false);
+    chain.simulateContract.mockResolvedValue({ request: {} });
+    await toastifyBatchTxSessionKey(EXECUTOR, [batch("mint")], vi.fn());
+    expect(useOwnTradeStore.getState().sent).toBe(true);
+  });
+});
+
 describe("simulation after a batch lands", () => {
   it("simulates the next batch no earlier than the block of the last receipt", async () => {
     const { toastifyBatchTxSessionKey } = await load();

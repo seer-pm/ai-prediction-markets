@@ -30,7 +30,9 @@ export function getCorsHeaders(req: Request, methods = DEFAULT_METHODS): Record<
       "Access-Control-Allow-Headers": "Content-Type",
     };
   }
-  return {};
+  // Said on every answer, not only the cross-origin ones: the shared cache may otherwise hand a copy
+  // stored without the header above to a preview or local page, whose browser then refuses it.
+  return { Vary: "Origin" };
 }
 
 /** Returns a 204 preflight response when the request is an OPTIONS preflight, else null. */

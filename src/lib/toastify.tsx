@@ -2,6 +2,7 @@ import { TradeExecutorAbi } from "@/abis/TradeExecutorAbi";
 import { config as wagmiConfig, OPTIMISM_TRANSPORT } from "@/config/wagmi";
 import { Execution } from "@/hooks/useCheck7702Support";
 import { BatchTxResult, CallBatchesInput, TxProgress, TxStateChange } from "@/types";
+import { useOwnTradeStore } from "@/stores/ownTradeStore";
 import { CHAIN_ID, OPTIMISM_MAX_TX_GAS } from "@/utils/constants";
 import { getErrorHeadline, TradeError } from "@/utils/errors";
 import {
@@ -733,6 +734,7 @@ export const toastifyBatchTxSessionKey = async (
         });
       }
       const result = await handleTx(async () => {
+        useOwnTradeStore.getState().noteSent();
         try {
           await sessionWallet.sendRawTransaction({
             serializedTransaction: signed.serializedTransaction,

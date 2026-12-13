@@ -2,41 +2,7 @@ import { PoolHourDatasSets } from "@/types";
 import { TickMath } from "@uniswap/v3-sdk";
 import { Address, encodePacked, formatUnits, Hex, keccak256 } from "viem";
 
-export function getAppUrl() {
-  if (typeof window !== "undefined" && !window.location.host.includes("localhost")) {
-    return `${window.location.protocol}//${window.location.host}`;
-  }
-  return import.meta.env.VITE_WEBSITE_URL || "https://deep-pm.netlify.app";
-}
-
-/**
- * GET one of our Netlify functions and parse its JSON, throwing on a non-2xx.
- *
- * The `!response.ok` check is the whole point. Netlify answers a crashed function with a JSON error
- * body (`{errorType, errorMessage, trace}`), which `response.json()` parses perfectly happily — so
- * without this, a 502 resolves as a *successful* query whose data merely has every expected field
- * missing. That is how a total backend outage rendered as an innocuous "No price history yet" empty
- * state on every chart rather than an error. Throwing instead lets React Query surface `error`, and
- * each contest tab already renders `ErrorPanel title="Market data could not be loaded"`.
- */
-export async function fetchAppJson<T>(
-  functionName: string,
-  searchParams?: Record<string, string>,
-): Promise<T> {
-  const search = searchParams ? `?${new URLSearchParams(searchParams)}` : "";
-  const response = await fetch(`${getAppUrl()}/.netlify/functions/${functionName}${search}`);
-
-  if (!response.ok) {
-    // Our own functions report `{ error }`; a crashed one gets Netlify's `{ errorMessage }`.
-    const body = (await response.json().catch(() => ({}))) as {
-      error?: string;
-      errorMessage?: string;
-    };
-    throw new Error(body.error ?? body.errorMessage ?? `Request failed (${response.status})`);
-  }
-
-  return (await response.json()) as T;
-}
+export { fetchAppJson, getAppUrl } from "./appFetch";
 
 export type Token0Token1 = { token1: Address; token0: Address };
 

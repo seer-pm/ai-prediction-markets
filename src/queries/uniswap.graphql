@@ -42,4 +42,10 @@ query GetPools(
     feesUSD
     __typename
   }
+  # The block these are read at: how old the prices are, whatever the time of the answer
+  _meta {
+    block {
+      timestamp
+    }
+  }
 }

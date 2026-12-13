@@ -104,3 +104,43 @@ export function dataVersion(data: object | null | undefined): number {
   if (!v) versions.set(data, (v = nextVersion++));
   return v;
 }
+
+/** Each section's height as last drawn, for one window width (see `keepHeights`) */
+let drawn: { width: number; heights: Map<string, number> } = { width: 0, heights: new Map() };
+
+/**
+ * Keeps a page's sections at their height while it is drawn again.
+ *
+ * deep.js draws a section further down only once it nears the screen. Drawn again (newer prices, or
+ * the app taking over from the first screen), the ones already passed would be empty until scrolled
+ * back to, and the text being read would jump. Call it before drawing; returns the clean-up.
+ */
+export function keepHeights(root: HTMLElement): () => void {
+  if (typeof ResizeObserver === "undefined" || typeof IntersectionObserver === "undefined") return () => {};
+  if (drawn.width !== window.innerWidth) drawn = { width: window.innerWidth, heights: new Map() };
+  const { width, heights } = drawn;
+  const sections = [...root.querySelectorAll<HTMLElement>("section[id]")];
+  const held = sections.filter((s) => heights.has(s.id));
+  for (const s of held) s.style.minHeight = `${heights.get(s.id)}px`;
+
+  const sizes = new ResizeObserver(() => {
+    if (window.innerWidth !== width) held.forEach((s) => (s.style.minHeight = ""));
+    else for (const s of sections) if (s.offsetHeight) heights.set(s.id, s.offsetHeight);
+  });
+  sections.forEach((s) => sizes.observe(s));
+  // On screen it is drawn, and free to change size again (a list opened or closed)
+  const timers: number[] = [];
+  const seen = new IntersectionObserver((entries) => {
+    for (const e of entries)
+      if (e.isIntersecting) {
+        seen.unobserve(e.target);
+        timers.push(window.setTimeout(() => ((e.target as HTMLElement).style.minHeight = ""), 1000));
+      }
+  });
+  held.forEach((s) => seen.observe(s));
+  return () => {
+    sizes.disconnect();
+    seen.disconnect();
+    timers.forEach((t) => window.clearTimeout(t));
+  };
+}

@@ -1,20 +1,26 @@
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { useAppKitTheme } from "@reown/appkit/react";
-import React, { startTransition, useCallback, useEffect, useState, type ComponentProps } from "react";
+import React, { startTransition, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { useAccount, WagmiProvider } from "wagmi";
-import { AppHeader, useAppDocument, type LinkComponent, type NavItem } from "@seer-pm/ui-kit";
+import { useAppDocument } from "@seer-pm/ui-kit";
 import ErrorBoundary from "./components/ErrorBoundary";
 import Footer from "./components/Footer";
-import { LeaderboardPanel } from "./components/leaderboard/LeaderboardPanel";
+import {
+  DeepRunPage,
+  GuidePage,
+  LeaderboardPanel,
+  loadRestWhenIdle,
+  RecoverPositions,
+  Round3Withdraw,
+  Tab,
+} from "./components/lazyViews";
+import { ProfileHost } from "./components/profile/ProfileHost";
+import { SiteHeader } from "./components/SiteHeader";
+import { routeFromLocation, routeFromPath, useInAppLinks, type Route } from "./components/siteRoute";
 import { DeepIndexPage } from "./infofi/DeepIndexPage";
-import { DeepRunPage } from "./infofi/DeepRunPage";
-import { GuidePage } from "./components/pages/GuidePage";
-import { ProfileDialog } from "./components/profile/ProfileDialog";
-import { RecoverPositions } from "./components/RecoverPositions";
-import { Round3Withdraw } from "./components/Round3Withdraw";
-import { Tab } from "./components/Tab";
+import { useDeepEnvData } from "./infofi/useDeepEnv";
 import { UnclaimedPayouts } from "./components/trade/UnclaimedPayouts";
 import { TradeWalletMenu } from "./components/trade/TradeWalletMenu";
 import { Button, Card, EmptyState, TooltipProvider } from "./components/ui";
@@ -30,59 +36,49 @@ import { sweepRetiredSessionKeys } from "./lib/on-chain/sessionKey";
 import { useContestTabStore } from "./stores/contestTabStore";
 import { useRunRequestStore } from "./stores/runRequestStore";
 import { useThemeStore } from "./stores/themeStore";
+import { useDropRequestOnceConnected } from "./stores/walletRequestStore";
 import { ORIGINALITY_ROUND_3_INCORRECT } from "./utils/originalityRounds";
-import {
-  contestIdFromPath,
-  contestPath,
-  guideSlugFromPath,
-  PATHS,
-  viewFromPath,
-  type View,
-} from "./utils/views";
+import { contestPath, PATHS, type View } from "./utils/views";
 
-type Route = { view: View; contestId: string | null; guideSlug: string | null };
+/** The front page, from the app's data: the first screen's, then the live contests' newer prices */
+function ContestsPage({ navigate, active }: { navigate: (path: string) => void; active: boolean }) {
+  const { data, error } = useDeepEnvData();
+  return <DeepIndexPage data={data} error={error} navigate={navigate} active={active} />;
+}
 
-const routeFromPath = (pathname: string): Route => ({
-  view: viewFromPath(pathname),
-  contestId: contestIdFromPath(pathname),
-  guideSlug: guideSlugFromPath(pathname),
-});
-
-const routeFromLocation = (): Route => routeFromPath(window.location.pathname);
-
-const NAV: Array<{ label: string; view: View; current: View[] }> = [
-  { label: "Contests", view: "contests", current: ["contests", "markets"] },
-  { label: "Leaderboard", view: "leaderboard", current: ["leaderboard"] },
-  { label: "Run", view: "run", current: ["run"] },
-];
-
-/**
- * The kit header's links, as in-app navigation: a plain click switches the view with pushState,
- * so the keep-alive panels survive; a modified click (new tab) is left to the browser.
- */
-function AppLink({
-  navigate,
-  href,
-  onClick,
-  ...rest
-}: ComponentProps<LinkComponent> & { navigate: (path: string) => void }) {
+/** A view whose file is on its way, and what to do if it cannot be had (see lazyViews.ts) */
+function View({ children, title }: { children: ReactNode; title: string }) {
   return (
-    <a
-      href={href}
-      {...rest}
-      onClick={(e) => {
-        onClick?.();
-        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-        e.preventDefault();
-        navigate(href);
-      }}
-    />
+    <ErrorBoundary
+      fallback={(error) => (
+        <Card>
+          <EmptyState
+            title={title}
+            description={error.message}
+            actions={<Button onClick={() => window.location.reload()}>Reload the page</Button>}
+          />
+        </Card>
+      )}
+    >
+      <Suspense
+        fallback={
+          <main className="sa-main dp-contest" aria-busy>
+            <p className="sa-notice dp-loading" role="status">
+              Loading…
+            </p>
+          </main>
+        }
+      >
+        {children}
+      </Suspense>
+    </ErrorBoundary>
   );
 }
 
 const AppContent: React.FC = () => {
   const { address, isConnected } = useAccount();
   const [profileOpen, setProfileOpen] = useState(false);
+  useDropRequestOnceConnected(isConnected);
   const requestTab = useContestTabStore((state) => state.requestTab);
   const requestUpload = useRunRequestStore((state) => state.requestUpload);
 
@@ -128,23 +124,7 @@ const AppContent: React.FC = () => {
     [navigate],
   );
 
-  // In-app links (the winner's pages are plain <a href="/...">): a plain click switches the view.
-  useEffect(() => {
-    const onClick = (e: MouseEvent) => {
-      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
-      if (!a || a.target || a.hasAttribute("download") || a.origin !== window.location.origin) return;
-      if (!/^\/(contests|run|leaderboard|guide|recover-positions|round3-withdraw)?(\/|$|\?)/.test(a.pathname + a.search)) return;
-      // A jump within the page (a guide's own #section links): the browser scrolls to it
-      if (a.hash && a.pathname === window.location.pathname && a.search === window.location.search) return;
-      e.preventDefault();
-      const url = a.pathname + a.search + a.hash;
-      if (window.location.pathname + window.location.search + window.location.hash !== url) window.history.pushState(null, "", url);
-      show(routeFromPath(a.pathname));
-    };
-    document.addEventListener("click", onClick);
-    return () => document.removeEventListener("click", onClick);
-  }, [show]);
+  useInAppLinks(show);
 
   // Back/forward buttons.
   useEffect(() => {
@@ -166,8 +146,13 @@ const AppContent: React.FC = () => {
     const title = TITLES[route.view];
     if (title) document.title = title;
   }, [route.view]);
-  // A new page starts at its top.
+  // A new page starts at its top; the one the first screen was already showing stays where it is.
+  const firstPage = useRef(true);
   useEffect(() => {
+    if (firstPage.current) {
+      firstPage.current = false;
+      return;
+    }
     window.scrollTo({ top: 0 });
   }, [route.view, route.contestId, route.guideSlug]);
 
@@ -178,70 +163,14 @@ const AppContent: React.FC = () => {
     setThemeMode(theme);
   }, [theme, setThemeMode]);
 
-  const navItems: NavItem[] = NAV.map((item) => ({
-    label: item.label,
-    href: PATHS[item.view],
-    current: item.current.includes(route.view),
-  }));
-
-  const profileButton = isConnected && address && (
-    <button type="button" className="sa-seer" onClick={() => setProfileOpen(true)}>
-      Profile
-    </button>
-  );
-  const guideLink = (
-    <a className="sa-seer" href={PATHS.guide} aria-current={route.view === "guide" ? "page" : undefined}>
-      Guide
-    </a>
-  );
-
   return (
     <>
-      <AppHeader
-        appId="deep"
-        name="Deep"
-        nav={navItems}
-        Link={(props) => <AppLink {...props} navigate={navigate} />}
-        actions={
-          <>
-            {guideLink}
-            {profileButton}
-          </>
-        }
+      <SiteHeader
+        view={route.view}
+        navigate={navigate}
         wallet={isConnected ? <TradeWalletMenu /> : <WalletConnect />}
         menuWallet={isConnected ? <TradeWalletMenu /> : <WalletConnect block />}
-        menuExtra={
-          <ul className="sa-menu-apps">
-            <li>
-              {/* The kit gives menuExtra no way to close its sheet; its nav links close it, this one
-                  presses the sheet's own close button once the click has switched the view. */}
-              <a
-                href={PATHS.guide}
-                onClick={(e) => {
-                  const close = e.currentTarget
-                    .closest(".sa-menu")
-                    ?.querySelector<HTMLButtonElement>('button[aria-label="Close menu"]');
-                  window.setTimeout(() => close?.click(), 0);
-                }}
-              >
-                Guide
-              </a>
-            </li>
-            {isConnected && address && (
-              <li>
-                <a
-                  href="#profile"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setProfileOpen(true);
-                  }}
-                >
-                  Profile
-                </a>
-              </li>
-            )}
-          </ul>
-        }
+        onProfile={isConnected && address ? () => setProfileOpen(true) : undefined}
       />
         <>
             {/* Settled payouts nobody has claimed. Renders nothing unless there are some, so it
@@ -257,31 +186,35 @@ const AppContent: React.FC = () => {
                 state, so a trip to the leaderboard would silently reset an in-progress trade. */}
             {mounted.has("contests") && (
               <div style={{ display: route.view === "contests" ? "block" : "none" }}>
-                <DeepIndexPage navigate={navigate} />
+                <ContestsPage navigate={navigate} active={route.view === "contests"} />
               </div>
             )}
 
             {mounted.has("markets") && (
               <div style={{ display: route.view === "markets" ? "block" : "none" }}>
-                <Tab
-                  contestId={route.view === "markets" ? route.contestId : null}
-                  onSelectContest={openContest}
-                  navigate={navigate}
-                  active={route.view === "markets"}
-                />
+                <View title="This contest could not be displayed">
+                  <Tab
+                    contestId={route.view === "markets" ? route.contestId : null}
+                    onSelectContest={openContest}
+                    navigate={navigate}
+                    active={route.view === "markets"}
+                  />
+                </View>
               </div>
             )}
 
             {mounted.has("run") && (
               <div style={{ display: route.view === "run" ? "block" : "none" }}>
-                <DeepRunPage
-                  active={route.view === "run"}
-                  navigate={navigate}
-                  onOpenContest={(id, options) => {
-                    if (options?.upload) requestUpload(id);
-                    openContest(id);
-                  }}
-                />
+                <View title="This page could not be displayed">
+                  <DeepRunPage
+                    active={route.view === "run"}
+                    navigate={navigate}
+                    onOpenContest={(id, options) => {
+                      if (options?.upload) requestUpload(id);
+                      openContest(id);
+                    }}
+                  />
+                </View>
               </div>
             )}
 
@@ -292,12 +225,14 @@ const AppContent: React.FC = () => {
                   <h1 className="sa-h1">Round 3, first market set</h1>
                   <p className="sa-lede">Withdraw what you hold in the set that was replaced.</p>
                 </header>
-                <Round3Withdraw
-                  onOpenRound3={() => {
-                    requestTab(ORIGINALITY_ROUND_3_INCORRECT.incorrect!.replacedBy);
-                    goTo("markets");
-                  }}
-                />
+                <View title="This page could not be displayed">
+                  <Round3Withdraw
+                    onOpenRound3={() => {
+                      requestTab(ORIGINALITY_ROUND_3_INCORRECT.incorrect!.replacedBy);
+                      goTo("markets");
+                    }}
+                  />
+                </View>
               </main>
             )}
 
@@ -308,56 +243,32 @@ const AppContent: React.FC = () => {
                   <h1 className="sa-h1">Recover positions</h1>
                   <p className="sa-lede">Move outcome tokens back into your trade wallet, where Sell all and Redeem can use them.</p>
                 </header>
-                <ErrorBoundary
-                  fallback={(error) => (
-                    <Card>
-                      <EmptyState
-                        title="This page could not be displayed"
-                        description={error.message}
-                        actions={
-                          <Button onClick={() => window.location.reload()}>Reload the page</Button>
-                        }
-                      />
-                    </Card>
-                  )}
-                >
+                <View title="This page could not be displayed">
                   <RecoverPositions onOpenMarkets={() => goTo("markets")} />
-                </ErrorBoundary>
+                </View>
               </main>
             )}
 
             {mounted.has("guide") && (
               <div style={{ display: route.view === "guide" ? "block" : "none" }}>
-                <GuidePage slug={route.guideSlug} active={route.view === "guide"} />
+                <View title="The guide could not be displayed">
+                  <GuidePage slug={route.guideSlug} active={route.view === "guide"} />
+                </View>
               </div>
             )}
 
             {mounted.has("leaderboard") && (
               <div style={{ display: route.view === "leaderboard" ? "block" : "none" }}>
-                <ErrorBoundary
-                  fallback={(error) => (
-                    <Card>
-                      <EmptyState
-                        title="The leaderboard could not be displayed"
-                        description={error.message}
-                        actions={
-                          <Button onClick={() => window.location.reload()}>Reload the page</Button>
-                        }
-                      />
-                    </Card>
-                  )}
-                >
+                <View title="The leaderboard could not be displayed">
                   <LeaderboardPanel active={route.view === "leaderboard"} />
-                </ErrorBoundary>
+                </View>
               </div>
             )}
         </>
 
         <Footer />
 
-      {address && (
-        <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} account={address} />
-      )}
+      {address && <ProfileHost open={profileOpen} onOpenChange={setProfileOpen} account={address} />}
     </>
   );
 };
@@ -369,6 +280,7 @@ function App() {
   useEffect(() => {
     void sweepRetiredSessionKeys();
   }, []);
+  useEffect(() => loadRestWhenIdle(), []);
 
   return (
     <WagmiProvider config={config}>

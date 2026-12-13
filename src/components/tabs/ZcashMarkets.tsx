@@ -1,6 +1,7 @@
 import { ContestBar } from "@/components/contest/ContestBar";
 import { ContestVolumeRefresh } from "@/components/contest/ContestVolumeRefresh";
 import { balanceCell, diffCell, mineRows, targetCell, usePublishMine } from "@/components/contest/contestMine";
+import { OldPricesNotice } from "@/components/contest/OldPricesNotice";
 import { useContest } from "@/components/contest/contestState";
 import { SubmitPredictionsButton } from "@/components/predictions/SubmitPredictionsButton";
 import { ZcashTradingInterface } from "@/components/trade/ZcashTradingInterface";
@@ -72,6 +73,8 @@ const ZcashGrantsMarkets = ({ roundId }: { roundId: ZcashRoundId }) => {
     isLoading,
     isLoadingBalances,
     error,
+    prices,
+    readRows,
     marketIdToProject,
   } = useProcessZcashPredictions(predictions, roundId);
 
@@ -226,6 +229,7 @@ const ZcashGrantsMarkets = ({ roundId }: { roundId: ZcashRoundId }) => {
         onExport={exportMarketView}
         exportDisabled={!tableData || hasNoLiquidity}
         exportLabel="Export market view"
+        notice={!finished && <OldPricesNotice {...prices} />}
         actions={
           <>
             {/* Outside `canTrade`: submitting needs a signature, not a trade wallet. */}
@@ -294,6 +298,8 @@ const ZcashGrantsMarkets = ({ roundId }: { roundId: ZcashRoundId }) => {
           tradeExecutor={tradeExecutor}
           markets={tableData}
           isLoadingBalances={isLoadingBalances}
+          prices={prices}
+          readRows={readRows}
         />
       )}
 

@@ -1,23 +1,53 @@
-import { useEffect, useRef } from "react";
-import { closeSheetIn, dataVersion, initUI, listeners, makeDeep } from "./deepRuntime";
-import { useDeepEnvData } from "./useDeepEnv";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { closeSheetIn, dataVersion, initUI, keepHeights, listeners, makeDeep } from "./deepRuntime";
+import { KeepTyped, restoreTyped, type Typed } from "./keepTyped";
+import type { DeepLive } from "./live/types";
 
 /**
  * Deep's front page: the winner's contests index (designs/infofi/deep/index.html), its markup as
  * written there, drawn by the ported deep.js pageIndex() from live data.
+ *
+ * It is given its data so that the first screen can show it before the wallet code has loaded
+ * (src/FirstScreen.tsx). Drawn before the browser paints, so the app taking over from the first
+ * screen does not blink.
  */
-export function DeepIndexPage({ navigate }: { navigate: (path: string) => void }) {
+export function DeepIndexPage({
+  data: latest,
+  error,
+  navigate,
+  active = true,
+}: {
+  data: DeepLive | null;
+  error: Error | null;
+  navigate: (path: string) => void;
+  /** Whether the page is on screen; the app keeps it mounted behind the others */
+  active?: boolean;
+}) {
   const root = useRef<HTMLElement>(null);
-  const { data, error } = useDeepEnvData();
+  // What was typed in a search box, across a redraw (keepTyped.ts)
+  const typed = useRef<Typed[]>([]);
+  const onTyped = useCallback((now: Typed[]) => {
+    const boxes = new Set(now.map((t) => t.box));
+    typed.current = [...now, ...typed.current.filter((t) => !boxes.has(t.box))];
+  }, []);
 
-  useEffect(() => {
+  // Only while the page is visible, like the contest pages: deep.js sizes the funding tree by its
+  // measured width, which is 0 in a hidden view. What lands meanwhile is drawn on the way back.
+  const [data, setData] = useState(active ? latest : null);
+  if (active && latest && latest !== data) setData(latest);
+
+  useLayoutEffect(() => {
     const el = root.current;
     if (!el || !data) return;
     const ls = listeners();
+    const release = keepHeights(el);
     makeDeep(el, "contests", data, undefined, { navigate, listen: ls.listen }).pageIndex();
     initUI(el);
+    const stopRestoring = restoreTyped(el, typed);
     return () => {
+      stopRestoring();
       ls.off();
+      release();
       // The redraw throws this markup away: a sheet open in it would leave only its scrim
       closeSheetIn(el);
     };
@@ -26,6 +56,7 @@ export function DeepIndexPage({ navigate }: { navigate: (path: string) => void }
   }, [data]);
 
   return (
+    <KeepTyped root={root} onTyped={onTyped}>
     <main id="main" className="sa-main dp-index" ref={root} key={dataVersion(data)} aria-busy={!data || undefined}>
       <header className="dp-intro dp-intro--run">
         <div className="dp-intro-text">
@@ -135,5 +166,6 @@ export function DeepIndexPage({ navigate }: { navigate: (path: string) => void }
         <div data-dv-body></div>
       </div>
     </main>
+    </KeepTyped>
   );
 }

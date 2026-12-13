@@ -5,8 +5,10 @@
  * Each source settles on its own: a dead endpoint leaves its slot undefined and its name in
  * `missing`, and only that section of the page goes empty.
  */
-import { L1_MARKET_ID } from "@/utils/constants";
-import { LEADERBOARD_CONTESTS } from "@/utils/contests";
+// Relative, not "@/": get-deep-snapshot runs this file too, and a function bundle resolves "@/" only
+// inside netlify/functions.
+import { L1_MARKET_ID } from "../../utils/constants";
+import { LEADERBOARD_CONTESTS } from "../../utils/contests";
 
 /** GET a deep netlify function: `fn("get-leaderboard", { scope: "global" })` */
 export type FetchFn = <T>(name: string, params?: Record<string, string>) => Promise<T>;
@@ -41,7 +43,7 @@ export interface OriginalityResponse {
   marketsData: Record<string, { id: string; upPrice: number | null; downPrice: number | null }>;
   markets: { id: string; marketStatus?: string }[];
   parentWrappedTokens: string[];
-  parentMarketStatus: string;
+  parentMarketStatus?: string;
 }
 
 /** get-zcash-markets-data[?round=zcash-q4]: a YES/NO market per proposal */
@@ -193,6 +195,103 @@ export async function loadDeepRaw(fn: FetchFn, seer?: SeerSearchFn): Promise<Dee
     missing,
     timings,
     readAt,
+  };
+}
+
+/* ---------- The prepared answer (netlify/functions/get-deep-snapshot) ---------- */
+
+/**
+ * The shape the page and the function agree on. It is in the request's address, so after a change of
+ * shape a page never receives a copy cached in the old one: raise it with any change to DeepSnapshot.
+ */
+export const SNAPSHOT_VERSION = "1";
+
+/** Everything the Deep pages draw from, in one answer: about 20 reads made on the server */
+export interface DeepSnapshot {
+  raw: DeepRaw;
+  figures: Record<string, ChartFigure>;
+  /** Dollars per sUSDS, read on-chain; null when it could not be, and the page reads it itself */
+  susdsUsd: number | null;
+}
+
+/**
+ * The reads without what the pages never look at: the pools behind each price (every one with its
+ * whole tick list), token lists and the like. That is nearly all of the weight.
+ */
+export function slimRaw(raw: DeepRaw): DeepRaw {
+  const map = <T, U>(o: Record<string, T>, f: (v: T) => U) =>
+    Object.fromEntries(Object.entries(o).map(([k, v]) => [k, f(v)])) as Record<string, U>;
+  const flat = (r?: FlatMarketResponse): FlatMarketResponse | undefined =>
+    r && {
+      marketsData: map(r.marketsData, ({ id, price }) => ({ id, price, pool: null })),
+      wrappedTokens: r.wrappedTokens,
+      payoutNumerators: r.payoutNumerators,
+      marketStatus: r.marketStatus,
+    };
+  const level = ({ id, wrappedTokens, marketStatus, payoutNumerators }: L1Response["parentMarket"]) => ({
+    id,
+    wrappedTokens,
+    marketStatus,
+    payoutNumerators,
+  });
+  const originality = (r?: OriginalityResponse): OriginalityResponse | undefined =>
+    r && {
+      marketsData: map(r.marketsData, ({ id, upPrice, downPrice }) => ({ id, upPrice, downPrice })),
+      markets: r.markets.map(({ id, marketStatus }) => ({ id, marketStatus })),
+      parentWrappedTokens: r.parentWrappedTokens,
+      parentMarketStatus: r.parentMarketStatus,
+    };
+  const zcash = (r?: ZcashResponse): ZcashResponse | undefined =>
+    r && {
+      marketsData: map(r.marketsData, ({ id, yesPrice, noPrice }) => ({ id, yesPrice, noPrice })),
+      markets: r.markets.map(({ id, payoutReported, payoutNumerators, marketStatus }) => ({
+        id,
+        payoutReported,
+        payoutNumerators,
+        marketStatus,
+      })),
+    };
+  return {
+    ...raw,
+    round1: flat(raw.round1),
+    octant: flat(raw.octant),
+    l1: raw.l1 && {
+      marketsData: map(raw.l1.marketsData, ({ id, marketId, price }) => ({ id, marketId, price, pool: null })),
+      parentMarket: level(raw.l1.parentMarket),
+      otherMarket: level(raw.l1.otherMarket),
+    },
+    l2: raw.l2 && {
+      marketsData: map(raw.l2.marketsData, ({ id, prices }) => ({ id, prices })),
+      markets: raw.l2.markets.map(({ id, outcomes, payoutReported, marketStatus }) => ({
+        id,
+        outcomes,
+        payoutReported,
+        marketStatus,
+      })),
+    },
+    round2: originality(raw.round2),
+    round3: originality(raw.round3),
+    zcash: zcash(raw.zcash),
+    zcashQ4: zcash(raw.zcashQ4),
+    nu7: raw.nu7 && {
+      markets: raw.nu7.markets.map(
+        ({ id, marketName, outcomes, payoutReported, payoutNumerators, marketStatus, shortName, topic, prices }) => ({
+          id,
+          marketName,
+          outcomes,
+          payoutReported,
+          payoutNumerators,
+          marketStatus,
+          shortName,
+          topic,
+          prices,
+        }),
+      ),
+    },
+    profiles: map(raw.profiles, ({ displayName }) => ({ displayName })),
+    l1Search: raw.l1Search && {
+      markets: raw.l1Search.markets.map(({ id, marketName, chainId, url }) => ({ id, marketName, chainId, url })),
+    },
   };
 }
 

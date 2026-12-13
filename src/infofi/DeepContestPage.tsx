@@ -1,4 +1,5 @@
 import {
+  Suspense,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -23,6 +24,7 @@ import {
   openSheetIn,
   type TradeHook,
 } from "./deepRuntime";
+import { KeepTyped, restoreTyped, type Typed } from "./keepTyped";
 import { useDeepEnvData } from "./useDeepEnv";
 
 interface Props {
@@ -100,6 +102,12 @@ export function DeepContestPage({
   const key = `${contestId}|${searchRef.current}|${dataVersion(shown)}`;
 
   const root = useRef<HTMLDivElement>(null);
+  // What was typed in a search box, across a redraw (keepTyped.ts)
+  const typed = useRef<Typed[]>([]);
+  const onTyped = useCallback((now: Typed[]) => {
+    const boxes = new Set(now.map((t) => t.box));
+    typed.current = [...now, ...typed.current.filter((t) => !boxes.has(t.box))];
+  }, []);
   const reopen = useRef<string | null>(null);
   // A page hidden with a sheet open would leave the sheet's scrim over the next page
   useEffect(() => {
@@ -204,7 +212,9 @@ export function DeepContestPage({
       openSheetIn(el, reopen.current);
       reopen.current = null;
     }
+    const stopRestoring = restoreTyped(el, typed);
     return () => {
+      stopRestoring();
       treeRef.current = null;
       ls.off();
       reopen.current = closeSheetIn(el) === "dp-sheet" ? "dp-sheet" : null;
@@ -221,6 +231,7 @@ export function DeepContestPage({
 
   return (
     <>
+      <KeepTyped root={root} onTyped={onTyped}>
       <div ref={root} key={key} data-sheet-scope>
         <main className="sa-main dp-contest" aria-busy={!shown || undefined}>
           <div className="dp-backrow">
@@ -365,6 +376,7 @@ export function DeepContestPage({
         />
         <Sheet id="dp-dv-sheet" title="Details" />
       </div>
+      </KeepTyped>
 
       {switcher && createPortal(switcher, switchHost)}
       {createPortal(
@@ -388,7 +400,10 @@ export function DeepContestPage({
             publishMine={publishMine}
             refreshSlot={refreshHost}
           >
-            <Component />
+            {/* The panel's own file; the page above it is drawn meanwhile */}
+            <Suspense fallback={null}>
+              <Component />
+            </Suspense>
           </ContestProvider>
         </ErrorBoundary>,
         appHost,
