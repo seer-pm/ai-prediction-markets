@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { fetchLeaderboard } from "@/hooks/useLeaderboard";
+import { fetchLeaderboard, firstLeaderboards } from "@/hooks/useLeaderboard";
 import { LIVE_SOURCES } from "@/infofi/live/livePrices";
 import { SNAPSHOT_VERSION } from "@/infofi/live/sources";
 import { fetchAppJson } from "@/utils/appFetch";
@@ -15,6 +15,6 @@ it("warms the addresses the app asks for, to the letter", async () => {
   });
   await fetchAppJson("get-deep-snapshot", { v: SNAPSHOT_VERSION });
   for (const { name, params } of Object.values(LIVE_SOURCES)) await fetchAppJson(name, params);
-  await fetchLeaderboard({ scope: "global", period: "all" });
+  for (const query of firstLeaderboards("global")) await fetchLeaderboard(query);
   expect([...WARM_PATHS].sort()).toEqual(asked.sort());
 });

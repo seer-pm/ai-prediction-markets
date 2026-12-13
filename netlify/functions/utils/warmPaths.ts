@@ -12,4 +12,5 @@ export const WARM_PATHS = [
   "get-originality-r3-v3-markets-data",
   "get-zcash-markets-data?round=zcash-q4",
   "get-leaderboard?scope=global&period=all&sortBy=pnl&sortDir=desc&limit=25&offset=0",
+  "get-leaderboard?scope=global&period=all&sortBy=pnl&sortDir=desc&limit=3&offset=0",
 ] as const;

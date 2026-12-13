@@ -1,5 +1,5 @@
-import { getAppUrl } from "@/utils/common";
-import { useQuery } from "@tanstack/react-query";
+import { getAppUrl } from "@/utils/appFetch";
+import { useQuery, type QueryClient } from "@tanstack/react-query";
 
 export type LeaderboardPeriod = "1d" | "1w" | "1m" | "all";
 
@@ -94,6 +94,29 @@ export async function fetchLeaderboardRank(
   return response.json();
 }
 
+const leaderboardRead = (query: LeaderboardQuery) => ({
+  queryKey: [
+    "useLeaderboard",
+    query.scope,
+    query.period,
+    query.sortBy ?? "pnl",
+    query.sortDir ?? "desc",
+    query.search ?? "",
+    query.limit ?? 25,
+    query.offset ?? 0,
+  ],
+  queryFn: () => fetchLeaderboard(query),
+});
+
+/** The page as it first opens: the table, and the podium over it */
+export const firstLeaderboards = (scope: LeaderboardScope): LeaderboardQuery[] =>
+  [25, 3].map((limit) => ({ scope, period: "all", sortBy: "pnl", sortDir: "desc", search: "", limit, offset: 0 }));
+
+/** Asked for while the page's code is still loading (src/Root.tsx); the page then picks them up */
+export function prefetchLeaderboards(client: QueryClient, scope: LeaderboardScope) {
+  for (const query of firstLeaderboards(scope)) void client.prefetchQuery(leaderboardRead(query));
+}
+
 /**
  * Deliberately absent from `PERSISTED_QUERY_KEYS` (see `src/config/queryClient.ts`): a rank
  * restored from yesterday's localStorage reads as fact but isn't one. A short spinner is the
@@ -108,16 +131,6 @@ export const useLeaderboard = (query: LeaderboardQuery) => {
     refetchInterval: false,
     staleTime: 60 * 1000,
     gcTime: 30 * 60 * 1000,
-    queryKey: [
-      "useLeaderboard",
-      query.scope,
-      query.period,
-      query.sortBy ?? "pnl",
-      query.sortDir ?? "desc",
-      query.search ?? "",
-      query.limit ?? 25,
-      query.offset ?? 0,
-    ],
-    queryFn: () => fetchLeaderboard(query),
+    ...leaderboardRead(query),
   });
 };

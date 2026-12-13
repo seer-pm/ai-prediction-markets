@@ -2,11 +2,16 @@ import { useEffect, useState, type ComponentType } from "react";
 import { FirstScreen } from "./FirstScreen";
 import { preloadRoute } from "./components/lazyViews";
 import { routeFromLocation } from "./components/siteRoute";
+import { queryClient } from "./config/queryClient";
+import { prefetchLeaderboards } from "./hooks/useLeaderboard";
 import { useWalletRequestStore } from "./stores/walletRequestStore";
 
 // Asked for before anything is drawn
 const loadApp = import("./App.tsx");
-preloadRoute(routeFromLocation().view);
+const { view } = routeFromLocation();
+preloadRoute(view);
+if (view === "leaderboard")
+  prefetchLeaderboards(queryClient, new URLSearchParams(window.location.search).get("contest") ?? "global");
 
 /** Something open or being typed on the first screen: the app waits rather than take it away */
 const inUse = () =>
