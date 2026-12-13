@@ -50,6 +50,7 @@ vi.mock("viem", async (importOriginal) => ({
   }),
 }));
 
+import { useOwnTradeStore } from "@/stores/ownTradeStore";
 import {
   SessionKeyManager,
   authorizeSessionKey,
@@ -103,6 +104,21 @@ describe("withRunLock", () => {
       "Another trade is already running",
     );
 
+    first.resolve();
+    await running;
+  });
+
+  it("starts each run with nothing sent yet, and leaves that alone when it refuses one", async () => {
+    installLocks();
+    const { noteSent } = useOwnTradeStore.getState();
+    const sent = () => useOwnTradeStore.getState().sent;
+    noteSent(); // by an earlier run
+    const first = deferred();
+    const running = withRunLock(() => first.promise)();
+    expect(sent()).toBe(false);
+    noteSent(); // by the one under way
+    await expect(withRunLock(async () => "second")()).rejects.toThrow("already running");
+    expect(sent()).toBe(true);
     first.resolve();
     await running;
   });

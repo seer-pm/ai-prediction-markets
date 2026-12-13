@@ -1,7 +1,7 @@
 import { queryClient } from "@/config/queryClient";
 import { useOwnTradeStore } from "@/stores/ownTradeStore";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchLivePrices, readPricesForRun, refreshAfterOwnTrade } from "./freshData";
+import { fetchLivePrices, isFromBeforeOwnTrade, readPricesForRun, refreshAfterOwnTrade } from "./freshData";
 
 const NOW = 1_000_000_000;
 const OLD = "400";
@@ -104,6 +104,28 @@ describe("after the user's own trade", () => {
     await fetchLivePrices(["lagging"], "fn");
     await vi.advanceTimersByTimeAsync(8_000);
     expect(refetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("after a trade in one contest, the other one open in the same visit", () => {
+  const ROUND_3 = ["fetchOriginalityMarketsData", "r3"];
+  const ZCASH = ["fetchZcashMarketsData", "q4"];
+  it.each([
+    ["Round 3", "fetchOriginalityMarketsData"],
+    ["Zcash", "fetchZcashMarketsData"],
+  ])("%s traded: both are read again, once, so neither stays marked as from before it", async (_name, traded) => {
+    const asked = server({});
+    for (const queryKey of [ROUND_3, ZCASH]) {
+      await queryClient.prefetchQuery({ queryKey, queryFn: () => fetchLivePrices(queryKey, "fn") });
+    }
+    await vi.advanceTimersByTimeAsync(5_000);
+    refreshAfterOwnTrade(traded);
+    const marked = () =>
+      [ROUND_3, ZCASH].map((key) => isFromBeforeOwnTrade(queryClient.getQueryData<{ asOf: number }>(key)!.asOf));
+    expect(marked()).toEqual([true, true]);
+    await vi.advanceTimersByTimeAsync(4_000);
+    expect(marked()).toEqual([false, false]);
+    expect(asked).toHaveLength(4);
   });
 });
 

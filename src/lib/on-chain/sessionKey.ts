@@ -1,5 +1,6 @@
 import { TradeExecutorAbi } from "@/abis/TradeExecutorAbi";
 import { config, OPTIMISM_TRANSPORT } from "@/config/wagmi";
+import { useOwnTradeStore } from "@/stores/ownTradeStore";
 import type { TxStateChange } from "@/types";
 import { isTwoStringsEqual } from "@/utils/common";
 import {
@@ -304,8 +305,13 @@ const RUN_LOCK = "trade-executor-session-key-run";
 export const withRunLock =
   <Args extends unknown[], T>(run: (...args: Args) => Promise<T>) =>
   (...args: Args): Promise<T> => {
+    const start = () => {
+      // What an earlier run sent says nothing about this one (refreshAfterOwnTrade)
+      useOwnTradeStore.setState({ sent: false });
+      return run(...args);
+    };
     // No Web Locks (an old browser, or an insecure origin): unguarded, as before.
-    if (typeof navigator === "undefined" || !navigator.locks) return run(...args);
+    if (typeof navigator === "undefined" || !navigator.locks) return start();
     return navigator.locks.request(RUN_LOCK, { ifAvailable: true }, (lock) => {
       if (!lock) {
         throw new TradeError(
@@ -313,6 +319,6 @@ export const withRunLock =
           "Wait for it to finish, then try again.",
         );
       }
-      return run(...args);
+      return start();
     });
   };
