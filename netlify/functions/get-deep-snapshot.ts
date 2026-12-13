@@ -157,6 +157,6 @@ export default async (req: Request) => {
     });
   } catch (e) {
     console.log(e);
-    return fail(e instanceof Error ? e.message : "Internal server error");
+    return fail("Internal server error"); // the details go to the log: an RPC error names its address
   }
 };
