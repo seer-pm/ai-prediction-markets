@@ -132,9 +132,13 @@ export async function readPricesForRun<T extends object>(
 /** Long enough for the indexer to have the trade's block */
 const TRADE_INDEXED_MS = 3_000;
 
+/** The contests whose prices still move; the mark below covers them both */
+const LIVE_PRICE_QUERIES = ["fetchOriginalityMarketsData", "fetchZcashMarketsData"];
+
 /**
  * After a trade, sell-all or redeem of the user's own: every price read before now is marked as from
- * before it, and the contest's are read again. One that stopped (`error`) counts only if something
+ * before it, and read again, the other live contest's too: its page would otherwise go on saying so
+ * until it is asked to try again. One that stopped (`error`) counts only if something
  * of it had gone out: otherwise the notice would speak of a trade that never was.
  */
 export function refreshAfterOwnTrade(queryName: string, error?: unknown) {
@@ -143,5 +147,9 @@ export function refreshAfterOwnTrade(queryName: string, error?: unknown) {
     mark();
     asked.clear();
   }
-  setTimeout(() => void queryClient.refetchQueries({ queryKey: [queryName] }), TRADE_INDEXED_MS);
+  setTimeout(() => {
+    for (const name of new Set([queryName, ...LIVE_PRICE_QUERIES])) {
+      void queryClient.refetchQueries({ queryKey: [name] });
+    }
+  }, TRADE_INDEXED_MS);
 }
