@@ -1,5 +1,5 @@
 import { PoolInfo } from "@/types";
-import { fetchAppJson } from "@/utils/common";
+import { fetchLivePrices } from "@/utils/freshData";
 import type { ZcashRoundId } from "@/utils/zcashRounds";
 import { MarketStatus } from "@seer-pm/sdk";
 import { useQuery } from "@tanstack/react-query";
@@ -29,15 +29,22 @@ interface GetZcashMarketsDataApiResult {
   }[];
 }
 
+const zcashMarketsKey = (roundId: ZcashRoundId) => ["fetchZcashMarketsData", roundId] as const;
+
 // Q3 is asked for without a parameter, as it always was, so a cached edge response stays valid.
 const fetchZcashMarketsData = (roundId: ZcashRoundId) =>
-  fetchAppJson<GetZcashMarketsDataApiResult>(
+  fetchLivePrices<GetZcashMarketsDataApiResult>(
+    zcashMarketsKey(roundId),
     "get-zcash-markets-data",
     roundId === "zcash" ? undefined : { round: roundId },
   );
 
-export const useZcashMarketsData = (roundId: ZcashRoundId) => {
+export const useZcashMarketsData = (
+  roundId: ZcashRoundId,
+  { enabled = true }: { enabled?: boolean } = {},
+) => {
   return useQuery({
+    enabled,
     retry: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
@@ -48,7 +55,7 @@ export const useZcashMarketsData = (roundId: ZcashRoundId) => {
     refetchInterval: false,
     staleTime: 30 * 1000,
     gcTime: 24 * 60 * 60 * 1000,
-    queryKey: ["fetchZcashMarketsData", roundId],
+    queryKey: zcashMarketsKey(roundId),
     queryFn: () => fetchZcashMarketsData(roundId),
   });
 };

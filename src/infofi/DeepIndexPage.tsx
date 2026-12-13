@@ -1,23 +1,36 @@
-import { useEffect, useRef } from "react";
-import { closeSheetIn, dataVersion, initUI, listeners, makeDeep } from "./deepRuntime";
-import { useDeepEnvData } from "./useDeepEnv";
+import { useLayoutEffect, useRef } from "react";
+import { closeSheetIn, dataVersion, initUI, keepHeights, listeners, makeDeep } from "./deepRuntime";
+import type { DeepLive } from "./live/types";
 
 /**
  * Deep's front page: the winner's contests index (designs/infofi/deep/index.html), its markup as
  * written there, drawn by the ported deep.js pageIndex() from live data.
+ *
+ * It is given its data so that the first screen can show it before the wallet code has loaded
+ * (src/FirstScreen.tsx). Drawn before the browser paints, so the app taking over from the first
+ * screen does not blink.
  */
-export function DeepIndexPage({ navigate }: { navigate: (path: string) => void }) {
+export function DeepIndexPage({
+  data,
+  error,
+  navigate,
+}: {
+  data: DeepLive | null;
+  error: Error | null;
+  navigate: (path: string) => void;
+}) {
   const root = useRef<HTMLElement>(null);
-  const { data, error } = useDeepEnvData();
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = root.current;
     if (!el || !data) return;
     const ls = listeners();
+    const release = keepHeights(el);
     makeDeep(el, "contests", data, undefined, { navigate, listen: ls.listen }).pageIndex();
     initUI(el);
     return () => {
       ls.off();
+      release();
       // The redraw throws this markup away: a sheet open in it would leave only its scrim
       closeSheetIn(el);
     };

@@ -1,0 +1,102 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { pillButtonClass, useAppDocument } from "@seer-pm/ui-kit";
+import Footer from "@/components/Footer";
+import { SiteHeader } from "@/components/SiteHeader";
+import { routeFromLocation, routeFromPath, useInAppLinks, type Route } from "@/components/siteRoute";
+import { queryClient } from "@/config/queryClient";
+import { DeepIndexPage } from "@/infofi/DeepIndexPage";
+import { applyFigures, buildDeepLive } from "@/infofi/live/build";
+import { deepCoreQuery, figuresKey } from "@/infofi/live/deepCore";
+import { chartMarketIds } from "@/infofi/live/chartMarkets";
+import type { ChartFigure } from "@/infofi/live/sources";
+import { useWalletRequestStore } from "@/stores/walletRequestStore";
+
+/**
+ * What a visitor sees while the app itself is still loading: the top bar and, on the front page,
+ * the contests, drawn from the prepared answer by the same component the app uses.
+ *
+ * The app is close to a megabyte, most of it the wallet's, and nothing used to appear until all of
+ * it had arrived (over 6 seconds on a phone). Nothing imported here may bring any of that along
+ * (firstScreen.test.ts checks). `src/main.tsx` swaps the app in when it is ready.
+ */
+export function FirstScreen() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <Screen />
+    </QueryClientProvider>
+  );
+}
+
+function Screen() {
+  useAppDocument("deep");
+  const [route, setRoute] = useState<Route>(routeFromLocation);
+  const show = useCallback((next: Route) => {
+    setRoute(next);
+    window.scrollTo({ top: 0 });
+  }, []);
+  const navigate = useCallback(
+    (path: string) => {
+      window.history.pushState(null, "", path);
+      show(routeFromPath(path.split(/[?#]/)[0]));
+    },
+    [show],
+  );
+  useInAppLinks(show);
+  useEffect(() => {
+    const onPopState = () => show(routeFromLocation());
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [show]);
+
+  return (
+    <>
+      <SiteHeader view={route.view} navigate={navigate} wallet={<ConnectWallet />} menuWallet={<ConnectWallet block />} />
+      {route.view === "contests" ? (
+        <>
+          {/* Empty, as the app has it: where a connected wallet's unclaimed payouts go */}
+          <div className="dp-unclaimed" />
+          <Contests navigate={navigate} />
+          <Footer />
+        </>
+      ) : (
+        <main id="main" className="sa-main dp-contest" aria-busy>
+          <p className="sa-notice dp-loading" role="status">
+            {route.view === "markets" || route.view === "run"
+              ? "Reading the live prices from the markets…"
+              : "Loading…"}
+          </p>
+        </main>
+      )}
+    </>
+  );
+}
+
+function Contests({ navigate }: { navigate: (path: string) => void }) {
+  const { data: core } = useQuery(deepCoreQuery);
+  const data = useMemo(() => {
+    if (!core) return null;
+    const { raw, prepared, susdsUsd } = core;
+    const figures = queryClient.getQueryData<Record<string, ChartFigure>>(figuresKey(chartMarketIds(raw)));
+    // Without the prepared answer the app still has the figures to read
+    const pending = !prepared || susdsUsd === null;
+    return applyFigures(buildDeepLive(raw), raw, figures, susdsUsd ?? undefined, pending);
+  }, [core]);
+  // A failed read is left to the app, which is about to make it again and says so if it fails
+  return <DeepIndexPage data={data} error={null} navigate={navigate} />;
+}
+
+/** The app's "Connect wallet" (components/WalletConnect), remembered until the wallet code is here */
+function ConnectWallet({ block = false }: { block?: boolean }) {
+  const { requested, request } = useWalletRequestStore();
+  return (
+    <button
+      type="button"
+      className={block ? "ef-btn ef-btn--neutral ef-btn--pill ef-btn--block" : pillButtonClass}
+      aria-busy={requested || undefined}
+      onClick={request}
+    >
+      {requested ? "Connecting" : "Connect wallet"}
+    </button>
+  );
+}

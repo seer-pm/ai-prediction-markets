@@ -57,7 +57,7 @@ function leaderboardUrl(params: Record<string, string>): string {
   return `${getAppUrl()}/.netlify/functions/get-leaderboard?${new URLSearchParams(params)}`;
 }
 
-async function fetchLeaderboard(query: LeaderboardQuery): Promise<LeaderboardApiResult> {
+export async function fetchLeaderboard(query: LeaderboardQuery): Promise<LeaderboardApiResult> {
   const params: Record<string, string> = {
     scope: query.scope,
     period: query.period,

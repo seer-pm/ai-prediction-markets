@@ -17,13 +17,27 @@
     <meta name="twitter:image" content="https://deep.seer.pm/apple-icon-180x180.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Not render-blocking: text shows in the fallback font until these arrive -->
     <link
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
       href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400..600&family=Host+Grotesk:ital,wght@0,300..800;1,300..800&family=Instrument+Serif:ital@0;1&display=swap"
     />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400..600&family=Host+Grotesk:ital,wght@0,300..800;1,300..800&family=Instrument+Serif:ital@0;1&display=swap"
+      />
+    </noscript>
     <script>
       // @seer-pm/ui-kit themeScript("system"): a stored choice (seer-theme) or else the OS, before first paint.
       (function(){try{var t=localStorage.getItem("seer-theme");if(t!=="light"&&t!=="dark"){t=window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"}var r=document.documentElement;r.setAttribute("data-theme",t);r.classList.toggle("dark",t==="dark")}catch(e){}})();
+    </script>
+    <script>
+      // The answer Deep's pages are drawn from, asked for while the app's code is still loading.
+      // v: SNAPSHOT_VERSION in src/infofi/live/sources.ts (a test keeps them the same).
+      (function(){var l=location;if(/^\/(contests(\/.*)?|run\/?)?$/i.test(l.pathname)&&l.hostname!=="localhost"&&window.fetch){var v="1";window.__deepSnapshot={v:v,response:fetch("/.netlify/functions/get-deep-snapshot?v="+v).catch(function(){return null})}}})();
     </script>
   </head>
   <body class="sa-app-body">

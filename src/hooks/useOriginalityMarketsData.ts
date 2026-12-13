@@ -1,5 +1,5 @@
 import { PoolInfo } from "@/types";
-import { fetchAppJson } from "@/utils/common";
+import { fetchLivePrices } from "@/utils/freshData";
 import { ORIGINALITY_ROUND_2, OriginalityRound } from "@/utils/originalityRounds";
 import { MarketStatus } from "@seer-pm/sdk";
 import { useQuery } from "@tanstack/react-query";
@@ -29,8 +29,12 @@ interface GetOriginalityMarketsDataApiResult {
   middleMarkets?: { id: Address; payoutReported: boolean }[];
 }
 
-export const useOriginalityMarketsData = (round: OriginalityRound = ORIGINALITY_ROUND_2) => {
+export const useOriginalityMarketsData = (
+  round: OriginalityRound = ORIGINALITY_ROUND_2,
+  { enabled = true }: { enabled?: boolean } = {},
+) => {
   return useQuery({
+    enabled,
     retry: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
@@ -42,6 +46,6 @@ export const useOriginalityMarketsData = (round: OriginalityRound = ORIGINALITY_
     staleTime: 30 * 1000,
     gcTime: 24 * 60 * 60 * 1000,
     queryKey: round.queryKey,
-    queryFn: () => fetchAppJson<GetOriginalityMarketsDataApiResult>(round.dataFunction),
+    queryFn: () => fetchLivePrices<GetOriginalityMarketsDataApiResult>(round.queryKey, round.dataFunction),
   });
 };

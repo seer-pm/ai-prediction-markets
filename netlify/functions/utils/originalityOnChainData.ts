@@ -3,7 +3,7 @@ import { GetPoolsDocument, GetPoolsQuery, GetPoolsQueryVariables } from "@/gql/g
 import { PoolInfo } from "@/types";
 import { getToken0Token1, isTwoStringsEqual, tickToTokenPrices } from "@/utils/common";
 import { Address } from "viem";
-import { EDGE_CACHE_HEADERS } from "./cacheHeaders";
+import { marketsCacheHeaders } from "./cacheHeaders";
 import { getCorsHeaders, handleCorsPreflight } from "./cors";
 import type { MarketOnChain } from "./marketView";
 import type { MiddleMarketOnChain } from "./originalityR3OnChain";
@@ -138,7 +138,10 @@ export async function serveOriginalityOnChainData(
       {
         status: 200,
         headers: {
-          ...EDGE_CACHE_HEADERS,
+          ...marketsCacheHeaders([
+            parent.marketStatus,
+            ...markets.map((market) => market.marketStatus),
+          ]),
           ...corsHeaders,
         },
       },

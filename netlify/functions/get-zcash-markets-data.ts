@@ -5,7 +5,7 @@ import { getToken0Token1, isTwoStringsEqual, tickToTokenPrices } from "@/utils/c
 import { NO_INDEX, YES_INDEX } from "@/utils/zcashMarkets";
 import { isZcashRoundId, ZCASH_ROUNDS } from "@/utils/zcashRounds";
 import { Address } from "viem";
-import { EDGE_CACHE_HEADERS } from "./utils/cacheHeaders";
+import { marketsCacheHeaders } from "./utils/cacheHeaders";
 import { getCorsHeaders, handleCorsPreflight } from "./utils/cors";
 import { fetchZcashMarketsOnChain } from "./utils/zcashOnChain";
 
@@ -110,7 +110,7 @@ export default async (req: Request) => {
       {
         status: 200,
         headers: {
-          ...EDGE_CACHE_HEADERS,
+          ...marketsCacheHeaders(markets.map((market) => market.marketStatus)),
           ...corsHeaders,
         },
       },

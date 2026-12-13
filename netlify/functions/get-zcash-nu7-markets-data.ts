@@ -4,7 +4,7 @@ import { PoolInfo } from "@/types";
 import { getToken0Token1, isTwoStringsEqual, tickToTokenPrices } from "@/utils/common";
 import { getZcashNu7Market, invalidIndexOf } from "@/utils/zcashNu7Markets";
 import { Address } from "viem";
-import { EDGE_CACHE_HEADERS } from "./utils/cacheHeaders";
+import { marketsCacheHeaders } from "./utils/cacheHeaders";
 import { getCorsHeaders, handleCorsPreflight } from "./utils/cors";
 import { fetchZcashNu7MarketsOnChain } from "./utils/zcashNu7OnChain";
 
@@ -94,7 +94,7 @@ export default async (req: Request) => {
     return new Response(JSON.stringify({ markets: marketsWithPrices }), {
       status: 200,
       headers: {
-        ...EDGE_CACHE_HEADERS,
+        ...marketsCacheHeaders(markets.map((market) => market.marketStatus)),
         ...corsHeaders,
       },
     });

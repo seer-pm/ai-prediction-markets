@@ -1,4 +1,5 @@
 import {
+  Suspense,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -388,7 +389,10 @@ export function DeepContestPage({
             publishMine={publishMine}
             refreshSlot={refreshHost}
           >
-            <Component />
+            {/* The panel's own file; the page above it is drawn meanwhile */}
+            <Suspense fallback={null}>
+              <Component />
+            </Suspense>
           </ContestProvider>
         </ErrorBoundary>,
         appHost,

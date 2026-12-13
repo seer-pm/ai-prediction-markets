@@ -13,7 +13,8 @@ import { CHAIN_ID, collateral, PSM3_ADDRESSES, TOKENS_BY_CHAIN } from "@/utils/c
 import { createPublicClient, formatUnits, http } from "viem";
 import { optimism } from "viem/chains";
 import { describe, expect, it } from "vitest";
-import { applyFigures, buildDeepLive, contestChartMarkets } from "./build";
+import { applyFigures, buildDeepLive } from "./build";
+import { contestChartMarkets } from "./chartMarkets";
 import { loadChartFigures, loadDeepRaw, MARKETS_SEARCH_URL, type FetchFn, type SeerSearchFn } from "./sources";
 
 const BASE = "https://deep.seer.pm/.netlify/functions/";
