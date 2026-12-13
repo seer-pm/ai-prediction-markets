@@ -1,4 +1,4 @@
-import { lazy, type ComponentType } from "react";
+import { createElement, lazy, useState, type ComponentProps, type ComponentType } from "react";
 import type { View } from "@/utils/views";
 
 /**
@@ -11,10 +11,25 @@ import type { View } from "@/utils/views";
  */
 const loaders: Array<() => Promise<unknown>> = [];
 
+/**
+ * A component from its own file, with `preload()` to fetch it ahead.
+ *
+ * Once the file is here it is drawn at once, not through `lazy`: React keeps a "Loading…" it has
+ * shown for at least 300 ms, so a page whose file and data were both ready still came up late.
+ * Which of the two is used is settled when the view is mounted: changing it later would remount the
+ * view and lose its state.
+ */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- any props: each view keeps its own type
-function view<T extends ComponentType<any>>(load: () => Promise<T>) {
-  loaders.push(load);
-  return lazy(async () => ({ default: await load() }));
+export function view<T extends ComponentType<any>>(load: () => Promise<T>) {
+  let loaded: T | undefined;
+  const preload = async () => (loaded = await load());
+  const Lazy = lazy(async () => ({ default: await preload() }));
+  loaders.push(preload);
+  function View(props: ComponentProps<T>) {
+    const [Component] = useState(() => (loaded ?? Lazy) as ComponentType<ComponentProps<T>>);
+    return createElement(Component, props);
+  }
+  return Object.assign(View, { preload });
 }
 
 export const Tab = view(() => import("./Tab").then((m) => m.Tab));
@@ -45,13 +60,16 @@ export const CONTEST_PANELS: Record<string, ComponentType> = {
  * The files of the page being opened, asked for beside the app's rather than after it: otherwise
  * each would wait for the one that names it (app, then view).
  */
-export function preloadRoute(view: View) {
-  const quietly = (load: Promise<unknown>) => void load.catch(() => {});
-  // Not the contest's own panel: it is under the page, and would hold the page itself back
-  if (view === "markets") quietly(import("./Tab"));
-  else if (view === "leaderboard") quietly(import("./leaderboard/LeaderboardPanel"));
-  else if (view === "run") quietly(import("@/infofi/DeepRunPage"));
-  else if (view === "guide") quietly(import("./pages/GuidePage"));
+export async function preloadRoute(view: View): Promise<void> {
+  const views: Partial<Record<View, { preload: () => Promise<unknown> }>> = {
+    // Not the contest's own panel: it is under the page, and would hold the page itself back
+    markets: Tab,
+    leaderboard: LeaderboardPanel,
+    run: DeepRunPage,
+    guide: GuidePage,
+  };
+  // A failed one is asked for again when the view is drawn, which then says so
+  await views[view]?.preload().catch(() => {});
 }
 
 /** One after another, so they never compete with what the visitor is waiting for */

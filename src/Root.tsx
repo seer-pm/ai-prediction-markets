@@ -7,9 +7,13 @@ import { prefetchLeaderboards } from "./hooks/useLeaderboard";
 import { useWalletRequestStore } from "./stores/walletRequestStore";
 
 // Asked for before anything is drawn
-const loadApp = import("./App.tsx");
 const { view } = routeFromLocation();
-preloadRoute(view);
+// The app takes over with its view at hand, so it does not start on a "Loading…" of its own
+const viewReady = preloadRoute(view);
+const loadApp = import("./App.tsx").then(async (app) => {
+  await viewReady;
+  return app;
+});
 if (view === "leaderboard")
   prefetchLeaderboards(queryClient, new URLSearchParams(window.location.search).get("contest") ?? "global");
 
