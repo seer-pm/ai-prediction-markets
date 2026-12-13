@@ -254,34 +254,13 @@
   }
 }
 
-/* Seer's crow in place of InfoFi's bolt (manager's call, 2026-12-09). The kit's AppHeader and
-   AppFooter draw the bolt with no slot for another mark, so their svg box is kept, its shapes hidden,
-   and the crow painted in currentColor through a mask: it follows the theme like the bolt did.
-   Both at the winner's 24px (audit 2026-12-10, design 8). Header: the crow alone. Footer: the crow
-   plus the "seer" wordmark.
-   Both files are in public/. */
-.sa-lock > svg:first-child,
-.if-foot-brand > a > svg {
-  background-color: currentColor;
-  -webkit-mask: url("/seer-crow.svg") center / contain no-repeat;
-  mask: url("/seer-crow.svg") center / contain no-repeat;
-}
+/* Seer's crow is the kit's own mark since 0.0.7. The header's keeps the size it had here. */
 .sa-lock > svg:first-child {
   width: 24px;
   height: 24px;
-}
-.if-foot-brand > a > svg {
-  width: 72.74px;
-  height: 24px;
-  -webkit-mask-image: url("/seer-lockup.svg");
-  mask-image: url("/seer-lockup.svg");
 }
 /* The footer note's second line (the Kleros credit, under the data-source line) */
 .dp-foot-line {
   display: block;
   margin-top: 4px;
-}
-.sa-lock > svg:first-child > *,
-.if-foot-brand > a > svg > * {
-  visibility: hidden;
 }
