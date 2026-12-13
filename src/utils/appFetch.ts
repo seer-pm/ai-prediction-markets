@@ -30,9 +30,10 @@ export async function fetchAppJson<T>(
 export async function fetchAppResponse(
   functionName: string,
   searchParams?: Record<string, string>,
+  init?: RequestInit,
 ): Promise<Response> {
   const search = searchParams ? `?${new URLSearchParams(searchParams)}` : "";
-  const response = await fetch(`${getAppUrl()}/.netlify/functions/${functionName}${search}`);
+  const response = await fetch(`${getAppUrl()}/.netlify/functions/${functionName}${search}`, init);
 
   if (!response.ok) {
     // Our own functions report `{ error }`; a crashed one gets Netlify's `{ errorMessage }`.

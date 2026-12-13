@@ -5,8 +5,9 @@ import { withdrawFundSessionKey, withRunLock } from "@/lib/on-chain/sessionKey";
 import { toastifyBatchTxSessionKey, toastSuccess, UNWIND_MIN_PERMISSION_SECONDS } from "@/lib/toastify";
 import { getOriginalityQuotes, getSellFromBalanceQuotes } from "@/lib/trade/getQuote";
 import { QUOTE_ATTEMPTS, skippedNames } from "@/lib/trade/settleWithRetry";
-import { BatchTxError, CallBatchesInput, OriginalityQuoteResult, OriginalityTradeProps, TxStateChange } from "@/types";
+import { BatchTxError, CallBatchesInput, OriginalityQuoteResult, OriginalityTableData, OriginalityTradeProps, TxStateChange } from "@/types";
 import { TradeError } from "@/utils/errors";
+import { refreshAfterOwnTrade } from "@/utils/freshData";
 import { getUnwindMintCalls } from "./useExecuteL2Strategy";
 import { CHAIN_ID, COLLATERAL_TOKENS, DECIMALS, ROUTER_ADDRESSES, VOLUME_MIN } from "@/utils/constants";
 import { safeParseUnits } from "@/utils/format";
@@ -84,7 +85,7 @@ const getTradeExecutorCalls = ({
   return [...calls];
 };
 
-type TableRow = OriginalityTradeProps["tableData"][number];
+type TableRow = OriginalityTableData;
 
 /**
  * How much of its collateral token this row can put to work — what `compareOriginalityQuotes` would
@@ -155,13 +156,16 @@ const allocateBudget = (budget: bigint, capacities: bigint[]): bigint[] => {
 
 const executeOriginalityStrategy = async ({
   amount,
-  tableData,
+  readRows,
   tradeExecutor,
   parentMarketId,
   parentInvalidToken,
   middleMarkets,
   onStateChange,
 }: OriginalityTradeProps & { onStateChange: TxStateChange }) => {
+  // The sizes below come from these prices, so they are read now, not taken from the page
+  onStateChange({ phase: "prices", label: "Reading the current prices" });
+  const tableData = await readRows();
   if (!tableData?.length) {
     throw new Error("No prediction data");
   }
@@ -433,16 +437,16 @@ export const useExecuteOriginalityStrategy = (onSuccess?: () => unknown) => {
       })),
     onSuccess() {
       onSuccess?.();
+      refreshAfterOwnTrade("fetchOriginalityMarketsData");
       setTimeout(() => {
-        queryClient.refetchQueries({ queryKey: ["fetchOriginalityMarketsData"] });
         queryClient.refetchQueries({ queryKey: ["useTokenBalance"] });
         queryClient.refetchQueries({ queryKey: ["useTokensBalances"] });
         queryClient.invalidateQueries({ queryKey: ["useGetOriginalityQuotes"] });
       }, 3000);
     },
     onError() {
+      refreshAfterOwnTrade("fetchOriginalityMarketsData");
       setTimeout(() => {
-        queryClient.refetchQueries({ queryKey: ["fetchOriginalityMarketsData"] });
         queryClient.refetchQueries({ queryKey: ["useTokenBalance"] });
         queryClient.refetchQueries({ queryKey: ["useTokensBalances"] });
         queryClient.invalidateQueries({ queryKey: ["useGetOriginalityQuotes"] });

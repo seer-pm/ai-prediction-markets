@@ -5,6 +5,7 @@ import { getSellAllZcashQuotes } from "@/lib/trade/getZcashQuote";
 import { CallBatchesInput, TxStateChange, ZcashTableData } from "@/types";
 import { planZcashSetMerges } from "@/utils/completeSets";
 import { getQuoteTradeCalls } from "@/utils/trade";
+import { refreshAfterOwnTrade } from "@/utils/freshData";
 import { useMutation } from "@tanstack/react-query";
 import { Address } from "viem";
 import { completeSetMergeBatches } from "./useSellToCollateral";
@@ -101,6 +102,8 @@ export const useSellZcashToCollateral = (onSuccess?: () => unknown) => {
       queryClient.refetchQueries({ queryKey: ["useTokenBalance"] });
       queryClient.invalidateQueries({ queryKey: ["useTokensBalances"] });
     },
+    // Also when it stopped part-way: some of the sells may have gone through
+    onSettled: () => refreshAfterOwnTrade("fetchZcashMarketsData"),
   });
   return {
     ...mutation,

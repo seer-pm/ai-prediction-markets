@@ -113,7 +113,8 @@ export interface ZcashQuoteResult {
 export interface ZcashTradeProps {
   tradeExecutor: Address;
   amount: string;
-  tableData: ZcashTableData[];
+  /** Reads the prices as they are now and works each row out from them; throws if it cannot. */
+  readRows: () => Promise<ZcashTableData[]>;
 }
 
 export interface OriginalityQuoteResult {
@@ -211,7 +212,8 @@ export interface TradeProps {
 export interface OriginalityTradeProps {
   tradeExecutor: Address;
   amount: string;
-  tableData: OriginalityTableData[];
+  /** Reads the prices as they are now and works each row out from them; throws if it cannot. */
+  readRows: () => Promise<OriginalityTableData[]>;
   /** The parent market the sUSDS is split on — round 2's or round 3's. */
   parentMarketId: Address;
   /** The parent's Invalid outcome token — the last leg of the merge that undoes a mint. */
@@ -248,6 +250,7 @@ export interface ApprovalRequest {
  * string that gets overwritten — see `RunLedger`.
  */
 export type TxPhase =
+  | "prices"
   | "authorize"
   | "mint"
   | "sell"

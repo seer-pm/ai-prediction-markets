@@ -1,11 +1,11 @@
 import { PoolInfo } from "@/types";
-import { fetchLivePrices } from "@/utils/freshData";
+import { fetchLivePrices, readPricesForRun } from "@/utils/freshData";
 import { ORIGINALITY_ROUND_2, OriginalityRound } from "@/utils/originalityRounds";
 import { MarketStatus } from "@seer-pm/sdk";
 import { useQuery } from "@tanstack/react-query";
 import { Address } from "viem";
 
-interface GetOriginalityMarketsDataApiResult {
+export interface GetOriginalityMarketsDataApiResult {
   marketsData: {
     [key: string]: {
       id: Address;
@@ -28,6 +28,10 @@ interface GetOriginalityMarketsDataApiResult {
   /** Only for a round with a middle level: whether each of those markets has settled. */
   middleMarkets?: { id: Address; payoutReported: boolean }[];
 }
+
+/** The same read, past every cache, for a run about to size its trades (`readPricesForRun`) */
+export const readOriginalityPricesForRun = (round: OriginalityRound) =>
+  readPricesForRun<GetOriginalityMarketsDataApiResult>(round.queryKey, round.dataFunction);
 
 export const useOriginalityMarketsData = (
   round: OriginalityRound = ORIGINALITY_ROUND_2,

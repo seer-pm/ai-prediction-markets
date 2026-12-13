@@ -12,6 +12,8 @@ interface ContestBarProps {
   onClear?: () => void;
   /** Contest-specific trade actions, already gated by wallet readiness. */
   actions?: ReactNode;
+  /** Said right above those actions (`OldPricesNotice`) */
+  notice?: ReactNode;
   /** Downloads the market's current prices as a CSV (it sat on the positions table the page no longer shows) */
   onExport?: () => void;
   exportDisabled?: boolean;
@@ -41,6 +43,7 @@ export function ContestBar({
   onUpload,
   onClear,
   actions,
+  notice,
   onExport,
   exportDisabled,
   exportLabel,
@@ -87,6 +90,7 @@ export function ContestBar({
           </p>
           <div className="dp-run-file-acts">{fileActions}</div>
         </div>
+        {notice}
         {/* `empty:hidden`: `actions` is a fragment whose children gate themselves; on a finished
             contest with nothing to redeem every one renders false. Reversed so the primary
             action, which callers pass last, leads the stack. */}
@@ -102,6 +106,8 @@ export function ContestBar({
   }
 
   return (
+    <>
+    {notice}
     <Card className="flex flex-col gap-4 !px-6 !py-4 lg:flex-row lg:items-center lg:justify-between">
       <div className="flex flex-wrap items-center gap-3">
         <span className="text-body text-ink-3">
@@ -117,5 +123,6 @@ export function ContestBar({
         </div>
       )}
     </Card>
+    </>
   );
 }

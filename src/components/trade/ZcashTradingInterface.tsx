@@ -7,6 +7,8 @@ import { collateral } from "@/utils/constants";
 import { formatAmount } from "@/utils/format";
 import React, { useMemo, useState } from "react";
 import { Address } from "viem";
+import { OldPricesNotice, type PricesState } from "@/components/contest/OldPricesNotice";
+import { LIVE_STRATEGY_PHASES } from "@/utils/txPhases";
 import { SkippedMarketsNotice } from "./SkippedMarketsNotice";
 import { StrategyDialog } from "./StrategyDialog";
 
@@ -18,6 +20,9 @@ interface TradingInterfaceProps {
   markets: ZcashTableData[];
   tradeExecutor: Address;
   isLoadingBalances: boolean;
+  prices: PricesState;
+  /** The same rows from prices read when it is called: what a run sizes its trades on. */
+  readRows: () => Promise<ZcashTableData[]>;
 }
 
 export const ZcashTradingInterface: React.FC<TradingInterfaceProps> = ({
@@ -27,6 +32,8 @@ export const ZcashTradingInterface: React.FC<TradingInterfaceProps> = ({
   tradeExecutor,
   markets,
   isLoadingBalances,
+  prices,
+  readRows,
 }) => {
   const { data: balanceData, isLoading: isBalanceLoading } = useTokenBalance({
     address: tradeExecutor,
@@ -86,6 +93,8 @@ export const ZcashTradingInterface: React.FC<TradingInterfaceProps> = ({
       balancesLoading={isLoadingBalances}
       hasPositions={hasPositions}
       mutation={executeTradeMutation}
+      phases={LIVE_STRATEGY_PHASES}
+      priceNotice={<OldPricesNotice {...prices} />}
       onAmountChange={setAmount}
       runNotice={
         executeTradeMutation.data && (
@@ -112,7 +121,7 @@ export const ZcashTradingInterface: React.FC<TradingInterfaceProps> = ({
       onSubmit={(value) =>
         executeTradeMutation.mutate({
           amount: value,
-          tableData: markets,
+          readRows,
           tradeExecutor,
         })
       }

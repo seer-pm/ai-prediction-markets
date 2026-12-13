@@ -27,9 +27,20 @@ export const SETTLED_CACHE_HEADERS: Record<string, string> = {
   "Netlify-CDN-Cache-Control": "public, durable, max-age=600, stale-while-revalidate=86400",
 };
 
+const allSettled = (statuses: readonly (string | undefined)[]) =>
+  statuses.length > 0 && statuses.every((status) => status === "closed");
+
 export function marketsCacheHeaders(statuses: readonly (string | undefined)[]): Record<string, string> {
-  const settled = statuses.length > 0 && statuses.every((status) => status === "closed");
-  return settled ? SETTLED_CACHE_HEADERS : EDGE_CACHE_HEADERS;
+  return allSettled(statuses) ? SETTLED_CACHE_HEADERS : EDGE_CACHE_HEADERS;
+}
+
+/**
+ * The same, for a request that may ask for the prices as they are now (`?fresh=1`): what a run sizes
+ * its trades on, and what a page shows after the user's own trade. That answer is kept nowhere.
+ */
+export function livePriceHeaders(req: Request, statuses: readonly (string | undefined)[]): Record<string, string> {
+  if (new URL(req.url).searchParams.has("fresh")) return { "Cache-Control": "no-store" };
+  return marketsCacheHeaders(statuses);
 }
 
 /**
@@ -38,6 +49,9 @@ export function marketsCacheHeaders(statuses: readonly (string | undefined)[]): 
  * page replaces the live contests' prices straight away.
  */
 export const SNAPSHOT_CACHE_HEADERS: Record<string, string> = {
+  // One copy per version, whatever else is in the address: the CDN otherwise keeps a copy for every
+  // made-up parameter, and building one is the heaviest thing this site does.
+  "Netlify-Vary": "query=v",
   "Netlify-CDN-Cache-Control": "public, durable, max-age=300, stale-while-revalidate=86400",
 };
 

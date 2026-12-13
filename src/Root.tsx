@@ -1,5 +1,5 @@
 import { useEffect, useState, type ComponentType } from "react";
-import { FirstScreen } from "./FirstScreen";
+import { FirstScreen, RELOAD_LINK_ID } from "./FirstScreen";
 import { preloadRoute } from "./components/lazyViews";
 import { routeFromLocation } from "./components/siteRoute";
 import { queryClient } from "./config/queryClient";
@@ -41,6 +41,7 @@ export function Root() {
       },
       (e) => {
         console.error("The app could not be loaded:", e);
+        useWalletRequestStore.getState().giveUp();
         if (!gone) setFailed(true);
       },
     );
@@ -55,7 +56,10 @@ export function Root() {
     <>
       {failed && (
         <p className="sa-notice dp-load-failed" role="alert">
-          Trading could not be loaded. <a href="">Reload the page</a>
+          Trading could not be loaded.{" "}
+          <a href="" id={RELOAD_LINK_ID}>
+            Reload the page
+          </a>
         </p>
       )}
       <FirstScreen />

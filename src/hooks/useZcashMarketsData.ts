@@ -1,11 +1,11 @@
 import { PoolInfo } from "@/types";
-import { fetchLivePrices } from "@/utils/freshData";
+import { fetchLivePrices, readPricesForRun } from "@/utils/freshData";
 import type { ZcashRoundId } from "@/utils/zcashRounds";
 import { MarketStatus } from "@seer-pm/sdk";
 import { useQuery } from "@tanstack/react-query";
 import { Address } from "viem";
 
-interface GetZcashMarketsDataApiResult {
+export interface GetZcashMarketsDataApiResult {
   /** Keyed by proposal title — see `utils/zcashMarkets`. */
   marketsData: {
     [key: string]: {
@@ -32,12 +32,15 @@ interface GetZcashMarketsDataApiResult {
 const zcashMarketsKey = (roundId: ZcashRoundId) => ["fetchZcashMarketsData", roundId] as const;
 
 // Q3 is asked for without a parameter, as it always was, so a cached edge response stays valid.
+const zcashMarketsRequest = (roundId: ZcashRoundId) =>
+  [zcashMarketsKey(roundId), "get-zcash-markets-data", roundId === "zcash" ? undefined : { round: roundId }] as const;
+
 const fetchZcashMarketsData = (roundId: ZcashRoundId) =>
-  fetchLivePrices<GetZcashMarketsDataApiResult>(
-    zcashMarketsKey(roundId),
-    "get-zcash-markets-data",
-    roundId === "zcash" ? undefined : { round: roundId },
-  );
+  fetchLivePrices<GetZcashMarketsDataApiResult>(...zcashMarketsRequest(roundId));
+
+/** The same read, past every cache, for a run about to size its trades (`readPricesForRun`) */
+export const readZcashPricesForRun = (roundId: ZcashRoundId) =>
+  readPricesForRun<GetZcashMarketsDataApiResult>(...zcashMarketsRequest(roundId));
 
 export const useZcashMarketsData = (
   roundId: ZcashRoundId,

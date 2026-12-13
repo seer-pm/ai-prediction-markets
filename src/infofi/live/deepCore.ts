@@ -48,8 +48,11 @@ function takeEarlySnapshot(): Promise<Response | null> | undefined {
 }
 
 async function loadSnapshot(): Promise<DeepSnapshot> {
-  const early = await takeEarlySnapshot();
-  const snapshot = early?.ok
+  const asked = takeEarlySnapshot();
+  const early = await asked;
+  // Asked already and refused: asking again would start a second rebuild beside a struggling one
+  if (asked && !early?.ok) throw new Error(`get-deep-snapshot: ${early ? `status ${early.status}` : "no answer"}`);
+  const snapshot = early
     ? ((await early.json()) as DeepSnapshot)
     : await fetchAppJson<DeepSnapshot>("get-deep-snapshot", { v: SNAPSHOT_VERSION });
   if (!snapshot.raw?.readAt || !snapshot.figures) throw new Error("get-deep-snapshot: unexpected answer");
@@ -63,25 +66,44 @@ export interface DeepCore {
   susdsUsd: number | null;
 }
 
+/** Past this the page starts on the reads itself, and takes whichever is done first */
+const SNAPSHOT_PATIENCE_MS = 12_000;
+
+async function readPrepared(): Promise<DeepCore> {
+  const { raw, figures, susdsUsd = null } = await loadSnapshot();
+  const made = Date.parse(raw.readAt);
+  const key = figuresKey(chartMarketIds(raw));
+  // Not over a newer figure: the volume refresh button writes into the same entry
+  if ((queryClient.getQueryState(key)?.dataUpdatedAt ?? 0) < made)
+    queryClient.setQueryData<Record<string, ChartFigure>>(key, figures, { updatedAt: made });
+  refreshIfOld(CORE_KEY, made, SNAPSHOT_MAX_AGE_MS, REBUILD_LANDS_MS);
+  return { raw, prepared: true, susdsUsd };
+}
+
+const readHere = async (): Promise<DeepCore> => ({
+  raw: await loadDeepRaw(appFetch, seerSearch),
+  prepared: false,
+  susdsUsd: null,
+});
+
 export const deepCoreQuery = queryOptions({
   queryKey: CORE_KEY,
   staleTime: STALE,
   refetchOnWindowFocus: false,
   queryFn: async (): Promise<DeepCore> => {
-    let snapshot: DeepSnapshot;
-    try {
-      snapshot = await loadSnapshot();
-    } catch (e) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const slow = new Promise<"slow">((resolve) => {
+      timer = setTimeout(() => resolve("slow"), SNAPSHOT_PATIENCE_MS);
+    });
+    const prepared = readPrepared();
+    const first = await Promise.race([prepared, slow]).catch((e: unknown) => {
       console.warn("The prepared answer could not be read, making the reads here:", e);
-      return { raw: await loadDeepRaw(appFetch, seerSearch), prepared: false, susdsUsd: null };
-    }
-    const { raw, figures, susdsUsd = null } = snapshot;
-    const made = Date.parse(raw.readAt);
-    const key = figuresKey(chartMarketIds(raw));
-    // Not over a newer figure: the volume refresh button writes into the same entry
-    if ((queryClient.getQueryState(key)?.dataUpdatedAt ?? 0) < made)
-      queryClient.setQueryData<Record<string, ChartFigure>>(key, figures, { updatedAt: made });
-    refreshIfOld(CORE_KEY, made, SNAPSHOT_MAX_AGE_MS, REBUILD_LANDS_MS);
-    return { raw, prepared: true, susdsUsd };
+      return "failed" as const;
+    });
+    clearTimeout(timer);
+    if (first === "failed") return readHere();
+    if (first !== "slow") return first;
+    const here = readHere();
+    return Promise.any([prepared, here]).catch(() => here); // neither: say why ours failed
   },
 });

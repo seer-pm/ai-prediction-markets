@@ -12,11 +12,11 @@ import {
   GuidePage,
   LeaderboardPanel,
   loadRestWhenIdle,
-  ProfileDialog,
   RecoverPositions,
   Round3Withdraw,
   Tab,
 } from "./components/lazyViews";
+import { ProfileHost } from "./components/profile/ProfileHost";
 import { SiteHeader } from "./components/SiteHeader";
 import { routeFromLocation, routeFromPath, useInAppLinks, type Route } from "./components/siteRoute";
 import { DeepIndexPage } from "./infofi/DeepIndexPage";
@@ -36,13 +36,14 @@ import { sweepRetiredSessionKeys } from "./lib/on-chain/sessionKey";
 import { useContestTabStore } from "./stores/contestTabStore";
 import { useRunRequestStore } from "./stores/runRequestStore";
 import { useThemeStore } from "./stores/themeStore";
+import { useDropRequestOnceConnected } from "./stores/walletRequestStore";
 import { ORIGINALITY_ROUND_3_INCORRECT } from "./utils/originalityRounds";
 import { contestPath, PATHS, type View } from "./utils/views";
 
 /** The front page, from the app's data: the first screen's, then the live contests' newer prices */
-function ContestsPage({ navigate }: { navigate: (path: string) => void }) {
+function ContestsPage({ navigate, active }: { navigate: (path: string) => void; active: boolean }) {
   const { data, error } = useDeepEnvData();
-  return <DeepIndexPage data={data} error={error} navigate={navigate} />;
+  return <DeepIndexPage data={data} error={error} navigate={navigate} active={active} />;
 }
 
 /** A view whose file is on its way, and what to do if it cannot be had (see lazyViews.ts) */
@@ -77,6 +78,7 @@ function View({ children, title }: { children: ReactNode; title: string }) {
 const AppContent: React.FC = () => {
   const { address, isConnected } = useAccount();
   const [profileOpen, setProfileOpen] = useState(false);
+  useDropRequestOnceConnected(isConnected);
   const requestTab = useContestTabStore((state) => state.requestTab);
   const requestUpload = useRunRequestStore((state) => state.requestUpload);
 
@@ -184,7 +186,7 @@ const AppContent: React.FC = () => {
                 state, so a trip to the leaderboard would silently reset an in-progress trade. */}
             {mounted.has("contests") && (
               <div style={{ display: route.view === "contests" ? "block" : "none" }}>
-                <ContestsPage navigate={navigate} />
+                <ContestsPage navigate={navigate} active={route.view === "contests"} />
               </div>
             )}
 
@@ -266,11 +268,7 @@ const AppContent: React.FC = () => {
 
         <Footer />
 
-      {address && (
-        <Suspense fallback={null}>
-          <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} account={address} />
-        </Suspense>
-      )}
+      {address && <ProfileHost open={profileOpen} onOpenChange={setProfileOpen} account={address} />}
     </>
   );
 };

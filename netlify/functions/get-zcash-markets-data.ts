@@ -5,8 +5,9 @@ import { getToken0Token1, isTwoStringsEqual, tickToTokenPrices } from "@/utils/c
 import { NO_INDEX, YES_INDEX } from "@/utils/zcashMarkets";
 import { isZcashRoundId, ZCASH_ROUNDS } from "@/utils/zcashRounds";
 import { Address } from "viem";
-import { marketsCacheHeaders } from "./utils/cacheHeaders";
+import { livePriceHeaders } from "./utils/cacheHeaders";
 import { getCorsHeaders, handleCorsPreflight } from "./utils/cors";
+import { pricesBehindMs } from "./utils/pricesBehind";
 import { fetchZcashMarketsOnChain } from "./utils/zcashOnChain";
 
 export default async (req: Request) => {
@@ -106,11 +107,12 @@ export default async (req: Request) => {
       JSON.stringify({
         marketsData: projectToPriceMapping,
         markets,
+        pricesBehindMs: pricesBehindMs(queryResult.data),
       }),
       {
         status: 200,
         headers: {
-          ...marketsCacheHeaders(markets.map((market) => market.marketStatus)),
+          ...livePriceHeaders(req, markets.map((market) => market.marketStatus)),
           ...corsHeaders,
         },
       },

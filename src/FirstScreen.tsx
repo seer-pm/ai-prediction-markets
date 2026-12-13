@@ -12,6 +12,9 @@ import { chartMarketIds } from "@/infofi/live/chartMarkets";
 import type { ChartFigure } from "@/infofi/live/sources";
 import { useWalletRequestStore } from "@/stores/walletRequestStore";
 
+/** The "Reload the page" link of the notice shown when the app could not be loaded */
+export const RELOAD_LINK_ID = "dp-reload";
+
 /**
  * What a visitor sees while the app itself is still loading: the top bar and, on the front page,
  * the contests, drawn from the prepared answer by the same component the app uses.
@@ -88,13 +91,20 @@ function Contests({ navigate }: { navigate: (path: string) => void }) {
 
 /** The app's "Connect wallet" (components/WalletConnect), remembered until the wallet code is here */
 function ConnectWallet({ block = false }: { block?: boolean }) {
-  const { requested, request } = useWalletRequestStore();
+  const { requested, unavailable, request } = useWalletRequestStore();
+  // Nothing is coming to connect with: take the press to the notice that says so (src/Root.tsx)
+  const press = () => {
+    if (!unavailable) return request();
+    const link = document.getElementById(RELOAD_LINK_ID);
+    link?.scrollIntoView({ block: "center" });
+    link?.focus();
+  };
   return (
     <button
       type="button"
       className={block ? "ef-btn ef-btn--neutral ef-btn--pill ef-btn--block" : pillButtonClass}
       aria-busy={requested || undefined}
-      onClick={request}
+      onClick={press}
     >
       {requested ? "Connecting" : "Connect wallet"}
     </button>

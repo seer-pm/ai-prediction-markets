@@ -8,6 +8,7 @@ import {
   MARKETS_SEARCH_URL,
   type SeerSearchFn,
   slimRaw,
+  SNAPSHOT_VERSION,
 } from "@/infofi/live/sources";
 import { CHAIN_ID, collateral, PSM3_ADDRESSES, TOKENS_BY_CHAIN } from "@/utils/constants";
 import { createClient } from "@supabase/supabase-js";
@@ -126,6 +127,13 @@ export default async (req: Request) => {
   const preflight = handleCorsPreflight(req);
   if (preflight) return preflight;
   const corsHeaders = getCorsHeaders(req);
+  // Refused before any read is made: no page asks for another version, and each would be a rebuild
+  if (new URL(req.url).searchParams.get("v") !== SNAPSHOT_VERSION) {
+    return new Response(JSON.stringify({ error: "Unknown version" }), {
+      status: 400,
+      headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...corsHeaders },
+    });
+  }
   const fail = (message: string) =>
     new Response(JSON.stringify({ error: message }), {
       status: 503,

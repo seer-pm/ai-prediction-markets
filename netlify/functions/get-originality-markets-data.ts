@@ -3,7 +3,7 @@ import { GetPoolsDocument, GetPoolsQuery, GetPoolsQueryVariables } from "@/gql/g
 import { PoolInfo } from "@/types";
 import { getToken0Token1, isTwoStringsEqual, tickToTokenPrices } from "@/utils/common";
 import { CHAIN_ID, ORIGINALITY_PARENT_MARKET_ID } from "@/utils/constants";
-import { marketsCacheHeaders } from "./utils/cacheHeaders";
+import { livePriceHeaders } from "./utils/cacheHeaders";
 import { getCorsHeaders, handleCorsPreflight } from "./utils/cors";
 import { getMarketStatus, MarketStatusInput } from "./utils/marketStatus";
 import { createClient } from "@supabase/supabase-js";
@@ -157,7 +157,7 @@ export default async (req: Request) => {
       {
         status: 200,
         headers: {
-          ...marketsCacheHeaders([
+          ...livePriceHeaders(req, [
             parentMarketStatus,
             ...markets.map((market) => market.marketStatus),
           ]),
