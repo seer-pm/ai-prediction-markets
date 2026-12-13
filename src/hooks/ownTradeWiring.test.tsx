@@ -25,13 +25,13 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 
 beforeEach(() => {
   queryClient.clear();
-  useOwnTradeStore.setState({ at: 0 });
+  useOwnTradeStore.setState({ at: 0, sent: false });
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(queryClient, "refetchQueries").mockResolvedValue();
 });
 afterEach(() => vi.unstubAllGlobals());
 
-describe("a run that stops, whatever it had done by then, marks the prices before it as old", () => {
+describe("a run that stops marks the prices before it as old only if some of it had gone out", () => {
   const stops = { readRows: () => Promise.reject(new Error("stopped")), tradeExecutor: "0x01", amount: "1" };
   it.each([
     ["Zcash run", useExecuteZcashStrategy, stops],
@@ -42,7 +42,10 @@ describe("a run that stops, whatever it had done by then, marks the prices befor
     const { result } = renderHook(() => (useRun as () => { mutate: (p: unknown) => void; isError: boolean })(), { wrapper });
     act(() => result.current.mutate(props));
     await waitFor(() => expect(result.current.isError).toBe(true));
-    expect(useOwnTradeStore.getState().at).toBeGreaterThan(0);
+    expect(useOwnTradeStore.getState().at).toBe(0); // nothing was sent
+    useOwnTradeStore.getState().noteSent(); // as toastify does when it sends a batch
+    act(() => result.current.mutate(props));
+    await waitFor(() => expect(useOwnTradeStore.getState().at).toBeGreaterThan(0));
   });
 });
 

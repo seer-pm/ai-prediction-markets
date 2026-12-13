@@ -220,8 +220,8 @@ const skippedMarketNames = (failures: ZcashQuoteFailure[]) => [
   ...new Set(failures.map(({ row }) => row.project)),
 ];
 
-const refreshAfterRun = () => {
-  refreshAfterOwnTrade("fetchZcashMarketsData");
+const refreshAfterRun = (error?: unknown) => {
+  refreshAfterOwnTrade("fetchZcashMarketsData", error);
   setTimeout(() => {
     queryClient.refetchQueries({ queryKey: ["useTokenBalance"] });
     queryClient.refetchQueries({ queryKey: ["useTokensBalances"] });
@@ -241,8 +241,8 @@ export const useExecuteZcashStrategy = (onSuccess?: () => unknown) => {
       onSuccess?.();
       refreshAfterRun();
     },
-    onError() {
-      refreshAfterRun();
+    onError(error) {
+      refreshAfterRun(error);
     },
   });
   return {

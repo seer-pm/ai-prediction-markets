@@ -101,9 +101,10 @@ export const useSellZcashToCollateral = (onSuccess?: () => unknown) => {
       onSuccess?.();
       queryClient.refetchQueries({ queryKey: ["useTokenBalance"] });
       queryClient.invalidateQueries({ queryKey: ["useTokensBalances"] });
+      refreshAfterOwnTrade("fetchZcashMarketsData");
     },
-    // Also when it stopped part-way: some of the sells may have gone through
-    onSettled: () => refreshAfterOwnTrade("fetchZcashMarketsData"),
+    // It may have stopped part-way, with some of the sells done
+    onError: (error) => refreshAfterOwnTrade("fetchZcashMarketsData", error),
   });
   return {
     ...mutation,

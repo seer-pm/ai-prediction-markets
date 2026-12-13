@@ -444,8 +444,8 @@ export const useExecuteOriginalityStrategy = (onSuccess?: () => unknown) => {
         queryClient.invalidateQueries({ queryKey: ["useGetOriginalityQuotes"] });
       }, 3000);
     },
-    onError() {
-      refreshAfterOwnTrade("fetchOriginalityMarketsData");
+    onError(error) {
+      refreshAfterOwnTrade("fetchOriginalityMarketsData", error);
       setTimeout(() => {
         queryClient.refetchQueries({ queryKey: ["useTokenBalance"] });
         queryClient.refetchQueries({ queryKey: ["useTokensBalances"] });

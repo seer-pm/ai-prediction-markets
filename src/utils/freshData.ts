@@ -134,10 +134,14 @@ const TRADE_INDEXED_MS = 3_000;
 
 /**
  * After a trade, sell-all or redeem of the user's own: every price read before now is marked as from
- * before it, and the contest's are read again.
+ * before it, and the contest's are read again. One that stopped (`error`) counts only if something
+ * of it had gone out: otherwise the notice would speak of a trade that never was.
  */
-export function refreshAfterOwnTrade(queryName: string) {
-  useOwnTradeStore.getState().mark();
-  asked.clear();
+export function refreshAfterOwnTrade(queryName: string, error?: unknown) {
+  const { sent, mark } = useOwnTradeStore.getState();
+  if (!error || sent) {
+    mark();
+    asked.clear();
+  }
   setTimeout(() => void queryClient.refetchQueries({ queryKey: [queryName] }), TRADE_INDEXED_MS);
 }

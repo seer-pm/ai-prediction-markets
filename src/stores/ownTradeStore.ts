@@ -4,11 +4,19 @@ const STORAGE_KEY = "deep-own-trade-at";
 
 /** When this browser's last trade settled (ms), 0 if never. Kept across a reload: the CDN's copy of
  * the prices may still be from before it. */
-export const useOwnTradeStore = create<{ at: number; mark: () => void }>()((set) => ({
+export const useOwnTradeStore = create<{
+  at: number;
+  /** A transaction of the run under way has gone out, so it counts as a trade even if it stops */
+  sent: boolean;
+  noteSent: () => void;
+  mark: () => void;
+}>()((set) => ({
   at: stored(),
+  sent: false,
+  noteSent: () => set({ sent: true }),
   mark: () => {
     const at = Date.now();
-    set({ at });
+    set({ at, sent: false });
     try {
       window.localStorage.setItem(STORAGE_KEY, String(at));
     } catch {

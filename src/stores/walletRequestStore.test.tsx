@@ -1,9 +1,9 @@
-import { cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const kit = vi.hoisted(() => ({ open: vi.fn() }));
+const kit = vi.hoisted(() => ({ open: vi.fn(), status: "disconnected" }));
 vi.mock("@reown/appkit/react", () => ({ useAppKit: () => ({ open: kit.open }) }));
-vi.mock("wagmi", () => ({ useAccount: () => ({ isConnecting: false }) }));
+vi.mock("wagmi", () => ({ useAccount: () => ({ status: kit.status }) }));
 vi.mock("@/infofi/DeepIndexPage", () => ({ DeepIndexPage: () => null }));
 vi.mock("@/components/Footer", () => ({ default: () => null }));
 vi.mock("@/App.tsx", () => {
@@ -13,26 +13,39 @@ vi.mock("@/App.tsx", () => {
 import { WalletConnect } from "@/components/WalletConnect";
 import { useDropRequestOnceConnected, useWalletRequestStore } from "./walletRequestStore";
 
+const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 100)));
+
 beforeEach(() => {
   kit.open.mockReset();
+  kit.status = "disconnected";
   useWalletRequestStore.setState({ requested: false, unavailable: false });
 });
 afterEach(cleanup);
 
 describe("Connect wallet pressed before the wallet code is here", () => {
-  it("is answered by a wallet that reconnects by itself: Disconnect does not open the modal later", () => {
+  it("is answered by a wallet that reconnects by itself: Disconnect does not open the modal later", async () => {
     useWalletRequestStore.getState().request();
     // Connected on arrival, so WalletConnect, which would have used the press, was never drawn
     renderHook(() => useDropRequestOnceConnected(true));
     render(<WalletConnect />); // disconnected later
+    await settle();
     expect(kit.open).not.toHaveBeenCalled();
   });
 
-  it("still opens the modal when no wallet came back", () => {
+  it("opens the modal only once it is clear that no wallet comes back", async () => {
     useWalletRequestStore.getState().request();
     renderHook(() => useDropRequestOnceConnected(false));
-    render(<WalletConnect />);
+    const { rerender } = render(<WalletConnect />);
+    kit.status = "reconnecting"; // starts just after the first render
+    rerender(<WalletConnect />);
+    await settle();
+    expect(kit.open).not.toHaveBeenCalled();
+    expect(screen.getByRole("button").textContent).toBe("Connecting");
+    kit.status = "disconnected";
+    rerender(<WalletConnect />);
+    await settle();
     expect(kit.open).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button").textContent).toBe("Connect wallet");
   });
 
   it("does not stay on Connecting when the app cannot be loaded: it leads to Reload", async () => {

@@ -232,9 +232,10 @@ export const useSellToCollateral = (onSuccess?: () => unknown) => {
       onSuccess?.();
       queryClient.refetchQueries({ queryKey: ["useTokenBalance"] });
       queryClient.invalidateQueries({ queryKey: ["useTokensBalances"] });
+      refreshAfterOwnTrade("fetchOriginalityMarketsData");
     },
-    // Also when it stopped part-way: some of the sells may have gone through
-    onSettled: () => refreshAfterOwnTrade("fetchOriginalityMarketsData"),
+    // It may have stopped part-way, with some of the sells done
+    onError: (error) => refreshAfterOwnTrade("fetchOriginalityMarketsData", error),
   });
   return {
     ...mutation,
