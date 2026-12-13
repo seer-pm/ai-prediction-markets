@@ -13,17 +13,22 @@ vi.mock("@/App.tsx", () => {
 import { WalletConnect } from "@/components/WalletConnect";
 import { useDropRequestOnceConnected, useWalletRequestStore } from "./walletRequestStore";
 
-const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 100)));
+const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+const settle = () => pass(100);
 
 beforeEach(() => {
   kit.open.mockReset();
   kit.status = "disconnected";
   useWalletRequestStore.setState({ requested: false, unavailable: false });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 describe("Connect wallet pressed before the wallet code is here", () => {
   it("is answered by a wallet that reconnects by itself: Disconnect does not open the modal later", async () => {
+    vi.useFakeTimers();
     useWalletRequestStore.getState().request();
     // Connected on arrival, so WalletConnect, which would have used the press, was never drawn
     renderHook(() => useDropRequestOnceConnected(true));
@@ -33,9 +38,11 @@ describe("Connect wallet pressed before the wallet code is here", () => {
   });
 
   it("opens the modal only once it is clear that no wallet comes back", async () => {
+    vi.useFakeTimers();
     useWalletRequestStore.getState().request();
     renderHook(() => useDropRequestOnceConnected(false));
     const { rerender } = render(<WalletConnect />);
+    await pass(20);
     kit.status = "reconnecting"; // starts just after the first render
     rerender(<WalletConnect />);
     await settle();
