@@ -233,3 +233,24 @@ describe("session key", () => {
     expect(chain.authorizeSessionKey.mock.calls[0][2]).toBe(5 * 60);
   });
 });
+
+describe("the wallet that has to sign", () => {
+  it("is the owner's, and a stop says that the money is in the trade wallet", async () => {
+    const { toastifyBatchTxSessionKey, toastifyBatchTxOwner } = await load();
+    const { WalletStopError } = await import("@/utils/walletGuard");
+    const note = "Nothing is lost: what this run holds is in the trade wallet of 0x1111…1111.";
+
+    for (const edge of [chain.authorizeSessionKey, chain.fundSessionKey]) {
+      edge.mockRejectedValueOnce(new WalletStopError("Gone."));
+      const run = toastifyBatchTxSessionKey(EXECUTOR, [batch("mint")], vi.fn());
+      await expect(run).rejects.toMatchObject({ message: "Gone.", note });
+    }
+
+    chain.writeContract.mockReset().mockRejectedValue(new WalletStopError("Gone."));
+    const result = await toastifyBatchTxOwner(EXECUTOR, [batch("sell")], vi.fn());
+    expect(result).toMatchObject({ status: false, error: { message: "Gone.", note } });
+    // unnamed, every call of a wallet that dropped out "fails", and is left out as if it could not work
+    expect(chain.simulateContract.mock.lastCall![1].account).toBe(OWNER);
+    expect(chain.writeContract.mock.lastCall![1].account).toBe(OWNER);
+  });
+});
