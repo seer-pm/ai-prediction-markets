@@ -707,3 +707,10 @@ body.sa-app-body[data-scroll-locked] {
     font-size: var(--fs-xl);
   }
 }
+
+/* ---------- The kit's footer on phones ----------
+   Its own two phone columns, which a later rule in its infofi.css overrides at every width: four don't fit
+   below 370px, so every page slid sideways. Can go once @seer-pm/ui-kit (0.0.8) has the two in order. */
+@media (max-width: 767px) {
+  .if-foot .if-foot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
