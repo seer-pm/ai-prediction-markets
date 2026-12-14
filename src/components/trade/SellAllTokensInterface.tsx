@@ -1,9 +1,12 @@
+import { OptimismAction } from "@/components/OptimismAction";
+import { useHoldWallet } from "@/stores/walletHoldStore";
 import { Button, Dialog, EmptyState, ErrorPanel, Panel } from "@/components/ui";
 import type { TxProgressState } from "@/hooks/useTxProgress";
 import type { TxPhase } from "@/types";
 import { SELL_ALL_PHASES, runStatus } from "@/utils/txPhases";
 import React, { useEffect, type ReactNode } from "react";
 import { RunLedger } from "./RunLedger";
+import { isWalletStop } from "@/utils/walletGuard";
 
 export interface SellAllTokensInterfaceProps {
   open: boolean;
@@ -50,6 +53,8 @@ export const SellAllTokensInterface: React.FC<SellAllTokensInterfaceProps> = ({
   hasTokens,
   runNotice,
 }) => {
+  // The receipt stays until it is closed, also when the wallet is gone by then
+  useHoldWallet(open && (isPending || isSuccess), true);
   const status = runStatus({ isPending, isSuccess, isError });
 
   // Clear the run on dismissal, so reopening starts from a clean slate rather
@@ -82,22 +87,24 @@ export const SellAllTokensInterface: React.FC<SellAllTokensInterfaceProps> = ({
             <Button onClick={() => onOpenChange(false)} disabled={isPending} fullWidth>
               Cancel
             </Button>
-            <Button
-              variant="primary"
-              onClick={onSellAll}
-              loading={isPending}
-              disabled={isPending}
-              fullWidth
-            >
-              {confirmLabel}
-            </Button>
+            <OptimismAction busy={isPending} error={error}>
+              <Button
+                variant="primary"
+                onClick={onSellAll}
+                loading={isPending}
+                disabled={isPending}
+                fullWidth
+              >
+                {confirmLabel}
+              </Button>
+            </OptimismAction>
           </>
           )
         )
       }
     >
       <div className="space-y-4">
-        {isError && <ErrorPanel title="The sell run stopped" error={error} onDismiss={reset} />}
+        {isError && !isWalletStop(error) && <ErrorPanel title="The sell run stopped" error={error} onDismiss={reset} />}
         {status === "succeeded" && runNotice}
 
         {status !== "idle" && (

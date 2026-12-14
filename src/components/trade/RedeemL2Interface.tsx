@@ -1,9 +1,12 @@
+import { OptimismAction } from "@/components/OptimismAction";
+import { useHoldWallet } from "@/stores/walletHoldStore";
 import { Button, Dialog, EmptyState, ErrorPanel, Panel } from "@/components/ui";
 import type { TxProgressState } from "@/hooks/useTxProgress";
 import { formatAmount } from "@/utils/format";
 import { REDEEM_PHASES, runStatus } from "@/utils/txPhases";
 import React, { useEffect } from "react";
 import { RunLedger } from "./RunLedger";
+import { isWalletStop } from "@/utils/walletGuard";
 
 export interface RedeemL2InterfaceProps {
   open: boolean;
@@ -47,6 +50,8 @@ export const RedeemL2Interface: React.FC<RedeemL2InterfaceProps> = ({
   description = "Settled outcome tokens pay out at their resolved value, straight back to sUSDS.",
   payout,
 }) => {
+  // The receipt stays until it is closed, also when the wallet is gone by then
+  useHoldWallet(open && (isPending || isSuccess), true);
   const status = runStatus({ isPending, isSuccess, isError });
 
   // The figure is what the wallet holds *now*, so it goes stale the moment the run settles — the
@@ -90,15 +95,17 @@ export const RedeemL2Interface: React.FC<RedeemL2InterfaceProps> = ({
             <Button onClick={() => onOpenChange(false)} disabled={isPending} fullWidth>
               Cancel
             </Button>
-            <Button
-              variant="primary"
-              onClick={onRedeem}
-              loading={isPending}
-              disabled={isPending}
-              fullWidth
-            >
-              Redeem
-            </Button>
+            <OptimismAction busy={isPending} error={error}>
+              <Button
+                variant="primary"
+                onClick={onRedeem}
+                loading={isPending}
+                disabled={isPending}
+                fullWidth
+              >
+                Redeem
+              </Button>
+            </OptimismAction>
           </>
           )
         )
@@ -106,7 +113,7 @@ export const RedeemL2Interface: React.FC<RedeemL2InterfaceProps> = ({
     >
       {hasBody && (
         <div className="space-y-4">
-          {isError && <ErrorPanel title="The redemption stopped" error={error} onDismiss={reset} />}
+          {isError && !isWalletStop(error) && <ErrorPanel title="The redemption stopped" error={error} onDismiss={reset} />}
 
           {showPayout && payout && payout.amount === 0 && (
             <Panel title="These positions settled at zero">

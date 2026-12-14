@@ -1,11 +1,13 @@
 import * as Popover from "@radix-ui/react-popover";
+import { NetworkNote } from "@/components/OptimismAction";
 import { Avatar, Badge, Button, Skeleton } from "@/components/ui";
 import { ChevronDownIcon, ExternalIcon } from "@/components/ui/icons";
 import { useCheckOldTradeExecutorCreated } from "@/hooks/useCheckTradeExecutorCreated";
+import { useOtherNetwork } from "@/hooks/useOtherNetwork";
 import { useProfiles } from "@/hooks/useProfiles";
 import { useTradeWalletStatus } from "@/hooks/useTradeWalletStatus";
 import { useWalletStore } from "@/stores/walletStore";
-import { collateral } from "@/utils/constants";
+import { CHAIN_ID, collateral, SUPPORTED_CHAINS } from "@/utils/constants";
 import { superbridgeSusdsUrl } from "@/utils/susdsBridge";
 import { formatAddress, formatTokenAmount } from "@/utils/format";
 import { useMemo, useState } from "react";
@@ -13,13 +15,15 @@ import { useDisconnect } from "wagmi";
 import { DepositInterface } from "./DepositInterface";
 import { WithdrawInterface } from "./WithdrawInterface";
 
+const EXPLORER = SUPPORTED_CHAINS[CHAIN_ID].blockExplorers.default.url;
+
 /**
  * The trade wallet lives in the header once it exists, so its balance is
  * always on screen while you read a table. It used to be a full-width dark
  * card pushing the actual content down the page.
  */
 export function TradeWalletMenu() {
-  const { account, chain, tradeExecutor, isCreated, balance, isBalanceLoading, isUseOldWallet } =
+  const { account, tradeExecutor, isCreated, balance, isBalanceLoading, isUseOldWallet } =
     useTradeWalletStatus();
   const toggleIsUseOldWallet = useWalletStore((s) => s.toggleIsUseOldWallet);
   // Only surfaced to accounts that actually deployed one — there is nothing to
@@ -28,6 +32,7 @@ export function TradeWalletMenu() {
   const { data: oldExecutor } = useCheckOldTradeExecutorCreated(account);
   const hasDeprecatedWallet = !!oldExecutor?.isCreated;
   const { disconnect } = useDisconnect();
+  const { isElsewhere, network, problem, askToSwitch, label } = useOtherNetwork();
 
   const [depositOpen, setDepositOpen] = useState(false);
   const [withdrawOpen, setWithdrawOpen] = useState(false);
@@ -38,12 +43,13 @@ export function TradeWalletMenu() {
 
   if (!account) return null;
 
-  const explorer = chain?.blockExplorers?.default?.url;
-
   return (
     <>
       <Popover.Root>
-        <Popover.Trigger className="ef-pill-btn">
+        <Popover.Trigger
+          className="ef-pill-btn"
+          title={isElsewhere ? `Your wallet is on ${network}` : undefined}
+        >
           <Avatar address={account} src={profile?.avatarUrl} size={22} />
           {isCreated ? (
             isBalanceLoading ? (
@@ -56,6 +62,9 @@ export function TradeWalletMenu() {
             )
           ) : (
             <span className="text-ink-2">{formatAddress(account)}</span>
+          )}
+          {isElsewhere && (
+            <span className="dp-net-dot" role="img" aria-label={`Your wallet is on ${network}`} />
           )}
           <ChevronDownIcon className="text-ink-4" />
         </Popover.Trigger>
@@ -84,6 +93,25 @@ export function TradeWalletMenu() {
               </div>
             </div>
 
+            {isElsewhere && (
+              <div className="border-b border-rule px-4 py-3">
+                <p className="dp-net-name">{network.replace(/^a/, "A")}</p>
+                <NetworkNote className="mt-1">
+                  {problem ??
+                    "You can read everything from here. Trading and your trade wallet need Optimism."}
+                </NetworkNote>
+                <Button
+                  size="sm"
+                  variant="primary"
+                  fullWidth
+                  className="mt-3"
+                  onClick={() => void askToSwitch()}
+                >
+                  {label}
+                </Button>
+              </div>
+            )}
+
             {isCreated && tradeExecutor && (
               <div className="border-b border-rule px-4 py-3">
                 <div className="flex items-center justify-between gap-2">
@@ -94,7 +122,7 @@ export function TradeWalletMenu() {
                 </div>
 
                 <a
-                  href={explorer ? `${explorer}/address/${tradeExecutor}` : undefined}
+                  href={`${EXPLORER}/address/${tradeExecutor}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="mt-1 inline-flex items-center gap-1 font-mono text-body text-primary transition-colors hover:text-primary-hover"

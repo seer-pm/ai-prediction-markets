@@ -310,6 +310,44 @@
     justify-content: flex-end;
   }
 }
+/* A wallet on another network: a dot in the wallet button, and a line above what needs Optimism */
+.dp-net-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--warn);
+}
+.dp-net-name {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--warn);
+}
+.dp-net-note {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  text-align: start;
+  text-wrap: pretty;
+}
+.dp-net-act {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+/* Above a dialog's buttons: they are stacked from the bottom up on a phone, and side by side from 640px */
+.dp-dialog-foot > .dp-net-note {
+  order: 1;
+}
+@media (min-width: 640px) {
+  .dp-dialog-foot:has(> .dp-net-note) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .dp-dialog-foot > .dp-net-note {
+    order: -1;
+    grid-column: 1 / -1;
+  }
+}
 @media (min-width: 1024px) {
   .ef-sheet.dp-sheet--lg {
     width: 896px;

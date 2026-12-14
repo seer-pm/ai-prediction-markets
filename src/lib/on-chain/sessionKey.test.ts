@@ -8,22 +8,26 @@ const chain = vi.hoisted(() => ({
   grant: vi.fn(),
   sent: [] as Array<{ from: string; to: string; value: bigint }>,
   sendFails: false,
+  topUp: vi.fn(),
+  connected: undefined as string | undefined,
 }));
 
 vi.mock("@/config/wagmi", () => ({ config: {}, OPTIMISM_TRANSPORT: {} }));
 vi.mock("@wagmi/core", () => ({
   readContract: async (_config: unknown, { functionName }: { functionName: string }) =>
-    functionName === "permitted" ? chain.permitted : chain.expire,
-  writeContract: async (_config: unknown, request: { args: [string, bigint] }) => {
-    chain.grant(request.args[0]);
-    return "0xgrant";
-  },
-  getAccount: () => ({ address: OWNER }),
+    functionName === "owner" ? OWNER : functionName === "permitted" ? chain.permitted : chain.expire,
+  getAccount: () => ({ address: chain.connected }),
   getBalance: async (_config: unknown, { address }: { address: string }) => ({
     value: chain.balances[address.toLowerCase()] ?? 0n,
   }),
   estimateFeesPerGas: async () => ({ maxFeePerGas: 1n }),
-  sendTransaction: vi.fn(),
+}));
+vi.mock("@/utils/onOptimism", () => ({
+  writeContract: async (_config: unknown, request: { account: string; args: [string, bigint] }) => {
+    chain.grant(request.args[0], request.account);
+    return "0xgrant";
+  },
+  sendTransaction: async (_config: unknown, request: unknown) => chain.topUp(request),
 }));
 vi.mock("../toastify", () => ({
   handleTx: async (write: () => Promise<unknown>) => {
@@ -51,11 +55,14 @@ vi.mock("viem", async (importOriginal) => ({
 }));
 
 import { useOwnTradeStore } from "@/stores/ownTradeStore";
+import { DISCONNECTED, WalletStopError } from "@/utils/walletGuard";
 import {
   SessionKeyManager,
   authorizeSessionKey,
+  fundSessionKey,
   getSessionAccount,
   sweepRetiredSessionKeys,
+  withdrawFundSessionKey,
   withRunLock,
 } from "./sessionKey";
 
@@ -192,7 +199,7 @@ describe("session key rotation", () => {
     const account = await authorizeSessionKey(EXECUTOR, vi.fn());
 
     expect(account.address).not.toBe(old);
-    expect(chain.grant).toHaveBeenCalledWith(account.address);
+    expect(chain.grant).toHaveBeenCalledWith(account.address, OWNER);
     // The old key is retired, not deleted; holding no gas, the sweep then forgets it.
     await sweepRetiredSessionKeys();
     expect(SessionKeyManager.getRetired()).toEqual([]);
@@ -224,7 +231,7 @@ describe("session key rotation", () => {
     const account = await authorizeSessionKey(EXECUTOR, vi.fn());
 
     expect(account.address).toBe(fresh);
-    expect(chain.grant).toHaveBeenCalledWith(fresh);
+    expect(chain.grant).toHaveBeenCalledWith(fresh, OWNER);
   });
 
   it("does not wait for the full window on an unwind, so it neither prompts nor rotates", async () => {
@@ -288,5 +295,48 @@ describe("sweepRetiredSessionKeys", () => {
 
     expect(chain.sent).toEqual([]);
     expect(SessionKeyManager.getRetired()).toEqual([]);
+  });
+});
+
+describe("a run's gas", () => {
+  const reset = () => {
+    localStorage.clear();
+    chain.balances = {};
+    chain.sent = [];
+    chain.sendFails = false;
+    chain.connected = undefined;
+    chain.topUp.mockReset();
+  };
+  const key = () => getSessionAccount(() => {}).address.toLowerCase();
+
+  it("stays on the key while nobody is known to have paid for it", async () => {
+    reset(); // runs first: no run in this file has funded a key yet
+    chain.balances[key()] = 100_000n;
+    await withdrawFundSessionKey();
+    expect(chain.sent).toEqual([]);
+  });
+
+  it("is asked of the trade wallet's owner, and goes back there when the wallet has moved or gone", async () => {
+    reset();
+    await fundSessionKey(OWNER, 100_000n, vi.fn());
+    expect(chain.topUp).toHaveBeenCalledWith(
+      expect.objectContaining({ account: OWNER, value: 100_000n }),
+    );
+    for (const connected of ["0x00000000000000000000000000000000000000b2", undefined]) {
+      chain.connected = connected;
+      chain.sent = [];
+      chain.balances[key()] = 100_000n;
+      await withdrawFundSessionKey();
+      expect(chain.sent).toEqual([{ from: key(), to: OWNER, value: 70_000n }]);
+    }
+  });
+
+  it("passes on why the wallet stopped, and keeps its own words for anything else", async () => {
+    reset();
+    const stop = new WalletStopError(DISCONNECTED);
+    chain.topUp.mockRejectedValueOnce(stop);
+    await expect(fundSessionKey(OWNER, 1n, vi.fn())).rejects.toBe(stop);
+    chain.topUp.mockRejectedValueOnce(new Error("User rejected the request."));
+    await expect(fundSessionKey(OWNER, 1n, vi.fn())).rejects.toThrow("Failed to fund session key");
   });
 });

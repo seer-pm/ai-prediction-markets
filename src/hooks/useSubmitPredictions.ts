@@ -6,9 +6,11 @@ import {
   type PredictionLeg,
   type SubmissionContestId,
 } from "@/utils/predictionSubmission";
+import { config } from "@/config/wagmi";
+import { signMessage } from "@/utils/onOptimism";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
-import { useAccount, useSignMessage } from "wagmi";
+import { useWalletAccount } from "@/stores/walletHoldStore";
 
 export interface LeaderboardSubmission {
   contest: SubmissionContestId;
@@ -54,8 +56,7 @@ export function toastSubmitFailed(error: unknown) {
  * not hold up — or roll back — a trade that is already on its way.
  */
 export function useSubmitPredictions() {
-  const { address: account } = useAccount();
-  const { signMessageAsync } = useSignMessage();
+  const account = useWalletAccount();
   const queryClient = useQueryClient();
 
   const sign = useCallback(
@@ -63,7 +64,7 @@ export function useSubmitPredictions() {
       if (!account) throw new Error("Connect a wallet first.");
       const canonical = canonicalLegs(legs);
       const issuedAt = new Date().toISOString();
-      const signature = await signMessageAsync({
+      const signature = await signMessage(config, {
         account,
         message: submissionSignatureMessage({
           address: account,
@@ -74,7 +75,7 @@ export function useSubmitPredictions() {
       });
       return { address: account, contest, legs: canonical, issuedAt, signature };
     },
-    [account, signMessageAsync],
+    [account],
   );
 
   const send = useCallback(

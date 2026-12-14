@@ -1,5 +1,5 @@
 import { TradeExecutorAbi } from "@/abis/TradeExecutorAbi";
-import { config, OPTIMISM_TRANSPORT } from "@/config/wagmi";
+import { config } from "@/config/wagmi";
 import { useOwnTradeStore } from "@/stores/ownTradeStore";
 import type { TxStateChange } from "@/types";
 import { isTwoStringsEqual } from "@/utils/common";
@@ -8,15 +8,15 @@ import {
   getAccount,
   getBalance,
   readContract,
-  sendTransaction,
-  writeContract,
 } from "@wagmi/core";
-import { Address, createWalletClient } from "viem";
+import { Address } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { handleTx, nextNonce, noteNonce, noteSentBlock, waitForSentBlock } from "../toastify";
 import { CHAIN_ID } from "@/utils/constants";
 import { TradeError } from "@/utils/errors";
-import { optimism } from "viem/chains";
+import { sendTransaction, writeContract } from "@/utils/onOptimism";
+import { WalletStopError } from "@/utils/walletGuard";
+import { createSessionWallet } from "./sessionWallet";
 
 type SessionKeyData = {
   privateKey: `0x${string}`;
@@ -134,11 +134,36 @@ export const getSessionAccount = (onStateChange: TxStateChange) => {
   return sessionAccount!;
 };
 
-export const fundSessionKey = async (gasCost: bigint, onStateChange: TxStateChange) => {
+const owners = new Map<Address, Address>();
+
+/** The wallet a trade wallet belongs to, fixed when it was made: the only one that can sign for it. */
+export const readOwner = async (tradeExecutor: Address): Promise<Address> => {
+  const known = owners.get(tradeExecutor);
+  if (known) return known;
+  const owner = (await readContract(config, {
+    address: tradeExecutor,
+    abi: TradeExecutorAbi,
+    functionName: "owner",
+    chainId: CHAIN_ID,
+  })) as Address;
+  owners.set(tradeExecutor, owner);
+  return owner;
+};
+
+/** Whose run funded the key last, and so where its leftover gas goes. */
+let gasOwner: Address | undefined;
+
+export const fundSessionKey = async (
+  owner: Address,
+  gasCost: bigint,
+  onStateChange: TxStateChange,
+) => {
   const sessionAccount = getSessionAccount(onStateChange);
   // Check if session key exists and has sufficient balance
+  gasOwner = owner;
   const data = await getBalance(config, {
     address: sessionAccount.address,
+    chainId: CHAIN_ID,
   });
   const balance = data.value;
   if (balance >= gasCost) {
@@ -152,6 +177,7 @@ export const fundSessionKey = async (gasCost: bigint, onStateChange: TxStateChan
   });
   const result = await handleTx(() =>
     sendTransaction(config, {
+      account: owner,
       to: sessionAccount!.address,
       value: gasCost - balance,
     }),
@@ -159,6 +185,7 @@ export const fundSessionKey = async (gasCost: bigint, onStateChange: TxStateChan
 
   // The key is kept: part of a top-up may have landed, and the next run tops up only the rest.
   if (!result.status) {
+    if (result.error instanceof WalletStopError) throw result.error;
     throw new Error("Failed to fund session key");
   }
   // A node that has not seen the top-up refuses the next batch as unfunded.
@@ -174,22 +201,22 @@ export const withdrawFundSessionKey = async () => {
     await waitForSentBlock();
     const data = await getBalance(config, {
       address: sessionAccount.address,
+      chainId: CHAIN_ID,
     });
     const balance = data.value;
     const { maxFeePerGas } = await estimateFeesPerGas(config, { chainId: CHAIN_ID });
     const sendTxGasCost = 30_000n * maxFeePerGas;
-    if (balance > sendTxGasCost) {
-      const sessionWallet = createWalletClient({
-        account: sessionAccount,
-        chain: optimism,
-        transport: OPTIMISM_TRANSPORT,
-      });
+    // Not the account connected by now: the wallet can have changed accounts, or be gone, while the
+    // run went on. With nobody to send it to, the gas stays on the key for the next run.
+    const to = gasOwner ?? getAccount(config).address;
+    if (to && balance > sendTxGasCost) {
+      const sessionWallet = createSessionWallet(sessionAccount);
       // On the batches' nonce sequence: a nonce read from a lagging node could otherwise be the
       // one a still-pending batch holds.
       const nonce = await nextNonce(sessionAccount.address);
       const result = await handleTx(() =>
         sessionWallet.sendTransaction({
-          to: getAccount(config).address,
+          to,
           value: balance - sendTxGasCost,
           nonce,
         }),
@@ -210,11 +237,14 @@ export const sweepRetiredSessionKeys = async () => {
   for (const retired of SessionKeyManager.getRetired()) {
     try {
       const account = privateKeyToAccount(retired.privateKey);
-      const { value: balance } = await getBalance(config, { address: account.address });
+      const { value: balance } = await getBalance(config, {
+        address: account.address,
+        chainId: CHAIN_ID,
+      });
       const { maxFeePerGas } = await estimateFeesPerGas(config, { chainId: CHAIN_ID });
       const sendTxGasCost = 30_000n * maxFeePerGas;
       if (balance > sendTxGasCost) {
-        const wallet = createWalletClient({ account, chain: optimism, transport: OPTIMISM_TRANSPORT });
+        const wallet = createSessionWallet(account);
         const nonce = await nextNonce(account.address);
         const result = await handleTx(() =>
           wallet.sendTransaction({ to: retired.owner, value: balance - sendTxGasCost, nonce }),
@@ -237,17 +267,20 @@ export const authorizeSessionKey = async (
 ) => {
   let sessionAccount = getSessionAccount(onStateChange);
   // Set session key in contract
-  const [currentSessionKey, currentExpiry] = await Promise.all([
+  const [currentSessionKey, currentExpiry, owner] = await Promise.all([
     readContract(config, {
       address: tradeExecutor,
       abi: TradeExecutorAbi,
       functionName: "permitted",
+      chainId: CHAIN_ID,
     }),
     readContract(config, {
       address: tradeExecutor,
       abi: TradeExecutorAbi,
       functionName: "expire",
+      chainId: CHAIN_ID,
     }),
+    readOwner(tradeExecutor),
   ]);
   const atLeastFromNow =
     Number(currentExpiry) > Math.floor(new Date().getTime() / 1000) + minPermissionSeconds;
@@ -257,8 +290,7 @@ export const authorizeSessionKey = async (
     // A new permission is about to be signed anyway, so it goes to a fresh key at no extra prompt:
     // a copy of the old key, wherever it ended up, stops working when its own hour does. A key that
     // never held a permission is kept — rotating it would only churn keys on a rejected prompt.
-    const owner = getAccount(config).address;
-    if (SessionKeyManager.getData()?.granted !== false && owner) {
+    if (SessionKeyManager.getData()?.granted !== false) {
       SessionKeyManager.rotate(owner);
       sessionAccount = getSessionAccount(() => {});
       onStateChange({ phase: "authorize", label: "Created a fresh signing key for this run." });
@@ -272,6 +304,7 @@ export const authorizeSessionKey = async (
     });
     const result = await handleTx(() =>
       writeContract(config, {
+        account: owner,
         address: tradeExecutor,
         abi: TradeExecutorAbi,
         functionName: "setTemporaryPermission",
@@ -280,6 +313,7 @@ export const authorizeSessionKey = async (
     );
 
     if (!result.status) {
+      if (result.error instanceof WalletStopError) throw result.error;
       throw new Error("Failed to authorize session key");
     }
     SessionKeyManager.markGranted();

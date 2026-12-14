@@ -3,13 +3,15 @@ import { queryClient } from "@/config/queryClient";
 import { config } from "@/config/wagmi";
 import { toastifySendCallsTx, toastifyTx } from "@/lib/toastify";
 import { CHAIN_ID, collateral, PSM3_ADDRESSES } from "@/utils/constants";
+import { writeContract } from "@/utils/onOptimism";
+import { withNote } from "@/utils/walletGuard";
 import { useMutation } from "@tanstack/react-query";
-import { getAccount, writeContract } from "@wagmi/core";
 import { Address, encodeFunctionData } from "viem";
 import { Execution } from "./useCheck7702Support";
 import { PSM3Abi } from "@/abis/PSM3Abi";
 
 interface WithdrawProps {
+  account: Address;
   asset: Address;
   amount: bigint;
   convertAmount: bigint;
@@ -18,13 +20,13 @@ interface WithdrawProps {
 }
 
 async function withdrawAsset({
+  account,
   asset,
   amount,
   convertAmount,
   use7702,
   convertToken,
 }: WithdrawProps) {
-  const account = getAccount(config).address;
   const calls: Execution[] = [];
   if (use7702) {
     calls.push({
@@ -46,7 +48,7 @@ async function withdrawAsset({
         args: [collateral.address, asset, amount, convertAmount, account, 0n],
       }),
     });
-    const result = await toastifySendCallsTx(calls, config, {
+    const result = await toastifySendCallsTx(account, calls, config, {
       txSent: { title: "Converting to sUSDS..." },
       txSuccess: { title: "Tokens converted!" },
     });
@@ -58,10 +60,10 @@ async function withdrawAsset({
     const approveResult = await toastifyTx(
       () =>
         writeContract(config, {
+          account,
           address: collateral.address,
           abi: erc20Abi,
           functionName: "approve",
-          chainId: CHAIN_ID,
           args: [PSM3_ADDRESSES[CHAIN_ID], amount],
         }),
       {
@@ -75,10 +77,10 @@ async function withdrawAsset({
     const result = await toastifyTx(
       () =>
         writeContract(config, {
+          account,
           address: PSM3_ADDRESSES[CHAIN_ID],
           abi: PSM3Abi,
           functionName: "swapExactIn",
-          chainId: CHAIN_ID,
           args: [collateral.address, asset, amount, convertAmount, account, 0n],
         }),
       {
@@ -87,7 +89,11 @@ async function withdrawAsset({
       },
     );
     if (!result.status) {
-      throw result.error;
+      throw withNote(
+        result.error,
+        account,
+        (owner) => `Nothing was converted: your tokens are still in the wallet ${owner}.`,
+      );
     }
     return result;
   }

@@ -1,8 +1,5 @@
-import { sendTransaction } from "@wagmi/core";
-import { Address, TransactionReceipt, encodeFunctionData } from "viem";
+import { Address, encodeFunctionData } from "viem";
 import { Execution } from "../../hooks/useCheck7702Support";
-import { config } from "@/config/wagmi";
-import { toastifyTx } from "@/lib/toastify";
 import { UniswapQuoteTradeResult } from "@/types";
 import { UNISWAP_ROUTER_ADDRESSES, CHAIN_ID } from "@/utils/constants";
 
@@ -31,26 +28,6 @@ const SwapRouterAbi = [
     type: "function",
   },
 ] as const;
-
-export async function executeUniswapTrade(
-  quote: UniswapQuoteTradeResult,
-  account: Address,
-  slippagePercent: number = 0.5 // 0.5% slippage by default
-): Promise<TransactionReceipt> {
-  const result = await toastifyTx(
-    async () => sendTransaction(config, getUniswapTradeExecution(quote, account, slippagePercent)),
-    {
-      txSent: { title: "Executing trade..." },
-      txSuccess: { title: "Trade executed!" },
-    }
-  );
-
-  if (!result.status) {
-    throw result.error;
-  }
-
-  return result.receipt;
-}
 
 export function getUniswapTradeExecution(
   quote: UniswapQuoteTradeResult,

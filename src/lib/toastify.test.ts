@@ -14,6 +14,7 @@ const chain = vi.hoisted(() => ({
   prepareTransactionRequest: vi.fn(),
   signTransaction: vi.fn(),
   sendRawTransaction: vi.fn(),
+  writeContract: vi.fn(),
 }));
 
 vi.mock("@wagmi/core", () => ({
@@ -24,16 +25,16 @@ vi.mock("@wagmi/core", () => ({
   estimateFeesPerGas: chain.estimateFeesPerGas,
   getCallsStatus: vi.fn(),
   getTransactionReceipt: vi.fn(),
-  sendCalls: vi.fn(),
   waitForCallsStatus: vi.fn(),
-  writeContract: vi.fn(),
   ConnectorNotConnectedError: class extends Error {},
 }));
 vi.mock("@/config/wagmi", () => ({ config: {}, OPTIMISM_TRANSPORT: {} }));
+vi.mock("@/utils/onOptimism", () => ({ writeContract: chain.writeContract, sendCalls: vi.fn() }));
 vi.mock("@/hooks/useCheck7702Support", () => ({}));
 vi.mock("./on-chain/sessionKey", () => ({
   authorizeSessionKey: chain.authorizeSessionKey,
   fundSessionKey: chain.fundSessionKey,
+  readOwner: async () => OWNER,
 }));
 vi.mock("viem", async (importOriginal) => ({
   ...(await importOriginal<typeof import("viem")>()),
@@ -44,6 +45,7 @@ vi.mock("viem", async (importOriginal) => ({
   }),
 }));
 
+const OWNER = "0x1111111111111111111111111111111111111111";
 const EXECUTOR = "0x00000000000000000000000000000000000000ee";
 const call = { to: "0x00000000000000000000000000000000000000c1", data: "0x" } as const;
 const batch = (message: string) => ({ calls: [call], message, skipFailCalls: false });
@@ -195,7 +197,10 @@ describe("funds", () => {
 
     // Estimate 10 with 50% headroom.
     const feeCap = 15n;
-    expect(chain.fundSessionKey.mock.calls[0][0]).toBe(OPTIMISM_MAX_TX_GAS * 2n * feeCap);
+    expect(chain.fundSessionKey.mock.calls[0].slice(0, 2)).toEqual([
+      OWNER,
+      OPTIMISM_MAX_TX_GAS * 2n * feeCap,
+    ]);
     expect(chain.prepareTransactionRequest.mock.calls[0][0]).toMatchObject({
       gas: OPTIMISM_MAX_TX_GAS,
       maxFeePerGas: feeCap,

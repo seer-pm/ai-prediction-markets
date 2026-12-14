@@ -3,7 +3,9 @@ import { config } from "@/config/wagmi";
 import { readContractsInBatch } from "@/lib/on-chain/readContractsInBatch";
 import { noteSentBlock, toastifyTx, waitForSentBlock } from "@/lib/toastify";
 import { CHAIN_ID, CONDITIONAL_TOKENS } from "@/utils/constants";
-import { estimateGas, readContract, sendTransaction } from "@wagmi/core";
+import { sendTransaction } from "@/utils/onOptimism";
+import { withNote } from "@/utils/walletGuard";
+import { estimateGas, readContract } from "@wagmi/core";
 import {
   Address,
   bytesToHex,
@@ -384,10 +386,16 @@ export async function recoverPositions({
 
     onProgress({ step, count });
     const result = await toastifyTx(
-      () => sendTransaction(config, { to: call.to, data: call.data, chainId: CHAIN_ID }),
+      () => sendTransaction(config, { account: owner, to: call.to, data: call.data }),
       { txSent: { title: STEP_LABELS[step] }, txSuccess: { title: `${STEP_LABELS[step]}: done` } },
     );
-    if (!result.status) throw result.error;
+    if (!result.status) {
+      throw withNote(
+        result.error,
+        owner,
+        (name) => `Nothing is lost: come back to this page with ${name} and it goes on from here.`,
+      );
+    }
     noteSentBlock(result.receipt);
   }
   throw new Error("The recovery did not finish. Reload the page to see where it stands, then continue.");

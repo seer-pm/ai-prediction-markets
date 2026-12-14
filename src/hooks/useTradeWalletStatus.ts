@@ -1,4 +1,5 @@
 import { collateral } from "@/utils/constants";
+import { useWalletAccount } from "@/stores/walletHoldStore";
 import { useWalletStore } from "@/stores/walletStore";
 import { useAccount } from "wagmi";
 import { useCheckTradeExecutorCreated } from "./useCheckTradeExecutorCreated";
@@ -15,7 +16,8 @@ export type ReadinessStep = "connect" | "create" | "fund" | "ready";
  * both read this instead.
  */
 export function useTradeWalletStatus() {
-  const { address: account, chain, isConnected, isConnecting } = useAccount();
+  const { isConnected, isConnecting } = useAccount();
+  const account = useWalletAccount();
   const isUseOldWallet = useWalletStore((s) => s.isUseOldWallet);
 
   const { data: executor, isLoading: isCheckingExecutor } = useCheckTradeExecutorCreated(account);
@@ -47,7 +49,6 @@ export function useTradeWalletStatus() {
 
   return {
     account,
-    chain,
     isConnected,
     isConnecting,
     tradeExecutor,

@@ -1,6 +1,10 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("wagmi", async (real) => ({
+  ...(await real<object>()),
+  useAccount: () => ({ address: undefined, isConnected: true, chainId: 10 }),
+}));
 vi.mock("@/hooks/useTradeWalletStatus", () => ({
   useTradeWalletStatus: () => ({ account: undefined, tradeExecutor: undefined }),
 }));

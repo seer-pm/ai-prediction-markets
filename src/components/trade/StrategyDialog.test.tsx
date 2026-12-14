@@ -1,6 +1,10 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("wagmi", async (real) => ({
+  ...(await real<object>()),
+  useAccount: () => ({ address: undefined, isConnected: true, chainId: 10 }),
+}));
 vi.mock("@/hooks/useTradeWalletStatus", () => ({
   useTradeWalletStatus: () => ({
     account: undefined,
@@ -31,7 +35,7 @@ const idle = {
   },
 };
 
-const renderDialog = (onSubmit = vi.fn()) => {
+const renderDialog = (onSubmit = vi.fn(), blockedReason?: string) => {
   render(
     <TooltipProvider>
       <StrategyDialog
@@ -44,6 +48,7 @@ const renderDialog = (onSubmit = vi.fn()) => {
         hasPositions={false}
         mutation={idle}
         onSubmit={onSubmit}
+        blockedReason={blockedReason}
         minAmount={{ value: "0.81", reason: "it is split across 55 markets." }}
       />
     </TooltipProvider>,
@@ -56,6 +61,19 @@ const typeAmount = async (value: string) => {
   // react-hook-form validates on change, asynchronously.
   await new Promise((resolve) => setTimeout(resolve, 0));
 };
+
+describe("StrategyDialog on Enter", () => {
+  afterEach(cleanup);
+
+  // Enter submits the form without its button, and so past whatever switched the button off
+  it("does not run while its button says why it can't", async () => {
+    const onSubmit = renderDialog(vi.fn(), "Prices are being read.");
+    await typeAmount("5");
+    fireEvent.submit(document.querySelector("form")!);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+});
 
 describe("StrategyDialog minimum amount", () => {
   afterEach(cleanup);

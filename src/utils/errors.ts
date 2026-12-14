@@ -1,3 +1,5 @@
+import { WalletStopError } from "./walletGuard";
+
 /**
  * Turns whatever the chain, the wallet or the strategy layer threw into
  * something a person can act on.
@@ -178,6 +180,10 @@ export function describeError(error: unknown): DescribedError {
 
   if (error instanceof TradeError) {
     return { headline: error.message, recovery: error.recovery };
+  }
+
+  if (error instanceof WalletStopError) {
+    return { headline: error.message, recovery: error.note };
   }
 
   if (typeof error === "string") {

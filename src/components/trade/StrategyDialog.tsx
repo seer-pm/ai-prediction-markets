@@ -1,3 +1,5 @@
+import { OptimismAction } from "@/components/OptimismAction";
+import { useHoldWallet } from "@/stores/walletHoldStore";
 import { AmountInput, Button, Dialog, ErrorPanel, Panel, Switch, Tooltip } from "@/components/ui";
 import { InfoIcon } from "@/components/ui/icons";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
@@ -7,6 +9,7 @@ import {
   useSubmitPredictions,
   type LeaderboardSubmission,
 } from "@/hooks/useSubmitPredictions";
+import { useRecheckAmount } from "@/hooks/useRecheckAmount";
 import { useTradeWalletStatus } from "@/hooks/useTradeWalletStatus";
 import { DepositInterface } from "./DepositInterface";
 import type { TxProgressState } from "@/hooks/useTxProgress";
@@ -19,6 +22,7 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { formatUnits } from "viem";
 import { RunLedger } from "./RunLedger";
+import { isWalletStop } from "@/utils/walletGuard";
 
 export interface PreflightStat {
   label: string;
@@ -148,7 +152,10 @@ export function StrategyDialog({
     reset,
     setValue,
     watch,
+    trigger,
+    getValues,
   } = useForm<FormValues>({ mode: "onChange", defaultValues: { amount: "" } });
+  useRecheckAmount({ getValues, trigger }, balance?.value);
 
   const amount = watch("amount");
   useEffect(() => {
@@ -164,6 +171,8 @@ export function StrategyDialog({
   const { sign, send } = useSubmitPredictions();
   const [isSigning, setIsSigning] = useState(false);
   const [signError, setSignError] = useState<string | null>(null);
+  // The wallet's network or account stopped the signature: said beside the button
+  const [signStop, setSignStop] = useState<unknown>();
   const switchId = useId();
 
   /**
@@ -172,11 +181,19 @@ export function StrategyDialog({
    * the worse surprise. The save itself is not awaited — see `useSubmitPredictions`.
    */
   const run = async (value: string) => {
+    // The button's own stops. Enter submits without the button, so they are checked here as well.
+    if (mutation.isPending || isSigning || disabledReason) return;
+    setSignStop(undefined);
     if (leaderboardSubmission && submitToLeaderboard && leaderboardSubmission.legs.length > 0) {
       setSignError(null);
       setIsSigning(true);
-      const signed = await sign(leaderboardSubmission).catch(() => null);
+      let stop: unknown;
+      const signed = await sign(leaderboardSubmission).catch((error) => {
+        stop = isWalletStop(error) ? error : undefined;
+        return null;
+      });
       setIsSigning(false);
+      if (stop) return setSignStop(stop);
       if (!signed) {
         setSignError(
           "The leaderboard submission was not signed, so nothing ran. Sign it, or turn off Leaderboard submit to trade without it.",
@@ -193,12 +210,15 @@ export function StrategyDialog({
     if (!open) {
       reset();
       setSignError(null);
+      setSignStop(undefined);
       mutation.progress.reset();
       mutation.reset();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, reset]);
 
+  // The receipt stays until it is closed, also when the wallet is gone by then
+  useHoldWallet(open && (mutation.isPending || mutation.isSuccess), true);
   const status = runStatus(mutation);
   // Balances still loading means we do not yet know, so hold the requirement back.
   const needsAmount = hasPositions === false && !balancesLoading;
@@ -238,23 +258,29 @@ export function StrategyDialog({
             >
               Cancel
             </Button>
-            <Button
-              type="submit"
+            <OptimismAction
+              busy={mutation.isPending || isSigning}
+              error={signStop ?? mutation.error}
               form={formId}
-              variant="primary"
-              loading={mutation.isPending || isSigning}
-              disabled={mutation.isPending || isSigning || !!disabledReason}
-              disabledReason={disabledReason}
-              fullWidth
             >
-              Execute strategy
-            </Button>
+              <Button
+                type="submit"
+                form={formId}
+                variant="primary"
+                loading={mutation.isPending || isSigning}
+                disabled={mutation.isPending || isSigning || !!disabledReason}
+                disabledReason={disabledReason}
+                fullWidth
+              >
+                Execute strategy
+              </Button>
+            </OptimismAction>
           </>
         )
       }
     >
       <div className="space-y-4">
-        {mutation.isError && (
+        {mutation.isError && !isWalletStop(mutation.error) && (
           <ErrorPanel title="The run stopped" error={mutation.error} onDismiss={mutation.reset} />
         )}
         {!!quotesError && <ErrorPanel title="Quotes could not be fetched" error={quotesError} />}

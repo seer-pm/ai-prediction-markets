@@ -5,7 +5,7 @@ import { NO_INDEX, YES_INDEX } from "@/utils/zcashMarkets";
 import { getZcashRoundMarketByTitle, type ZcashRoundId } from "@/utils/zcashRounds";
 import { useCallback, useMemo } from "react";
 import { zeroAddress } from "viem";
-import { useAccount } from "wagmi";
+import { useWalletAccount } from "@/stores/walletHoldStore";
 import { getVolumeUntilPrice } from "../lib/trade/getVolumeUntilPrice";
 import type { PricesState } from "@/components/contest/OldPricesNotice";
 import { useCheckTradeExecutorCreated } from "./useCheckTradeExecutorCreated";
@@ -136,7 +136,7 @@ const toRows = (
  * YES+NO is away from 1. `getZcashQuote` is what decides which shape that is.
  */
 export const useProcessZcashPredictions = (predictions: ZcashRow[], roundId: ZcashRoundId) => {
-  const { address: account } = useAccount();
+  const account = useWalletAccount();
   const { data: checkResult } = useCheckTradeExecutorCreated(account);
   const { data, isLoading, isFetching, error, refetch } = useZcashMarketsData(roundId);
   const tokens = useMemo(

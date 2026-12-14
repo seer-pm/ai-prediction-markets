@@ -6,9 +6,10 @@ import {
   sanitizeDisplayName,
   type Profile,
 } from "@/utils/profile";
+import { config } from "@/config/wagmi";
+import { signMessage } from "@/utils/onOptimism";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Address } from "viem";
-import { useSignMessage } from "wagmi";
 
 export interface ProfileDraft {
   displayName: string;
@@ -25,7 +26,6 @@ export interface ProfileDraft {
  * signature mismatch.
  */
 export function useSaveProfile(account: Address | undefined) {
-  const { signMessageAsync } = useSignMessage();
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -37,7 +37,7 @@ export function useSaveProfile(account: Address | undefined) {
       const xHandle = normalizeXHandle(draft.xHandle);
       const issuedAt = new Date().toISOString();
 
-      const signature = await signMessageAsync({
+      const signature = await signMessage(config, {
         account,
         message: profileSignatureMessage({ address: account, displayName, avatarUrl, xHandle, issuedAt }),
       });

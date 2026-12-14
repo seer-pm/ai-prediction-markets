@@ -1,7 +1,9 @@
+import { NetworkNote } from "@/components/OptimismAction";
 import { Button, Card, ErrorPanel, Skeleton } from "@/components/ui";
 import { CheckIcon } from "@/components/ui/icons";
 import { DepositInterface } from "@/components/trade/DepositInterface";
 import { useCreateTradeExecutor } from "@/hooks/useCreateTradeExecutor";
+import { useOtherNetwork } from "@/hooks/useOtherNetwork";
 import {
   useTradeWalletStatus,
   type ReadinessStep,
@@ -52,11 +54,13 @@ function Marker({
   );
 }
 
+const STEP_IDS = STEPS.map((s) => s.id);
+
 /**
  * Three steps stand between a new visitor and their first trade, and until now
  * none of them were named — the trade buttons were simply absent until all
  * three happened to be true. The rail states them, marks where you are, and
- * disappears entirely once you are through.
+ * disappears entirely once you are through. Being on another network is said on the first step.
  */
 export function ReadinessRail({ variant = "rail" }: { variant?: "rail" | "card" }) {
   const { step, account, tradeExecutor, isConnected, isCheckingExecutor } =
@@ -64,12 +68,39 @@ export function ReadinessRail({ variant = "rail" }: { variant?: "rail" | "card" 
   const { open } = useAppKit();
   const createTradeExecutor = useCreateTradeExecutor();
   const [depositOpen, setDepositOpen] = useState(false);
+  const { isElsewhere, network, problem, askToSwitch, label } = useOtherNetwork();
 
   if (step === "ready") return null;
 
-  const activeIndex = STEPS.findIndex((s) => s.id === step);
+  // Both steps left need the wallet on Optimism, so on another network that comes first: the same
+  // first step, now with the switch. Not while one is under way: that asks for the switch itself.
+  const mustSwitch = isElsewhere && !createTradeExecutor.isPending && !depositOpen;
+  const steps = mustSwitch
+    ? [
+        {
+          ...STEPS[0],
+          title: "Switch to Optimism",
+          blurb: `Your wallet is on ${network}. You can read everything from there; trading runs on Optimism.`,
+        },
+        ...STEPS.slice(1),
+      ]
+    : STEPS;
+  const activeIndex = mustSwitch ? 0 : STEP_IDS.indexOf(step);
+  const doneBefore = STEP_IDS.indexOf(step);
+  const stateOf = (index: number) =>
+    index === activeIndex ? "current" : index < doneBefore ? "done" : "todo";
 
   const action = (() => {
+    if (mustSwitch) {
+      return (
+        <>
+          {problem && <NetworkNote className="mb-2">{problem}</NetworkNote>}
+          <Button variant="primary" size="sm" onClick={() => void askToSwitch()}>
+            {label}
+          </Button>
+        </>
+      );
+    }
     if (step === "connect") {
       return (
         <Button
@@ -126,8 +157,8 @@ export function ReadinessRail({ variant = "rail" }: { variant?: "rail" | "card" 
         <div className="dp-setup">
           <p className="if-trade-label">Before your first trade</p>
           <ol className="dp-setup-steps">
-            {STEPS.map((item, index) => {
-              const state = index < activeIndex ? "done" : index === activeIndex ? "current" : "todo";
+            {steps.map((item, index) => {
+              const state = stateOf(index);
               return (
                 <li
                   key={item.id}
@@ -159,13 +190,8 @@ export function ReadinessRail({ variant = "rail" }: { variant?: "rail" | "card" 
     <>
       <Card flush>
         <ol className="flex flex-col divide-y divide-rule sm:flex-row sm:divide-x sm:divide-y-0">
-          {STEPS.map((item, index) => {
-            const state =
-              index < activeIndex
-                ? "done"
-                : index === activeIndex
-                  ? "current"
-                  : "todo";
+          {steps.map((item, index) => {
+            const state = stateOf(index);
             return (
               <li
                 key={item.id}

@@ -36,6 +36,7 @@ import { sweepRetiredSessionKeys } from "./lib/on-chain/sessionKey";
 import { useContestTabStore } from "./stores/contestTabStore";
 import { useRunRequestStore } from "./stores/runRequestStore";
 import { useThemeStore } from "./stores/themeStore";
+import { useWalletAccount } from "./stores/walletHoldStore";
 import { useDropRequestOnceConnected } from "./stores/walletRequestStore";
 import { ORIGINALITY_ROUND_3_INCORRECT } from "./utils/originalityRounds";
 import { contestPath, PATHS, type View } from "./utils/views";
@@ -77,6 +78,9 @@ function View({ children, title }: { children: ReactNode; title: string }) {
 
 const AppContent: React.FC = () => {
   const { address, isConnected } = useAccount();
+  // An open wallet dialog stays, also when the wallet drops out: it says so, and can connect again
+  const account = useWalletAccount();
+  const hasWallet = isConnected || (!address && !!account);
   const [profileOpen, setProfileOpen] = useState(false);
   useDropRequestOnceConnected(isConnected);
   const requestTab = useContestTabStore((state) => state.requestTab);
@@ -168,9 +172,9 @@ const AppContent: React.FC = () => {
       <SiteHeader
         view={route.view}
         navigate={navigate}
-        wallet={isConnected ? <TradeWalletMenu /> : <WalletConnect />}
-        menuWallet={isConnected ? <TradeWalletMenu /> : <WalletConnect block />}
-        onProfile={isConnected && address ? () => setProfileOpen(true) : undefined}
+        wallet={hasWallet ? <TradeWalletMenu /> : <WalletConnect />}
+        menuWallet={hasWallet ? <TradeWalletMenu /> : <WalletConnect block />}
+        onProfile={hasWallet && account ? () => setProfileOpen(true) : undefined}
       />
         <>
             {/* Settled payouts nobody has claimed. Renders nothing unless there are some, so it
@@ -268,7 +272,7 @@ const AppContent: React.FC = () => {
 
         <Footer />
 
-      {address && <ProfileHost open={profileOpen} onOpenChange={setProfileOpen} account={address} />}
+      {account && <ProfileHost open={profileOpen} onOpenChange={setProfileOpen} account={account} />}
     </>
   );
 };

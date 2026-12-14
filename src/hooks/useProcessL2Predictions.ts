@@ -1,5 +1,5 @@
 import { L2Row, L2TableData } from "@/types";
-import { useAccount } from "wagmi";
+import { useWalletAccount } from "@/stores/walletHoldStore";
 import { useMemo } from "react";
 import { getVolumeUntilPrice } from "../lib/trade/getVolumeUntilPrice";
 import { useCheckTradeExecutorCreated } from "./useCheckTradeExecutorCreated";
@@ -8,7 +8,7 @@ import { useTokensBalances } from "./useTokensBalances";
 import { MIN_PRICE } from "@/utils/constants";
 
 export const useProcessL2Predictions = (predictions: L2Row[]) => {
-  const { address: account } = useAccount();
+  const account = useWalletAccount();
   const { data: checkResult } = useCheckTradeExecutorCreated(account);
   const { data, isLoading, isFetching, error } = useL2MarketsData();
   const tokens = useMemo(

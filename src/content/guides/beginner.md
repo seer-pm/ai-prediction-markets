@@ -54,7 +54,7 @@ You need:
 
 ## 1. Connect your wallet
 
-Click **Connect wallet** at the top right and pick your wallet. Deep runs only on OP Mainnet; if your wallet is on another network, it will ask you to switch.
+Click **Connect wallet** at the top right and pick your wallet. You can connect and read everything on any network; a small dot in the wallet button shows that your wallet is on another one. Trading runs on OP Mainnet (Optimism), so what needs it, such as a deposit or a trade, shows **Switch to Optimism** first.
 
 Until you are fully set up, the trade card on each contest page starts with the three set-up steps, with the next one to do highlighted.
 

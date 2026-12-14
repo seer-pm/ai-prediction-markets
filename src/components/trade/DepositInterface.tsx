@@ -22,7 +22,7 @@ export const DepositInterface: React.FC<DepositInterfaceProps> = ({
 }) => {
   const [isConvertOpen, setIsConvertOpen] = useState(false);
 
-  const { data: balanceData, isLoading: isBalanceLoading } = useTokenBalance({
+  const { data: balanceData, isLoading: isBalanceLoading, isError: isBalanceUnreadable } = useTokenBalance({
     address: account,
     token: collateral.address,
   });
@@ -41,12 +41,14 @@ export const DepositInterface: React.FC<DepositInterfaceProps> = ({
         errorTitle="Deposit failed"
         balance={balanceData}
         balanceLoading={isBalanceLoading}
+        balanceUnreadable={isBalanceUnreadable}
         isPending={deposit.isPending}
         isError={deposit.isError}
         error={deposit.error}
         onReset={deposit.reset}
         onSubmit={(amount) =>
           deposit.mutate({
+            account,
             tokens: [collateral.address],
             amounts: [parseUnits(amount, collateral.decimals)],
             use7702: false,

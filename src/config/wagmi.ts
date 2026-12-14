@@ -17,7 +17,18 @@ export const OPTIMISM_TRANSPORT = fallback([
   http("https://mainnet.optimism.io"),
 ]);
 
-const wagmiAdapter = new WagmiAdapter({
+/**
+ * Reown has a browser wallet switch to Optimism as it connects, and someone who refuses can't connect
+ * at all. Reading needs no switch: without a network in the request the wallet connects on the one it
+ * is on. Reown's own email wallet (ID_AUTH) is created on the network it is given, so it keeps it.
+ */
+class AnyNetworkAdapter extends WagmiAdapter {
+  public override connect(params: Parameters<WagmiAdapter["connect"]>[0]) {
+    return super.connect(params.id === "ID_AUTH" ? params : { ...params, chainId: undefined });
+  }
+}
+
+const wagmiAdapter = new AnyNetworkAdapter({
   networks: [optimism],
   projectId,
   transports: {
@@ -39,6 +50,9 @@ createAppKit({
   features: {
     analytics: true,
   },
+  // Without this Reown covers every page with "Switch network" while the wallet is on another network.
+  // Reading needs no network; what does need Optimism asks for it itself (utils/onOptimism).
+  allowUnsupportedChain: true,
   // The InfoFi palette and type, so the wallet modal reads as part of the app. The mode follows
   // the app's theme at runtime (see `useThemeStore` in App.tsx).
   themeMode: useThemeStore.getState().theme,

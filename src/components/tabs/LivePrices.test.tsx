@@ -11,7 +11,7 @@ const wallet = vi.hoisted(() => ({
   executor: "0x00000000000000000000000000000000000000e1",
   run: vi.fn(),
 }));
-vi.mock("wagmi", async (real) => ({ ...(await real<object>()), useAccount: () => ({ address: wallet.account }) }));
+vi.mock("wagmi", async (real) => ({ ...(await real<object>()), useAccount: () => ({ address: wallet.account, isConnected: true, chainId: 10 }) }));
 vi.mock("@/hooks/useTradeWalletStatus", () => ({
   useTradeWalletStatus: () => ({
     account: wallet.account,

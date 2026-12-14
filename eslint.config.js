@@ -21,6 +21,30 @@ export default tseslint.config([
     },
   },
   {
+    // Whatever a person's wallet is asked to send or sign goes through @/utils/onOptimism. Not seen
+    // here: a dynamic import(), or a call to the wallet's own `request`.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: [
+      'src/utils/onOptimism.ts',
+      'src/lib/on-chain/sessionWallet.ts', // session keys sign by themselves, always on Optimism
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['wagmi', 'wagmi/**', '@wagmi/core', '@wagmi/core/**', 'viem', 'viem/**'],
+              importNamePattern:
+                '^(use)?([wW]rite|[sS]end|[sS]ign|[dD]eploy)([A-Z]|$)|([wW]allet|[cC]onnector)Client$|^walletActions$',
+              message: "Send and sign through @/utils/onOptimism: it checks the wallet's network and account first.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Ported verbatim from Seer's web/netlify/functions/utils so the P/L numbers stay
     // identical (see netlify/functions/utils/pnl/README.md). Kept close to upstream on
     // purpose — reformatting it would make the next re-sync a manual merge.
