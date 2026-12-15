@@ -9,6 +9,7 @@
     "check:quotes": "node scripts/checkQuoteDrops.mjs",
     "lint": "eslint .",
     "test": "vitest run",
+    "test:browser": "node --test --test-concurrency=1 \"e2e/*.test.mjs\"",
     "typecheck:functions": "tsc --noEmit -p tsconfig.netlifycheck.json",
     "preview": "vite preview",
     "codegen": "graphql-codegen --config codegen.ts",
