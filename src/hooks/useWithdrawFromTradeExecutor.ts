@@ -3,9 +3,8 @@ import { TradeExecutorAbi } from "@/abis/TradeExecutorAbi";
 import { queryClient } from "@/config/queryClient";
 import { config } from "@/config/wagmi";
 import { toastifyTx } from "@/lib/toastify";
-import { CHAIN_ID } from "@/utils/constants";
+import { writeContract } from "@/utils/onOptimism";
 import { useMutation } from "@tanstack/react-query";
-import { writeContract } from "@wagmi/core";
 import { Address, encodeFunctionData } from "viem";
 
 interface WithdrawProps {
@@ -32,12 +31,12 @@ async function withdrawFromTradeExecutor({
     };
   });
   const writePromise = writeContract(config, {
+    account,
     address: tradeExecutor,
     abi: TradeExecutorAbi,
     functionName: "batchExecute",
     args: [calls],
     value: 0n,
-    chainId: CHAIN_ID,
   });
 
   const result = await toastifyTx(() => writePromise, {

@@ -1,3 +1,4 @@
+import { NetworkNote } from "@/components/OptimismAction";
 import { Button, Tooltip } from "@/components/ui";
 import {
   toastSubmitFailed,
@@ -5,6 +6,8 @@ import {
   useSubmitPredictions,
   type LeaderboardSubmission,
 } from "@/hooks/useSubmitPredictions";
+import { useOtherNetwork } from "@/hooks/useOtherNetwork";
+import { isWalletStop } from "@/utils/walletGuard";
 import { useState } from "react";
 import { useAccount } from "wagmi";
 
@@ -32,6 +35,7 @@ export function SubmitPredictionsButton({ submission, hasPredictions }: SubmitPr
   const { address: account } = useAccount();
   const { sign, send } = useSubmitPredictions();
   const [isPending, setIsPending] = useState(false);
+  const { isElsewhere, network, problem, askToSwitch, label } = useOtherNetwork();
 
   const disabledReason = !account
     ? "Connect a wallet to sign your predictions."
@@ -46,7 +50,10 @@ export function SubmitPredictionsButton({ submission, hasPredictions }: SubmitPr
     try {
       // A failed signature is almost always a declined prompt, and the wallet library's own error
       // for that is a wall of text. Same wording as the trade dialog's switch.
-      const signed = await sign(submission).catch(() => null);
+      const signed = await sign(submission).catch((error) => {
+        if (isWalletStop(error)) throw error;
+        return null;
+      });
       if (!signed) {
         toastSubmitFailed(new Error("The predictions were not signed, so nothing was saved."));
         return;
@@ -58,6 +65,20 @@ export function SubmitPredictionsButton({ submission, hasPredictions }: SubmitPr
       setIsPending(false);
     }
   };
+
+  // Only once there is something to send: until then nothing here needs a network
+  if (isElsewhere && !disabledReason && !isPending) {
+    return (
+      <div className="dp-net-act">
+        <NetworkNote>
+          {problem ?? `Your wallet is on ${network}. Submitting your predictions needs Optimism.`}
+        </NetworkNote>
+        <Button size="sm" onClick={() => void askToSwitch()}>
+          {label}
+        </Button>
+      </div>
+    );
+  }
 
   const button = (
     <Button

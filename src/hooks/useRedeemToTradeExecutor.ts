@@ -10,8 +10,8 @@ import {
   COLLATERAL_TOKENS,
   ROUTER_ADDRESSES,
 } from "@/utils/constants";
+import { writeContract } from "@/utils/onOptimism";
 import { useMutation } from "@tanstack/react-query";
-import { writeContract } from "@wagmi/core";
 import { Address, encodeFunctionData } from "viem";
 import { REDEEMABLE_SCAN_KEY } from "./useRedeemableScan";
 
@@ -22,7 +22,7 @@ interface RedeemProps {
   amounts: bigint[];
 }
 
-async function redeemToTradeExecutor({ tradeExecutor, tokens, amounts }: RedeemProps) {
+async function redeemToTradeExecutor({ account, tradeExecutor, tokens, amounts }: RedeemProps) {
   const collateral = COLLATERAL_TOKENS[CHAIN_ID].primary;
   const router = ROUTER_ADDRESSES[CHAIN_ID];
   const calls = tokens.map((token, index) => {
@@ -49,12 +49,12 @@ async function redeemToTradeExecutor({ tradeExecutor, tokens, amounts }: RedeemP
     }),
   });
   const writePromise = writeContract(config, {
+    account,
     address: tradeExecutor,
     abi: TradeExecutorAbi,
     functionName: "batchExecute",
     args: [calls],
     value: 0n,
-    chainId: CHAIN_ID,
   });
 
   const result = await toastifyTx(() => writePromise, {

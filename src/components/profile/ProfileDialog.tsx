@@ -1,3 +1,4 @@
+import { OptimismAction } from "@/components/OptimismAction";
 import { AccountLabel, Button, Dialog, ErrorPanel, Field, TextInput } from "@/components/ui";
 import { AvatarPicker } from "./AvatarPicker";
 import { useProfiles } from "@/hooks/useProfiles";
@@ -14,6 +15,7 @@ import {
 } from "@/utils/profile";
 import { useEffect, useMemo, useState } from "react";
 import type { Address } from "viem";
+import { isWalletStop } from "@/utils/walletGuard";
 
 /**
  * Edit the name, picture and X handle shown against this wallet on the leaderboard.
@@ -98,16 +100,18 @@ export function ProfileDialog({
           <Button onClick={() => onOpenChange(false)} disabled={save.isPending} fullWidth>
             Cancel
           </Button>
-          <Button
-            variant="primary"
-            onClick={submit}
-            loading={save.isPending}
-            disabled={touched && invalid}
-            disabledReason={touched && invalid ? "Fix the fields above first." : undefined}
-            fullWidth
-          >
-            Sign and save
-          </Button>
+          <OptimismAction busy={save.isPending} error={save.error}>
+            <Button
+              variant="primary"
+              onClick={submit}
+              loading={save.isPending}
+              disabled={touched && invalid}
+              disabledReason={touched && invalid ? "Fix the fields above first." : undefined}
+              fullWidth
+            >
+              Sign and save
+            </Button>
+          </OptimismAction>
         </>
       }
     >
@@ -161,7 +165,7 @@ export function ProfileDialog({
           </div>
         </div>
 
-        {save.isError && <ErrorPanel title="Your profile was not saved" error={save.error} />}
+        {save.isError && !isWalletStop(save.error) && <ErrorPanel title="Your profile was not saved" error={save.error} />}
       </div>
     </Dialog>
   );

@@ -14,6 +14,7 @@ const chain = vi.hoisted(() => ({
   prepareTransactionRequest: vi.fn(),
   signTransaction: vi.fn(),
   sendRawTransaction: vi.fn(),
+  writeContract: vi.fn(),
 }));
 
 vi.mock("@wagmi/core", () => ({
@@ -24,16 +25,16 @@ vi.mock("@wagmi/core", () => ({
   estimateFeesPerGas: chain.estimateFeesPerGas,
   getCallsStatus: vi.fn(),
   getTransactionReceipt: vi.fn(),
-  sendCalls: vi.fn(),
   waitForCallsStatus: vi.fn(),
-  writeContract: vi.fn(),
   ConnectorNotConnectedError: class extends Error {},
 }));
 vi.mock("@/config/wagmi", () => ({ config: {}, OPTIMISM_TRANSPORT: {} }));
+vi.mock("@/utils/onOptimism", () => ({ writeContract: chain.writeContract, sendCalls: vi.fn() }));
 vi.mock("@/hooks/useCheck7702Support", () => ({}));
 vi.mock("./on-chain/sessionKey", () => ({
   authorizeSessionKey: chain.authorizeSessionKey,
   fundSessionKey: chain.fundSessionKey,
+  readOwner: async () => OWNER,
 }));
 vi.mock("viem", async (importOriginal) => ({
   ...(await importOriginal<typeof import("viem")>()),
@@ -44,6 +45,7 @@ vi.mock("viem", async (importOriginal) => ({
   }),
 }));
 
+const OWNER = "0x1111111111111111111111111111111111111111";
 const EXECUTOR = "0x00000000000000000000000000000000000000ee";
 const call = { to: "0x00000000000000000000000000000000000000c1", data: "0x" } as const;
 const batch = (message: string) => ({ calls: [call], message, skipFailCalls: false });
@@ -195,7 +197,10 @@ describe("funds", () => {
 
     // Estimate 10 with 50% headroom.
     const feeCap = 15n;
-    expect(chain.fundSessionKey.mock.calls[0][0]).toBe(OPTIMISM_MAX_TX_GAS * 2n * feeCap);
+    expect(chain.fundSessionKey.mock.calls[0].slice(0, 2)).toEqual([
+      OWNER,
+      OPTIMISM_MAX_TX_GAS * 2n * feeCap,
+    ]);
     expect(chain.prepareTransactionRequest.mock.calls[0][0]).toMatchObject({
       gas: OPTIMISM_MAX_TX_GAS,
       maxFeePerGas: feeCap,
@@ -226,5 +231,26 @@ describe("session key", () => {
     });
 
     expect(chain.authorizeSessionKey.mock.calls[0][2]).toBe(5 * 60);
+  });
+});
+
+describe("the wallet that has to sign", () => {
+  it("is the owner's, and a stop says that the money is in the trade wallet", async () => {
+    const { toastifyBatchTxSessionKey, toastifyBatchTxOwner } = await load();
+    const { WalletStopError } = await import("@/utils/walletGuard");
+    const note = "Nothing is lost: what this run holds is in the trade wallet of 0x1111…1111.";
+
+    for (const edge of [chain.authorizeSessionKey, chain.fundSessionKey]) {
+      edge.mockRejectedValueOnce(new WalletStopError("Gone."));
+      const run = toastifyBatchTxSessionKey(EXECUTOR, [batch("mint")], vi.fn());
+      await expect(run).rejects.toMatchObject({ message: "Gone.", note });
+    }
+
+    chain.writeContract.mockReset().mockRejectedValue(new WalletStopError("Gone."));
+    const result = await toastifyBatchTxOwner(EXECUTOR, [batch("sell")], vi.fn());
+    expect(result).toMatchObject({ status: false, error: { message: "Gone.", note } });
+    // unnamed, every call of a wallet that dropped out "fails", and is left out as if it could not work
+    expect(chain.simulateContract.mock.lastCall![1].account).toBe(OWNER);
+    expect(chain.writeContract.mock.lastCall![1].account).toBe(OWNER);
   });
 });

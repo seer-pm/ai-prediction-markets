@@ -14,7 +14,9 @@ export async function readContractsInBatch(
     for (let i = 0; i < Math.ceil(contracts.length / groupCount); i++) {
       const data = await readContracts(config, {
         allowFailure: false,
-        contracts: contracts.slice(i * groupCount, (i + 1) * groupCount),
+        contracts: contracts
+          .slice(i * groupCount, (i + 1) * groupCount)
+          .map((contract) => ({ ...contract, chainId })),
         batchSize: 0,
       });
       total = total.concat(data);

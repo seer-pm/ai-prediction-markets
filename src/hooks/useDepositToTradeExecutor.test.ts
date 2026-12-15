@@ -8,7 +8,7 @@ const edges = vi.hoisted(() => ({
   noteSentBlock: vi.fn(),
 }));
 
-vi.mock("@wagmi/core", () => ({ writeContract: edges.writeContract }));
+vi.mock("@/utils/onOptimism", () => ({ writeContract: edges.writeContract }));
 vi.mock("@/config/wagmi", () => ({ config: {} }));
 vi.mock("@/config/queryClient", () => ({ queryClient: {} }));
 vi.mock("@/lib/toastify", () => ({
@@ -19,6 +19,7 @@ vi.mock("@/lib/toastify", () => ({
 
 import { depositToTradeExecutor } from "./useDepositToTradeExecutor";
 
+const OWNER = "0x00000000000000000000000000000000000000f1";
 const EXECUTOR = "0x00000000000000000000000000000000000000e1";
 const TOKENS = [
   "0x00000000000000000000000000000000000000a1",
@@ -41,6 +42,7 @@ beforeEach(() => {
 describe("depositToTradeExecutor", () => {
   it("transfers every token, not just the first, when the wallet does not batch", async () => {
     await depositToTradeExecutor({
+      account: OWNER,
       tradeExecutor: EXECUTOR,
       tokens: [...TOKENS],
       amounts: AMOUNTS,
@@ -50,6 +52,7 @@ describe("depositToTradeExecutor", () => {
     expect(edges.writeContract).toHaveBeenCalledTimes(3);
     edges.writeContract.mock.calls.forEach(([, request], i) => {
       expect(request).toMatchObject({
+        account: OWNER,
         address: TOKENS[i],
         functionName: "transfer",
         args: [EXECUTOR, AMOUNTS[i]],
@@ -66,6 +69,7 @@ describe("depositToTradeExecutor", () => {
 
     await expect(
       depositToTradeExecutor({
+        account: OWNER,
         tradeExecutor: EXECUTOR,
         tokens: [...TOKENS],
         amounts: AMOUNTS,
@@ -77,6 +81,7 @@ describe("depositToTradeExecutor", () => {
 
   it("sends the transfers as wallet calls when the wallet batches", async () => {
     await depositToTradeExecutor({
+      account: OWNER,
       tradeExecutor: EXECUTOR,
       tokens: [...TOKENS],
       amounts: AMOUNTS,
@@ -85,7 +90,8 @@ describe("depositToTradeExecutor", () => {
 
     expect(edges.writeContract).not.toHaveBeenCalled();
     expect(edges.toastifySendCallsTx).toHaveBeenCalledTimes(1);
-    const calls = edges.toastifySendCallsTx.mock.calls[0][0] as { to: string; data: `0x${string}` }[];
+    expect(edges.toastifySendCallsTx.mock.calls[0][0]).toBe(OWNER);
+    const calls = edges.toastifySendCallsTx.mock.calls[0][1] as { to: string; data: `0x${string}` }[];
     expect(calls.map((call) => call.to)).toEqual([...TOKENS]);
     calls.forEach((call, i) => {
       expect(decodeFunctionData({ abi: erc20Abi, data: call.data })).toEqual({
@@ -101,6 +107,7 @@ describe("depositToTradeExecutor", () => {
     edges.toastifySendCallsTx.mockResolvedValue({ status: false, error: failed });
     await expect(
       depositToTradeExecutor({
+        account: OWNER,
         tradeExecutor: EXECUTOR,
         tokens: [...TOKENS],
         amounts: AMOUNTS,

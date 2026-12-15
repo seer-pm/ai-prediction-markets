@@ -4,7 +4,7 @@ import { isSettled } from "@/utils/freshData";
 import { ORIGINALITY_ROUND_2, OriginalityRound } from "@/utils/originalityRounds";
 import { useCallback, useMemo } from "react";
 import { zeroAddress } from "viem";
-import { useAccount } from "wagmi";
+import { useWalletAccount } from "@/stores/walletHoldStore";
 import { getVolumeUntilPrice } from "../lib/trade/getVolumeUntilPrice";
 import type { PricesState } from "@/components/contest/OldPricesNotice";
 import { useCheckTradeExecutorCreated } from "./useCheckTradeExecutorCreated";
@@ -130,7 +130,7 @@ export const useProcessOriginalityPredictions = (
   predictions: OriginalityRow[],
   round: OriginalityRound = ORIGINALITY_ROUND_2,
 ) => {
-  const { address: account } = useAccount();
+  const account = useWalletAccount();
   const { data: checkResult } = useCheckTradeExecutorCreated(account);
   const { data, isLoading, isFetching, error, refetch } = useOriginalityMarketsData(round);
   const tokens = useMemo(

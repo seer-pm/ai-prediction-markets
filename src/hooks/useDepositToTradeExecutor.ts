@@ -2,13 +2,13 @@ import { erc20Abi } from "@/abis/erc20Abi";
 import { queryClient } from "@/config/queryClient";
 import { config } from "@/config/wagmi";
 import { noteSentBlock, toastifySendCallsTx, toastifyTx } from "@/lib/toastify";
-import { CHAIN_ID } from "@/utils/constants";
+import { writeContract } from "@/utils/onOptimism";
 import { useMutation } from "@tanstack/react-query";
-import { writeContract } from "@wagmi/core";
 import { Address, encodeFunctionData } from "viem";
 import { Execution } from "./useCheck7702Support";
 
 interface DepositProps {
+  account: Address;
   tradeExecutor: Address;
   tokens: Address[];
   amounts: bigint[];
@@ -25,6 +25,7 @@ interface DepositProps {
  * sent them.
  */
 export async function depositToTradeExecutor({
+  account,
   tradeExecutor,
   tokens,
   amounts,
@@ -41,7 +42,7 @@ export async function depositToTradeExecutor({
   }));
 
   if (use7702) {
-    const result = await toastifySendCallsTx(calls, config, {
+    const result = await toastifySendCallsTx(account, calls, config, {
       txSent: { title: "Depositing tokens..." },
       txSuccess: { title: "Tokens deposited!" },
     });
@@ -58,10 +59,10 @@ export async function depositToTradeExecutor({
     const result = await toastifyTx(
       () =>
         writeContract(config, {
+          account,
           address: tokens[i],
           abi: erc20Abi,
           functionName: "transfer",
-          chainId: CHAIN_ID,
           args: [tradeExecutor, amounts[i]],
         }),
       {

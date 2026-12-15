@@ -1,8 +1,10 @@
+import { OptimismAction } from "@/components/OptimismAction";
 import { Button, Dialog, EmptyState, ErrorPanel, Panel } from "@/components/ui";
 import { useAiRedeemable } from "@/hooks/useAiRedeemable";
 import { useRedeemToTradeExecutor } from "@/hooks/useRedeemToTradeExecutor";
 import React from "react";
 import { Address } from "viem";
+import { isWalletStop } from "@/utils/walletGuard";
 
 interface RedeemInterfaceProps {
   open: boolean;
@@ -28,7 +30,8 @@ export const RedeemInterface: React.FC<RedeemInterfaceProps> = ({
   // Nothing to say once the balances are in and there is something to redeem —
   // the header already framed the action. Skipping the body keeps the dialog
   // from showing an empty band between two rules.
-  const hasBody = redeem.isError || isLoading || !canRedeem;
+  const isFailed = redeem.isError && !isWalletStop(redeem.error);
+  const hasBody = isFailed || isLoading || !canRedeem;
 
   return (
     <Dialog
@@ -45,30 +48,32 @@ export const RedeemInterface: React.FC<RedeemInterfaceProps> = ({
             <Button onClick={() => onOpenChange(false)} disabled={redeem.isPending} fullWidth>
               Cancel
             </Button>
-            <Button
-              variant="primary"
-              loading={redeem.isPending}
-              disabled={redeem.isPending || !balances}
-              onClick={() =>
-                balances &&
-                redeem.mutate({
-                  account,
-                  tokens: wrappedTokens,
-                  amounts: balances,
-                  tradeExecutor,
-                })
-              }
-              fullWidth
-            >
-              Redeem
-            </Button>
+            <OptimismAction busy={redeem.isPending} error={redeem.error}>
+              <Button
+                variant="primary"
+                loading={redeem.isPending}
+                disabled={redeem.isPending || !balances}
+                onClick={() =>
+                  balances &&
+                  redeem.mutate({
+                    account,
+                    tokens: wrappedTokens,
+                    amounts: balances,
+                    tradeExecutor,
+                  })
+                }
+                fullWidth
+              >
+                Redeem
+              </Button>
+            </OptimismAction>
           </>
         )
       }
     >
       {hasBody && (
         <div className="space-y-4">
-          {redeem.isError && (
+          {isFailed && (
             <ErrorPanel
               title="The redemption stopped"
               error={redeem.error}

@@ -1,3 +1,4 @@
+import { OptimismAction } from "@/components/OptimismAction";
 import { AmountInput, Button, Dialog, ErrorPanel, Panel, Select } from "@/components/ui";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import {
@@ -5,7 +6,9 @@ import {
   useConvertToShares,
   usePsm3AvailableOut,
 } from "@/hooks/useConvertSavingsTokens";
+import { useCanLeave } from "@/hooks/useCanLeave";
 import { useSupplyAsset } from "@/hooks/useSupplySavingsTokens";
+import { useRecheckAmount } from "@/hooks/useRecheckAmount";
 import { useTokenBalance } from "@/hooks/useTokenBalance";
 import { useWithdrawAsset } from "@/hooks/useWithdrawSavingsTokens";
 import { Token } from "@/types";
@@ -19,6 +22,7 @@ import {
 import React, { useEffect, useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Address, formatUnits, parseUnits } from "viem";
+import { isWalletStop } from "@/utils/walletGuard";
 
 const STORAGE_KEY = "convert_selected_asset";
 
@@ -54,6 +58,8 @@ export const ConvertInterface: React.FC<ConvertInterfaceProps> = ({
     formState: { errors, isValid },
     watch,
     setValue,
+    trigger,
+    getValues,
   } = useForm<ConvertFormData>({
     mode: "onChange",
     defaultValues: {
@@ -75,6 +81,7 @@ export const ConvertInterface: React.FC<ConvertInterfaceProps> = ({
     address: account,
     token: isSupply ? asset : collateral.address,
   });
+  useRecheckAmount({ getValues, trigger }, balanceData?.value);
 
   const parsedAmount = safeParseUnits(amount, inputDecimals);
 
@@ -108,10 +115,14 @@ export const ConvertInterface: React.FC<ConvertInterfaceProps> = ({
     if (asset) localStorage.setItem(STORAGE_KEY, asset);
   }, [asset]);
 
+  // The button's own stops. Enter submits without the button, so they are checked there as well.
+  const isBlocked = mutation.isPending || psm3CanPay !== true;
+
   const onSubmit = ({ amount }: ConvertFormData) => {
-    if (!currentAsset) return;
+    if (!currentAsset || isBlocked) return;
     if (isSupply) {
       return supplyAsset.mutate({
+        account,
         amount: parseUnits(amount, currentAsset.decimals),
         convertAmount: ((toSharesData ?? 0n) * 99n) / 100n,
         asset,
@@ -119,6 +130,7 @@ export const ConvertInterface: React.FC<ConvertInterfaceProps> = ({
       });
     }
     return withdrawAsset.mutate({
+      account,
       amount: parseUnits(amount, collateral.decimals),
       asset,
       use7702: false,
@@ -127,32 +139,37 @@ export const ConvertInterface: React.FC<ConvertInterfaceProps> = ({
     });
   };
 
+  const { canLeave, leave } = useCanLeave(mutation.isPending, mutation.reset);
+  const close = leave(onOpenChange);
+
   const maxValue = balanceData ? formatUnits(balanceData.value, balanceData.decimals) : undefined;
   const isQuoting = !!amount && (isLoadingShares || isLoadingAssets);
 
   return (
     <Dialog
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={close}
       title="Convert sUSDS"
       description="sUSDS is the collateral every market settles in, and it earns Sky savings yield while you hold it."
       size="sm"
-      dismissible={!mutation.isPending}
+      dismissible={canLeave}
       footer={
         <>
-          <Button onClick={() => onOpenChange(false)} disabled={mutation.isPending} fullWidth>
+          <Button onClick={() => close(false)} disabled={!canLeave} fullWidth>
             Close
           </Button>
-          <Button
-            type="submit"
-            form={formId}
-            variant="primary"
-            loading={mutation.isPending}
-            disabled={mutation.isPending || !isValid || psm3CanPay !== true}
-            fullWidth
-          >
-            {isSupply ? "Buy sUSDS" : "Sell sUSDS"}
-          </Button>
+          <OptimismAction busy={mutation.isPending} error={mutation.error} form={formId}>
+            <Button
+              type="submit"
+              form={formId}
+              variant="primary"
+              loading={mutation.isPending}
+              disabled={isBlocked || !isValid}
+              fullWidth
+            >
+              {isSupply ? "Buy sUSDS" : "Sell sUSDS"}
+            </Button>
+          </OptimismAction>
         </>
       }
     >
@@ -179,7 +196,7 @@ export const ConvertInterface: React.FC<ConvertInterfaceProps> = ({
           </a>
         </Panel>
 
-        {mutation.isError && (
+        {mutation.isError && !isWalletStop(mutation.error) && (
           <ErrorPanel title="Conversion failed" error={mutation.error} onDismiss={mutation.reset} />
         )}
 

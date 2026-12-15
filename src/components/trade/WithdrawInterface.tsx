@@ -18,7 +18,7 @@ export const WithdrawInterface: React.FC<WithdrawInterfaceProps> = ({
   account,
   tradeExecutor,
 }) => {
-  const { data: balanceData, isLoading: isBalanceLoading } = useTokenBalance({
+  const { data: balanceData, isLoading: isBalanceLoading, isError: isBalanceUnreadable } = useTokenBalance({
     address: tradeExecutor,
     token: collateral.address,
   });
@@ -36,6 +36,7 @@ export const WithdrawInterface: React.FC<WithdrawInterfaceProps> = ({
       errorTitle="Withdrawal failed"
       balance={balanceData}
       balanceLoading={isBalanceLoading}
+      balanceUnreadable={isBalanceUnreadable}
       isPending={withdraw.isPending}
       isError={withdraw.isError}
       error={withdraw.error}

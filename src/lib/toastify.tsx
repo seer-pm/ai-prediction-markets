@@ -1,24 +1,23 @@
 import { TradeExecutorAbi } from "@/abis/TradeExecutorAbi";
-import { config as wagmiConfig, OPTIMISM_TRANSPORT } from "@/config/wagmi";
+import { config as wagmiConfig } from "@/config/wagmi";
 import { Execution } from "@/hooks/useCheck7702Support";
 import { BatchTxResult, CallBatchesInput, TxProgress, TxStateChange } from "@/types";
 import { useOwnTradeStore } from "@/stores/ownTradeStore";
 import { CHAIN_ID, OPTIMISM_MAX_TX_GAS } from "@/utils/constants";
 import { getErrorHeadline, TradeError } from "@/utils/errors";
+import { sendCalls, writeContract } from "@/utils/onOptimism";
+import { safeInTradeWallet, withNote } from "@/utils/walletGuard";
 import {
   Config,
   ConnectorNotConnectedError,
-  SendCallsReturnType,
   estimateFeesPerGas,
   getBlockNumber,
   getCallsStatus,
   getTransactionCount,
   getTransactionReceipt,
-  sendCalls,
   simulateContract,
   waitForCallsStatus,
   waitForTransactionReceipt,
-  writeContract,
 } from "@wagmi/core";
 import { Theme, ToastOptions, ToastPosition, toast } from "react-toastify";
 import {
@@ -27,13 +26,12 @@ import {
   TransactionReceipt,
   TransactionReceiptNotFoundError,
   WaitForTransactionReceiptTimeoutError,
-  createWalletClient,
   encodeFunctionData,
   keccak256,
 } from "viem";
-import { optimism } from "viem/chains";
 import { CheckCircleIcon, CloseCircleIcon, LoadingIcon } from "./icons";
-import { authorizeSessionKey, fundSessionKey } from "./on-chain/sessionKey";
+import { authorizeSessionKey, fundSessionKey, readOwner } from "./on-chain/sessionKey";
+import { createSessionWallet } from "./on-chain/sessionWallet";
 
 export const DEFAULT_TOAST_OPTIONS = {
   position: "bottom-right" as ToastPosition,
@@ -91,11 +89,12 @@ type ToastifyFn<T> = (
 ) => Promise<ToastifyReturn<T>>;
 
 type ToastifyTxFn = (
-  contractWrite: () => Promise<`0x${string}` | SendCallsReturnType>,
+  contractWrite: () => Promise<`0x${string}` | Awaited<ReturnType<typeof sendCalls>>>,
   config?: ToastifyConfig,
 ) => Promise<ToastifyTxReturn>;
 
 type ToastifySendCalls = (
+  account: Address,
   calls: Execution[],
   wagmiConfig: Config,
   config?: ToastifyConfig,
@@ -253,6 +252,7 @@ export const handleTx: ToastifyTxFn = async (contractWrite) => {
 
     const receipt = await waitForTransactionReceipt(wagmiConfig, {
       hash,
+      chainId: CHAIN_ID,
       confirmations: 0,
       timeout: TIMEOUT, //x seconds timeout, then we poll manually
     });
@@ -305,7 +305,7 @@ export const toastifyTx: ToastifyTxFn = async (contractWrite, config) => {
   return result;
 };
 
-export const toastifySendCallsTx: ToastifySendCalls = async (calls, wagmiConfig, config) => {
+export const toastifySendCallsTx: ToastifySendCalls = async (account, calls, wagmiConfig, config) => {
   const BATCH_SIZE = 10;
   const batches = [];
 
@@ -341,7 +341,7 @@ export const toastifySendCallsTx: ToastifySendCalls = async (calls, wagmiConfig,
       );
     }
 
-    const result = await handleTx(() => sendCalls(wagmiConfig, { calls: batch }));
+    const result = await handleTx(() => sendCalls(wagmiConfig, { account, calls: batch }));
 
     if (!result.status) {
       runToast.fail(
@@ -353,111 +353,6 @@ export const toastifySendCallsTx: ToastifySendCalls = async (calls, wagmiConfig,
 
     if (isLastBatch) {
       runToast.succeed(config?.txSuccess?.title || "Transaction sent");
-    }
-
-    lastReceipt = result.receipt;
-  }
-
-  return { status: true, receipt: lastReceipt! };
-};
-
-export const toastifyBatchTx = async (
-  tradeExecutor: Address,
-  calls: {
-    to: `0x${string}`;
-    value?: bigint;
-    data: `0x${string}`;
-  }[],
-  messageConfig: { txSent: string; txSuccess: string },
-  batchSize?: number,
-) => {
-  //static call first
-  try {
-    await simulateContract(wagmiConfig, {
-      address: tradeExecutor,
-      abi: TradeExecutorAbi,
-      functionName: "batchExecute",
-      args: [
-        calls.map((call) => ({
-          to: call.to,
-          data: call.data,
-        })),
-      ],
-      value: 0n,
-      chainId: CHAIN_ID,
-    });
-  } catch (err) {
-    return {
-      status: false,
-      error: err,
-    };
-  }
-
-  const BATCH_SIZE = batchSize || 50;
-  const batches = [];
-
-  for (let i = 0; i < calls.length; i += BATCH_SIZE) {
-    batches.push(calls.slice(i, i + BATCH_SIZE));
-  }
-
-  const runToast = createRunToast(
-    messageConfig.txSent,
-    batches.length > 1 ? `Your wallet signs ${batches.length} batches for this run.` : "",
-  );
-
-  let lastReceipt: TransactionReceipt | undefined;
-
-  // No batches means the loop below never runs; without this the spinner toast never resolves.
-  if (!batches.length) {
-    runToast.dismiss();
-    return { status: true, receipt: lastReceipt! };
-  }
-
-  // Process each batch sequentially
-  for (let i = 0; i < batches.length; i++) {
-    const batch = batches[i];
-    const isLastBatch = i === batches.length - 1;
-    //static call each batch with gas limit first
-    try {
-      await simulateContract(wagmiConfig, {
-        address: tradeExecutor,
-        abi: TradeExecutorAbi,
-        functionName: "batchExecute",
-        args: [
-          batch.map((call) => ({
-            to: call.to,
-            data: call.data,
-          })),
-        ],
-        value: 0n,
-        chainId: CHAIN_ID,
-        gas: OPTIMISM_MAX_TX_GAS,
-      });
-    } catch (err) {
-      runToast.fail("Transaction failed", getErrorMessage(err));
-      return {
-        status: false,
-        error: err,
-      };
-    }
-    if (batches.length > 1) {
-      runToast.update(messageConfig.txSent, `Batch ${i + 1} of ${batches.length}`);
-    }
-    const writePromise = writeContract(wagmiConfig, {
-      address: tradeExecutor,
-      abi: TradeExecutorAbi,
-      functionName: "batchExecute",
-      args: [batch.map((call) => ({ data: call.data, to: call.to }))],
-      value: 0n,
-      chainId: CHAIN_ID,
-    });
-    const result = await handleTx(() => writePromise);
-    if (!result.status) {
-      runToast.fail("Transaction failed", getErrorMessage(result.error));
-      return { status: false, error: result.error };
-    }
-    if (isLastBatch) {
-      runToast.succeed(messageConfig.txSuccess);
     }
 
     lastReceipt = result.receipt;
@@ -599,19 +494,20 @@ export const toastifyBatchTxSessionKey = async (
     minPermissionSeconds?: number;
   } = {},
 ): Promise<BatchTxResult> => {
+  const owner = await readOwner(tradeExecutor);
+  // The only two things this asks of the person's own wallet. A later stage of a run can need them
+  // again, when an earlier one has already moved money: a stop here says where it is.
+  const stopped = (error: unknown) => {
+    throw withNote(error, owner, safeInTradeWallet);
+  };
   const sessionAccount = await authorizeSessionKey(
     tradeExecutor,
     onStateChange,
     minPermissionSeconds,
-  );
+  ).catch(stopped);
+  const fund = (gasCost: bigint) => fundSessionKey(owner, gasCost, onStateChange).catch(stopped);
 
-  // Same transport the simulations run through — a batch that simulates on drpc must not be
-  // broadcast to a different, rate-limited endpoint.
-  const sessionWallet = createWalletClient({
-    account: sessionAccount,
-    chain: optimism,
-    transport: OPTIMISM_TRANSPORT,
-  });
+  const sessionWallet = createSessionWallet(sessionAccount);
 
   // Every batch is signed with the full 2^24 gas limit, and a node accepts it only if the key can
   // pay that limit at the signed fee cap — not what it will actually use. Funding per batch below
@@ -627,7 +523,7 @@ export const toastifyBatchTxSessionKey = async (
   const perBatch = gasPerBatch > OPTIMISM_MAX_TX_GAS ? gasPerBatch : OPTIMISM_MAX_TX_GAS;
   const maxGasCost = perBatch * BigInt(input.length) * maxFeePerGas;
 
-  await fundSessionKey(maxGasCost, onStateChange);
+  await fund(maxGasCost);
 
   let lastReceipt: TransactionReceipt | undefined;
 
@@ -776,7 +672,7 @@ export const toastifyBatchTxSessionKey = async (
         // a second refusal funds again. The same signed bytes stay valid either way.
         await waitForSentBlock();
         if (attempt > 0) {
-          await fundSessionKey(maxGasCost * 2n, onStateChange);
+          await fund(maxGasCost * 2n);
         }
         onStateChange(progress);
         continue;
@@ -849,6 +745,7 @@ export const toastifyBatchTxOwner = async (
   const buildBatchArgs = (calls: CallBatchesInput[number]["calls"]) =>
     calls.map(({ to, data }) => ({ to, data }));
 
+  const owner = await readOwner(tradeExecutor);
   try {
     for (let i = 0; i < input.length; i++) {
       completedBatches = i;
@@ -872,6 +769,8 @@ export const toastifyBatchTxOwner = async (
           abi: TradeExecutorAbi,
           functionName: "batchExecute",
           args: [buildBatchArgs(simCalls)],
+          // Named, so that a wallet that has dropped out does not read as "every call reverts"
+          account: owner,
           chainId: CHAIN_ID,
           gas: OPTIMISM_MAX_TX_GAS,
           blockNumber,
@@ -899,6 +798,7 @@ export const toastifyBatchTxOwner = async (
       }
 
       const writePromise = writeContract(wagmiConfig, {
+        account: owner,
         address: tradeExecutor,
         abi: TradeExecutorAbi,
         functionName: "batchExecute",
@@ -925,7 +825,7 @@ export const toastifyBatchTxOwner = async (
       prunedCalls += calls.length - executableCalls.length;
     }
   } catch (error: any) {
-    return { status: false, error, completedBatches };
+    return { status: false, error: withNote(error, owner, safeInTradeWallet), completedBatches };
   }
   return { status: true, receipt: lastReceipt, executedCalls, prunedCalls, skippedBatches };
 };
@@ -968,7 +868,7 @@ async function pollForTransactionReceipt(
 ) {
   for (let i = 0; i < maxAttempts; i++) {
     try {
-      const txReceipt = await getTransactionReceipt(wagmiConfig, { hash });
+      const txReceipt = await getTransactionReceipt(wagmiConfig, { hash, chainId: CHAIN_ID });
       if (txReceipt?.blockNumber) {
         return txReceipt;
       }

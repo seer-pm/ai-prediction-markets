@@ -1,8 +1,12 @@
+import { OptimismAction } from "@/components/OptimismAction";
 import { AmountInput, Button, Dialog, ErrorPanel } from "@/components/ui";
+import { useCanLeave } from "@/hooks/useCanLeave";
+import { useRecheckAmount } from "@/hooks/useRecheckAmount";
 import { formatAmount } from "@/utils/format";
 import { useEffect, useId, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { formatUnits, parseUnits } from "viem";
+import { isWalletStop } from "@/utils/walletGuard";
 
 export interface AmountDialogProps {
   open: boolean;
@@ -12,6 +16,8 @@ export interface AmountDialogProps {
   /** Balance the amount is validated against. */
   balance?: { value: bigint; decimals: number };
   balanceLoading?: boolean;
+  /** Reading it failed, as opposed to still under way. */
+  balanceUnreadable?: boolean;
   unit: string;
   submitLabel: string;
   errorTitle: string;
@@ -41,6 +47,7 @@ export function AmountDialog({
   description,
   balance,
   balanceLoading = false,
+  balanceUnreadable = false,
   unit,
   submitLabel,
   errorTitle,
@@ -58,45 +65,53 @@ export function AmountDialog({
     formState: { errors, isValid },
     reset,
     setValue,
+    trigger,
+    getValues,
   } = useForm<FormValues>({ mode: "onChange", defaultValues: { amount: "" } });
 
   const formId = useId();
+  const { canLeave, leave } = useCanLeave(isPending, onReset);
+  const close = leave(onOpenChange);
 
   useEffect(() => {
     if (!open) reset();
   }, [open, reset]);
+
+  useRecheckAmount({ getValues, trigger }, balance?.value, balanceUnreadable);
 
   const max = balance ? formatUnits(balance.value, balance.decimals) : undefined;
 
   return (
     <Dialog
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={close}
       title={title}
       description={description}
       size="sm"
-      dismissible={!isPending}
+      dismissible={canLeave}
       footer={
         <>
-          <Button onClick={() => onOpenChange(false)} disabled={isPending} fullWidth>
+          <Button onClick={() => close(false)} disabled={!canLeave} fullWidth>
             Cancel
           </Button>
-          <Button
-            type="submit"
-            form={formId}
-            variant="primary"
-            loading={isPending}
-            disabled={isPending || !isValid}
-            fullWidth
-          >
-            {submitLabel}
-          </Button>
+          <OptimismAction busy={isPending} error={error} form={formId}>
+            <Button
+              type="submit"
+              form={formId}
+              variant="primary"
+              loading={isPending}
+              disabled={isPending || !isValid}
+              fullWidth
+            >
+              {submitLabel}
+            </Button>
+          </OptimismAction>
         </>
       }
     >
       <div className="space-y-4">
         {intro}
-        {isError && <ErrorPanel title={errorTitle} error={error} onDismiss={onReset} />}
+        {isError && !isWalletStop(error) && <ErrorPanel title={errorTitle} error={error} onDismiss={onReset} />}
 
         <form
           id={formId}
@@ -124,10 +139,13 @@ export function AmountDialog({
                   return "Enter a valid number.";
                 }
                 if (parsed <= 0n) return "Enter an amount greater than zero.";
-                if (parsed > (balance?.value ?? 0n)) {
-                  const available = balance
-                    ? formatAmount(Number(formatUnits(balance.value, balance.decimals)))
-                    : "0.00";
+                if (!balance) {
+                  return balanceUnreadable
+                    ? "Your balance could not be read. Reload the page and try again."
+                    : "Still reading your balance.";
+                }
+                if (parsed > balance.value) {
+                  const available = formatAmount(Number(formatUnits(balance.value, balance.decimals)));
                   return `That is more than your ${available} ${unit} balance.`;
                 }
                 return true;

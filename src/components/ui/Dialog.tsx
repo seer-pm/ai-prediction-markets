@@ -1,7 +1,17 @@
 import * as RadixDialog from "@radix-ui/react-dialog";
 import { cn } from "@/utils/cn";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { XIcon } from "./icons";
+
+/** Reown's wallet window, which opens above a dialog whose wallet dropped out */
+const isWalletWindow = (target: EventTarget | null) =>
+  target instanceof Element && !!target.closest("w3m-modal");
+
+/** A dialog pulls the focus back to itself; not from the wallet window, or nothing could be typed there. */
+const leaveFocusThere = (event: FocusEvent) => {
+  if (isWalletWindow(event.type === "focusin" ? event.target : event.relatedTarget))
+    event.stopImmediatePropagation();
+};
 
 type Size = "sm" | "md" | "lg";
 
@@ -39,13 +49,24 @@ export function Dialog({
   dismissible = true,
 }: DialogProps) {
   const block = (event: Event) => {
-    if (!dismissible) event.preventDefault();
+    if (!dismissible || isWalletWindow(event.target)) event.preventDefault();
   };
+  useEffect(() => {
+    if (!open) return;
+    document.addEventListener("focusin", leaveFocusThere, true);
+    document.addEventListener("focusout", leaveFocusThere, true);
+    return () => {
+      document.removeEventListener("focusin", leaveFocusThere, true);
+      document.removeEventListener("focusout", leaveFocusThere, true);
+    };
+  }, [open]);
   // Below 1024px the Upload button sits in the winner's Trade sheet (#dp-sheet), whose ui.js closes it
   // on any Escape keydown at the document. Radix hears Escape first (a capture listener on the
   // document), so stopping it here closes only this dialog and leaves the sheet under it open, as the
   // close button and a tap on the backdrop already do.
   const onEscape = (event: KeyboardEvent) => {
+    // Meant for the wallet window, when that is open above this dialog
+    if (document.querySelector("w3m-modal.open")) return event.preventDefault();
     event.stopPropagation();
     block(event);
   };

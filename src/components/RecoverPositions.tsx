@@ -1,6 +1,8 @@
+import { NetworkNote } from "@/components/OptimismAction";
 import { Button, Card, EmptyState, ErrorPanel, Panel } from "@/components/ui";
 import { useMarketsData } from "@/hooks/useMarketsData";
 import { useOriginalityMarketsData } from "@/hooks/useOriginalityMarketsData";
+import { useOtherNetwork } from "@/hooks/useOtherNetwork";
 import { useRecoverPositions } from "@/hooks/useRecoverPositions";
 import { useTradeWalletStatus } from "@/hooks/useTradeWalletStatus";
 import { RecoveryStep, STEP_LABELS } from "@/lib/recovery/strandedPositions";
@@ -9,6 +11,7 @@ import {
   ORIGINALITY_ROUND_3,
   ORIGINALITY_ROUND_3_INCORRECT,
 } from "@/utils/originalityRounds";
+import { isWalletStop } from "@/utils/walletGuard";
 import { useMemo } from "react";
 import { Address } from "viem";
 
@@ -24,6 +27,7 @@ const STEPS: Exclude<RecoveryStep, "done">[] = ["unwrap", "approve", "rewrap", "
  */
 export function RecoverPositions({ onOpenMarkets }: { onOpenMarkets: () => void }) {
   const { account, tradeExecutor, isCreated } = useTradeWalletStatus();
+  const { isElsewhere, network, problem, askToSwitch, label } = useOtherNetwork();
 
   // Every contest that had the button: the AI markets and each originality round.
   const { data: aiMarkets } = useMarketsData();
@@ -62,6 +66,8 @@ export function RecoverPositions({ onOpenMarkets }: { onOpenMarkets: () => void 
 
   const body = (() => {
     if (!account) {
+      // The wallet dropped out halfway: say so, and that nothing is lost
+      if (isWalletStop(run.error)) return <ErrorPanel title="The recovery stopped" error={run.error} />;
       return <EmptyState title="Connect your wallet" description="Connect the wallet that holds the positions." />;
     }
     if (!isCreated || !tradeExecutor) {
@@ -176,17 +182,28 @@ export function RecoverPositions({ onOpenMarkets }: { onOpenMarkets: () => void 
           />
         )}
 
-        <Button
-          variant="primary"
-          loading={run.isPending}
-          disabled={run.isPending}
-          onClick={() => {
-            resetProgress();
-            run.mutate();
-          }}
-        >
-          {currentIndex > 0 ? "Continue" : "Move positions back"}
-        </Button>
+        {isElsewhere && !run.isPending ? (
+          <div className="dp-net-act">
+            <NetworkNote>
+              {problem ?? `Your wallet is on ${network}. Moving your positions needs Optimism.`}
+            </NetworkNote>
+            <Button variant="primary" onClick={() => void askToSwitch()}>
+              {label}
+            </Button>
+          </div>
+        ) : (
+          <Button
+            variant="primary"
+            loading={run.isPending}
+            disabled={run.isPending}
+            onClick={() => {
+              resetProgress();
+              run.mutate();
+            }}
+          >
+            {currentIndex > 0 ? "Continue" : "Move positions back"}
+          </Button>
+        )}
       </div>
     );
   })();

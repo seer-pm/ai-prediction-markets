@@ -3,7 +3,8 @@ import { OldTradeExecutorBytecode, TradeExecutorBytecode } from "@/abis/TradeExe
 import { config } from "@/config/wagmi";
 import { formatBytecode } from "@/utils/common";
 import { CHAIN_ID, CREATE_FACTORIES, SALT_KEY } from "@/utils/constants";
-import { getBytecode, writeContract } from "@wagmi/core";
+import { writeContract } from "@/utils/onOptimism";
+import { getBytecode } from "@wagmi/core";
 import { Address, encodeAbiParameters, encodePacked, Hex, keccak256 } from "viem";
 import { toastifyTx } from "../toastify";
 
@@ -57,6 +58,7 @@ async function checkContractCreated({
   // Check if already deployed
   const code = await getBytecode(config, {
     address: predictedAddress,
+    chainId: CHAIN_ID,
   });
 
   if (code && code !== "0x") {
@@ -96,6 +98,7 @@ async function checkAndDeployWithFactory({
   const result = await toastifyTx(
     () =>
       writeContract(config, {
+        account: ownerAddress,
         address: factoryAddress,
         abi: CreateCallAbi,
         functionName: "performCreate2",
