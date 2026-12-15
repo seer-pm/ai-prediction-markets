@@ -10,12 +10,19 @@ const chain = vi.hoisted(() => ({
   sendFails: false,
   topUp: vi.fn(),
   connected: undefined as string | undefined,
+  permittedOn: {} as Record<string, string>,
 }));
 
 vi.mock("@/config/wagmi", () => ({ config: {}, OPTIMISM_TRANSPORT: {} }));
 vi.mock("@wagmi/core", () => ({
-  readContract: async (_config: unknown, { functionName }: { functionName: string }) =>
-    functionName === "owner" ? OWNER : functionName === "permitted" ? chain.permitted : chain.expire,
+  readContract: async (_config: unknown, { address, functionName }: { address: string; functionName: string }) =>
+    functionName === "owner"
+      ? address === EXECUTOR_B
+        ? OWNER_B
+        : OWNER
+      : functionName === "permitted"
+        ? (chain.permittedOn[address] ?? chain.permitted)
+        : chain.expire,
   getAccount: () => ({ address: chain.connected }),
   getBalance: async (_config: unknown, { address }: { address: string }) => ({
     value: chain.balances[address.toLowerCase()] ?? 0n,
@@ -68,6 +75,8 @@ import {
 
 const OWNER = "0x00000000000000000000000000000000000000a1";
 const EXECUTOR = "0x00000000000000000000000000000000000000e1";
+const OWNER_B = "0x00000000000000000000000000000000000000b1";
+const EXECUTOR_B = "0x00000000000000000000000000000000000000e2";
 const now = () => BigInt(Math.floor(Date.now() / 1000));
 
 /** jsdom has no Web Locks; a single-origin stand-in with the `ifAvailable` semantics used here. */
@@ -338,5 +347,69 @@ describe("a run's gas", () => {
     await expect(fundSessionKey(OWNER, 1n, vi.fn())).rejects.toBe(stop);
     chain.topUp.mockRejectedValueOnce(new Error("User rejected the request."));
     await expect(fundSessionKey(OWNER, 1n, vi.fn())).rejects.toThrow("Failed to fund session key");
+  });
+});
+
+describe("gas left between runs", () => {
+  const key = () => getSessionAccount(() => {}).address;
+  // The sweep a rotation starts runs in the background
+  const background = () => new Promise((resolve) => setTimeout(resolve, 20));
+  const reset = () => {
+    localStorage.clear();
+    Object.assign(chain, { balances: {}, sent: [], sendFails: false, permittedOn: {}, expire: 0n });
+    chain.permitted = "0x0000000000000000000000000000000000000000";
+  };
+
+  it("goes back to the wallet that put it there, not to the next one to run", async () => {
+    reset();
+    // A's run got a permission and gas, then stopped
+    const a = key();
+    SessionKeyManager.markGranted();
+    await fundSessionKey(OWNER, 100_000n, vi.fn());
+    chain.balances[a.toLowerCase()] = 100_000n;
+    chain.permittedOn[EXECUTOR] = a;
+
+    // B runs in the same browser: B's trade wallet names another key, so this one is retired
+    chain.permittedOn[EXECUTOR_B] = "0x00000000000000000000000000000000000000c0";
+    await authorizeSessionKey(EXECUTOR_B, vi.fn());
+    await background();
+
+    expect(chain.sent).toEqual([{ from: a.toLowerCase(), to: OWNER, value: 70_000n }]);
+  });
+
+  it("waits, for a key that never said whose gas it holds, until that wallet's trade wallet is opened", async () => {
+    reset();
+    // What the live site stored: no owner
+    const a = key();
+    SessionKeyManager.setData({ ...SessionKeyManager.getData()!, granted: true });
+    expect(SessionKeyManager.getData()).not.toHaveProperty("owner");
+    chain.balances[a.toLowerCase()] = 100_000n;
+    chain.permittedOn[EXECUTOR] = a;
+
+    chain.permittedOn[EXECUTOR_B] = "0x00000000000000000000000000000000000000c0";
+    await authorizeSessionKey(EXECUTOR_B, vi.fn());
+    await background();
+    await sweepRetiredSessionKeys();
+    expect(chain.sent).toEqual([]);
+    expect(SessionKeyManager.getRetired().map((retired) => retired.address)).toEqual([a]);
+
+    // A comes back: A's trade wallet still names the key, so it was A's
+    chain.permittedOn[EXECUTOR] = a;
+    chain.expire = now() + 3600n;
+    await authorizeSessionKey(EXECUTOR, vi.fn());
+    await background();
+    expect(chain.sent).toEqual([{ from: a.toLowerCase(), to: OWNER, value: 70_000n }]);
+    expect(SessionKeyManager.getRetired()).toEqual([]);
+  });
+
+  it("is the owner's own when that owner's permission has only run out", async () => {
+    reset();
+    const a = key();
+    SessionKeyManager.setData({ ...SessionKeyManager.getData()!, granted: true });
+    chain.balances[a.toLowerCase()] = 100_000n;
+    chain.permittedOn[EXECUTOR] = a; // expired: expire is 0
+    await authorizeSessionKey(EXECUTOR, vi.fn());
+    await background();
+    expect(chain.sent).toEqual([{ from: a.toLowerCase(), to: OWNER, value: 70_000n }]);
   });
 });

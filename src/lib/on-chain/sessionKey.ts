@@ -5,7 +5,6 @@ import type { TxStateChange } from "@/types";
 import { isTwoStringsEqual } from "@/utils/common";
 import {
   estimateFeesPerGas,
-  getAccount,
   getBalance,
   readContract,
 } from "@wagmi/core";
@@ -28,14 +27,22 @@ type SessionKeyData = {
    * this field existed have all been granted, so a missing value counts as granted.
    */
   granted?: boolean;
+  /**
+   * The wallet that put gas on it, and so the one its leftover gas goes back to. Missing on a key
+   * that was never funded, and on keys stored before this field existed.
+   */
+  owner?: Address;
 };
 
 /** A key rotated out, kept until the gas it holds has been swept back to its owner. */
 type RetiredSessionKey = {
   privateKey: `0x${string}`;
   address: `0x${string}`;
-  /** The wallet that funded it, and so the one its leftover gas goes back to. */
-  owner: Address;
+  /**
+   * The wallet that funded it, and so the one its leftover gas goes back to. Missing when that is
+   * not known: the key then keeps its gas until a trade wallet that still permits it is opened.
+   */
+  owner?: Address;
   retiredAt: number;
 };
 
@@ -88,19 +95,37 @@ export class SessionKeyManager {
     if (data) this.setData({ ...data, granted: true });
   }
 
+  static markFunded(owner: Address) {
+    const data = this.getData();
+    if (data) this.setData({ ...data, owner });
+  }
+
   /**
    * Replaces the current key with a fresh one. The old key is not deleted: it moves to the retired
    * list until its gas is swept back, so a failed sweep never strands it.
+   *
+   * `permittedBy` is the owner of a trade wallet that still names the old key: when the key does not
+   * say who funded it, that is who did (a run asks the same wallet for the permission and the gas).
    */
-  static rotate(owner: Address): `0x${string}` {
+  static rotate(permittedBy?: Address): `0x${string}` {
     const old = this.getData();
     if (old) {
+      const owner = old.owner ?? permittedBy;
       this.setRetired([
         ...this.getRetired(),
         { privateKey: old.privateKey, address: old.address, owner, retiredAt: Date.now() },
       ]);
     }
     return this.create();
+  }
+
+  /** A retired key without an owner that this trade wallet still permits was funded by its owner. */
+  static claimRetired(address: string, owner: Address) {
+    this.setRetired(
+      this.getRetired().map((key) =>
+        !key.owner && isTwoStringsEqual(key.address, address) ? { ...key, owner } : key,
+      ),
+    );
   }
 
   static getRetired(): RetiredSessionKey[] {
@@ -150,9 +175,6 @@ export const readOwner = async (tradeExecutor: Address): Promise<Address> => {
   return owner;
 };
 
-/** Whose run funded the key last, and so where its leftover gas goes. */
-let gasOwner: Address | undefined;
-
 export const fundSessionKey = async (
   owner: Address,
   gasCost: bigint,
@@ -160,7 +182,7 @@ export const fundSessionKey = async (
 ) => {
   const sessionAccount = getSessionAccount(onStateChange);
   // Check if session key exists and has sufficient balance
-  gasOwner = owner;
+  SessionKeyManager.markFunded(owner);
   const data = await getBalance(config, {
     address: sessionAccount.address,
     chainId: CHAIN_ID,
@@ -207,8 +229,8 @@ export const withdrawFundSessionKey = async () => {
     const { maxFeePerGas } = await estimateFeesPerGas(config, { chainId: CHAIN_ID });
     const sendTxGasCost = 30_000n * maxFeePerGas;
     // Not the account connected by now: the wallet can have changed accounts, or be gone, while the
-    // run went on. With nobody to send it to, the gas stays on the key for the next run.
-    const to = gasOwner ?? getAccount(config).address;
+    // run went on. With nobody known to send it to, the gas stays on the key for the next run.
+    const to = SessionKeyManager.getData()?.owner;
     if (to && balance > sendTxGasCost) {
       const sessionWallet = createSessionWallet(sessionAccount);
       // On the batches' nonce sequence: a nonce read from a lagging node could otherwise be the
@@ -244,6 +266,8 @@ export const sweepRetiredSessionKeys = async () => {
       const { maxFeePerGas } = await estimateFeesPerGas(config, { chainId: CHAIN_ID });
       const sendTxGasCost = 30_000n * maxFeePerGas;
       if (balance > sendTxGasCost) {
+        // Whose gas it is is not known: it stays on the key, which is kept (see `claimRetired`)
+        if (!retired.owner) continue;
         const wallet = createSessionWallet(account);
         const nonce = await nextNonce(account.address);
         const result = await handleTx(() =>
@@ -282,6 +306,7 @@ export const authorizeSessionKey = async (
     }),
     readOwner(tradeExecutor),
   ]);
+  SessionKeyManager.claimRetired(currentSessionKey as Address, owner);
   const atLeastFromNow =
     Number(currentExpiry) > Math.floor(new Date().getTime() / 1000) + minPermissionSeconds;
   const isPermitted =
@@ -291,7 +316,8 @@ export const authorizeSessionKey = async (
     // a copy of the old key, wherever it ended up, stops working when its own hour does. A key that
     // never held a permission is kept — rotating it would only churn keys on a rejected prompt.
     if (SessionKeyManager.getData()?.granted !== false) {
-      SessionKeyManager.rotate(owner);
+      const isOwnKey = isTwoStringsEqual(currentSessionKey as Address, sessionAccount.address);
+      SessionKeyManager.rotate(isOwnKey ? owner : undefined);
       sessionAccount = getSessionAccount(() => {});
       onStateChange({ phase: "authorize", label: "Created a fresh signing key for this run." });
       // The old key's gas goes back in the background; it signs that itself.
