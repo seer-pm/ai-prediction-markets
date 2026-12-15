@@ -74,7 +74,7 @@ export function TradeWalletMenu() {
             align="end"
             sideOffset={6}
             collisionPadding={12}
-            className="z-50 w-80 overflow-hidden rounded-lg bg-overlay shadow-pop"
+            className="dp-wallet-menu z-50 w-80 rounded-lg bg-overlay shadow-pop"
           >
             <div className="border-b border-rule px-4 py-3">
               <p className="text-label font-semibold text-ink-3">

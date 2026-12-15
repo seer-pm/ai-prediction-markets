@@ -32,6 +32,7 @@ import {
   shouldDehydrateQuery,
 } from "./config/queryClient";
 import { config } from "./config/wagmi";
+import { useHoldPressesAfterSwitch } from "./hooks/useHoldPressesAfterSwitch";
 import { sweepRetiredSessionKeys } from "./lib/on-chain/sessionKey";
 import { useContestTabStore } from "./stores/contestTabStore";
 import { useRunRequestStore } from "./stores/runRequestStore";
@@ -83,6 +84,7 @@ const AppContent: React.FC = () => {
   const hasWallet = isConnected || (!address && !!account);
   const [profileOpen, setProfileOpen] = useState(false);
   useDropRequestOnceConnected(isConnected);
+  useHoldPressesAfterSwitch();
   const requestTab = useContestTabStore((state) => state.requestTab);
   const requestUpload = useRunRequestStore((state) => state.requestUpload);
 

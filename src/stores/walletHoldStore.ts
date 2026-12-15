@@ -1,6 +1,17 @@
-import { useEffect, useId } from "react";
+import { useEffect, useId, useMemo } from "react";
+import { getAddress, type Address } from "viem";
 import { create } from "zustand";
 import { useAccount } from "wagmi";
+
+/**
+ * The connected account, always checksummed. A phone over WalletConnect can name the same account
+ * in lowercase when it adds a network: everything keyed by the account (the trade wallet lookup)
+ * would then start over, and the open Deposit dialog with it.
+ */
+export function useConnectedAddress(): Address | undefined {
+  const { address } = useAccount();
+  return useMemo(() => (address ? getAddress(address) : undefined), [address]);
+}
 
 /**
  * The account an open wallet dialog is for.
@@ -29,7 +40,7 @@ const release = (id: string) =>
 /** For an open dialog. `pinned`: what it shows belongs to this account only. */
 export function useHoldWallet(enabled: boolean, pinned: boolean) {
   const id = useId();
-  const { address } = useAccount();
+  const address = useConnectedAddress();
 
   useEffect(() => {
     if (!enabled) return release(id);
@@ -44,7 +55,7 @@ export function useHoldWallet(enabled: boolean, pinned: boolean) {
 
 /** The connected account, or the one an open dialog holds on to. */
 export function useWalletAccount() {
-  const { address } = useAccount();
+  const address = useConnectedAddress();
   const { account, dialogs } = useWalletHoldStore();
   const held = account as typeof address;
   return isPinned(dialogs) ? held : (address ?? held);

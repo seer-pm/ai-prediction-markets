@@ -329,6 +329,11 @@
   text-align: start;
   text-wrap: pretty;
 }
+/* The wallet menu on a short phone screen: within it, and scrolling */
+.dp-wallet-menu {
+  max-height: var(--radix-popover-content-available-height);
+  overflow-y: auto;
+}
 .dp-net-act {
   display: grid;
   gap: var(--space-2);

@@ -1,5 +1,6 @@
 import { OptimismAction } from "@/components/OptimismAction";
 import { AmountInput, Button, Dialog, ErrorPanel } from "@/components/ui";
+import { useCanLeave } from "@/hooks/useCanLeave";
 import { useRecheckAmount } from "@/hooks/useRecheckAmount";
 import { formatAmount } from "@/utils/format";
 import { useEffect, useId, type ReactNode } from "react";
@@ -69,6 +70,8 @@ export function AmountDialog({
   } = useForm<FormValues>({ mode: "onChange", defaultValues: { amount: "" } });
 
   const formId = useId();
+  const { canLeave, leave } = useCanLeave(isPending, onReset);
+  const close = leave(onOpenChange);
 
   useEffect(() => {
     if (!open) reset();
@@ -81,14 +84,14 @@ export function AmountDialog({
   return (
     <Dialog
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={close}
       title={title}
       description={description}
       size="sm"
-      dismissible={!isPending}
+      dismissible={canLeave}
       footer={
         <>
-          <Button onClick={() => onOpenChange(false)} disabled={isPending} fullWidth>
+          <Button onClick={() => close(false)} disabled={!canLeave} fullWidth>
             Cancel
           </Button>
           <OptimismAction busy={isPending} error={error} form={formId}>

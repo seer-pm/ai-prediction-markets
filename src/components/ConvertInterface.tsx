@@ -6,6 +6,7 @@ import {
   useConvertToShares,
   usePsm3AvailableOut,
 } from "@/hooks/useConvertSavingsTokens";
+import { useCanLeave } from "@/hooks/useCanLeave";
 import { useSupplyAsset } from "@/hooks/useSupplySavingsTokens";
 import { useRecheckAmount } from "@/hooks/useRecheckAmount";
 import { useTokenBalance } from "@/hooks/useTokenBalance";
@@ -138,20 +139,23 @@ export const ConvertInterface: React.FC<ConvertInterfaceProps> = ({
     });
   };
 
+  const { canLeave, leave } = useCanLeave(mutation.isPending, mutation.reset);
+  const close = leave(onOpenChange);
+
   const maxValue = balanceData ? formatUnits(balanceData.value, balanceData.decimals) : undefined;
   const isQuoting = !!amount && (isLoadingShares || isLoadingAssets);
 
   return (
     <Dialog
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={close}
       title="Convert sUSDS"
       description="sUSDS is the collateral every market settles in, and it earns Sky savings yield while you hold it."
       size="sm"
-      dismissible={!mutation.isPending}
+      dismissible={canLeave}
       footer={
         <>
-          <Button onClick={() => onOpenChange(false)} disabled={mutation.isPending} fullWidth>
+          <Button onClick={() => close(false)} disabled={!canLeave} fullWidth>
             Close
           </Button>
           <OptimismAction busy={mutation.isPending} error={mutation.error} form={formId}>

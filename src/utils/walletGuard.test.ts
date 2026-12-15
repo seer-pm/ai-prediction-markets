@@ -48,8 +48,8 @@ describe("what a failed switch says", () => {
   });
 });
 
-const A = "0xAAAAaaaaAAAAaaaaAAAAaaaaAAAAaaaaAAAAaaaa";
-const B = "0xbbbbBBBBbbbbBBBBbbbbBBBBbbbbBBBBbbbbBBBB";
+const A = "0xaAaAaAaaAaAaAaaAaAAAAAAAAaaaAaAaAaaAaaAa";
+const B = "0xbBbBBBBbbBBBbbbBbbBbbbbBBbBbbbbBbBbbBBbB";
 const forever = () => new Promise<never>(() => {});
 
 type Wallet = ReturnType<Parameters<typeof createWalletGuard>[0]["getAccount"]>;
@@ -129,7 +129,7 @@ describe("the check before something is sent", () => {
       chainId: 1,
       onSwitch: (change) => change({ chainId: 10, addresses: [B] }),
     });
-    await expect(during.readyFor(A)).rejects.toThrow("Change it back to 0xAAAA…aaaa");
+    await expect(during.readyFor(A)).rejects.toThrow("Change it back to 0xaAaA…aaAa");
     // a wallet that shares both accounts still asks with the right one
     await setUp({ addresses: [B, A] }).readyFor(A);
   });
@@ -161,7 +161,7 @@ it("a stop is shown in its own words, with where the money is", () => {
   const stop = withNote(new WalletStopError(DISCONNECTED), A, safeInTradeWallet);
   expect(describeError(stop)).toEqual({
     headline: DISCONNECTED,
-    recovery: "Nothing is lost: what this run holds is in the trade wallet of 0xAAAA…aaaa.",
+    recovery: "Nothing is lost: what this run holds is in the trade wallet of 0xaAaA…aaAa.",
   });
   // the first note is the closest to what happened
   expect(withNote(stop, B, () => "later").note).toContain("trade wallet");
@@ -243,6 +243,12 @@ describe("no code goes around it", () => {
     }
     for (const file of ["ReadinessRail", "RecoverPositions", "predictions/SubmitPredictionsButton"])
       expect(text(file), file).toContain("askToSwitch()");
+  });
+
+  it("the page takes no press for a moment after a switch, wherever the switch button was", () => {
+    // Tested in OptimismAction.test; held once for the whole page, so it has to be on
+    const app = sources.find((s) => s.file === "src/App.tsx")!.text;
+    expect(app.match(/^\s*useHoldPressesAfterSwitch\(\);$/gm)).toHaveLength(1);
   });
 
   it("the wallet connects on the network it is on, and no window covers the page", () => {

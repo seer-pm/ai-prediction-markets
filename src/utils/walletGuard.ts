@@ -1,3 +1,4 @@
+import { getAddress, isAddress } from "viem";
 /* The rules, without wagmi. `./onOptimism` connects them to it. */
 
 export const SWITCH_REFUSED =
@@ -16,7 +17,11 @@ export const DISCONNECTED =
   "Your wallet disconnected. Connect it again to go on.";
 
 /** `0x1111…1111`, as wallets write it */
-export const short = (account: string) => `${account.slice(0, 6)}…${account.slice(-4)}`;
+/** Written the one way, however the wallet wrote it: a phone can name the same account in lowercase */
+export const short = (account: string) => {
+  const written = isAddress(account, { strict: false }) ? getAddress(account) : account;
+  return `${written.slice(0, 6)}…${written.slice(-4)}`;
+};
 
 /** Stopped before anything was asked of the wallet. The message is for the reader. */
 export class WalletStopError extends Error {
