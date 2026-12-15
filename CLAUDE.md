@@ -1,0 +1,21 @@
+# Working on Deep (ai-prediction-markets)
+
+Read this before you start. Shared tools for every project (deploy script, test kit) are in `D:\Code\dev-kit`; its
+README lists what they check. Browser checks live in `e2e/` and use that test kit (`npm run test:browser`).
+
+## Rules from past work
+
+- On Deep's InfoFi pages, never give new elements a class that the ported `deep.js` queries or styles (e.g.
+  `.rn-panel`). Don't use `dp-page` as a page wrapper: it is also the pager chip and sets padding 0, so the page loses
+  its side gutter on a phone. Copy the look under a new class instead.
+- Test Deep page changes on round trips, not only fresh loads:
+  - open the page, leave it, wait about 20 s for the pool data refresh, and come back;
+  - also open a chart sheet, or leave before the pool figures land (about 40 s on a cold load), then come back.
+- On kept-alive pages, redraw `deep.js` markup only while the page is visible, and close any open sheet before the
+  markup is replaced.
+- When a fix adds an app-wide mark or flag (such as "the user just traded"), test it:
+  - with a second contest already opened in the same visit;
+  - after a run type that sets the flag but never clears it.
+- Put Deep's Netlify function tests in `netlify/functions/utils/`, never at the top of `netlify/functions`.
+- To confirm a Deep merge is live, compare the script file name in deep.seer.pm's page with the PR preview's (or a
+  local build's), instead of waiting for a Netlify status on the main commit.
