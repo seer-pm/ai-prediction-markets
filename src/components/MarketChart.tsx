@@ -30,8 +30,8 @@ import ErrorBoundary from "./ErrorBoundary";
 
 /**
  * One line of the chart. `pair` is the same market's other price where the page shows two (an
- * Originality repository: UP is the line, DOWN its pair). The pair is drawn only for the line picked
- * out, in the dependencies colour, so a hundred repositories stay one readable band.
+ * Originality repository: UP is the line, DOWN its pair). The pair is not drawn: it shows in the
+ * tooltip and the legend, in the dependencies colour, so the scale zooms to the lines themselves.
  */
 export type ChartLine = ChartSeries & { pair?: ChartSeries };
 
@@ -80,13 +80,12 @@ const hexVar = (name: string, fallback: string) => {
 
 /**
  * The page's colours, read from the kit's tokens whenever the theme changes: lines in the list's
- * "original" purple (--chart-1), a pair in its "dependencies" beige (--jury), axis text, grid and
+ * "original" purple (--chart-1), axis text, grid and
  * crosshair as the page's own charts draw them (chartkit.css: --text-2 ticks, --chart-grid lines).
  */
 function palette() {
   return {
     line: hexVar("--chart-1", "#9C6FF2"),
-    pair: hexVar("--jury", "#D9C08A"),
     tick: hexVar("--text-2", "#A8A8B3"),
     grid: hexVar("--chart-grid", "#26262C"),
     cross: hexVar("--text-3", "#67676F"),
@@ -199,7 +198,6 @@ const MarketChart = React.memo(function MarketChart({
   const tipRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<ISeriesApi<"Line">[]>([]);
-  const pairRef = useRef<(ISeriesApi<"Line"> | null)[]>([]);
   const paletteRef = useRef<Palette>(palette());
 
   // Series drawn on the chart, by index into `data`.
@@ -238,18 +236,16 @@ const MarketChart = React.memo(function MarketChart({
   /**
    * Pulls one line forward and pushes the rest back. At rest every line is the list's purple, faded
    * so a hundred of them read as a band with its outliers; the picked one is drawn solid, with its
-   * name on the price scale and, when it has one, its pair in the dependencies colour.
+   * name on the price scale.
    */
   const applyHighlightNow = useCallback(
     (target: number | null) => {
       const p = paletteRef.current;
       const many = seriesRef.current.length > 8;
       seriesRef.current.forEach((series, index) => {
-        const pair = pairRef.current[index];
         if (!series) return;
         if (!visibleRef.current.has(index)) {
           series.applyOptions({ visible: false, lastValueVisible: false, title: "" });
-          pair?.applyOptions({ visible: false, lastValueVisible: false, title: "" });
           return;
         }
         const isHovered = target === index;
@@ -263,14 +259,6 @@ const MarketChart = React.memo(function MarketChart({
           color: isHovered ? p.line : resting ? withAlpha(p.line, many ? 0.5 : 0.9) : withAlpha(p.line, 0.14),
           title: named ? truncate(data[index]?.outcomeName ?? "") : "",
           lastValueVisible: named,
-          priceLineVisible: false,
-        });
-        pair?.applyOptions({
-          visible: isHovered,
-          lineWidth: 2,
-          color: p.pair,
-          title: "",
-          lastValueVisible: isHovered,
           priceLineVisible: false,
         });
       });
@@ -396,38 +384,15 @@ const MarketChart = React.memo(function MarketChart({
         return res;
       },
     };
-    // With pairs, the scale is fixed to every line's and pair's range: otherwise picking a line out
-    // (its pair appearing) would rescale the chart under the pointer
-    const withPairs = data.some((line) => line.pair);
-    const span = withPairs
-      ? data
-          .flatMap((line) => [...line.points, ...(line.pair?.points ?? [])])
-          .reduce((r, [, v]) => ({ min: Math.min(r.min, v), max: Math.max(r.max, v) }), { min: 1, max: 0 })
-      : null;
-    if (span) {
-      priceOptions.autoscaleInfoProvider = () => ({
-        priceRange: { minValue: Math.max(0, span.min), maxValue: Math.min(1, span.max) },
-      });
-    }
     const toLine = (series: ChartSeries): LineData[] =>
       series.points.map(([time, value]) => ({ time: time as UTCTimestamp, value }));
 
-    const owner = new Map<ISeriesApi<"Line">, number>();
-    data.forEach((line, i) => {
-      // Pairs first, so a picked line is drawn over its pair
-      let pair: ISeriesApi<"Line"> | null = null;
-      if (line.pair) {
-        pair = chart.addSeries(LineSeries, { ...priceOptions, visible: false, color: p.pair, lineWidth: 2 });
-        pair.setData(toLine(line.pair));
-        owner.set(pair, i);
-      }
-      pairRef.current.push(pair);
-    });
-    data.forEach((line, i) => {
+    // Only the lines are drawn, so the scale zooms to them as the old chart did; a pair (DOWN) is
+    // read in the tooltip and the legend
+    data.forEach((line) => {
       const series = chart.addSeries(LineSeries, { ...priceOptions, color: p.line, lineWidth: 1 });
       series.setData(toLine(line));
       seriesRef.current.push(series);
-      owner.set(series, i);
     });
 
     chart.timeScale().fitContent();
@@ -554,7 +519,6 @@ const MarketChart = React.memo(function MarketChart({
       if (resizeFrame !== null) cancelAnimationFrame(resizeFrame);
       chart.remove();
       seriesRef.current = [];
-      pairRef.current = [];
     };
   }, [data, applyHighlightNow, handleHover, formatValue, keys]);
 
