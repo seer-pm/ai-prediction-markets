@@ -1,4 +1,5 @@
 import { ContestBar } from "@/components/contest/ContestBar";
+import { ContestChart } from "@/components/contest/ContestChart";
 import { ContestVolumeRefresh } from "@/components/contest/ContestVolumeRefresh";
 import { balanceCell, diffCell, mineRows, targetCell, usePublishMine } from "@/components/contest/contestMine";
 import { useContest } from "@/components/contest/contestState";
@@ -15,6 +16,7 @@ import { useTradeWalletStatus } from "@/hooks/useTradeWalletStatus";
 import { OctantRow } from "@/types";
 import { downloadCsv } from "@/utils/common";
 import { OCTANT_MARKET_ID } from "@/utils/constants";
+import { liveSeries, useMarketChart } from "@/hooks/useMarketCharts";
 import { parseOctantCSV } from "@/utils/csvParser";
 import { formatPercent, formatSignedPercent } from "@/utils/format";
 import { sampleOctantPredictions } from "@/utils/sampleOctantPredictions";
@@ -29,6 +31,10 @@ import { SellAllTokensInterface } from "../trade/SellAllTokensInterface";
 
 /** What the volume figure covers, for the refresh control. Module-level to keep it referentially stable. */
 const OCTANT_VOLUME_MARKETS = [OCTANT_MARKET_ID];
+// The ranking's legend wording (deep.js legend())
+const WEIGHT_KEYS = { line: "market weight" };
+// Module scope so the memoised chart isn't handed a new function each render.
+const formatOctantShare = (value: number) => `${formatPercent(value * 100)}%`;
 
 const OCTANT_CSV_FORMAT: CSVFormatInfo = {
   headers: "project,percent",
@@ -108,6 +114,17 @@ export const OctantMarkets = () => {
   }, [tableData, account, predictions.length]);
   usePublishMine(mine);
 
+  // Its own query, so the ranking need not wait on the price history — see `useMarketCharts`.
+  const {
+    data: chart,
+    isLoading: isLoadingChart,
+    error: chartError,
+  } = useMarketChart(OCTANT_MARKET_ID);
+  const chartData = useMemo(
+    () => liveSeries(chart)?.filter((x) => !x.outcomeName.toLowerCase().includes("invalid result")),
+    [chart],
+  );
+
   const tradableCount = useMemo(
     () => tableData?.filter((row) => row.difference).length ?? 0,
     [tableData],
@@ -150,6 +167,15 @@ export const OctantMarkets = () => {
   return (
     <>
       <ContestVolumeRefresh marketIds={OCTANT_VOLUME_MARKETS} />
+
+      <ContestChart
+        data={chartData}
+        isLoading={isLoadingChart}
+        error={chartError}
+        keys={WEIGHT_KEYS}
+        title="Project funding share over time"
+        formatValue={formatOctantShare}
+      />
 
       <ContestBar
         predictionCount={predictions.length}

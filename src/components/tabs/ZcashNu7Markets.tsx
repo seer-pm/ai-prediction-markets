@@ -1,5 +1,6 @@
 import { ContestBar } from "@/components/contest/ContestBar";
 import { ContestVolumeRefresh } from "@/components/contest/ContestVolumeRefresh";
+import ZcashNu7Charts from "./ZcashNu7Charts";
 import { balanceCell, diffCell, mineRows, usePublishMine, type MineCell } from "@/components/contest/contestMine";
 import { useContest } from "@/components/contest/contestState";
 import { RedeemL2Interface } from "@/components/trade/RedeemL2Interface";
@@ -216,6 +217,8 @@ export const ZcashNu7Markets = () => {
   return (
     <>
       <ContestVolumeRefresh marketIds={marketIds} />
+
+      <ZcashNu7Charts markets={tableData ?? []} isLoading={isLoading} />
 
       <ContestBar
         predictionCount={predictions.length}

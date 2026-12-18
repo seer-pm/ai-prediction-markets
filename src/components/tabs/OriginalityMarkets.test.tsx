@@ -15,6 +15,8 @@ const state = vi.hoisted(() => ({
   // Per-token balances, for reads whose answer depends on which tokens are asked about.
   balanceOf: undefined as ((token: string) => bigint) | undefined,
   chartIds: [] as Array<string[] | undefined>,
+  charts: undefined as Record<string, unknown> | undefined,
+  chartProps: [] as Array<Record<string, unknown>>,
   sellAll: vi.fn(),
 }));
 
@@ -28,12 +30,21 @@ vi.mock("@/hooks/useProcessOriginalityPredictions", () => ({
     marketIdToRepo: { "0xmarket": "a16z/helios" },
   }),
 }));
-vi.mock("@/hooks/useMarketCharts", () => ({
+vi.mock("@/hooks/useMarketCharts", async (actual) => ({
+  liveSeries: (await actual<typeof import("@/hooks/useMarketCharts")>()).liveSeries,
   useMarketCharts: (ids: string[] | undefined) => {
     state.chartIds.push(ids);
-    return { data: undefined, isLoading: false, error: null };
+    return { data: ids ? state.charts : undefined, isLoading: false, error: null };
   },
   useRefreshMarketVolume: () => ({ mutate: vi.fn(), isPending: false, isError: false, error: null }),
+}));
+// The drawn chart (lightweight-charts needs a canvas): what it is handed is the test
+vi.mock("@/components/MarketChart", async (actual) => ({
+  ...(await actual<typeof import("@/components/MarketChart")>()),
+  default: (props: Record<string, unknown>) => {
+    state.chartProps.push(props);
+    return <div>chart drawn</div>;
+  },
 }));
 vi.mock("@/hooks/useOriginalityMarketsData", () => ({
   useOriginalityMarketsData: () => ({ data: state.marketData }),
@@ -121,6 +132,8 @@ beforeEach(() => {
   state.balances = [];
   state.balanceOf = undefined;
   state.chartIds = [];
+  state.charts = undefined;
+  state.chartProps = [];
   state.sellAll.mockReset();
 });
 afterEach(cleanup);
@@ -208,8 +221,49 @@ describe("the incorrect Round 3 set (withdraw page)", () => {
 });
 
 describe("the corrected Round 3 tab", () => {
-  // The contest page dropped the over-time chart and the positions table (2026-12-10): every
-  // action stays, the table's export joins them, and its per-row figures go to the ranking
+  // The contest page dropped the positions table (2026-12-10): every action stays, the table's
+  // export joins them, and its per-row figures go to the ranking. The over-time chart came back
+  // (2026-12-18), above the ranking.
+  const series = (outcomeName: string, price: number) => ({
+    marketId: "0xmarket",
+    outcomeName,
+    outcomeId: `0x${outcomeName}`,
+    points: [[1_800_000_000, price]],
+    lastPrice: price,
+  });
+
+  it("draws every repository's prices over time in the page's slot above the ranking: UP the line, DOWN its pair", () => {
+    state.charts = {
+      "0xmarket": { series: [series("DOWN", 0.2), series("UP", 0.8), series("Invalid result", 0)] },
+    };
+    const slot = document.createElement("div");
+    const { container } = render(
+      <ContestProvider finished={false} contestId="round3" chartSlot={slot}>
+        <OriginalityR3Markets />
+      </ContestProvider>,
+    );
+    expect(slot.textContent).toContain("chart drawn");
+    expect(container.textContent).not.toContain("chart drawn");
+    const props = state.chartProps.at(-1)!;
+    expect(props.title).toBe("Share of original work over time");
+    expect(props.keys).toEqual({ line: "original (UP price)", pair: "dependencies (DOWN price)" });
+    const [line] = props.data as Array<{ outcomeName: string; lastPrice: number; pair?: { outcomeName: string } }>;
+    expect(line.outcomeName).toBe("a16z/helios");
+    expect(line.lastPrice).toBe(0.8);
+    expect(line.pair?.outcomeName).toBe("DOWN");
+  });
+
+  it("says it is loading, in the slot, until the price history arrives", () => {
+    const slot = document.createElement("div");
+    render(
+      <ContestProvider finished={false} contestId="round3" chartSlot={slot}>
+        <OriginalityR3Markets />
+      </ContestProvider>,
+    );
+    expect(slot.querySelector("h2")?.textContent).toBe("Share of original work over time");
+    expect(slot.querySelector('[aria-label="Loading the chart"]')).toBeTruthy();
+  });
+
   it("keeps its full set of actions, and the market export", () => {
     render(<OriginalityR3Markets />);
     expect(buttons()).toEqual([

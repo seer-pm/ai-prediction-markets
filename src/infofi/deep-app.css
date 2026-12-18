@@ -172,6 +172,202 @@
 .dp-app-slot:not(:has(.dp-app > *)) {
   display: none;
 }
+/* The contest's prices over time (ContestChart), above the ranking; nothing until the panel draws it */
+.dp-overtime-slot {
+  min-width: 0;
+}
+.dp-overtime-slot:empty,
+.dp-overtime-slot:not(:has(.dp-overtime > *)) {
+  display: none;
+}
+.dp-overtime {
+  min-width: 0;
+}
+
+/* The chart section (MarketChart's ChartShell), in the look of the "Original against dependencies"
+   section (deep.css .dp-split, .dp-sec-line, .dp-key, .dp-sb), copied under its own classes */
+.dp-ot {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.dp-ot-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  min-width: 0;
+}
+.dp-ot-titles {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  flex: 1 1 320px;
+}
+.dp-ot-line {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.dp-ot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 100%;
+}
+.dp-ot-keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--space-4);
+  min-height: 20px;
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}
+.dp-ot-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.dp-ot-key.is-note {
+  white-space: normal;
+}
+.dp-ot-sw {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  border-radius: 3px;
+  background: var(--chart-1);
+}
+.dp-ot-sw.is-pair {
+  background: var(--jury);
+}
+.dp-ot-figures {
+  margin-left: auto;
+  font-size: var(--fs-sm);
+}
+.dp-ot-box {
+  position: relative;
+  min-width: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--elev-1);
+}
+.dp-ot-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 236px;
+  gap: var(--space-4);
+  height: 400px;
+}
+.dp-ot-plot {
+  position: relative;
+  min-width: 0;
+  height: 100%;
+}
+.dp-ot-canvas {
+  width: 100%;
+  height: 100%;
+}
+.dp-ot-side {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+.dp-ot-legend {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  height: 100%;
+  min-height: 0;
+}
+.dp-ot-find .ef-input {
+  width: 100%;
+}
+.dp-ot-rows {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+.dp-ot-list {
+  display: grid;
+  gap: 4px;
+  padding-right: 2px;
+}
+.dp-ot-none {
+  margin: 0;
+  padding: var(--space-1, 4px);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.dp-ot-dot {
+  background: var(--chart-1);
+}
+.dp-ot-pairnum {
+  margin-left: 6px;
+  color: var(--jury);
+}
+.dp-ot-all {
+  align-self: flex-start;
+}
+/* The tooltip: the kit's chart tooltip look (chartkit.css .ck-tip) under its own class */
+.dp-ot-tip {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  top: 0;
+  display: grid;
+  gap: 2px;
+  min-width: 120px;
+  max-width: 260px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--elev-overlay);
+  color: var(--text);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms var(--ease-out);
+}
+.dp-ot-tip.is-on {
+  opacity: 1;
+}
+.dp-ot-tip b {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.dp-ot-tip b.is-pair {
+  color: var(--jury);
+}
+.dp-ot-tip-h {
+  font-weight: var(--fw-medium);
+  overflow-wrap: anywhere;
+}
+.dp-ot-tip-k {
+  color: var(--text-2);
+}
+/* A narrow column: the legend goes under the chart as a short scrolling band */
+@media (max-width: 767px) {
+  .dp-ot-box {
+    padding: var(--space-3);
+  }
+  .dp-ot-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 280px 248px;
+    height: auto;
+  }
+  .dp-ot-actions {
+    width: 100%;
+  }
+}
 .dp-app {
   display: grid;
   gap: var(--space-6);

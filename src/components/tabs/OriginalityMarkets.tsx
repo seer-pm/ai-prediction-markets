@@ -1,4 +1,5 @@
 import { ContestBar } from "@/components/contest/ContestBar";
+import { ContestChart } from "@/components/contest/ContestChart";
 import { ContestVolumeRefresh } from "@/components/contest/ContestVolumeRefresh";
 import { balanceCell, diffCell, mineRows, targetCell, usePublishMine } from "@/components/contest/contestMine";
 import { OldPricesNotice } from "@/components/contest/OldPricesNotice";
@@ -10,6 +11,7 @@ import { SubmitPredictionsButton } from "@/components/predictions/SubmitPredicti
 import { OriginalityTradingInterface } from "@/components/trade/OriginalityTradingInterface";
 import { Button, Card, ErrorPanel } from "@/components/ui";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
+import { liveSeries, useMarketCharts } from "@/hooks/useMarketCharts";
 import { useOriginalityMarketsData } from "@/hooks/useOriginalityMarketsData";
 import { useProcessOriginalityPredictions } from "@/hooks/useProcessOriginalityPredictions";
 import { useRedeemOriginality } from "@/hooks/useRedeemOriginality";
@@ -50,6 +52,9 @@ const ORIGINALITY_SAMPLE_CONFIG: SampleCsvConfig = {
   filename: "originality-predictions",
 };
 
+// The ranking's legend wording (deep.js legend()), so the chart and the list read alike
+const ORIGINALITY_KEYS = { line: "original (UP price)", pair: "dependencies (DOWN price)" };
+
 export const OriginalityMarkets = ({ round = ORIGINALITY_ROUND_2 }: { round?: OriginalityRound }) => {
   const [predictions, setPredictions] = useLocalStorage<OriginalityRow[]>(
     round.predictionsStorageKey,
@@ -87,6 +92,23 @@ export const OriginalityMarkets = ({ round = ORIGINALITY_ROUND_2 }: { round?: Or
 
   // The contest's volume figure sums every child market; its refresh asks about all of them
   const chartMarketIds = useMemo(() => Object.keys(marketIdToRepo), [marketIdToRepo]);
+  // One chart, one line per repository — so every child market is needed at once, and the batch
+  // endpoint fetches them in a single request rather than one per repository. The withdraw-only
+  // view draws no chart, so it asks for none.
+  const {
+    data: charts,
+    isLoading: isLoadingCharts,
+    error: chartsError,
+  } = useMarketCharts(round.incorrect ? undefined : chartMarketIds);
+  const chartData = useMemo(() => {
+    if (!charts) return undefined;
+    return Object.entries(marketIdToRepo).flatMap(([marketId, repo]) => {
+      // Outcome 0 is DOWN, 1 is UP: the line is UP (original), its pair DOWN (dependencies)
+      const all = liveSeries(charts[marketId.toLowerCase()]);
+      const up = all?.[1];
+      return up ? [{ ...up, outcomeName: repo, pair: all?.[0] }] : [];
+    });
+  }, [charts, marketIdToRepo]);
 
   // The ranking's line per repository: what the old table showed of yours (contest page only)
   const mine = useMemo(
@@ -399,6 +421,15 @@ export const OriginalityMarkets = ({ round = ORIGINALITY_ROUND_2 }: { round?: Or
   return (
     <>
       <ContestVolumeRefresh marketIds={chartMarketIds} />
+
+      <ContestChart
+        data={chartData}
+        isLoading={isLoadingCharts}
+        error={chartsError}
+        title="Share of original work over time"
+        description="Each line is a repository's UP price — the market's estimate of how much of it is original."
+        keys={ORIGINALITY_KEYS}
+      />
 
       <ContestBar
         predictionCount={predictions.length}

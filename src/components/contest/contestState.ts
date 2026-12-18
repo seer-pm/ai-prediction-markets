@@ -18,6 +18,8 @@ export interface ContestState {
   publishMine?: (rows: MineRows | null) => void;
   /** Beside the page's "traded" figure: where the volume refresh button renders. */
   refreshSlot?: HTMLElement | null;
+  /** Above the page's ranking: where the contest's prices-over-time chart renders (ContestChart). */
+  chartSlot?: HTMLElement | null;
 }
 
 export const ContestContext = createContext<ContestState>({ finished: false });

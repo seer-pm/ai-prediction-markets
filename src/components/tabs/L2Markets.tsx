@@ -1,5 +1,6 @@
 import { ContestBar } from "@/components/contest/ContestBar";
 import { ContestVolumeRefresh } from "@/components/contest/ContestVolumeRefresh";
+import L2Charts from "./L2Charts";
 import { balanceCell, diffCell, mineRows, usePublishMine, type MineCell } from "@/components/contest/contestMine";
 import { useContest } from "@/components/contest/contestState";
 import { tradeDisabledReason } from "@/utils/contest";
@@ -131,6 +132,17 @@ export const L2Markets = () => {
       ];
     });
   }, [tableData, account, predictions.length]);
+
+  // The chart draws one repository at a time; its picker lists them, each with its own market
+  const repoOptions = useMemo(
+    () =>
+      tableData
+        ? Array.from(
+            new Map(tableData.map((x) => [x.repo, { text: x.repo, id: x.marketId }])).values(),
+          ).sort((a, b) => (a.text.toLowerCase() > b.text.toLowerCase() ? 1 : -1))
+        : [],
+    [tableData],
+  );
   usePublishMine(mine);
 
   const hasMergeAmount = minBigIntArray(balances ?? []) > 0n;
@@ -199,6 +211,8 @@ export const L2Markets = () => {
   return (
     <>
       <ContestVolumeRefresh marketIds={marketIds} />
+
+      <L2Charts repoOptions={repoOptions} isLoading={isLoading} />
 
       <ContestBar
         predictionCount={predictions.length}

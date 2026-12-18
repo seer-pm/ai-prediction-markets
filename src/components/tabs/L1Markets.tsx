@@ -1,4 +1,5 @@
 import { ContestBar } from "@/components/contest/ContestBar";
+import { ContestChart } from "@/components/contest/ContestChart";
 import { ContestVolumeRefresh } from "@/components/contest/ContestVolumeRefresh";
 import { balanceCell, diffCell, mineRows, targetCell, usePublishMine } from "@/components/contest/contestMine";
 import { useContest } from "@/components/contest/contestState";
@@ -14,6 +15,7 @@ import { useTradeWalletStatus } from "@/hooks/useTradeWalletStatus";
 import { PredictionRow } from "@/types";
 import { downloadCsv } from "@/utils/common";
 import { COLLATERAL_TOKENS, CHAIN_ID, L1_MARKET_ID } from "@/utils/constants";
+import { liveSeries, useMarketChart } from "@/hooks/useMarketCharts";
 import { parseCSV } from "@/utils/csvParser";
 
 import {
@@ -39,6 +41,8 @@ import { TradingInterface } from "../trade/TradingInterface";
  * repositories" child into the parent's blob, and the refresh endpoint follows it there.
  */
 const L1_VOLUME_MARKETS = [L1_MARKET_ID];
+// The ranking's legend wording (deep.js legend())
+const WEIGHT_KEYS = { line: "market weight" };
 
 const L1_CSV_FORMAT: CSVFormatInfo = {
   headers: "repo,parent,weight",
@@ -170,6 +174,24 @@ export const L1Markets = () => {
   }, [tableData, account, predictions.length]);
   usePublishMine(mine);
 
+  // Chart history is its own query: it is far larger than the table data and changes on a different
+  // clock, so bundling the two only meant neither could be shown until both had arrived.
+  const {
+    data: chart,
+    isLoading: isLoadingChart,
+    error: chartError,
+  } = useMarketChart(L1_MARKET_ID);
+  const chartData = useMemo(
+    () =>
+      liveSeries(chart)?.filter(
+        (x) =>
+          !["invalid result", "other repositories"].some((name) =>
+            x.outcomeName.toLowerCase().includes(name),
+          ),
+      ),
+    [chart],
+  );
+
   const tradableCount = useMemo(
     () => tableData?.filter((row) => row.difference).length ?? 0,
     [tableData],
@@ -239,6 +261,14 @@ export const L1Markets = () => {
   return (
     <>
       <ContestVolumeRefresh marketIds={L1_VOLUME_MARKETS} />
+
+      <ContestChart
+        data={chartData}
+        isLoading={isLoadingChart}
+        error={chartError}
+        keys={WEIGHT_KEYS}
+        title="Repository weight in the Ethereum ecosystem"
+      />
 
       <ContestBar
         predictionCount={predictions.length}
