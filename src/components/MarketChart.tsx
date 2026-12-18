@@ -81,20 +81,24 @@ const hexVar = (name: string, fallback: string) => {
   return /^#[0-9a-f]{6}$/i.test(v) ? v : fallback;
 };
 
-/** Its own colours, by slot, for the dark page (deep-app.css, --dp-ot-line-N) */
-const LINE_FALLBACK = ["#9C6FF2", "#E76624", "#00A888", "#D28E05", "#E24D8B", "#0AAC23", "#338CED", "#EB6263"];
+/** Its own colours, by slot, for the dark page (deep-app.css, --dp-ot-line-N): none purple or blue */
+const LINE_FALLBACK = ["#E76624", "#00A888", "#AF5840", "#D28E05", "#E24D8B", "#0AAC23", "#26B0C9", "#EB6263"];
+/** The other lines: the chart's purple, thin and see-through, a cloud the coloured lines stand out of */
+const CLOUD_ALPHA = 0.32;
+/** The other lines while one is picked */
+const CLOUD_DIM_ALPHA = 0.1;
 
 /**
  * The page's colours, read from the kit's tokens whenever the theme changes: the eight lines'
- * own colours and the rest's muted grey-purple (deep-app.css, checked with the dataviz validator
- * against the card surface in both themes), a picked uncoloured line in the ink (--chart-2), and
+ * own colours (deep-app.css, checked with the dataviz validator against the card surface in both
+ * themes), the rest in the chart's purple (--chart-1), a picked uncoloured line in the ink (--chart-2), and
  * axis text, grid and crosshair as the page's own charts draw them (chartkit.css: --text-2 ticks,
  * --chart-grid lines).
  */
 function palette() {
   return {
     lines: LINE_FALLBACK.map((hex, i) => hexVar(`--dp-ot-line-${i + 1}`, hex)),
-    rest: hexVar("--dp-ot-line-rest", "#8A7FA8"),
+    rest: hexVar("--chart-1", "#9C6FF2"),
     picked: hexVar("--chart-2", "#EDEDF2"),
     tick: hexVar("--text-2", "#A8A8B3"),
     grid: hexVar("--chart-grid", "#26262C"),
@@ -259,10 +263,10 @@ const MarketChart = React.memo(function MarketChart({
 
   /**
    * Pulls one line forward and pushes the rest back. At rest the highest eight lines are drawn in
-   * their own colours (the legend names them and reads their prices, in the same order and colours),
-   * over the rest as a faint grey-purple band; the picked one is
-   * drawn in full colour and thicker (in the ink if it has no colour of its own), with its name on
-   * the scale, and every other line is dimmed.
+   * their own colours, bold (the legend names them and reads their prices, in the same order and
+   * colours), over the rest as a thin, see-through cloud in the chart's purple; the picked one is
+   * drawn in full colour and thicker still (in the ink if it has no colour of its own), with its name
+   * on the scale, and every other line is dimmed.
    */
   const applyHighlightNow = useCallback(
     (target: number | null) => {
@@ -293,10 +297,10 @@ const MarketChart = React.memo(function MarketChart({
             ? resting
               ? own
               : withAlpha(own, 0.28)
-            : withAlpha(p.rest, resting ? 0.24 : 0.1);
+            : withAlpha(p.rest, resting ? CLOUD_ALPHA : CLOUD_DIM_ALPHA);
         series.applyOptions({
           visible: true,
-          lineWidth: isHovered ? 3 : own !== undefined ? 2 : 1,
+          lineWidth: isHovered ? 4 : own !== undefined ? 3 : 1,
           color,
           title: isHovered ? truncate(data[index]?.outcomeName ?? "", maxName) : "",
           // Only the picked line is labelled on the scale: eight labels stacked beside lines that sit
@@ -439,7 +443,7 @@ const MarketChart = React.memo(function MarketChart({
       .sort((a, b) => (slots.get(b) ?? COLOURED) - (slots.get(a) ?? COLOURED));
     const series: ISeriesApi<"Line">[] = [];
     drawOrder.forEach((index) => {
-      const s = chart.addSeries(LineSeries, { ...priceOptions, color: withAlpha(p.rest, 0.24), lineWidth: 1 });
+      const s = chart.addSeries(LineSeries, { ...priceOptions, color: withAlpha(p.rest, CLOUD_ALPHA), lineWidth: 1 });
       s.setData(toLine(data[index]));
       series[index] = s;
     });

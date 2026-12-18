@@ -115,7 +115,7 @@ export function ChartLegend({
                   className={cn("dp-lgd", !isVisible && "is-off", isHovered && "is-hover")}
                 >
                   <span
-                    className={cn("if-trade-dot dp-ot-dot", !colours?.has(entry.index) && "is-rest")}
+                    className="if-trade-dot dp-ot-dot"
                     style={colours?.has(entry.index) ? { background: colours.get(entry.index) } : undefined}
                     aria-hidden="true"
                   />

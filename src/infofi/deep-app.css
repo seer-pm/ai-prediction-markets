@@ -307,46 +307,42 @@
 .dp-ot-dot {
   background: var(--chart-1);
 }
-.dp-ot-dot.is-rest {
-  background: var(--dp-ot-line-rest);
-}
-/* The price chart's line colours (MarketChart): the highest eight lines in slots 1-8, the rest in a
-   muted grey-purple. The dataviz skill's categorical palette with the kit's own violet (--chart-1)
-   as slot 1; the order passes its validator on the card surface (--surface) in both themes. Light:
-   slots 2-5 sit under 3:1 on white, so the lines are named on the price scale and in the legend. */
+/* The price chart's line colours (MarketChart): the highest eight lines in slots 1-8, in bold, over
+   the rest in the chart's own purple (--chart-1), thin and see-through, as a cloud. No slot is purple
+   or blue, which would sink into that cloud: the dataviz skill's categorical palette without its
+   violet and blue, plus a rust and a cyan, in an order that passes its validator (adjacent pairs) on
+   the card surface (--surface) in both themes, each colour well clear of the cloud's purple. Light:
+   slots 1, 2, 4 and 5 sit under 3:1 on white; the legend beside the chart names and prices them. */
 :root {
-  --dp-ot-line-1: #9c6ff2;
-  --dp-ot-line-2: #e76624;
-  --dp-ot-line-3: #00a888;
-  --dp-ot-line-4: #d28e05;
-  --dp-ot-line-5: #e24d8b;
-  --dp-ot-line-6: #0aac23;
-  --dp-ot-line-7: #338ced;
-  --dp-ot-line-8: #eb6263;
-  --dp-ot-line-rest: #8a7fa8;
+  --dp-ot-line-1: #e76624; /* orange */
+  --dp-ot-line-2: #00a888; /* aqua */
+  --dp-ot-line-3: #af5840; /* rust */
+  --dp-ot-line-4: #d28e05; /* yellow */
+  --dp-ot-line-5: #e24d8b; /* magenta */
+  --dp-ot-line-6: #0aac23; /* green */
+  --dp-ot-line-7: #26b0c9; /* cyan */
+  --dp-ot-line-8: #eb6263; /* red */
 }
 :root[data-theme="light"] {
-  --dp-ot-line-1: #7d33ff;
-  --dp-ot-line-2: #f47230;
-  --dp-ot-line-3: #00b894;
-  --dp-ot-line-4: #f2a600;
-  --dp-ot-line-5: #ee7fac;
-  --dp-ot-line-6: #008a17;
-  --dp-ot-line-7: #257de0;
-  --dp-ot-line-8: #ec4647;
-  --dp-ot-line-rest: #8e84a8;
+  --dp-ot-line-1: #f47230; /* orange */
+  --dp-ot-line-2: #00b894; /* aqua */
+  --dp-ot-line-3: #b26235; /* rust */
+  --dp-ot-line-4: #f2a600; /* yellow */
+  --dp-ot-line-5: #ee7fac; /* magenta */
+  --dp-ot-line-6: #008a17; /* green */
+  --dp-ot-line-7: #24a0cc; /* cyan */
+  --dp-ot-line-8: #ec4647; /* red */
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
-    --dp-ot-line-1: #7d33ff;
-    --dp-ot-line-2: #f47230;
-    --dp-ot-line-3: #00b894;
-    --dp-ot-line-4: #f2a600;
-    --dp-ot-line-5: #ee7fac;
-    --dp-ot-line-6: #008a17;
-    --dp-ot-line-7: #257de0;
-    --dp-ot-line-8: #ec4647;
-    --dp-ot-line-rest: #8e84a8;
+    --dp-ot-line-1: #f47230; /* orange */
+    --dp-ot-line-2: #00b894; /* aqua */
+    --dp-ot-line-3: #b26235; /* rust */
+    --dp-ot-line-4: #f2a600; /* yellow */
+    --dp-ot-line-5: #ee7fac; /* magenta */
+    --dp-ot-line-6: #008a17; /* green */
+    --dp-ot-line-7: #24a0cc; /* cyan */
+    --dp-ot-line-8: #ec4647; /* red */
   }
 }
 .dp-ot-pairnum {
