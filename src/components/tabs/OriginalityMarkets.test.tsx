@@ -285,16 +285,27 @@ describe("the corrected Round 3 tab", () => {
       );
     state.rows = [{ ...HELD_ROW, upBalance: 5n * 10n ** 18n, predictedOriginality: 0.62, upDifference: 0.1 }];
     page(<OriginalityR3Markets />);
-    expect(published.at(-1)?.["a16z/helios"]?.map((c) => `${c.label} ${c.value}`)).toEqual(["UP 5.00", "DOWN 0.00"]);
+    // A side held at zero is left out: the line names only what the wallet holds
+    expect(published.at(-1)?.["a16z/helios"]?.map((c) => `${c.label} ${c.value}`)).toEqual(["UP 5.00"]);
     cleanup();
     window.localStorage.setItem(ORIGINALITY_ROUND_3.predictionsStorageKey, JSON.stringify([{ repo: "a16z/helios", originality: 0.62 }]));
     page(<OriginalityR3Markets />);
     expect(published.at(-1)?.["a16z/helios"]?.map((c) => `${c.label} ${c.value}`)).toEqual([
       "Your target 0.6200",
       "UP 5.00",
-      "DOWN 0.00",
       "Difference UP +0.1000",
     ]);
+  });
+
+  it("gives a row the wallet holds nothing of no line at all", () => {
+    const published: Array<MineRows | null> = [];
+    state.rows = [{ ...HELD_ROW, upBalance: 0n, downBalance: 0n }];
+    render(
+      <ContestProvider finished={false} contestId="round3" publishMine={(r) => published.push(r)}>
+        <OriginalityR3Markets />
+      </ContestProvider>,
+    );
+    expect(published.at(-1)).toEqual({});
   });
 
   it("shows nothing of yours to a visitor with no wallet and no file", () => {

@@ -23,6 +23,8 @@ interface ChartLegendProps {
   onToggleAll: (nextVisible: boolean) => void;
   onHover: (index: number | null) => void;
   formatValue: (value: number) => string;
+  /** The lines drawn in a colour of their own (MarketChart), by index; the rest keep the plain dot */
+  colours?: ReadonlyMap<number, string>;
 }
 
 /**
@@ -31,7 +33,8 @@ interface ChartLegendProps {
  * These contests run 40+ outcomes at once, which a wrapped row of chips can't
  * hold. A bounded column with its own search gives every series a stable
  * position, sorted by current price so the leaders are always at the top, and
- * hovering one picks its line out of the band. Each row reads like the ranking's:
+ * hovering one picks its line out of the band. The highest lines' dots wear their line's colour, so
+ * the top of the list is the chart's key, in the same order. Each row reads like the ranking's:
  * the name, the price, and for a repository its dependencies price in beige.
  */
 export function ChartLegend({
@@ -42,6 +45,7 @@ export function ChartLegend({
   onToggleAll,
   onHover,
   formatValue,
+  colours,
 }: ChartLegendProps) {
   const [query, setQuery] = useState("");
   // A tap on a phone picks the line out (it would otherwise hide the very line the reader asked
@@ -110,7 +114,11 @@ export function ChartLegend({
                   // The winner's outcome rows (.if-trade-o): a colour dot, the name, the number
                   className={cn("dp-lgd", !isVisible && "is-off", isHovered && "is-hover")}
                 >
-                  <span className="if-trade-dot dp-ot-dot" aria-hidden="true" />
+                  <span
+                    className="if-trade-dot dp-ot-dot"
+                    style={colours?.has(entry.index) ? { background: colours.get(entry.index) } : undefined}
+                    aria-hidden="true"
+                  />
                   <span className="dp-lgd-name">{entry.label ?? entry.name}</span>
                   <span className="dp-lgd-num">
                     {label}

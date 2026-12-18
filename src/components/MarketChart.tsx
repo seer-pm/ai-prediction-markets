@@ -1,4 +1,5 @@
 import { ChartLegend, type LegendEntry } from "@/components/ChartLegend";
+import { COLOURED, colourSlots } from "@/components/chartColours";
 import { EmptyState } from "@/components/ui";
 import { ChartSeries } from "@/types";
 import { cssVar, useThemeStore } from "@/stores/themeStore";
@@ -62,6 +63,8 @@ const formatWhen = (time: number) => {
 const HIT_PX = 8;
 /** A finger's reach on a tap */
 const HIT_TOUCH_PX = 16;
+/** A plot narrower than this (a phone) gets a shorter name for the picked line on the price scale */
+const NARROW_PX = 420;
 
 /** A line's name on the price scale, kept short enough not to cover the plot */
 const truncate = (name: string, max = 22) => {
@@ -78,14 +81,25 @@ const hexVar = (name: string, fallback: string) => {
   return /^#[0-9a-f]{6}$/i.test(v) ? v : fallback;
 };
 
+/** Its own colours, by slot, for the dark page (deep-app.css, --dp-ot-line-N): none purple or blue */
+const LINE_FALLBACK = ["#E76624", "#00A888", "#AF5840", "#D28E05", "#E24D8B", "#0AAC23", "#26B0C9", "#EB6263"];
+/** The other lines: the chart's purple, thin and see-through, a cloud the coloured lines stand out of */
+const CLOUD_ALPHA = 0.32;
+/** The other lines while one is picked */
+const CLOUD_DIM_ALPHA = 0.1;
+
 /**
- * The page's colours, read from the kit's tokens whenever the theme changes: lines in the list's
- * "original" purple (--chart-1), axis text, grid and
- * crosshair as the page's own charts draw them (chartkit.css: --text-2 ticks, --chart-grid lines).
+ * The page's colours, read from the kit's tokens whenever the theme changes: the eight lines'
+ * own colours (deep-app.css, checked with the dataviz validator against the card surface in both
+ * themes), the rest in the chart's purple (--chart-1), a picked uncoloured line in the ink (--chart-2), and
+ * axis text, grid and crosshair as the page's own charts draw them (chartkit.css: --text-2 ticks,
+ * --chart-grid lines).
  */
 function palette() {
   return {
-    line: hexVar("--chart-1", "#9C6FF2"),
+    lines: LINE_FALLBACK.map((hex, i) => hexVar(`--dp-ot-line-${i + 1}`, hex)),
+    rest: hexVar("--chart-1", "#9C6FF2"),
+    picked: hexVar("--chart-2", "#EDEDF2"),
     tick: hexVar("--text-2", "#A8A8B3"),
     grid: hexVar("--chart-grid", "#26262C"),
     cross: hexVar("--text-3", "#67676F"),
@@ -232,16 +246,42 @@ const MarketChart = React.memo(function MarketChart({
 
   const appliedHighlight = useRef<number | null | undefined>(undefined);
   const highlightFrame = useRef<number | null>(null);
+  // The plot's width, for how long a name on the price scale may be (set by the chart effect)
+  const narrowRef = useRef(false);
+  // The order the lines were added in (bottom first), and the picked line raised above them all
+  const baseOrderRef = useRef<number[]>([]);
+  const raisedRef = useRef<number | null>(null);
+
+  // The lines with a colour of their own, and their slot
+  const slots = useMemo(() => colourSlots(data), [data]);
+  const theme = useThemeStore((s) => s.theme);
+  const legendColours = useMemo(() => {
+    void theme; // the colours are re-read when the theme flips
+    const p = palette();
+    return new Map([...slots].map(([index, slot]) => [index, p.lines[slot]]));
+  }, [slots, theme]);
 
   /**
-   * Pulls one line forward and pushes the rest back. At rest every line is the list's purple, faded
-   * so a hundred of them read as a band with its outliers; the picked one is drawn solid, with its
-   * name on the price scale.
+   * Pulls one line forward and pushes the rest back. At rest the highest eight lines are drawn in
+   * their own colours, bold (the legend names them and reads their prices, in the same order and
+   * colours), over the rest as a thin, see-through cloud in the chart's purple; the picked one is
+   * drawn in full colour and thicker still (in the ink if it has no colour of its own), with its name
+   * on the scale, and every other line is dimmed.
    */
   const applyHighlightNow = useCallback(
     (target: number | null) => {
       const p = paletteRef.current;
-      const many = seriesRef.current.length > 8;
+      const resting = target === null;
+      // The picked line's name, kept short on a phone's narrow plot
+      const maxName = narrowRef.current ? 12 : 18;
+      // The picked line on top of the others; the one raised before goes back to its place
+      const raised = raisedRef.current;
+      if (raised !== target) {
+        const all = seriesRef.current;
+        if (raised !== null && all[raised]) all[raised].setSeriesOrder(baseOrderRef.current.indexOf(raised));
+        if (target !== null && all[target]) all[target].setSeriesOrder(all.length - 1);
+        raisedRef.current = target;
+      }
       seriesRef.current.forEach((series, index) => {
         if (!series) return;
         if (!visibleRef.current.has(index)) {
@@ -249,21 +289,29 @@ const MarketChart = React.memo(function MarketChart({
           return;
         }
         const isHovered = target === index;
-        const resting = target === null;
-        // A few lines in one colour can't be told apart at rest, so each carries its name on the
-        // price scale; a hundred would bury the scale, so there only the picked one does
-        const named = isHovered || (resting && !many);
+        const slot = slots.get(index);
+        const own = slot === undefined ? undefined : p.lines[slot];
+        const color = isHovered
+          ? (own ?? p.picked)
+          : own !== undefined
+            ? resting
+              ? own
+              : withAlpha(own, 0.28)
+            : withAlpha(p.rest, resting ? CLOUD_ALPHA : CLOUD_DIM_ALPHA);
         series.applyOptions({
           visible: true,
-          lineWidth: isHovered ? 3 : resting && !many ? 2 : 1,
-          color: isHovered ? p.line : resting ? withAlpha(p.line, many ? 0.5 : 0.9) : withAlpha(p.line, 0.14),
-          title: named ? truncate(data[index]?.outcomeName ?? "") : "",
-          lastValueVisible: named,
+          lineWidth: isHovered ? 4 : own !== undefined ? 3 : 1,
+          color,
+          title: isHovered ? truncate(data[index]?.outcomeName ?? "", maxName) : "",
+          // Only the picked line is labelled on the scale: eight labels stacked beside lines that sit
+          // close together were pushed past the plot's top edge and over the scale's ticks. The
+          // legend, in the same order and colours, reads the prices
+          lastValueVisible: isHovered,
           priceLineVisible: false,
         });
       });
     },
-    [data],
+    [data, slots],
   );
 
   /**
@@ -388,12 +436,21 @@ const MarketChart = React.memo(function MarketChart({
       series.points.map(([time, value]) => ({ time: time as UTCTimestamp, value }));
 
     // Only the lines are drawn, so the scale zooms to them as the old chart did; a pair (DOWN) is
-    // read in the tooltip and the legend
-    data.forEach((line) => {
-      const series = chart.addSeries(LineSeries, { ...priceOptions, color: p.line, lineWidth: 1 });
-      series.setData(toLine(line));
-      seriesRef.current.push(series);
+    // read in the tooltip and the legend. Kept by data index; added uncoloured first, then the
+    // coloured ones from the eighth up, so the highest line is drawn on top of all.
+    const drawOrder = data
+      .map((_, index) => index)
+      .sort((a, b) => (slots.get(b) ?? COLOURED) - (slots.get(a) ?? COLOURED));
+    const series: ISeriesApi<"Line">[] = [];
+    drawOrder.forEach((index) => {
+      const s = chart.addSeries(LineSeries, { ...priceOptions, color: withAlpha(p.rest, CLOUD_ALPHA), lineWidth: 1 });
+      s.setData(toLine(data[index]));
+      series[index] = s;
     });
+    seriesRef.current = series;
+    baseOrderRef.current = drawOrder;
+    raisedRef.current = null;
+    narrowRef.current = container.clientWidth < NARROW_PX;
 
     chart.timeScale().fitContent();
     // Restore whatever the legend had selected before this rebuild.
@@ -505,6 +562,12 @@ const MarketChart = React.memo(function MarketChart({
         resizeFrame = null;
         chart.applyOptions({ width: Math.floor(box.width), height: Math.floor(box.height) });
         if (!moved) chart.timeScale().fitContent();
+        const narrow = box.width < NARROW_PX;
+        if (narrow !== narrowRef.current) {
+          narrowRef.current = narrow;
+          appliedHighlight.current = undefined;
+          applyHighlightNow(hoveredRef.current);
+        }
       });
     });
     observer.observe(container);
@@ -520,10 +583,9 @@ const MarketChart = React.memo(function MarketChart({
       chart.remove();
       seriesRef.current = [];
     };
-  }, [data, applyHighlightNow, handleHover, formatValue, keys]);
+  }, [data, slots, applyHighlightNow, handleHover, formatValue, keys]);
 
   // Recolour the lines, axis, grid and crosshair when the theme flips.
-  const theme = useThemeStore((s) => s.theme);
   useEffect(() => {
     const chart = chartRef.current;
     if (!chart) return;
@@ -557,6 +619,7 @@ const MarketChart = React.memo(function MarketChart({
           <div className="dp-ot-side">
             <ChartLegend
               entries={legendEntries}
+              colours={legendColours}
               visible={visible}
               hovered={hovered}
               onToggle={toggleSeries}
