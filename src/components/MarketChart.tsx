@@ -63,7 +63,7 @@ const formatWhen = (time: number) => {
 const HIT_PX = 8;
 /** A finger's reach on a tap */
 const HIT_TOUCH_PX = 16;
-/** A plot narrower than this (a phone) labels only the picked line on the price scale, with a shorter name */
+/** A plot narrower than this (a phone) gets a shorter name for the picked line on the price scale */
 const NARROW_PX = 420;
 
 /** A line's name on the price scale, kept short enough not to cover the plot */
@@ -259,10 +259,10 @@ const MarketChart = React.memo(function MarketChart({
 
   /**
    * Pulls one line forward and pushes the rest back. At rest the highest eight lines are drawn in
-   * their own colours, each with its latest price on the price scale (the legend beside names them,
-   * in the same order and colours), over the rest as a faint grey-purple band; the picked one is
+   * their own colours (the legend names them and reads their prices, in the same order and colours),
+   * over the rest as a faint grey-purple band; the picked one is
    * drawn in full colour and thicker (in the ink if it has no colour of its own), with its name on
-   * the scale, and every other line is dimmed. Names at rest would cover the lines' latest stretch.
+   * the scale, and every other line is dimmed.
    */
   const applyHighlightNow = useCallback(
     (target: number | null) => {
@@ -299,9 +299,10 @@ const MarketChart = React.memo(function MarketChart({
           lineWidth: isHovered ? 3 : own !== undefined ? 2 : 1,
           color,
           title: isHovered ? truncate(data[index]?.outcomeName ?? "", maxName) : "",
-          // A phone's short plot can't stack eight labels without covering the scale: there the
-          // legend below, in the same order and colours, reads the prices
-          lastValueVisible: isHovered || (resting && own !== undefined && !narrowRef.current),
+          // Only the picked line is labelled on the scale: eight labels stacked beside lines that sit
+          // close together were pushed past the plot's top edge and over the scale's ticks. The
+          // legend, in the same order and colours, reads the prices
+          lastValueVisible: isHovered,
           priceLineVisible: false,
         });
       });
