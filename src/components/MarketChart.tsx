@@ -63,7 +63,7 @@ const formatWhen = (time: number) => {
 const HIT_PX = 8;
 /** A finger's reach on a tap */
 const HIT_TOUCH_PX = 16;
-/** A plot narrower than this (a phone) gets a shorter name for the picked line on the price scale */
+/** A plot narrower than this (a phone) labels only the picked line on the price scale, with a shorter name */
 const NARROW_PX = 420;
 
 /** A line's name on the price scale, kept short enough not to cover the plot */
@@ -299,7 +299,9 @@ const MarketChart = React.memo(function MarketChart({
           lineWidth: isHovered ? 3 : own !== undefined ? 2 : 1,
           color,
           title: isHovered ? truncate(data[index]?.outcomeName ?? "", maxName) : "",
-          lastValueVisible: isHovered || (resting && own !== undefined),
+          // A phone's short plot can't stack eight labels without covering the scale: there the
+          // legend below, in the same order and colours, reads the prices
+          lastValueVisible: isHovered || (resting && own !== undefined && !narrowRef.current),
           priceLineVisible: false,
         });
       });
