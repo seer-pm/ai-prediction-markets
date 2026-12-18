@@ -60,6 +60,8 @@ const formatWhen = (time: number) => {
 
 /** How close (px) the pointer must be to a line to pick it out */
 const HIT_PX = 8;
+/** A finger's reach on a tap */
+const HIT_TOUCH_PX = 16;
 
 /** A line's name on the price scale, kept short enough not to cover the plot */
 const truncate = (name: string, max = 22) => {
@@ -437,25 +439,27 @@ const MarketChart = React.memo(function MarketChart({
     // The nearest line is found here, from the data: the library's own `hoveredSeries` stays empty
     // for these series (most of their points are collapsed flat runs), and `seriesData` holds only
     // the lines with a point at that exact moment.
+    // A finger gets no crosshair from a tap (the library follows it only on a long press), so a tap
+    // picks the nearest line itself, with a wider reach.
     const tip = tipRef.current;
-    const onMove = (param: MouseEventParams<Time>) => {
-      const time = typeof param.time === "number" ? param.time : undefined;
+    let lastPointer = "mouse";
+    const pickAt = (point: { x: number; y: number } | undefined, time: number | undefined, reach: number) => {
       let hit: number | undefined;
-      if (param.point && time !== undefined) {
-        let best = HIT_PX;
+      if (point && time !== undefined) {
+        let best = reach;
         data.forEach((line, i) => {
           if (!visibleRef.current.has(i)) return;
           const v = valueAt(line.points, time);
           const y = v === undefined ? null : seriesRef.current[i]?.priceToCoordinate(v);
           if (y == null) return;
-          const dist = Math.abs(y - param.point!.y);
+          const dist = Math.abs(y - point.y);
           if (dist <= best) {
             best = dist;
             hit = i;
           }
         });
       }
-      if (!param.point || time === undefined || hit === undefined) {
+      if (!point || time === undefined || hit === undefined) {
         if (tip) tip.classList.remove("is-on");
         handleHover(null);
         return;
@@ -481,10 +485,34 @@ const MarketChart = React.memo(function MarketChart({
       const W = container.clientWidth;
       const tw = tip.offsetWidth;
       const th = tip.offsetHeight;
-      const x = Math.max(4, Math.min(W - tw - 4, param.point.x + 14));
-      const y = param.point.y - th - 12 < 4 ? param.point.y + 16 : param.point.y - th - 12;
+      const x = Math.max(4, Math.min(W - tw - 4, point.x + 14));
+      const y = point.y - th - 12 < 4 ? point.y + 16 : point.y - th - 12;
       tip.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
     };
+    const onMove = (param: MouseEventParams<Time>) => {
+      // After a tap, the library's own events must not clear what the tap picked
+      if (lastPointer !== "mouse" && !param.point) return;
+      pickAt(param.point, typeof param.time === "number" ? param.time : undefined, HIT_PX);
+    };
+    // From pointer events: the library cancels a touch's default, so a tap never becomes a click
+    let down: { x: number; y: number; at: number } | null = null;
+    const onPointerDown = (e: PointerEvent) => {
+      lastPointer = e.pointerType || "mouse";
+      down = { x: e.clientX, y: e.clientY, at: e.timeStamp };
+    };
+    const onTap = (e: PointerEvent) => {
+      const start = down;
+      down = null;
+      if (lastPointer === "mouse" || !start) return;
+      // A drag pans the chart; only a short, still touch is a tap
+      if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10 || e.timeStamp - start.at > 500) return;
+      const r = container.getBoundingClientRect();
+      const point = { x: e.clientX - r.left, y: e.clientY - r.top };
+      const t = chart.timeScale().coordinateToTime(point.x);
+      pickAt(point, typeof t === "number" ? t : undefined, HIT_TOUCH_PX);
+    };
+    container.addEventListener("pointerdown", onPointerDown);
+    container.addEventListener("pointerup", onTap);
     chart.subscribeCrosshairMove(onMove);
 
     /*
@@ -518,6 +546,8 @@ const MarketChart = React.memo(function MarketChart({
 
     return () => {
       chart.unsubscribeCrosshairMove(onMove);
+      container.removeEventListener("pointerdown", onPointerDown);
+      container.removeEventListener("pointerup", onTap);
       container.removeEventListener("wheel", markMoved);
       container.removeEventListener("pointerdown", markMoved);
       observer.disconnect();

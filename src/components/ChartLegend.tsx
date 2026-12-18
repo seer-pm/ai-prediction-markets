@@ -1,6 +1,6 @@
 import { ScrollFade } from "@/components/ui/ScrollFade";
 import { cn } from "@/utils/cn";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 export interface LegendEntry {
   /** Index into the chart's series array — the toggle key. */
@@ -44,6 +44,9 @@ export function ChartLegend({
   formatValue,
 }: ChartLegendProps) {
   const [query, setQuery] = useState("");
+  // A tap on a phone picks the line out (it would otherwise hide the very line the reader asked
+  // for); a click toggles it, as before. "Hide all" / "Show all" works the same on both.
+  const pointer = useRef("mouse");
 
   const sorted = useMemo(
     () =>
@@ -96,9 +99,12 @@ export function ChartLegend({
                 <button
                   key={entry.index}
                   type="button"
-                  title={`${entry.name} · ${label}${pair ? ` · ${pair}` : ""} — ${isVisible ? "hide" : "show"} its line`}
+                  title={`${entry.name} · ${label}${pair ? ` · ${pair}` : ""} — click to ${isVisible ? "hide" : "show"} its line`}
                   aria-pressed={isVisible}
-                  onClick={() => onToggle(entry.index)}
+                  onPointerDown={(e) => {
+                    pointer.current = e.pointerType || "mouse";
+                  }}
+                  onClick={() => (pointer.current === "touch" ? onHover(entry.index) : onToggle(entry.index))}
                   onMouseEnter={() => onHover(entry.index)}
                   onFocus={() => onHover(entry.index)}
                   // The winner's outcome rows (.if-trade-o): a colour dot, the name, the number
