@@ -37,7 +37,7 @@ Open a contest from the [contests page](/). Each one asks one question about man
 
 Ended contests stay on the contests page with their results: Zcash · NU7, Zcash · Grants, Octant, Round 2 · L1, L2 and Originality, and Round 1.
 
-A contest page shows the question, how much has been traded and how much is in the pools, a chart of every outcome's price over time, and the ranking: every outcome by its current price, with a filter. On the right is the trade card, where you get set up, load your file and start a run.
+A contest page shows the question, how much has been traded and how much is in the pools, a chart of every outcome's price over time, and the ranking: the top 15 outcomes by their current price (**Show all** lists the rest), with a filter that searches every one. On the right is the trade card, where you get set up, load your file and start a run.
 
 ![A contest page: the question, the figures and the ranking, with the trade card on the right](/guide/contest-page.png)
 
@@ -112,7 +112,7 @@ In the trade card, click **Upload predictions**. The dialog shows the columns th
 
 ![The Upload predictions dialog: the expected columns, a sample CSV and the drop box](/guide/upload-dialog.png "=560")
 
-The card then says how many predictions are loaded, and each row of the ranking gets a line with your target, your balance and the difference from the market. **Replace file** loads a new one, **Clear** removes it.
+The card then says how many predictions are loaded, and each row of the ranking gets a line with your target, your balance (where you hold some) and the difference from the market. **Replace file** loads a new one, **Clear** removes it.
 
 The contest's **Download CSV template** button gives you a file with every outcome already listed. Fill in your numbers and upload it. The formats are in the [advanced guide](/guide/advanced#csv-formats).
 
@@ -141,7 +141,7 @@ Upload a new file and run again. Leave the amount empty to trade only with what 
 
 ## 6. Follow the results
 
-Prices move as people trade. Each contest page charts every outcome's price over time (point at a line or a name to pick it out) and ranks every outcome by its current price, and **Export market weights** in the trade card downloads them as a CSV. The contests page shows the funding tree, who gets the funding, and how well past markets did against their final results.
+Prices move as people trade. Each contest page charts every outcome's price over time, the highest eight in their own colours (point at a line or a name to pick it out) and ranks every outcome by its current price, and **Export market weights** in the trade card downloads them as a CSV. The contests page shows the funding tree, who gets the funding, and how well past markets did against their final results.
 
 The [Leaderboard](/leaderboard) ranks every wallet that has traded on Deep, across all contests or one at a time, over a day, a week, a month or all time. You can sort it by:
 

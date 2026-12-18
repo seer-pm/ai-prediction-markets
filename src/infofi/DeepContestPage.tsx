@@ -190,7 +190,6 @@ export function DeepContestPage({
           tradebar: setTradebar,
           listen: ls.listen,
           mine: (_id, row) => mineHTML(mineRef.current?.[row.key]),
-          mineOn: () => !!mineRef.current && Object.keys(mineRef.current).length > 0,
           onTree: (t) => {
             treeRef.current = t;
           },

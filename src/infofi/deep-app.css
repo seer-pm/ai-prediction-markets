@@ -307,6 +307,48 @@
 .dp-ot-dot {
   background: var(--chart-1);
 }
+.dp-ot-dot.is-rest {
+  background: var(--dp-ot-line-rest);
+}
+/* The price chart's line colours (MarketChart): the highest eight lines in slots 1-8, the rest in a
+   muted grey-purple. The dataviz skill's categorical palette with the kit's own violet (--chart-1)
+   as slot 1; the order passes its validator on the card surface (--surface) in both themes. Light:
+   slots 2-5 sit under 3:1 on white, so the lines are named on the price scale and in the legend. */
+:root {
+  --dp-ot-line-1: #9c6ff2;
+  --dp-ot-line-2: #e76624;
+  --dp-ot-line-3: #00a888;
+  --dp-ot-line-4: #d28e05;
+  --dp-ot-line-5: #e24d8b;
+  --dp-ot-line-6: #0aac23;
+  --dp-ot-line-7: #338ced;
+  --dp-ot-line-8: #eb6263;
+  --dp-ot-line-rest: #8a7fa8;
+}
+:root[data-theme="light"] {
+  --dp-ot-line-1: #7d33ff;
+  --dp-ot-line-2: #f47230;
+  --dp-ot-line-3: #00b894;
+  --dp-ot-line-4: #f2a600;
+  --dp-ot-line-5: #ee7fac;
+  --dp-ot-line-6: #008a17;
+  --dp-ot-line-7: #257de0;
+  --dp-ot-line-8: #ec4647;
+  --dp-ot-line-rest: #8e84a8;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --dp-ot-line-1: #7d33ff;
+    --dp-ot-line-2: #f47230;
+    --dp-ot-line-3: #00b894;
+    --dp-ot-line-4: #f2a600;
+    --dp-ot-line-5: #ee7fac;
+    --dp-ot-line-6: #008a17;
+    --dp-ot-line-7: #257de0;
+    --dp-ot-line-8: #ec4647;
+    --dp-ot-line-rest: #8e84a8;
+  }
+}
 .dp-ot-pairnum {
   margin-left: 6px;
   color: var(--jury);
@@ -587,12 +629,64 @@ body.sa-app-body[data-scroll-locked] {
   display: none;
 }
 
-/* Ranking rows with the reader's own figures (env.mine): a third line, the tree's rows 20px taller */
-.dp-tree--you {
-  --row: 72px;
+/* The ranking's one-line rows (deep.js tree, .dp-rows--slim): rank, name, a short bar and the
+   prices on one line; the reader's own figures (env.mine) as a second line, only on a row they hold.
+   The heights are deep.js's SLIM and SLIM + MINE, which place the branches beside the rows. */
+.dp-rows--slim {
+  --slim-bar: 200px;
 }
-.dp-tree--you .dp-br {
-  grid-template-rows: 22px 22px 20px;
+.dp-rows--slim .dp-li {
+  height: 36px;
+}
+.dp-rows--slim .dp-li--mine {
+  height: 56px;
+}
+.dp-rows--slim .dp-br {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: 36px;
+  align-items: center;
+  column-gap: var(--space-3);
+  padding: 0 var(--space-3) 0 0;
+}
+.dp-rows--slim .dp-li--mine .dp-br {
+  grid-template-rows: 36px 20px;
+  align-content: start;
+}
+.dp-rows--slim .dp-name {
+  align-items: baseline;
+}
+/* A short flag (favourite won, funded) stays whole and the name gives way; a long one (Round 2 · L2's
+   largest dependency) gives way four times faster than the name, so the repository stays readable */
+.dp-rows--slim .dp-nm {
+  flex: 0 1 auto;
+}
+.dp-rows--slim .dp-flag {
+  flex: none;
+  white-space: nowrap;
+}
+.dp-rows--slim .dp-flag--dep {
+  flex: 0 4 auto;
+  min-width: 3ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dp-rows--slim .dp-bars {
+  grid-template-columns: var(--slim-bar) 64px;
+}
+.dp-rows--slim .dp-bars--2 {
+  grid-template-columns: var(--slim-bar) 76px;
+}
+.dp-rows--slim .dp-you {
+  grid-column: 1 / -1;
+  margin-top: -6px;
+}
+@media (max-width: 767px) {
+  .dp-rows--slim {
+    --slim-bar: 40px;
+  }
+  .dp-rows--slim .dp-br {
+    column-gap: var(--space-2);
+  }
 }
 .dp-you {
   display: flex;

@@ -51,8 +51,9 @@ export const diffCell = (
     ? { label, value: fmt(v), title: preciseValue(v), tone: v > 0 ? "pos" : "neg" }
     : null;
 
+/** A holding: only one above zero, so a row the wallet holds nothing of gets no "You" line */
 export const balanceCell = (b: bigint | null | undefined, on: MineOn, label = "Balance"): MineCell | null =>
-  on.account && typeof b === "bigint"
+  on.account && typeof b === "bigint" && b > 0n
     ? { label, value: formatTokenAmount(b, DECIMALS), title: preciseTokenAmount(b, DECIMALS) }
     : null;
 

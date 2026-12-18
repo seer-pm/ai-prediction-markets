@@ -111,9 +111,51 @@ describe("DeepContestPage drawing", () => {
     };
     const { container } = page("round3", true, WithMine);
     await waitFor(() => expect(container.querySelector("#dp-tree .dp-you")).toBeTruthy());
-    expect(container.querySelector(".dp-tree")?.classList.contains("dp-tree--you")).toBe(true);
     expect(container.querySelectorAll("#dp-tree .dp-you")).toHaveLength(1);
     expect(container.querySelector("#dp-tree .dp-you")?.textContent).toMatch(/Your target\s*0\.7000.*Difference UP\s*-0\.1000/);
+    // Only that row grows by a line: the others stay one line each
+    const grown = [...container.querySelectorAll("#dp-tree .dp-li--mine")];
+    expect(grown).toHaveLength(1);
+    expect(grown[0].querySelector(".dp-you")).toBeTruthy();
+  });
+
+  it("lists the top 15 rows, then every row on \"Show all\" and the top 15 again on \"Show fewer\"", async () => {
+    const d = live();
+    env.data = d;
+    const total = d.DT.originality.length;
+    expect(total).toBeGreaterThan(15);
+    const { container } = page("round3", true);
+    const rows = () => container.querySelectorAll("#dp-tree .dp-br").length;
+    const button = (name: RegExp) =>
+      [...container.querySelectorAll<HTMLButtonElement>("#dp-tree button.dp-more")].find((b) => name.test(b.textContent ?? ""));
+    await waitFor(() => expect(rows()).toBe(15));
+    expect(button(/^Show all/)?.textContent).toBe(`Show all ${total}`);
+    expect(button(/^Show fewer/)).toBeUndefined();
+    button(/^Show all/)!.click();
+    expect(rows()).toBe(total);
+    expect(button(/^Show all/)).toBeUndefined();
+    button(/^Show fewer/)!.click();
+    expect(rows()).toBe(15);
+    expect(button(/^Show all/)).toBeTruthy();
+  });
+
+  it("finds a row below the top 15 with the filter, and a click on it still picks it", async () => {
+    const d = live();
+    env.data = d;
+    const sorted = [...d.DT.originality].sort((a, b) => b.up - a.up);
+    // The last row of the ranking, well below the top 15
+    const far = sorted[sorted.length - 1];
+    const needle = far.repo.split("/").pop()!;
+    const { container } = page("round3", true);
+    await waitFor(() => expect(container.querySelectorAll("#dp-tree .dp-br").length).toBe(15));
+    const box = container.querySelector<HTMLInputElement>('.dp-list-find input[type="search"]')!;
+    box.value = needle;
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+    const hit = [...container.querySelectorAll<HTMLButtonElement>("#dp-tree .dp-br")].find((b) => b.querySelector(".dp-nm")?.getAttribute("title") === far.repo);
+    expect(hit).toBeTruthy();
+    hit!.click();
+    expect(hit!.getAttribute("aria-pressed")).toBe("true");
+    expect(document.querySelector("#dp-tradebar-label")?.textContent).toContain(needle);
   });
 
   it("puts the panel's prices-over-time chart above the ranking, and keeps it there when new data redraws the page", async () => {

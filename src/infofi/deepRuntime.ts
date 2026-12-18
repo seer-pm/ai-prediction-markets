@@ -31,10 +31,11 @@ export interface PageEnv {
   tradebar?: (on: boolean) => void;
   /** addEventListener whose listener the page removes when it unmounts */
   listen: (target: EventTarget, type: string, fn: EventListener) => void;
-  /** The ranking's line of the reader's own figures for a row, if any (contest page) */
+  /**
+   * The ranking's line of the reader's own figures for a row, if any (contest page). Only that row
+   * is drawn a line taller.
+   */
   mine?: (contestId: string, row: { key: string; name: string }) => { html: string; text: string } | null;
-  /** Whether the ranking's rows carry that line, so they are drawn a line taller */
-  mineOn?: (contestId: string) => boolean;
   /** The ranking, once drawn: `refresh()` redraws its rows */
   onTree?: (tree: { refresh: () => void }) => void;
 }

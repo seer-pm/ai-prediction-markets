@@ -10,7 +10,8 @@ export function createDeep(env) {
   var DP = D.deep || {}, esc = U.esc, fmt = U.fmt, doc = document, $ = K.$, $$ = K.$$, isNum = K.isNum;
   var JUROR = '0xc6c82f5ff9b57722f4831d1dbcae3809cf12c0b9';
   var PAGE = env.page;
-  var ROW = 52;
+  // Deep: the ranking's one-line rows, and the line a row grows by for the reader's own figures
+  var SLIM = 36, MINE = 20;
 
   /* ---------- Local chart kit: the SPEC-v5 §F .dv contract. Each app keeps its own copy ---------- */
   var DV = (function () {
@@ -226,12 +227,13 @@ export function createDeep(env) {
     function rowHTML(i, k) {
       var r = d.rows[i], w = Math.max(0.6, 100 * (r.value || 0) / max), yv = you && isNum(you[r.key]) ? you[r.key] : null;
       var l2 = orig ? pct(r.value, 0) + ' original, ' + pct(r.down, 0) + ' dependencies' : d.kind === 'odds' ? pct(r.value) + ' yes' + (r.flag ? ' · ' + r.flag : '') : d.kind === 'ballot' ? pct(r.value) + ' · ' + r.flag : d.kind === 'deps' ? 'largest dependency ' + r.flag + ', ' + pct(r.value) : pct(r.value);
-      var mine = o.mine ? o.mine(r) : null;
+      var mine = mineOf(r);
       var aria = r.name + ', ' + l2 + (isNum(r.jury) ? ', jury ' + pct(r.jury) : '') + (yv != null ? ', your file ' + pct(yv) : '') + (mine ? ', ' + mine.text : '');
       var bar = orig
         ? '<span class="dp-pair2"><span class="dp-bar" style="width:' + w.toFixed(2) + '%"></span><span class="dp-bar dp-bar--deps" style="width:' + Math.max(0.6, 100 * (r.down || 0) / max).toFixed(2) + '%"></span></span>'
         : '<span class="dp-bar" style="width:' + w.toFixed(2) + '%"></span>';
-      return '<li class="dp-li" style="--i:' + k + '"><button type="button" class="dp-br' + (r.hit === false ? ' is-miss' : '') + '" data-i="' + i + '" aria-pressed="false" aria-label="' + esc(aria) + '">' +
+      // Deep: one line per row (rank, name, a short bar, the prices); a second only for the reader's own figures
+      return '<li class="dp-li' + (mine ? ' dp-li--mine' : '') + '" style="--i:' + k + '"><button type="button" class="dp-br' + (r.hit === false ? ' is-miss' : '') + '" data-i="' + i + '" aria-pressed="false" aria-label="' + esc(aria) + '">' +
         '<span class="dp-name"><span class="dp-rank">' + (i + 1) + '</span><span class="dp-nm" title="' + esc(r.name) + '">' + esc(shortName(r.name)) + '</span>' +
         (r.flag ? '<span class="dp-flag' + (r.hit === false ? ' dp-flag--miss' : '') + (d.kind === 'deps' ? ' dp-flag--dep' : '') + '">' + esc(r.flag) + '</span>' : '') + '</span>' +
         '<span class="dp-bars' + (orig ? ' dp-bars--2' : '') + '"><span class="dp-track">' + bar +
@@ -239,17 +241,18 @@ export function createDeep(env) {
         (yv != null ? '<span class="dp-bar dp-bar--you" style="width:' + Math.max(0.6, 100 * yv / max).toFixed(2) + '%"></span>' : '') +
         '</span><span class="dp-val">' + (orig ? esc(pct(r.value, 0)) + '<span class="dp-val-d">' + esc(pct(r.down, 0)) + '</span>' : esc(pct(r.value))) + '</span></span>' + (mine ? mine.html : '') + '</button></li>';
     }
-    // Deep: rows grow by a line when they carry the reader's own figures (env.mine)
-    function youOn() { return !!(o.youOn && o.youOn()); }
-    function rowH() { return youOn() ? ROW + 20 : ROW; }
+    // Deep: one line per row (SLIM px, deep-app.css .dp-rows--slim); a row with the reader's own
+    // figures (env.mine) grows by MINE px for them, so the branches are placed row by row
+    function mineOf(r) { return o.mine ? o.mine(r) : null; }
     function woodSVG(ix) {
-      var RW = rowH(), n = ix.length, H = n * RW + 8, G = narrowTree() ? 28 : 56, x = 10, s = '', remaining = ix.reduce(function (t, i) { return t + (d.rows[i].value || 0); }, 0), sumAll = remaining || 1, top = 0;
-      ix.forEach(function (i, k) {
-        var r = d.rows[i], y = k * RW + 37, tw = 2 + 6 * remaining / (query ? sumAll : total), bw = 1.5 + 4.5 * (r.value || 0) / max;
-        s += '<path class="dp-trunk" stroke-width="' + tw.toFixed(1) + '" d="M' + x + ' ' + top + 'V' + (y - 13) + '"/>';
-        s += '<path class="dp-branch" data-i="' + i + '" stroke-width="' + bw.toFixed(1) + '" d="M' + x + ' ' + (y - 14) + 'Q' + x + ' ' + y + ' ' + (x + 14) + ' ' + y + 'H' + G + '"/>';
-        remaining -= r.value || 0; top = y - 14;
+      var n = ix.length, G = narrowTree() ? 28 : 56, x = 10, s = '', remaining = ix.reduce(function (t, i) { return t + (d.rows[i].value || 0); }, 0), sumAll = remaining || 1, top = 0, at = 0;
+      ix.forEach(function (i) {
+        var r = d.rows[i], y = at + SLIM / 2, tw = 2 + 6 * remaining / (query ? sumAll : total), bw = 1.5 + 4.5 * (r.value || 0) / max;
+        s += '<path class="dp-trunk" stroke-width="' + tw.toFixed(1) + '" d="M' + x + ' ' + top + 'V' + (y - 7) + '"/>';
+        s += '<path class="dp-branch" data-i="' + i + '" stroke-width="' + bw.toFixed(1) + '" d="M' + x + ' ' + (y - 8) + 'Q' + x + ' ' + y + ' ' + (x + 8) + ' ' + y + 'H' + G + '"/>';
+        remaining -= r.value || 0; top = y - 8; at += SLIM + (mineOf(r) ? MINE : 0);
       });
+      var H = Math.max(at, n ? SLIM : 0) + 4;
       return '<svg class="dp-wood" width="' + G + '" height="' + H + '" viewBox="0 0 ' + G + ' ' + H + '" aria-hidden="true" focusable="false">' + s + '</svg>';
     }
     function narrowTree() { return window.matchMedia('(max-width: 767px)').matches; }
@@ -259,12 +262,13 @@ export function createDeep(env) {
           '<p class="sa-notice">' + U.icon('info', { size: 16 }) + '<span>' + esc(c.label) + ' has ended and its per-' + esc(unitWord(c).replace(/ies$/, 'y').replace(/s$/, '')) + ' prices are not published, so the tree has no branches to draw.</span></p></div>';
         return;
       }
-      var ix = vis(), more = query ? 0 : d.rows.length - shown, beyond = Math.max(0, (c.outcomeCount || d.count) - d.rows.length);
-      body.innerHTML = '<div class="dp-tree' + (youOn() ? ' dp-tree--you' : '') + '"><div class="dp-root"><span class="dp-root-dot" aria-hidden="true"></span><span><b>' + esc(c.label) + '</b><span class="dp-root-sub">' +
+      var ix = vis(), more = query ? 0 : d.rows.length - shown, fewer = !query && shown > limit && d.rows.length > limit, beyond = Math.max(0, (c.outcomeCount || d.count) - d.rows.length);
+      body.innerHTML = '<div class="dp-tree"><div class="dp-root"><span class="dp-root-dot" aria-hidden="true"></span><span><b>' + esc(c.label) + '</b><span class="dp-root-sub">' +
         (isNum(c.volumeUsd) ? usd(c.volumeUsd, c.valuesApproximate) + ' traded · ' : '') + esc(n0(c.outcomeCount || d.count)) + ' ' + esc(unitWord(c)) + '</span></span></div>' +
-        (ix.length ? '<div class="dp-branches">' + woodSVG(ix) + '<ol class="dp-rows" aria-label="' + esc(c.label + ', ' + d.valueWord + ' per ' + unitWord(c).replace(/ies$/, 'y').replace(/s$/, '')) + '">' + ix.map(rowHTML).join('') + '</ol></div>'
+        (ix.length ? '<div class="dp-branches">' + woodSVG(ix) + '<ol class="dp-rows dp-rows--slim" aria-label="' + esc(c.label + ', ' + d.valueWord + ' per ' + unitWord(c).replace(/ies$/, 'y').replace(/s$/, '')) + '">' + ix.map(rowHTML).join('') + '</ol></div>'
           : '<p class="dp-beyond">No ' + esc(unitWord(c)) + ' match "' + esc(query) + '".</p>') +
         (more > 0 ? '<button type="button" class="ef-btn ef-btn--neutral ef-btn--pill ef-btn--sm dp-more" data-more>Show all ' + n0(d.rows.length) + '</button>' : '') +
+        (fewer ? '<button type="button" class="ef-btn ef-btn--neutral ef-btn--pill ef-btn--sm dp-more" data-fewer>Show fewer</button>' : '') +
         '<p class="dp-beyond">' + (beyond > 0 ? n0(beyond) + ' more ' + esc(unitWord(c)) + ' trade in this contest; their prices are not listed here. ' : '') + 'Source: ' + esc(d.source) + '.</p></div>';
       wire();
       if (sel >= 0) mark(sel);
@@ -287,6 +291,15 @@ export function createDeep(env) {
       if (m) m.addEventListener('click', function () {
         var from = shown; shown = d.rows.length; render();
         var next = $('.dp-br[data-i="' + from + '"]', body); if (next) next.focus();
+      });
+      // Deep: back to the top rows; the page scrolls with the list, so the button that takes its
+      // place ("Show all") stays under the finger rather than the page landing far below the list
+      var f = $('[data-fewer]', body);
+      if (f) f.addEventListener('click', function () {
+        var was = f.getBoundingClientRect().top;
+        shown = Math.min(limit, d.rows.length); render();
+        var back = $('[data-more]', body);
+        if (back) { window.scrollBy(0, back.getBoundingClientRect().top - was); back.focus({ preventScroll: true }); }
       });
     }
     render();
@@ -950,8 +963,9 @@ export function createDeep(env) {
       if (chart && chart.mark) chart.mark(d.rows.indexOf(r));
       if (!quiet && K.narrow()) U.sheet.open($('#dp-sheet'));
     }
-    var t = tree(host, c, { onSelect: function (r) { onPick(r); }, search: true,
-      mine: env.mine ? function (r) { return env.mine(c.id, r); } : null, youOn: env.mineOn ? function () { return env.mineOn(c.id); } : null });
+    // Deep: the top 15, then "Show all"; the filter box searches every row
+    var t = tree(host, c, { onSelect: function (r) { onPick(r); }, search: true, limit: 15,
+      mine: env.mine ? function (r) { return env.mine(c.id, r); } : null });
     if (env.onTree) env.onTree(t);
     if (row0) t.select(d.rows.indexOf(row0), true);
     mount();
