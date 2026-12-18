@@ -80,6 +80,12 @@ export function DeepContestPage({
     el.className = "dp-refresh-host";
     return el;
   });
+  // Above the ranking: the contest panel's prices-over-time chart (ContestChart portals into it)
+  const [chartHost] = useState(() => {
+    const el = document.createElement("div");
+    el.className = "dp-overtime";
+    return el;
+  });
   // The panel's per-row figures of the reader's (balance, target, difference), drawn by the ranking
   const mineRef = useRef<MineRows | null>(null);
   const treeRef = useRef<{ refresh: () => void } | null>(null);
@@ -204,6 +210,7 @@ export function DeepContestPage({
     const runA = el.querySelector<HTMLAnchorElement>("#dp-run");
     if (finished && runA?.getAttribute("href")?.startsWith("/run?id=")) runA.textContent = "Redeem your positions →";
     el.querySelector("#dp-app-slot")?.appendChild(appHost);
+    el.querySelector("#dp-overtime-slot")?.appendChild(chartHost);
     el.querySelector("#dp-switch-slot")?.appendChild(switchHost);
     el.querySelector("#dp-stats > div:nth-child(2) > dt")?.appendChild(refreshHost);
     // The trade sheet was open when new data redrew the page: open it again (a Details sheet's
@@ -290,6 +297,8 @@ export function DeepContestPage({
                 aria-labelledby="dp-split-h"
                 hidden
               ></section>
+              {/* Deep: the contest's prices over time, every market on one chart */}
+              <div id="dp-overtime-slot" className="dp-overtime-slot"></div>
               <section
                 className="dp-ftc"
                 id="dp-ft"
@@ -399,6 +408,7 @@ export function DeepContestPage({
             rail={cardHost}
             publishMine={publishMine}
             refreshSlot={refreshHost}
+            chartSlot={chartHost}
           >
             {/* The panel's own file; the page above it is drawn meanwhile */}
             <Suspense fallback={null}>

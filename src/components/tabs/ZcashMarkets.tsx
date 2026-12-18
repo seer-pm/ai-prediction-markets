@@ -1,4 +1,5 @@
 import { ContestBar } from "@/components/contest/ContestBar";
+import { ContestChart } from "@/components/contest/ContestChart";
 import { ContestVolumeRefresh } from "@/components/contest/ContestVolumeRefresh";
 import { balanceCell, diffCell, mineRows, targetCell, usePublishMine } from "@/components/contest/contestMine";
 import { OldPricesNotice } from "@/components/contest/OldPricesNotice";
@@ -7,6 +8,7 @@ import { SubmitPredictionsButton } from "@/components/predictions/SubmitPredicti
 import { ZcashTradingInterface } from "@/components/trade/ZcashTradingInterface";
 import { Button, ErrorPanel, Panel } from "@/components/ui";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
+import { liveSeries, useMarketCharts } from "@/hooks/useMarketCharts";
 import { useProcessZcashPredictions } from "@/hooks/useProcessZcashPredictions";
 import { useRedeemZcash } from "@/hooks/useRedeemZcash";
 import type { LeaderboardSubmission } from "@/hooks/useSubmitPredictions";
@@ -24,6 +26,9 @@ import { balancesResolved, redeemAvailability } from "@/utils/redeem";
 import { TOP_LEVEL_WITHDRAW_PHASES, mergeFirstSellCopy } from "@/utils/txPhases";
 import { isZcashRowFundable } from "@/utils/zcashBudget";
 import { YES_INDEX } from "@/utils/zcashMarkets";
+
+// The ranking's legend wording (deep.js legend())
+const ODDS_KEYS = { line: "market: YES price" };
 import { sampleZcashRoundPredictions, ZCASH_ROUNDS, type ZcashRoundId } from "@/utils/zcashRounds";
 import { MarketStatus } from "@seer-pm/sdk";
 import { startTransition, useCallback, useMemo, useState } from "react";
@@ -80,6 +85,20 @@ const ZcashGrantsMarkets = ({ roundId }: { roundId: ZcashRoundId }) => {
 
   // The contest's volume figure sums every proposal's market; its refresh asks about all of them
   const chartMarketIds = useMemo(() => Object.keys(marketIdToProject), [marketIdToProject]);
+  // Every proposal shares one chart, so they are fetched together rather than once each.
+  const {
+    data: charts,
+    isLoading: isLoadingCharts,
+    error: chartsError,
+  } = useMarketCharts(chartMarketIds);
+  const chartData = useMemo(() => {
+    if (!charts) return undefined;
+    return Object.entries(marketIdToProject).flatMap(([marketId, project]) => {
+      // Index 0 is YES — the number this pilot exists to publish.
+      const series = liveSeries(charts[marketId.toLowerCase()])?.[YES_INDEX];
+      return series ? [{ ...series, outcomeName: project }] : [];
+    });
+  }, [charts, marketIdToProject]);
 
   // The ranking's line per proposal: what the old table showed of yours (contest page only)
   const mine = useMemo(() => {
@@ -213,6 +232,15 @@ const ZcashGrantsMarkets = ({ roundId }: { roundId: ZcashRoundId }) => {
   return (
     <>
       <ContestVolumeRefresh marketIds={chartMarketIds} />
+
+      <ContestChart
+        data={chartData}
+        isLoading={isLoadingCharts}
+        error={chartsError}
+        title="Approval odds over time"
+        keys={ODDS_KEYS}
+        description="Each line is one proposal's YES price — the market's estimate of its chance of being approved."
+      />
 
       {hasNoLiquidity && !finished && (
         <Panel tone="info" title="Not tradable yet">

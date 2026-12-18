@@ -6,6 +6,7 @@
 import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ContestBar } from "@/components/contest/ContestBar";
+import { ContestChart } from "@/components/contest/ContestChart";
 import { rowKey, usePublishMine, type MineRows } from "@/components/contest/contestMine";
 import raw from "./live/__fixtures__/deep-raw-2026-12-10.json";
 import { buildDeepLive } from "./live/build";
@@ -113,5 +114,32 @@ describe("DeepContestPage drawing", () => {
     expect(container.querySelector(".dp-tree")?.classList.contains("dp-tree--you")).toBe(true);
     expect(container.querySelectorAll("#dp-tree .dp-you")).toHaveLength(1);
     expect(container.querySelector("#dp-tree .dp-you")?.textContent).toMatch(/Your target\s*0\.7000.*Difference UP\s*-0\.1000/);
+  });
+
+  it("puts the panel's prices-over-time chart above the ranking, and keeps it there when new data redraws the page", async () => {
+    env.data = live();
+    const WithChart = () => (
+      <>
+        <ContestChart data={undefined} isLoading title="Share of original work over time" />
+        <Panel />
+      </>
+    );
+    const { container, rerender } = page("round3", true, WithChart);
+    await waitFor(() => expect(container.querySelectorAll("#dp-tree .dp-br").length).toBeGreaterThan(5));
+    const where = () => {
+      const slot = container.querySelector("#dp-overtime-slot");
+      const ranking = container.querySelector(".dp-ranking");
+      return {
+        inSlot: slot?.querySelector(".dp-overtime h2")?.textContent,
+        above: !!(slot && ranking && slot.compareDocumentPosition(ranking) & Node.DOCUMENT_POSITION_FOLLOWING),
+        copies: container.querySelectorAll(".dp-overtime h2").length,
+      };
+    };
+    expect(where()).toEqual({ inSlot: "Share of original work over time", above: true, copies: 1 });
+    // The pool figures land: deep.js redraws the page's markup; the chart's host moves into the new slot
+    env.data = live();
+    rerender(<DeepContestPage contestId="round3" finished={false} Component={WithChart} active navigate={() => {}} />);
+    await waitFor(() => expect(container.querySelectorAll("#dp-tree .dp-br").length).toBeGreaterThan(5));
+    expect(where()).toEqual({ inSlot: "Share of original work over time", above: true, copies: 1 });
   });
 });

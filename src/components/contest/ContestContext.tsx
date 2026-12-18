@@ -8,6 +8,7 @@ export function ContestProvider({
   rail,
   publishMine,
   refreshSlot,
+  chartSlot,
   children,
 }: {
   finished: boolean;
@@ -15,11 +16,12 @@ export function ContestProvider({
   rail?: HTMLElement | null;
   publishMine?: (rows: MineRows | null) => void;
   refreshSlot?: HTMLElement | null;
+  chartSlot?: HTMLElement | null;
   children: ReactNode;
 }) {
   const value = useMemo(
-    () => ({ finished, contestId, rail, publishMine, refreshSlot }),
-    [finished, contestId, rail, publishMine, refreshSlot],
+    () => ({ finished, contestId, rail, publishMine, refreshSlot, chartSlot }),
+    [finished, contestId, rail, publishMine, refreshSlot, chartSlot],
   );
   return <ContestContext.Provider value={value}>{children}</ContestContext.Provider>;
 }
