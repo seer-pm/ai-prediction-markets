@@ -1,7 +1,6 @@
-import { useConvertToAssets } from "@/hooks/useConvertSavingsTokens";
+import { useSusdsUsdRateQuery } from "@/hooks/useConvertSavingsTokens";
 import { useOriginalityMarketsData } from "@/hooks/useOriginalityMarketsData";
 import { useZcashMarketsData } from "@/hooks/useZcashMarketsData";
-import { CHAIN_ID, TOKENS_BY_CHAIN } from "@/utils/constants";
 import { ORIGINALITY_ROUND_3 } from "@/utils/originalityRounds";
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -55,7 +54,7 @@ export function useDeepData(opts?: { enabled?: boolean }): UseQueryResult<DeepLi
   });
   // The rate FigureLabel prints dollars with (useSusdsUsdRate), with its load state. The prepared
   // answer carries it too; it moves by a cent in a few months, so it is not worth a second drawing.
-  const rate = useConvertToAssets({ asset: TOKENS_BY_CHAIN[CHAIN_ID].USDS, amount: 10n ** 18n });
+  const rate = useSusdsUsdRateQuery();
   const susdsUsd = core.data?.susdsUsd ?? (rate.data === undefined ? undefined : Number(formatUnits(rate.data, 18)));
   const pending = (figures.isPending && chartIds.length > 0) || (susdsUsd === undefined && rate.isPending);
 

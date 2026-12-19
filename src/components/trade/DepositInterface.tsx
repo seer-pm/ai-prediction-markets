@@ -63,10 +63,10 @@ export const DepositInterface: React.FC<DepositInterfaceProps> = ({
               onClick={() => setIsConvertOpen(true)}
               className="cursor-pointer font-semibold text-primary underline underline-offset-2 hover:text-primary-hover"
             >
-              Convert a little USDS or USDC
+              Convert USDC
             </button>{" "}
-            first — it earns yield while it sits here. Direct swaps on Optimism are limited, so for
-            more,{" "}
+            first — it earns yield while it sits here. Direct swaps have a size limit, so for larger
+            amounts,{" "}
             <a
               href={superbridgeSusdsUrl("toOptimism")}
               target="_blank"

@@ -19,3 +19,7 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
 - Put Deep's Netlify function tests in `netlify/functions/utils/`, never at the top of `netlify/functions`.
 - To confirm a Deep merge is live, compare the script file name in deep.seer.pm's page with the PR preview's (or a
   local build's), instead of waiting for a Netlify status on the main commit.
+- Read the chain with `readContract`, also for a quoter's "nonpayable" function (give it a view ABI, as in
+  `useSusdsPool`): wagmi's `simulateContract` goes through the wallet and fails while it is on another network.
+- `e2e/susds-pool.test.mjs` runs the Convert dialog on a private copy of Optimism. It is skipped unless `ANVIL` names
+  the anvil program; run it after any change to the swap.

@@ -29,29 +29,19 @@ const SwapRouterAbi = [
   },
 ] as const;
 
-export function getUniswapTradeExecution(
-  quote: UniswapQuoteTradeResult,
-  account: Address,
-  slippagePercent: number = 0.5
-): Execution {
-  // Calculate amountOutMinimum with slippage
-  const slippageBps = BigInt(Math.floor(slippagePercent * 100));
-  const amountOutMinimum = (quote.value * (10000n - slippageBps)) / 10000n;
-
+/** One swap through one pool of SwapRouter02. */
+export function getUniswapSwapExecution(swap: {
+  tokenIn: Address;
+  tokenOut: Address;
+  fee: number;
+  recipient: Address;
+  amountIn: bigint;
+  amountOutMinimum: bigint;
+}): Execution {
   const data = encodeFunctionData({
     abi: SwapRouterAbi,
     functionName: "exactInputSingle",
-    args: [
-      {
-        tokenIn: quote.sellToken,
-        tokenOut: quote.buyToken,
-        fee: quote.fee,
-        recipient: account,
-        amountIn: BigInt(quote.sellAmount),
-        amountOutMinimum,
-        sqrtPriceLimitX96: 0n,
-      },
-    ],
+    args: [{ ...swap, sqrtPriceLimitX96: 0n }],
   });
 
   return {
@@ -59,4 +49,22 @@ export function getUniswapTradeExecution(
     data,
     value: 0n,
   };
+}
+
+export function getUniswapTradeExecution(
+  quote: UniswapQuoteTradeResult,
+  account: Address,
+  slippagePercent: number = 0.5
+): Execution {
+  // Calculate amountOutMinimum with slippage
+  const slippageBps = BigInt(Math.floor(slippagePercent * 100));
+
+  return getUniswapSwapExecution({
+    tokenIn: quote.sellToken,
+    tokenOut: quote.buyToken,
+    fee: quote.fee,
+    recipient: account,
+    amountIn: BigInt(quote.sellAmount),
+    amountOutMinimum: (quote.value * (10000n - slippageBps)) / 10000n,
+  });
 }

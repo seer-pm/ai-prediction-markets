@@ -76,10 +76,10 @@ Your trade wallet trades with sUSDS on OP Mainnet. Open the wallet menu and clic
 
 If you don't hold sUSDS yet:
 
-- **Small amounts:** in the Deposit dialog, click **Convert a little USDS or USDC**. The **Buy sUSDS** tab swaps USDC or USDS for sUSDS on OP Mainnet.
+- **Swap USDC:** in the Deposit dialog, click **Convert USDC**. The **Buy sUSDS** tab swaps USDC for sUSDS on OP Mainnet, through a Uniswap pool.
 - **Larger amounts:** bridge sUSDS in from Ethereum with Sky's native bridge. The Deposit dialog links to it. Bridging in usually takes a few minutes.
 
-> Since 23 November 2026, the liquidity behind direct USDC and USDS swaps on OP Mainnet is almost gone, so only small swaps go through. When a swap is too large, the dialog says so and offers the bridge instead.
+> The pool behind direct swaps is small. When a swap is too large for a fair price, the dialog says so and shows the largest amount that works right now. If it says direct swaps are not available yet, use the bridge.
 
 <!-- TODO(screenshot): the Deposit and Convert sUSDS dialogs. Need a connected wallet with a trade wallet; not taken headless. -->
 
@@ -171,7 +171,7 @@ If you hold a payout you have not claimed, an **Unclaimed payouts** notice appea
 ### Taking money out
 
 1. Open the wallet menu and click **Withdraw** to move sUSDS from the trade wallet back to your own wallet.
-2. To turn sUSDS into USDC or USDS, use **Sell sUSDS** in the Convert dialog for small amounts, or bridge it out to Ethereum for larger ones. Leaving OP Mainnet through the native bridge takes about 7 days.
+2. To turn sUSDS into USDC, use **Sell sUSDS** in the Convert dialog (Wallet menu → **Deposit** → **Convert USDC**) for smaller amounts, or bridge it out to Ethereum for larger ones. Leaving OP Mainnet through the native bridge takes about 7 days.
 
 You can also keep sUSDS as it is: it keeps earning the Sky savings rate.
 

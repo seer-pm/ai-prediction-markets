@@ -222,7 +222,7 @@ describe("no code goes around it", () => {
         (match) => ({ file, first: match[3] }),
       ),
     );
-    expect(calls).toHaveLength(15);
+    expect(calls).toHaveLength(13);
     for (const { file, first } of calls) expect(first, file).toBe("account");
   });
 
