@@ -79,7 +79,7 @@ export interface PoolState {
   pool: Address | null;
   usdc: bigint;
   susds: bigint;
-  /** Dollars per sUSDS, 18 decimals */
+  /** Dollars per sUSDS, 18 decimals; 0 with no pool */
   rate: bigint;
 }
 

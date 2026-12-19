@@ -9,10 +9,10 @@ const ONE_SUSDS = 10n ** 18n;
 
 /**
  * Dollars per sUSDS, 18 decimals: what Spark's PSM3 quotes in USDS (1:1 with the dollar) for one.
- * Its money left on 2026-11-23, so nothing swaps there any more, but its rate still follows the Sky
- * Savings Rate (equal to the Ethereum vault's on 2026-12-19).
+ * For the dollar figures only, which a small drift doesn't change: its money left on 2026-11-23 and
+ * Spark no longer refreshes its rate. A swap is held against lib/on-chain/susdsRate instead.
  */
-export const fetchSusdsUsdRate = async () =>
+const fetchSusdsUsdRate = async () =>
   (await readContract(config, {
     address: PSM3_ADDRESSES[CHAIN_ID],
     chainId: CHAIN_ID,

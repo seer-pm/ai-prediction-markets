@@ -3,6 +3,7 @@ import { QuoterV2Abi } from "@/abis/QuoterV2Abi";
 import { queryClient } from "@/config/queryClient";
 import { config } from "@/config/wagmi";
 import { getUniswapSwapExecution } from "@/lib/trade/executeUniswapTrade";
+import { fetchFullSusdsRate } from "@/lib/on-chain/susdsRate";
 import { toastifyTx } from "@/lib/toastify";
 import {
   CHAIN_ID,
@@ -33,10 +34,17 @@ import { withNote } from "@/utils/walletGuard";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { readContract } from "@wagmi/core";
 import { parseAbi, zeroAddress, type Address } from "viem";
-import { fetchSusdsUsdRate } from "./useConvertSavingsTokens";
 
 // Anyone can trade in the pool while the dialog is open.
 const REFRESH = 15_000;
+
+/** Kept for ten minutes: it moves about 0.01% a day, and a quote is asked every few seconds. */
+const fullRate = () =>
+  queryClient.fetchQuery({
+    queryKey: ["susdsFullRate"],
+    queryFn: fetchFullSusdsRate,
+    staleTime: 10 * 60_000,
+  });
 
 const factoryAbi = parseAbi(["function getPool(address, address, uint24) view returns (address)"]);
 
@@ -50,18 +58,19 @@ const holds = async (token: Address, pool: Address) =>
   })) as bigint;
 
 const fetchPoolState = async (): Promise<PoolState> => {
-  const [pool, rate] = await Promise.all([
-    readContract(config, {
-      address: UNISWAP_FACTORY_ADDRESSES[CHAIN_ID],
-      chainId: CHAIN_ID,
-      abi: factoryAbi,
-      functionName: "getPool",
-      args: [USDC.address, collateral.address, SUSDS_POOL_FEE],
-    }),
-    fetchSusdsUsdRate(),
+  const pool = await readContract(config, {
+    address: UNISWAP_FACTORY_ADDRESSES[CHAIN_ID],
+    chainId: CHAIN_ID,
+    abi: factoryAbi,
+    functionName: "getPool",
+    args: [USDC.address, collateral.address, SUSDS_POOL_FEE],
+  });
+  if (pool === zeroAddress) return { pool: null, usdc: 0n, susds: 0n, rate: 0n };
+  const [usdc, susds, rate] = await Promise.all([
+    holds(USDC.address, pool),
+    holds(collateral.address, pool),
+    fullRate(),
   ]);
-  if (pool === zeroAddress) return { pool: null, usdc: 0n, susds: 0n, rate };
-  const [usdc, susds] = await Promise.all([holds(USDC.address, pool), holds(collateral.address, pool)]);
   return { pool, usdc, susds, rate };
 };
 
@@ -108,7 +117,7 @@ export interface SusdsQuote extends PoolAnswer {
 }
 
 const fetchQuote = async (direction: SwapDirection, amountIn: bigint): Promise<SusdsQuote> => {
-  const answer = await askPool(direction, amountIn, await fetchSusdsUsdRate());
+  const answer = await askPool(direction, amountIn, await fullRate());
   return { ...answer, direction, amountIn, minOut: minReceived(answer.out) };
 };
 

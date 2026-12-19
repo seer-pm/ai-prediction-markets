@@ -25,6 +25,7 @@ const ROUTER = '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45';
 const POSITIONS = '0xC36442b4a4522E871399CD717aBDD847Ab11FE88';
 const PSM3 = '0xe0F9978b907853F354d79188A3dEfbD41978af62';
 const USDS = '0x4F13a96EC5C4Cf34e442b46Bbd98a0791F20edC3';
+const VAULT = '0xa3931d71877c0e7a3148cb7eb4463524fec27fbd';
 const CREATE_CALL = '0x6F6537809831605f6920eF623B9dd8a6036bbc60';
 const FEE = 500;
 
@@ -129,15 +130,24 @@ async function openPage(browser, kit, chain, view, user) {
   // The site's own data is read from the live site, never written
   await context.route(`${SITE}/.netlify/functions/**`, (route) => (route.request().method() === 'GET' ? route.continue() : route.abort()));
   const ask = async (body) => (await fetch(chain.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })).json();
-  const net = { down: false };
+  // Ethereum and Base answer for real (they give the full sUSDS rate), unless a step says otherwise
+  const net = { down: false, ethereum: undefined, base: undefined, asked: [] };
   await context.route('**/*', async (route) => {
     const req = route.request();
     if (req.method() !== 'POST') return route.fallback();
     let body;
     try { body = req.postDataJSON(); } catch { return route.fallback(); }
     const first = Array.isArray(body) ? body[0] : body;
-    if (first?.jsonrpc !== '2.0' || kit.chainFromUrl(req.url()) === 1) return route.fallback();
+    if (first?.jsonrpc !== '2.0') return route.fallback();
     if (net.down) return route.abort();
+    const other = { 1: 'ethereum', 8453: 'base' }[kit.chainFromUrl(req.url())];
+    if (other) {
+      if (first.method === 'eth_call') net.asked.push(other);
+      if (net[other] === 'down') return route.abort();
+      if (net[other] !== undefined && first.params[0].to.toLowerCase() === VAULT)
+        return route.fulfill({ json: { jsonrpc: '2.0', id: first.id, result: `0x${net[other].toString(16).padStart(64, '0')}` } });
+      return route.fallback();
+    }
     try { await route.fulfill({ json: await ask(body) }); } catch { /* the page closed */ }
   });
 
@@ -169,7 +179,7 @@ async function openPage(browser, kit, chain, view, user) {
 
   const burger = page.locator('header button[aria-label*="menu" i]:visible').first();
   const deposit = page.getByRole('button', { name: 'Deposit', exact: true });
-  const openMenu = async () => {
+  const openDeposit = async () => {
     const pill = page.locator('.ef-pill-btn:visible').first();
     await page.locator('.ef-pill-btn').first().waitFor({ state: 'attached' });
     const shown = (locator) => locator.waitFor({ timeout: 1500 }).then(() => true, () => false);
@@ -186,7 +196,8 @@ async function openPage(browser, kit, chain, view, user) {
         }
       }
       await pill.click();
-      if (await shown(deposit)) return;
+      // Seen is not enough: the redraw can come between that and the press
+      if (await deposit.click({ timeout: 1500 }).then(() => true, () => false)) return;
     }
   };
   const connect = async () => {
@@ -199,8 +210,7 @@ async function openPage(browser, kit, chain, view, user) {
     await page.waitForFunction(() => !document.querySelector('w3m-modal.open'));
   };
   const openConvert = async () => {
-    await openMenu();
-    await deposit.click();
+    await openDeposit();
     await page.getByRole('button', { name: 'Convert USDC' }).click();
     await dialog.waitFor();
   };
@@ -238,7 +248,7 @@ for (const view of VIEWS) {
         throw error;
       } finally {
         ui.steps.before = undefined;
-        ui.net.down = false;
+        Object.assign(ui.net, { down: false, ethereum: undefined, base: undefined, asked: [] });
         ui.wallet.state.chainId = 10;
         await chain.rpcCall('evm_revert', [snapshot]);
         await ui.page.reload({ waitUntil: 'domcontentloaded' });
@@ -414,6 +424,30 @@ for (const view of VIEWS) {
         await swap(BUY, '0.01');
         await ui.pick(SELL);
         await swap(SELL, '0.01');
+      });
+
+      await step('the full rate is the one on Ethereum: 3% higher there, selling is refused', async () => {
+        ui.net.ethereum = (chain.rate * 103n) / 100n;
+        await ui.openConvert();
+        await ui.pick(SELL);
+        await ui.amount.fill('100');
+        await ui.dialog.getByText('No fair price right now').waitFor();
+        assert.ok(await ui.submit(SELL).isDisabled());
+        await ui.shot('9-no-fair-price');
+      });
+
+      await step('Ethereum does not answer: the rate comes from Base', async () => {
+        ui.net.ethereum = 'down';
+        await ui.openConvert();
+        await swap(BUY, '1000');
+        assert.ok(ui.net.asked.includes('base'));
+      });
+
+      await step('no rate at all: no swap', async () => {
+        ui.net.ethereum = ui.net.base = 'down';
+        await ui.openConvert();
+        await ui.dialog.getByText('The pool could not be read').waitFor({ timeout: 60_000 });
+        assert.equal(await ui.submit(BUY).count(), 0);
       });
 
       await step('no connection: says so, and goes on once it is back', async () => {

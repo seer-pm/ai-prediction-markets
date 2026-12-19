@@ -113,7 +113,7 @@ export const UNISWAP_FACTORY_ADDRESSES = {
   [optimism.id]: "0x1F98431c8aD98523631AE4a59f267346ea31F984",
 } as const;
 
-/** Read for the sUSDS rate only: Spark took its money out on 2026-11-23, so nothing swaps there. */
+/** Read for the dollar figures only: Spark took its money out on 2026-11-23, so nothing swaps there. */
 export const PSM3_ADDRESSES = {
   [optimism.id]: "0xe0F9978b907853F354d79188A3dEfbD41978af62",
 } as const;

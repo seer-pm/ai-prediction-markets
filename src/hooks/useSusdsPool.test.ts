@@ -15,6 +15,7 @@ const edges = vi.hoisted(() => ({
 
 vi.mock("@/config/wagmi", () => ({ config: {} }));
 vi.mock("@wagmi/core", () => ({ readContract: edges.readContract }));
+vi.mock("@/lib/on-chain/susdsRate", () => ({ fetchFullSusdsRate: async () => RATE }));
 vi.mock("@/utils/onOptimism", () => ({
   writeContract: edges.writeContract,
   sendTransaction: edges.sendTransaction,
@@ -58,7 +59,6 @@ beforeEach(() => {
   priceAfter = PRICE;
   pays(OUT);
   edges.readContract.mockImplementation(async (_: unknown, call: { functionName: string }) => {
-    if (call.functionName === "previewSwapExactIn") return RATE;
     if (call.functionName === "allowance") return allowance;
     if (call.functionName === "quoteExactInputSingle") return edges.quote();
     throw new Error(`unexpected read ${call.functionName}`);
