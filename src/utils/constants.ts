@@ -69,7 +69,7 @@ export const ARB_SUM_THRESHOLD = 0.02;
 
 type CollateralTokensMap = Record<
   SupportedChain,
-  { primary: Token; secondary: Token | undefined; swap?: Token[] }
+  { primary: Token; secondary: Token | undefined }
 >;
 
 export const TOKENS_BY_CHAIN = {
@@ -84,10 +84,6 @@ export const COLLATERAL_TOKENS: CollateralTokensMap = {
   [optimism.id]: {
     primary: { address: TOKENS_BY_CHAIN[optimism.id].sUSDS, symbol: "sUSDS", decimals: 18 },
     secondary: undefined,
-    swap: [
-      { address: TOKENS_BY_CHAIN[optimism.id].USDS, symbol: "USDS", decimals: 18 },
-      { address: TOKENS_BY_CHAIN[optimism.id].USDC, symbol: "USDC", decimals: 6 },
-    ],
   },
 } as const;
 
@@ -113,6 +109,11 @@ export const QUOTER_V2_ADDRESSES = {
   [optimism.id]: "0x61fFE014bA17989E743c5F6cB21bF9697530B21e",
 } as const;
 
+export const UNISWAP_FACTORY_ADDRESSES = {
+  [optimism.id]: "0x1F98431c8aD98523631AE4a59f267346ea31F984",
+} as const;
+
+/** Read for the dollar figures only: Spark took its money out on 2026-11-23, so nothing swaps there. */
 export const PSM3_ADDRESSES = {
   [optimism.id]: "0xe0F9978b907853F354d79188A3dEfbD41978af62",
 } as const;

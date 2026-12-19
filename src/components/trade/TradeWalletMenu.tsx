@@ -133,7 +133,7 @@ export function TradeWalletMenu() {
 
                 <div className="mt-3 flex items-baseline justify-between">
                   <a
-                    // Sky's Optimism savings widget swaps through the same drained PSM3; the native bridge works.
+                    // Sky's Optimism savings widget swaps through Spark's drained PSM3; the native bridge works.
                     href={superbridgeSusdsUrl("toOptimism")}
                     title="Bridge sUSDS in from Ethereum"
                     target="_blank"

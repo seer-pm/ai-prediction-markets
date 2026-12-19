@@ -2,10 +2,9 @@ import { optimism } from "viem/chains";
 import { TOKENS_BY_CHAIN } from "./constants";
 
 /**
- * Spark drained its Optimism PSM3 on 2026-11-23 and set its rate limits there to zero, so a
- * USDC/USDS <-> sUSDS swap on Optimism only goes through for a few dollars. sUSDS comes and goes
- * through Sky's native bridge with Ethereum instead (in: minutes, out: about 7 days).
- * See D:\Code\docs\SPARK_OPTIMISM_SUSDS.md. Same approach as Seer (seer-pm/demo PR #514).
+ * Sky's native bridge with Ethereum moves sUSDS of any size in (minutes) and out (about 7 days). On
+ * Optimism itself only our small Uniswap pool swaps it (utils/susdsPool): Spark drained its PSM3 on
+ * 2026-11-23. See D:\Code\docs\SPARK_OPTIMISM_SUSDS.md.
  */
 
 const MAINNET_CHAIN_ID = 1;
@@ -26,18 +25,3 @@ export function superbridgeSusdsUrl(direction: BridgeDirection): string {
 
 /** Seer's Trade Collateral page converts USDC or USDS to sUSDS on Ethereum, before bridging in. */
 export const SEER_TRADE_COLLATERAL_URL = "https://app.seer.pm/trade-collateral";
-
-/**
- * Whether the PSM3 can pay a quoted swap. Its previews only apply the exchange rate, so a swap
- * above what it holds still gets a normal quote and then reverts on chain.
- *
- * `undefined` while either side is unknown: the caller must not let the swap start then, because
- * the approve goes out first and the user would pay for it before the revert.
- */
-export function canPsm3Pay(
-  quotedOut: bigint | undefined,
-  availableOut: bigint | undefined,
-): boolean | undefined {
-  if (quotedOut === undefined || availableOut === undefined) return undefined;
-  return quotedOut <= availableOut;
-}

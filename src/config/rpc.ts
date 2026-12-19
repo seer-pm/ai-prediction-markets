@@ -9,5 +9,8 @@ const rpcEndpoint = (chain: string) =>
 
 export const OPTIMISM_RPC = rpcEndpoint("optimism");
 
-/** Ethereum mainnet — read-only, used solely for ENS reverse resolution. */
+/** Ethereum mainnet — read-only: ENS reverse resolution, and the sUSDS rate (lib/on-chain/susdsRate). */
 export const MAINNET_RPC = rpcEndpoint("ethereum");
+
+/** Base — read-only: the sUSDS rate when Ethereum does not answer. */
+export const BASE_RPC = rpcEndpoint("base");
