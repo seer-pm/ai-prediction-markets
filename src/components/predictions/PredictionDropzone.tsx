@@ -1,8 +1,10 @@
 import { Button } from "@/components/ui";
 import { CheckIcon, UploadIcon } from "@/components/ui/icons";
+import { useContest } from "@/components/contest/contestState";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
+import { useRunRequestStore } from "@/stores/runRequestStore";
 import { cn } from "@/utils/cn";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 interface PredictionDropzoneProps<T> {
   parseFn: (text: string) => T[];
@@ -38,17 +40,16 @@ export function PredictionDropzone<T>({
   const [fileName, setFileName] = useLocalStorage(`${storageKey}-file`, "");
   const hasFile = loadedCount > 0;
 
-  const readFile = useCallback(
-    async (file: File | undefined) => {
-      if (!file) return;
+  const readText = useCallback(
+    async (name: string, text: () => Promise<string> | string) => {
       setError(undefined);
       try {
-        const rows = parseFn(await file.text());
+        const rows = parseFn(await text());
         if (rows.length === 0) {
           setError("That file parsed to zero rows. Check the column headers and try again.");
           return;
         }
-        setFileName(file.name);
+        setFileName(name);
         onDataParsed(rows);
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : "That file could not be read as CSV.");
@@ -56,6 +57,18 @@ export function PredictionDropzone<T>({
     },
     [parseFn, onDataParsed, setFileName],
   );
+  const readFile = (file: File | undefined) => file && readText(file.name, () => file.text());
+
+  // Predictions already read on the Run page (a file, or a pasted answer) come along with its
+  // "Run it in the contest". Taken once, and checked here by the same parser as a dropped file.
+  const { contestId } = useContest();
+  const brought = useRunRequestStore((s) => s.file);
+  const clearFile = useRunRequestStore((s) => s.clearFile);
+  useEffect(() => {
+    if (!brought || brought.contestId !== contestId) return;
+    clearFile();
+    void readText(brought.name, () => brought.text);
+  }, [brought, contestId, clearFile, readText]);
 
   return (
     <div className={className}>

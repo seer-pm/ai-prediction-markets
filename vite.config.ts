@@ -36,9 +36,32 @@ function sharePages(): Plugin {
   };
 }
 
+/**
+ * The guides as the Markdown they are written in (/guide/beginner.md), for an AI or an agent: the
+ * pages themselves are empty until their scripts run. /llms.txt links to them; it and each contest's
+ * text come from netlify/functions/contest-text.ts.
+ */
+function guideMarkdown(): Plugin {
+  let outDir = "dist";
+  return {
+    name: "guide-markdown",
+    configResolved: (config) => {
+      outDir = path.resolve(config.root, config.build.outDir);
+    },
+    writeBundle: () => {
+      mkdirSync(path.join(outDir, "guide"), { recursive: true });
+      for (const guide of ["beginner", "advanced"])
+        writeFileSync(
+          path.join(outDir, "guide", `${guide}.md`),
+          readFileSync(path.resolve(__dirname, `src/content/guides/${guide}.md`), "utf8"),
+        );
+    },
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss(), nodePolyfills(), sharePages()],
+  plugins: [react(), tailwindcss(), nodePolyfills(), sharePages(), guideMarkdown()],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

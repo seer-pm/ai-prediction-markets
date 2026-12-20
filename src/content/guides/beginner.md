@@ -93,8 +93,9 @@ The [Run page](/run) walks through four steps: **Upload CSV**, **Preview**, **Ru
 
 1. Click **Choose a CSV file** or drop the file on the box. The file is read in your browser; nothing is uploaded.
 2. Not ready yet? **Use the example rows** to see how it works.
+3. No agent yet? [Ask Claude, ChatGPT or another AI](#asking-claude-chatgpt-or-another-ai), then paste its answer.
 
-![Step 1 on the Run page: the drop box, the columns and the example rows](/guide/run-upload.png)
+![Step 1 on the Run page: the AI buttons, the drop box, the paste box, the columns and the example rows](/guide/run-upload.png)
 
 Step 2, **Your file against the market**, draws your numbers next to the market's: hollow bars are yours, solid bars the market's.
 
@@ -104,7 +105,15 @@ Below it, **Where you disagree most** lists the outcomes with the biggest gaps a
 
 ![Where you disagree most: market price, your number, and buy or sell](/guide/run-gaps.png)
 
-Click **Continue to the run**. Step 3 sums up what the run does and shows any set-up step you still need. **Run it in the contest** opens the contest with its upload dialog, where you load the same file.
+Click **Continue to the run**. Step 3 sums up what the run does and shows any set-up step you still need. **Run it in the contest** opens the contest with your file already in its upload dialog.
+
+### Asking Claude, ChatGPT or another AI
+
+1. In step 1 of the Run page, under **No agent yet?**, click **Claude** or **ChatGPT**. It opens in a new tab, in your own account, with the contest's question, every outcome and the market prices filled in. For any other AI, click **Copy the prompt** and paste it there.
+2. Press send and wait for the answer.
+3. Copy the whole answer into **Or paste the rows** and click **Check the rows**. Rows that are missing, unknown or out of range are named, never filled in for you.
+
+The AI gets only what the contest shows everyone: no wallet, no address, no position. Its numbers can be wrong, so check them in the preview before you run.
 
 ### On a contest page
 

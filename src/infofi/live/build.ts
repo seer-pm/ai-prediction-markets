@@ -11,7 +11,7 @@
  */
 import { CONTEST_COPY } from "@/utils/contestCopy";
 import { DEEP_CONTESTS, LEADERBOARD_CONTESTS, type Contest } from "@/utils/contests";
-import { ORIGINALITY_CSV_FORMAT, csvFormatOf } from "@/utils/csvFormats";
+import { contestCsvFormat } from "@/utils/csvFormats";
 import { collateral, L1_MARKET_ID, getSeerMarketUrl } from "@/utils/constants";
 import { ORIGINALITY_ROUND_3_INCORRECT } from "@/utils/originalityRounds";
 import { sampleOctantPredictions } from "@/utils/sampleOctantPredictions";
@@ -19,10 +19,10 @@ import { TX_PHASE_LABELS } from "@/utils/txPhases";
 import { NO_INDEX, YES_INDEX } from "@/utils/zcashMarkets";
 import { ZCASH_ROUNDS } from "@/utils/zcashRounds";
 import { contestChartMarkets } from "./chartMarkets";
+import { liveFileOutcomes } from "./fileOutcomes";
 import type { BoardResponse, ChartFigure, DeepRaw, OriginalityResponse, ZcashResponse } from "./sources";
 import type {
   ContestBoard,
-  CsvFormat,
   DeepContest,
   DeepData,
   DeepLive,
@@ -63,66 +63,6 @@ function shares(nums: readonly string[] | undefined): number[] | null {
 
 /** Index of each wrapped token, lowercased, so names join to payouts by token, never by key order */
 const tokenIndex = (tokens: readonly string[]) => new Map(tokens.map((t, i) => [lc(t), i]));
-
-/* ---------- CSV formats ---------- */
-
-// [app:components/tabs/{L1Markets,L2Markets,OctantMarkets,ZcashNu7Markets}.tsx] Copied verbatim:
-// these four are module-local consts there. Hoist them to utils/csvFormats.ts to drop the copies.
-const L1_CSV_FORMAT: CsvFormat = {
-  headers: "repo,parent,weight",
-  exampleRows: [
-    "https://github.com/a16z/helios,ethereum,0.01363775945",
-    "https://github.com/ethereum/go-ethereum,ethereum,0.02100000",
-  ],
-  description: "One row per repository: its URL, its parent ecosystem, and the weight you predict.",
-  valueColumn: "weight",
-};
-const L2_CSV_FORMAT: CsvFormat = {
-  headers: "dependency,repo,weight",
-  exampleRows: [
-    "https://github.com/rust-lang/cc-rs,https://github.com/supranational/blst,0.01363775945",
-    "https://github.com/eth-clients/holesky,https://github.com/status-im/nimbus-eth2,0.02100000",
-  ],
-  description:
-    "One row per dependency: the dependency, the repository that depends on it, and the weight you predict.",
-  valueColumn: "weight",
-};
-const OCTANT_CSV_FORMAT: CsvFormat = {
-  headers: "project,percent",
-  exampleRows: ["Protocol Guild,13.27", "Solidity,12.58"],
-  description: "One row per project: its name, and the share of the round you predict (0–100).",
-  valueColumn: "percent",
-};
-const ZCASH_NU7_CSV_FORMAT: CsvFormat = {
-  headers: "question,outcome,prediction",
-  exampleRows: ["1,2,0.45", "3,1,0.7"],
-  description: "One row per outcome: the question number, the outcome number, and your prediction.",
-  valueColumn: "prediction",
-};
-
-function csvOf(id: string): CsvFormat | null {
-  switch (id) {
-    case "round3":
-    case "round3-incorrect":
-    case "round2":
-      return { ...ORIGINALITY_CSV_FORMAT, exampleRows: [...ORIGINALITY_CSV_FORMAT.exampleRows] }; // [app:utils/csvFormats.ts]
-    case "zcash":
-    case "zcash-q4": {
-      const f = csvFormatOf(id); // [app:utils/csvFormats.ts]
-      return { ...f, exampleRows: [...f.exampleRows] };
-    }
-    case "zcash-nu7":
-      return ZCASH_NU7_CSV_FORMAT;
-    case "octant":
-      return OCTANT_CSV_FORMAT;
-    case "round2-l2":
-      return L2_CSV_FORMAT;
-    case "round2-l1":
-      return L1_CSV_FORMAT;
-    default:
-      return null; // round1 is settled and takes no file
-  }
-}
 
 /* ---------- pool figures (volume / liquidity) ---------- */
 
@@ -454,7 +394,7 @@ function contests(raw: DeepRaw, boards: Record<string, ContestBoard>): DeepConte
         volumeUsd: null, // [derived] applyFigures, from [fn:get-market-charts]
         liquidityUsd: null,
         valuesApproximate: approx.has(c.id),
-        csv: csvOf(c.id),
+        csv: contestCsvFormat(c.id),
         leaderboardWallets: boards[c.id]?.wallets ?? null, // [fn:get-leaderboard?scope=<id>] total
       } satisfies DeepContest;
     });
@@ -611,5 +551,5 @@ export function buildDeepLive(raw: DeepRaw): DeepLive {
     dependencies: dependencies(raw), // [fn:get-l2-markets-data]
   };
 
-  return { D: { deep }, DT, juror: j, readAt: raw.readAt, settlement: settlement(raw) };
+  return { D: { deep }, DT, juror: j, readAt: raw.readAt, settlement: settlement(raw), fileOutcomes: liveFileOutcomes(raw) };
 }

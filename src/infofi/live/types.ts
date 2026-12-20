@@ -10,13 +10,20 @@
  * Fields that are not in the winner's fixtures are marked "added".
  */
 
+import type { ContestCsvFormat } from "../../utils/csvFormats";
+
 export type ContestStatus = "live" | "ended" | "incorrect";
 
-export interface CsvFormat {
-  headers: string;
-  exampleRows: string[];
-  description: string;
-  valueColumn: string;
+export type CsvFormat = ContestCsvFormat;
+
+/** One outcome of a contest, as a predictions file names it */
+export interface FileOutcome {
+  /** The file's cells for it, by column, without the value: `{ repo: "ethereum/go-ethereum" }` */
+  cells: Record<string, string>;
+  /** What the outcome is, where its cells are only numbers (a ballot question and its answer) */
+  label?: string;
+  /** The market's number in the file's own unit (0-1, or 0-100 for a percent column); null: no price */
+  market: number | null;
 }
 
 export interface DeepContest {
@@ -243,4 +250,6 @@ export interface DeepLive {
    * source did not load is absent; the winner's fixture has none.
    */
   settlement?: Record<string, Settlement>;
+  /** Added: contest id -> every outcome its file can name. Live contests whose source loaded. */
+  fileOutcomes?: Record<string, FileOutcome[]>;
 }
