@@ -672,7 +672,7 @@ for (const view of VIEWS) {
         await failed('This order has filled, so it was not cancelled.', '30-cancel-too-late');
       });
 
-      // Each order the price passes is filled in the same transaction, at 100,000 gas or more
+      // Each order the price passes is filled in the same transaction, at about 130,000 gas, of which a fifth is given back at the end
       await step("limit orders in the way: passed and filled, and more than one transaction can pass is refused", async () => {
         const pool = await openPool(12_000);
         const opened = await poolPrice(tokens[YES]);
@@ -696,10 +696,10 @@ for (const view of VIEWS) {
         const gasOf = async () => (await chain.client.getTransactionReceipt({ hash: ui.sent[0].hash })).gasUsed;
         await trade('Sell', YES, '200', V4_ROUTER, '34-through-orders');
         const few = await gasOf();
-        await trade('Sell', YES, '2500', V4_ROUTER);
+        await trade('Sell', YES, '2200', V4_ROUTER); // some 107 orders: as many as fit, with a little to spare
         const many = await gasOf();
         t.diagnostic(`gas: ${few} past a few orders, ${many} past many`);
-        assert.ok(few > 700_000n && many > 11_000_000n && many < 16_777_216n, `gas ${few}, ${many}`);
+        assert.ok(few > 700_000n && many > 10_000_000n && many < 16_777_216n, `gas ${few}, ${many}`);
       });
 
       await step('a limit order is not lost sight of: Sell all and Withdraw name it, and so does another contest', async () => {

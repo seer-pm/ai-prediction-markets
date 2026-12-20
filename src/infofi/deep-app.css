@@ -929,7 +929,10 @@ body.sa-app-body[data-scroll-locked] {
   gap: var(--space-2);
   padding: var(--space-2) 0;
 }
-.dp-order-text {
+.dp-order > * {
+  flex: none;
+}
+.dp-order > .dp-order-text {
   flex: 1 1 auto;
   min-width: 0;
 }
