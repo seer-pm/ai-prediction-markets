@@ -11,7 +11,7 @@ import { refreshAfterOwnTrade } from "@/utils/freshData";
 import { getUnwindMintCalls } from "./useExecuteL2Strategy";
 import { CHAIN_ID, COLLATERAL_TOKENS, DECIMALS, ROUTER_ADDRESSES, VOLUME_MIN } from "@/utils/constants";
 import { safeParseUnits } from "@/utils/format";
-import { getQuoteTradeCalls } from "@/utils/trade";
+import { getQuoteTradeCalls, NOT_SOLD_SEE_DIALOG, ORIGINALITY_SIDES, saleNames } from "@/utils/trade";
 import { useMutation } from "@tanstack/react-query";
 import { useTxProgress } from "./useTxProgress";
 import { Address, encodeFunctionData, formatUnits, parseUnits } from "viem";
@@ -62,7 +62,7 @@ const getTradeExecutorCalls = ({
 }) => {
   const calls = quoteResults!
     .map(({ quotes, quoteType, row, mintAmount }) => {
-      const tradeCalls = getQuoteTradeCalls(tradeExecutor, quotes);
+      const tradeCalls = getQuoteTradeCalls(tradeExecutor, quotes, saleNames([row], ORIGINALITY_SIDES, ({ repo }) => repo));
       if (quoteType === "simple" || quoteType === "dual-buy") {
         return tradeCalls;
       }
@@ -175,6 +175,7 @@ const executeOriginalityStrategy = async ({
     tableData,
   });
   let prunedCalls = 0;
+  const notSold: string[] = [];
 
   const sellTokenMapping = sellFromBalanceQuotes.reduce(
     (acc, result) => {
@@ -188,7 +189,11 @@ const executeOriginalityStrategy = async ({
   );
   // we execute sellFromBalance trades first to update main quotes
   if (sellFromBalanceQuotes.length) {
-    const sellFromBalanceCalls = getQuoteTradeCalls(tradeExecutor, sellFromBalanceQuotes);
+    const sellFromBalanceCalls = getQuoteTradeCalls(
+      tradeExecutor,
+      sellFromBalanceQuotes,
+      saleNames(tableData, ORIGINALITY_SIDES, ({ repo }) => repo),
+    );
     const sellInput: CallBatchesInput = [];
     for (let i = 0; i < sellFromBalanceCalls.length; i += 100) {
       sellInput.push({
@@ -208,6 +213,7 @@ const executeOriginalityStrategy = async ({
       throw sellResult.error;
     }
     prunedCalls += sellResult.prunedCalls;
+    notSold.push(...(sellResult.notSold ?? []));
   }
   const didMint = Number(amount) > 0;
   const mintValue = safeParseUnits(amount, DECIMALS);
@@ -414,6 +420,7 @@ const executeOriginalityStrategy = async ({
   }
 
   prunedCalls += result.prunedCalls;
+  notSold.push(...(result.notSold ?? []));
 
   onStateChange({ phase: "settle", label: "Returning unused gas" });
   await withdrawFundSessionKey();
@@ -421,9 +428,11 @@ const executeOriginalityStrategy = async ({
     title: "Strategy executed",
     subtitle: skippedMarkets.length
       ? `${skippedMarkets.length} repositor${skippedMarkets.length === 1 ? "y was" : "ies were"} not traded. See the dialog.`
-      : "",
+      : notSold.length
+        ? NOT_SOLD_SEE_DIALOG
+        : "",
   });
-  return { ...result, prunedCalls, skippedMarkets };
+  return { ...result, prunedCalls, notSold, skippedMarkets };
 };
 
 export const useExecuteOriginalityStrategy = (onSuccess?: () => unknown) => {

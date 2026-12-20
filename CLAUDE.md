@@ -34,3 +34,6 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
   rest from the chain, so never add contest ids or lists to it. It shows only where a market is paid for in the chain's
   own collateral and has not paid out. A new chain needs an entry in `chains.ts`. After any change, run
   `e2e/outcome-trade.test.mjs` (needs `ANVIL`).
+- A run works its sizes out in plain numbers, and a wallet counts to the last unit: pass every amount a run sells, mints or
+  spends through `exactAmount` (`src/lib/trade/exactAmount.ts`) with what the wallet has at that moment. `fullSale.test.ts`
+  plays every contest type on an exact ledger; add a new contest type there.

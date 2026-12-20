@@ -3,12 +3,37 @@ import { getTradeApprovals7702 } from "@/lib/trade/getApprovals7702";
 import { BatchTxResult, UniswapQuoteTradeResult } from "@/types";
 import { Address } from "viem";
 
-export const getQuoteTradeCalls = (tradeExecutor: Address, quotes: UniswapQuoteTradeResult[]) => {
+type SaleName = (quote: UniswapQuoteTradeResult) => string | undefined;
+
+/** Names a sale after the position it sells, so a run can say which one it left out. */
+export const saleNames = <Row extends { wrappedTokens: Address[] }>(
+  rows: Row[],
+  sides: readonly [string, string],
+  nameOf: (row: Row) => string,
+): SaleName => {
+  const names = new Map(
+    rows.flatMap((row) =>
+      sides.map((side, i) => [row.wrappedTokens[i]?.toLowerCase(), `${nameOf(row)} (${side})`] as const),
+    ),
+  );
+  return ({ swapType, sellToken }) => (swapType === "sell" ? names.get(sellToken.toLowerCase()) : undefined);
+};
+/** A market's two sides, in the order of its outcome tokens. */
+export const ZCASH_SIDES = ["YES", "NO"] as const;
+export const ORIGINALITY_SIDES = ["DOWN", "UP"] as const;
+/** Under "Strategy executed", when a sale was left out: the dialog names it */
+export const NOT_SOLD_SEE_DIALOG = "Not everything was sold. See the dialog.";
+
+export const getQuoteTradeCalls = (
+  tradeExecutor: Address,
+  quotes: UniswapQuoteTradeResult[],
+  saleName?: SaleName,
+) => {
   const calls = quotes
     .map((quote) => {
       return [
         ...getTradeApprovals7702(tradeExecutor, quote),
-        getUniswapTradeExecution(quote, tradeExecutor),
+        { ...getUniswapTradeExecution(quote, tradeExecutor), sale: saleName?.(quote) },
       ];
     })
     .flat();

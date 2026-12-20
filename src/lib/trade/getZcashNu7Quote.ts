@@ -6,7 +6,8 @@ import {
 } from "@/types";
 import { CHAIN_ID, DECIMALS, VOLUME_MIN, collateral } from "@/utils/constants";
 import { nu7BuyScale, planZcashNu7Legs } from "@/utils/zcashNu7Budget";
-import { Address, formatUnits } from "viem";
+import { Address, formatUnits, parseUnits } from "viem";
+import { exactAmount } from "./exactAmount";
 import { getUniswapQuote } from "./getQuote";
 
 /**
@@ -34,10 +35,9 @@ import { getUniswapQuote } from "./getQuote";
  */
 
 /** Uniswap quotes take a decimal string; 15 places is well inside an 18-decimal token. */
-const toAmount = (value: number) => value.toFixed(15);
-
 /**
- * One leg. `volume` is the swap input: collateral for a buy, outcome tokens for a sell.
+ * One leg. `volume` is the swap input: collateral for a buy, outcome tokens for a sell. `available` is
+ * what the trade wallet has of it at that point of the batch, to the last unit.
  * Returns null (rather than throwing) for a leg too small to be worth a transaction, or for an
  * outcome with no pool — quoting that one would only throw.
  */
@@ -47,12 +47,14 @@ const quoteLeg = async ({
   leg,
   action,
   volume,
+  available,
 }: {
   account: Address;
   row: ZcashNu7TableData;
   leg: ZcashNu7OutcomeRow;
   action: "buy" | "sell";
   volume: number;
+  available: bigint;
 }): Promise<UniswapQuoteTradeResult | null> => {
   if (!(volume >= VOLUME_MIN)) return null;
   if (leg.price === null) return null;
@@ -60,7 +62,7 @@ const quoteLeg = async ({
   return getUniswapQuote(
     CHAIN_ID,
     account,
-    toAmount(volume),
+    exactAmount(volume, available),
     { address: leg.token, symbol: leg.outcome, decimals: DECIMALS },
     { address: row.collateralToken, symbol: collateral.symbol, decimals: DECIMALS },
     action,
@@ -85,13 +87,17 @@ export const getZcashNu7MarketQuotes = async ({
   const plan = planZcashNu7Legs(row);
   if (!plan) return null;
 
+  const budget = parseUnits(row.amount ?? "0", DECIMALS);
+  const mint = exactAmount(plan.mintAmount, budget);
+  const minted = parseUnits(mint, DECIMALS);
+
   const legByIndex = new Map(row.outcomes.map((leg) => [leg.outcomeIndex, leg]));
 
   const sellQuotes = (
     await Promise.all(
       plan.sells.map((sell) => {
         const leg = legByIndex.get(sell.outcomeIndex);
-        return leg ? quoteLeg({ account, row, leg, action: "sell", volume: sell.volume }) : null;
+        return leg ? quoteLeg({ account, row, leg, action: "sell", volume: sell.volume, available: (leg.balance ?? 0n) + minted }) : null;
       }),
     )
   ).filter(Boolean) as UniswapQuoteTradeResult[];
@@ -104,13 +110,17 @@ export const getZcashNu7MarketQuotes = async ({
   );
   const buyScale = nu7BuyScale(plan.buyTotal, plan.cashAfterMint + proceeds);
 
+  // What each buy leaves for the next one, so that together they never spend more than there is.
+  let left = sellQuotes.reduce((sum, quote) => sum + quote.value, budget - minted);
+
   const buyQuotes = (
     await Promise.all(
       plan.buys.map((buy) => {
         const leg = legByIndex.get(buy.outcomeIndex);
-        return leg
-          ? quoteLeg({ account, row, leg, action: "buy", volume: buy.volume * buyScale })
-          : null;
+        const volume = buy.volume * buyScale;
+        const available = left;
+        left -= parseUnits(exactAmount(volume, available), DECIMALS);
+        return leg ? quoteLeg({ account, row, leg, action: "buy", volume, available }) : null;
       }),
     )
   ).filter(Boolean) as UniswapQuoteTradeResult[];
@@ -123,7 +133,7 @@ export const getZcashNu7MarketQuotes = async ({
     // which is what makes the sell proceeds available to the buys inside one `batchExecute`.
     quotes: [...sellQuotes, ...buyQuotes],
     row,
-    mintAmount: toAmount(plan.mintAmount),
+    mintAmount: mint,
   };
 };
 

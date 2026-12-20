@@ -287,7 +287,7 @@ export function StrategyDialog({
 
         {status === "succeeded" && (
           <Panel tone="success" title="Strategy executed">
-            Your positions now reflect the predictions you uploaded. Balances refresh in a moment.
+            This run&apos;s trades are on chain. Balances refresh in a moment.
           </Panel>
         )}
         {status === "succeeded" && runNotice}

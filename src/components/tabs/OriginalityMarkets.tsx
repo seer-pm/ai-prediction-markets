@@ -346,6 +346,7 @@ export const OriginalityMarkets = ({ round = ORIGINALITY_ROUND_2 }: { round?: Or
           <SkippedMarketsNotice
             markets={sellAll.data.skippedMarkets}
             prunedCalls={sellAll.data.prunedCalls}
+            notSold={sellAll.data.notSold}
             retry="Those positions are still in your wallet, and part of the merge back to sUSDS waits on them. Run Sell all again to finish."
           />
         )
