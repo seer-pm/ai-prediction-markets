@@ -11,6 +11,8 @@ import {
   ROUTER_ADDRESSES,
 } from "@/utils/constants";
 import { writeContract } from "@/utils/onOptimism";
+import { formatCut } from "@/utils/susdsPool";
+import { netMoves } from "@/utils/txReceipt";
 import { useMutation } from "@tanstack/react-query";
 import { Address, encodeFunctionData } from "viem";
 import { REDEEMABLE_SCAN_KEY } from "./useRedeemableScan";
@@ -59,7 +61,13 @@ async function redeemToTradeExecutor({ account, tradeExecutor, tokens, amounts }
 
   const result = await toastifyTx(() => writePromise, {
     txSent: { title: "Redeeming tokens..." },
-    txSuccess: { title: "Tokens redeemed!" },
+    txSuccess: {
+      title: "Tokens redeemed!",
+      subtitle: (receipt) => {
+        const got = netMoves([receipt], tradeExecutor).get(collateral.address.toLowerCase());
+        return got ? `The trade wallet received ${formatCut(got, collateral.decimals)} ${collateral.symbol}.` : "";
+      },
+    },
   });
   if (!result.status) {
     throw result.error;

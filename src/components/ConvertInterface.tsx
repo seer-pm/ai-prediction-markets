@@ -1,10 +1,16 @@
 import { OptimismAction } from "@/components/OptimismAction";
-import { AmountInput, Button, Dialog, ErrorPanel, Panel } from "@/components/ui";
+import { AmountInput, Button, Dialog, ErrorPanel, Panel, TxLink } from "@/components/ui";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useCanLeave } from "@/hooks/useCanLeave";
 import useDebounce from "@/hooks/useDebounce";
 import { useRecheckAmount } from "@/hooks/useRecheckAmount";
-import { useLargestSwap, useSusdsPool, useSusdsQuote, useSwapSusds } from "@/hooks/useSusdsPool";
+import {
+  useLargestSwap,
+  useSusdsPool,
+  useSusdsQuote,
+  useSwapSusds,
+  type SwapReceipt,
+} from "@/hooks/useSusdsPool";
 import { useTokenBalance } from "@/hooks/useTokenBalance";
 import { formatAmount, safeParseUnits } from "@/utils/format";
 import { SEER_TRADE_COLLATERAL_URL, superbridgeSusdsUrl } from "@/utils/susdsBridge";
@@ -70,6 +76,28 @@ const Figure = ({ label, children }: { label: string; children: ReactNode }) => 
   </div>
 );
 
+/** Stays until the next swap or until the dialog closes: the toast alone is easily missed. */
+const SwapDone = ({ swap }: { swap: SwapReceipt }) => {
+  const { tokenIn, tokenOut } = tokensFor(swap.direction);
+  return (
+    <Panel tone="success" title="Converted">
+      <div role="status" className="space-y-1.5">
+        <dl className="space-y-1">
+          <Figure label="You paid">
+            {formatCut(swap.paid, tokenIn.decimals)} {tokenIn.symbol}
+          </Figure>
+          <Figure label="You received">
+            {formatCut(swap.got, tokenOut.decimals)} {tokenOut.symbol}
+          </Figure>
+        </dl>
+        <p>
+          <TxLink hash={swap.hash} />
+        </p>
+      </div>
+    </Panel>
+  );
+};
+
 export const ConvertInterface: React.FC<ConvertInterfaceProps> = ({
   open,
   onOpenChange,
@@ -122,7 +150,11 @@ export const ConvertInterface: React.FC<ConvertInterfaceProps> = ({
   };
 
   const { canLeave, leave } = useCanLeave(swap.isPending, swap.reset);
-  const close = leave(onOpenChange);
+  const close = leave((next) => {
+    // What the last swap did is not news the next time it opens
+    if (!next) swap.reset();
+    onOpenChange(next);
+  });
 
   const maxValue = balanceData ? formatUnits(balanceData.value, balanceData.decimals) : undefined;
   const limit = largest.data && largest.data > 0n ? largest.data : undefined;
@@ -172,6 +204,8 @@ export const ConvertInterface: React.FC<ConvertInterfaceProps> = ({
         {swap.isError && !isWalletStop(swap.error) && (
           <ErrorPanel title="Conversion failed" error={swap.error} onDismiss={swap.reset} />
         )}
+
+        {swap.isSuccess && <SwapDone swap={swap.data} />}
 
         {!status &&
           (pool.isError ? (
@@ -230,32 +264,40 @@ export const ConvertInterface: React.FC<ConvertInterfaceProps> = ({
             </form>
 
             {isTooLarge ? (
-              <Panel
-                tone="error"
-                title={limit || largest.isPending ? "Too large for the pool right now" : "No fair price right now"}
-              >
-                {limit ? (
-                  <>
-                    The largest amount that works now is{" "}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setValue("amount", formatUnits(limit, tokenIn.decimals), { shouldValidate: true })
-                      }
-                      className="cursor-pointer font-semibold text-primary underline underline-offset-2 hover:text-primary-hover"
-                    >
-                      {formatCut(limit, tokenIn.decimals)} {tokenIn.symbol}
-                    </button>
-                    .
-                  </>
-                ) : largest.isPending ? (
-                  "Finding the largest amount that works now…"
-                ) : largest.isError ? (
-                  "Try a smaller amount."
-                ) : (
-                  "The pool pays over 1% less than the sUSDS rate, even for small amounts. Try again later."
-                )}
-              </Panel>
+              <>
+                <Panel
+                  tone="error"
+                  title={limit || largest.isPending ? "Too large for the pool right now" : "No fair price right now"}
+                >
+                  {limit ? (
+                    <>
+                      The largest amount that works now is{" "}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setValue("amount", formatUnits(limit, tokenIn.decimals), { shouldValidate: true })
+                        }
+                        className="cursor-pointer font-semibold text-primary underline underline-offset-2 hover:text-primary-hover"
+                      >
+                        {formatCut(limit, tokenIn.decimals)} {tokenIn.symbol}
+                      </button>
+                      .
+                    </>
+                  ) : largest.isPending ? (
+                    "Finding the largest amount that works now…"
+                  ) : largest.isError ? (
+                    "Try a smaller amount."
+                  ) : (
+                    "The pool pays over 1% less than the sUSDS rate, even for small amounts. Try again later."
+                  )}
+                </Panel>
+                {/* Only here: a smaller amount has no need of the bridge. Below the panel, so that in a short
+                    window the buttons never cover the refusal itself. */}
+                <p className="text-body text-ink-3">
+                  {limit || largest.isPending || largest.isError ? "For larger amounts: " : "Until then: "}
+                  <BridgeNote direction={direction} />
+                </p>
+              </>
             ) : quote ? (
               <dl className="space-y-1.5 rounded-lg bg-sunken p-4 text-body">
                 <Figure label="You receive">
@@ -273,10 +315,6 @@ export const ConvertInterface: React.FC<ConvertInterfaceProps> = ({
                   : "Checking the current rate…"}
               </p>
             ) : null}
-
-            <p className="text-body text-ink-3">
-              For larger amounts: <BridgeNote direction={direction} />
-            </p>
           </>
         )}
       </div>

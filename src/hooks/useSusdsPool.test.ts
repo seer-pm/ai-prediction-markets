@@ -1,8 +1,9 @@
 // What the wallet is asked to send for a swap in the USDC/sUSDS pool, and when nothing is.
-import { decodeFunctionData } from "viem";
+import { decodeFunctionData, encodeAbiParameters, encodeEventTopics, erc20Abi, type Address } from "viem";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { UniswapRouterAbi } from "@/abis/UniswapRouterAbi";
 import { collateral, UNISWAP_ROUTER_ADDRESSES } from "@/utils/constants";
+import { TradeError, UnconfirmedError } from "@/utils/errors";
 import { minReceived, USDC } from "@/utils/susdsPool";
 import { swapSusds, type SusdsQuote } from "./useSusdsPool";
 
@@ -24,14 +25,29 @@ vi.mock("@/lib/toastify", () => ({
   toastifyTx: async (send: () => Promise<unknown>) => {
     try {
       await send();
-      return { status: true, receipt: {} };
+      return { status: true, receipt: receipt() };
     } catch (error) {
-      return { status: false, error };
+      return { status: false, error, hash: (error as { sent?: string }).sent };
     }
   },
 }));
 
 const ACCOUNT = "0x1111111111111111111111111111111111111111";
+const POOL = "0x2222222222222222222222222222222222222222";
+const HASH = "0xabc";
+const transfer = (address: Address, from: Address, to: Address, value: bigint) => ({
+  address,
+  topics: encodeEventTopics({ abi: erc20Abi, eventName: "Transfer", args: { from, to } }),
+  data: encodeAbiParameters([{ type: "uint256" }], [value]),
+});
+/** The pool paid a little less than the quote, as it can */
+const receipt = () => ({
+  transactionHash: HASH,
+  logs: [
+    transfer(USDC.address, ACCOUNT, POOL, 1120_000000n),
+    transfer(collateral.address, POOL, ACCOUNT, OUT - 5n),
+  ],
+});
 const ROUTER = UNISWAP_ROUTER_ADDRESSES[10];
 const RATE = 1_120000000000000000n;
 // 1,120 USDC is 1,000 sUSDS at the full rate
@@ -93,6 +109,40 @@ describe("swapSusds", () => {
       amountIn: quote.amountIn,
       amountOutMinimum: (OUT * 998n) / 1000n,
     });
+  });
+
+  it("answers with what the chain moved, not with the quote", async () => {
+    await expect(swapSusds({ account: ACCOUNT, quote })).resolves.toEqual({
+      direction: "buy",
+      hash: HASH,
+      paid: 1120_000000n,
+      got: OUT - 5n,
+    });
+  });
+
+  it("never calls one that can still go through a failure", async () => {
+    const unconfirmed = new UnconfirmedError(HASH);
+    edges.sendTransaction.mockRejectedValue(unconfirmed);
+    await expect(swapSusds({ account: ACCOUNT, quote })).rejects.toBe(unconfirmed);
+  });
+
+  it("links the transaction that reverted", async () => {
+    edges.sendTransaction.mockRejectedValue(
+      Object.assign(new TradeError("The transaction reverted on chain."), { sent: HASH }),
+    );
+    await expect(swapSusds({ account: ACCOUNT, quote })).rejects.toMatchObject({
+      message: "The swap was refused, so nothing was converted.",
+      hash: HASH,
+    });
+  });
+
+  it("says that nothing was converted when the network does not answer before it", async () => {
+    edges.readContract.mockRejectedValue(new Error("HTTP request failed."));
+    await expect(swapSusds({ account: ACCOUNT, quote })).rejects.toThrow(
+      "The network did not answer, so nothing was converted.",
+    );
+    expect(edges.writeContract).not.toHaveBeenCalled();
+    expect(edges.sendTransaction).not.toHaveBeenCalled();
   });
 
   it("pays sUSDS the other way", async () => {

@@ -1,5 +1,6 @@
 import type { TxPhase, TxProgress } from "@/types";
 import { useCallback, useRef, useState } from "react";
+import type { TransactionReceipt } from "viem";
 
 export interface TxProgressState {
   /** The stage running right now. */
@@ -8,6 +9,8 @@ export interface TxProgressState {
   completed: TxPhase[];
   /** Stages the run reported as having nothing to do, each with the reason it gave. */
   skipped: TxProgress[];
+  /** Every transaction of the run that landed, in order. */
+  receipts?: TransactionReceipt[];
   onStateChange: (progress: TxProgress) => void;
   reset: () => void;
 }
@@ -22,9 +25,12 @@ export function useTxProgress(): TxProgressState {
   const [current, setCurrent] = useState<TxProgress>();
   const [completed, setCompleted] = useState<TxPhase[]>([]);
   const [skipped, setSkipped] = useState<TxProgress[]>([]);
+  const [receipts, setReceipts] = useState<TransactionReceipt[]>([]);
   const seen = useRef<Set<TxPhase>>(new Set());
 
   const onStateChange = useCallback((progress: TxProgress) => {
+    const { receipt } = progress;
+    if (receipt) return setReceipts((landed) => [...landed, receipt]);
     // A skipped stage still advances the run — it becomes `current` so the stages before it settle
     // — the ledger just draws it as passed over rather than as work in flight.
     setCurrent(progress);
@@ -46,7 +52,8 @@ export function useTxProgress(): TxProgressState {
     setCurrent(undefined);
     setCompleted([]);
     setSkipped([]);
+    setReceipts([]);
   }, []);
 
-  return { current, completed, skipped, onStateChange, reset };
+  return { current, completed, skipped, receipts, onStateChange, reset };
 }

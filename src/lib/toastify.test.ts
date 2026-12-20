@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OPTIMISM_MAX_TX_GAS } from "@/utils/constants";
 
 // The RPC, the wallet and the session key are the edges; what is under test is how the batch loop
@@ -8,6 +8,7 @@ const chain = vi.hoisted(() => ({
   getBlockNumber: vi.fn(),
   getTransactionCount: vi.fn(),
   waitForTransactionReceipt: vi.fn(),
+  getTransactionReceipt: vi.fn(),
   estimateFeesPerGas: vi.fn(),
   authorizeSessionKey: vi.fn(),
   fundSessionKey: vi.fn(),
@@ -24,7 +25,7 @@ vi.mock("@wagmi/core", () => ({
   waitForTransactionReceipt: chain.waitForTransactionReceipt,
   estimateFeesPerGas: chain.estimateFeesPerGas,
   getCallsStatus: vi.fn(),
-  getTransactionReceipt: vi.fn(),
+  getTransactionReceipt: chain.getTransactionReceipt,
   waitForCallsStatus: vi.fn(),
   ConnectorNotConnectedError: class extends Error {},
 }));
@@ -82,6 +83,77 @@ beforeEach(() => {
     .mockReset()
     .mockImplementation(async (request) => `0x${request.nonce.toString(16).padStart(2, "0")}aa`);
   chain.sendRawTransaction.mockReset().mockResolvedValue("0xignored");
+});
+
+describe("what became of one transaction", () => {
+  const landed = { status: "success", blockNumber: 100n, transactionHash: "0xhash" };
+  const send = async () => "0xhash" as const;
+  beforeEach(() => {
+    chain.getTransactionReceipt.mockReset();
+    vi.useFakeTimers();
+  });
+  afterEach(() => void vi.useRealTimers());
+
+  it("is asked of the chain again after the wait for it broke: it was sent", async () => {
+    chain.waitForTransactionReceipt.mockRejectedValue(new Error("HTTP request failed."));
+    chain.getTransactionReceipt.mockRejectedValueOnce(new Error("HTTP request failed.")).mockResolvedValue(landed);
+    const { handleTx } = await load();
+    const result = handleTx(send);
+    await vi.advanceTimersByTimeAsync(5000);
+    await expect(result).resolves.toEqual({ status: true, receipt: landed });
+  });
+
+  it("is a failure when it reverted, with the transaction to look up", async () => {
+    // wagmi throws its guess at the reason instead of answering with the receipt
+    chain.waitForTransactionReceipt.mockRejectedValue(new Error("execution reverted"));
+    chain.getTransactionReceipt.mockResolvedValue({ ...landed, status: "reverted" });
+    const { handleTx } = await load();
+    await expect(handleTx(send)).resolves.toMatchObject({
+      status: false,
+      hash: "0xhash",
+      error: { message: "The transaction reverted on chain.", hash: "0xhash" },
+    });
+  });
+
+  it("is a failure when the wallet cancelled it, though the one in its place went through", async () => {
+    chain.waitForTransactionReceipt.mockImplementation(async (_, { onReplaced }) => {
+      onReplaced({ reason: "cancelled" });
+      return landed;
+    });
+    const { handleTx } = await load();
+    await expect(handleTx(send)).resolves.toMatchObject({
+      status: false,
+      error: { message: "The transaction was cancelled in your wallet." },
+    });
+  });
+
+  it("asks nothing of the chain when the wallet refused to send it", async () => {
+    const { handleTx } = await load();
+    const refused = new Error("User rejected the request.");
+    await expect(handleTx(() => Promise.reject(refused))).resolves.toEqual({
+      status: false,
+      error: refused,
+      hash: undefined,
+    });
+    expect(chain.getTransactionReceipt).not.toHaveBeenCalled();
+  });
+
+  it("is unconfirmed, not failed, when no receipt ever comes", async () => {
+    vi.stubGlobal("window", { innerWidth: 1440 });
+    try {
+      chain.waitForTransactionReceipt.mockRejectedValue(new Error("Timed out"));
+      chain.getTransactionReceipt.mockRejectedValue(new Error("not found"));
+      const { toastifyTx } = await load();
+      const result = toastifyTx(send);
+      await vi.advanceTimersByTimeAsync(75_000);
+      await expect(result).resolves.toMatchObject({
+        status: false,
+        error: { message: "Sent, but not confirmed yet.", hash: "0xhash" },
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
 
 describe("what counts as a trade of the user's own", () => {

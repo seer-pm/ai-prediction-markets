@@ -300,6 +300,7 @@ export function StrategyDialog({
             current={mutation.progress.current}
             completed={mutation.progress.completed}
             skipped={mutation.progress.skipped}
+            receipts={mutation.progress.receipts}
             status={status}
           />
         )}

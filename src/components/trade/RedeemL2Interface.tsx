@@ -146,6 +146,7 @@ export const RedeemL2Interface: React.FC<RedeemL2InterfaceProps> = ({
               current={progress.current}
               completed={progress.completed}
               skipped={progress.skipped}
+            receipts={progress.receipts}
               status={status}
             />
           )}

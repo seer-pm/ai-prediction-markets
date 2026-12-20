@@ -12,12 +12,14 @@ import {
   UNISWAP_FACTORY_ADDRESSES,
   UNISWAP_ROUTER_ADDRESSES,
 } from "@/utils/constants";
-import { TradeError } from "@/utils/errors";
+import { TradeError, UnconfirmedError } from "@/utils/errors";
+import { netMoves } from "@/utils/txReceipt";
 import { sendTransaction, writeContract } from "@/utils/onOptimism";
 import {
   atFullRate,
   findLargest,
   fitsPool,
+  formatCut,
   gapToFullRate,
   minReceived,
   neverFits,
@@ -33,7 +35,7 @@ import {
 import { withNote } from "@/utils/walletGuard";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { readContract } from "@wagmi/core";
-import { parseAbi, zeroAddress, type Address } from "viem";
+import { parseAbi, zeroAddress, type Address, type TransactionReceipt } from "viem";
 
 // Anyone can trade in the pool while the dialog is open.
 const REFRESH = 15_000;
@@ -147,9 +149,18 @@ export const useLargestSwap = (direction: SwapDirection, state: PoolState | unde
     retry: 1,
   });
 
+/** Nothing was sent yet, and the reader should know that. */
+const readable = <T,>(read: Promise<T>) =>
+  read.catch(() => {
+    throw new TradeError(
+      "The network did not answer, so nothing was converted.",
+      "Check your connection and try again in a moment.",
+    );
+  });
+
 /** The pool has to still pay what the person was shown, or nothing is sent. */
 const recheck = async (shown: SusdsQuote) => {
-  const now = await fetchQuote(shown.direction, shown.amountIn);
+  const now = await readable(fetchQuote(shown.direction, shown.amountIn));
   if (now.out < shown.minOut || !fitsPool(now)) {
     throw new TradeError(
       "The pool's price moved, so nothing was converted.",
@@ -158,7 +169,15 @@ const recheck = async (shown: SusdsQuote) => {
   }
 };
 
-export async function swapSusds({ account, quote }: { account: Address; quote: SusdsQuote }) {
+/** What the swap did, as the chain has it. */
+export interface SwapReceipt {
+  direction: SwapDirection;
+  hash: string;
+  paid: bigint;
+  got: bigint;
+}
+
+export async function swapSusds({ account, quote }: { account: Address; quote: SusdsQuote }): Promise<SwapReceipt> {
   const { tokenIn, tokenOut } = tokensFor(quote.direction);
   const router = UNISWAP_ROUTER_ADDRESSES[CHAIN_ID];
   const nothingConverted = (owner: string) =>
@@ -166,13 +185,15 @@ export async function swapSusds({ account, quote }: { account: Address; quote: S
 
   await recheck(quote);
 
-  const allowance = (await readContract(config, {
-    address: tokenIn.address,
-    chainId: CHAIN_ID,
-    abi: erc20Abi,
-    functionName: "allowance",
-    args: [account, router],
-  })) as bigint;
+  const allowance = (await readable(
+    readContract(config, {
+      address: tokenIn.address,
+      chainId: CHAIN_ID,
+      abi: erc20Abi,
+      functionName: "allowance",
+      args: [account, router],
+    }),
+  )) as bigint;
   if (allowance < quote.amountIn) {
     const approved = await toastifyTx(
       () =>
@@ -183,7 +204,12 @@ export async function swapSusds({ account, quote }: { account: Address; quote: S
           functionName: "approve",
           args: [router, quote.amountIn],
         }),
-      { txSent: { title: `Approving ${tokenIn.symbol}...` }, txSuccess: { title: `${tokenIn.symbol} approved!` } },
+      {
+        isInDialog: true,
+        txSent: { title: `Approving ${tokenIn.symbol}...` },
+        txSuccess: { title: `${tokenIn.symbol} approved!`, brief: true },
+        txError: { title: `${tokenIn.symbol} was not approved` },
+      },
     );
     if (!approved.status) throw withNote(approved.error, account, nothingConverted);
     // The wallet can take minutes over an approval
@@ -198,21 +224,41 @@ export async function swapSusds({ account, quote }: { account: Address; quote: S
     amountIn: quote.amountIn,
     amountOutMinimum: quote.minOut,
   });
+  const moved = (receipt: TransactionReceipt) => {
+    const net = netMoves([receipt], account);
+    return {
+      paid: -(net.get(tokenIn.address.toLowerCase()) ?? 0n),
+      got: net.get(tokenOut.address.toLowerCase()) ?? 0n,
+    };
+  };
   const swapped = await toastifyTx(
     () => sendTransaction(config, { account, to: call.to, data: call.data, value: call.value }),
-    { txSent: { title: `Converting to ${tokenOut.symbol}...` }, txSuccess: { title: "Tokens converted!" } },
+    {
+      isInDialog: true,
+      txSent: { title: `Converting to ${tokenOut.symbol}...` },
+      txSuccess: {
+        title: "Tokens converted!",
+        subtitle: (receipt) => {
+          const { paid, got } = moved(receipt);
+          return `${formatCut(paid, tokenIn.decimals)} ${tokenIn.symbol} → ${formatCut(got, tokenOut.decimals)} ${tokenOut.symbol}`;
+        },
+      },
+      txError: { title: "Nothing was converted" },
+    },
   );
   if (!swapped.status) {
+    if (swapped.error instanceof UnconfirmedError) throw swapped.error;
     // Refused before it was sent or after: most likely for the minimum, and the reason is often lost
     if (/revert|too little received/i.test(swapped.error.message)) {
       throw new TradeError(
         "The swap was refused, so nothing was converted.",
         "The pool's price probably moved. Check the new amount below and try again.",
+        swapped.hash,
       );
     }
     throw withNote(swapped.error, account, nothingConverted);
   }
-  return swapped;
+  return { direction: quote.direction, hash: swapped.receipt.transactionHash, ...moved(swapped.receipt) };
 }
 
 export const useSwapSusds = (onSuccess?: () => unknown) =>

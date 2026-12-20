@@ -4,7 +4,7 @@ import { Execution } from "@/hooks/useCheck7702Support";
 import { BatchTxResult, CallBatchesInput, TxProgress, TxStateChange } from "@/types";
 import { useOwnTradeStore } from "@/stores/ownTradeStore";
 import { CHAIN_ID, OPTIMISM_MAX_TX_GAS } from "@/utils/constants";
-import { getErrorHeadline, TradeError } from "@/utils/errors";
+import { describeError, TradeError, UnconfirmedError } from "@/utils/errors";
 import { sendCalls, writeContract } from "@/utils/onOptimism";
 import { safeInTradeWallet, withNote } from "@/utils/walletGuard";
 import {
@@ -22,14 +22,13 @@ import {
 import { Theme, ToastOptions, ToastPosition, toast } from "react-toastify";
 import {
   Address,
-  TransactionNotFoundError,
   TransactionReceipt,
-  TransactionReceiptNotFoundError,
-  WaitForTransactionReceiptTimeoutError,
   encodeFunctionData,
   keccak256,
 } from "viem";
-import { CheckCircleIcon, CloseCircleIcon, LoadingIcon } from "./icons";
+import { Spinner } from "@/components/ui/Spinner";
+import { TxLink } from "@/components/ui/TxLink";
+import { CheckCircleIcon, CloseCircleIcon } from "./icons";
 import { authorizeSessionKey, fundSessionKey, readOwner } from "./on-chain/sessionKey";
 import { createSessionWallet } from "./on-chain/sessionWallet";
 
@@ -74,12 +73,18 @@ type ToastifyConfig = {
   };
   txSuccess?: {
     title: string;
-    subtitle?: string;
+    /** What was paid and received, read from the receipt */
+    subtitle?: string | ((receipt: TransactionReceipt) => string);
+    /** A step on the way: gone soon, so that it does not stand beside the outcome */
+    brief?: boolean;
   };
+  /** For a dialog that says itself what to do next: its own title, then the reason alone */
   txError?: {
     title: string;
     subtitle?: string;
   };
+  /** The open dialog shows the outcome itself: on a phone, where the toast would cover its title, only there */
+  isInDialog?: boolean;
   options?: ToastOptions;
 };
 
@@ -106,19 +111,28 @@ interface ToastContentType {
   options?: ToastOptions;
 }
 
-function toastContent(title: string, subtitle: string) {
+function toastContent(title: string, subtitle: string, hash?: string) {
   return (
     <div>
       <div className="text-[16px] font-semibold">{title}</div>
       {subtitle && <div className="text-[14px] font-normal">{subtitle}</div>}
+      {hash && (
+        <div className="text-[14px]">
+          <TxLink hash={hash} />
+        </div>
+      )}
     </div>
   );
 }
 
+/** At the top on a phone: at the bottom it would cover the buttons of the sheet it talks about. */
+const isPhone = () => window.innerWidth < 768;
+const position = (): ToastPosition => (isPhone() ? "top-center" : "bottom-right");
+
 export function toastInfo({ title, subtitle = "", options }: ToastContentType) {
   toast.info(toastContent(title, subtitle), {
     ...{ ...DEFAULT_TOAST_OPTIONS, ...options },
-    icon: <LoadingIcon />,
+    icon: <Spinner size={18} />,
   });
 }
 
@@ -146,30 +160,32 @@ export function toastError({ title, subtitle = "", options }: ToastContentType) 
 export function createRunToast(title: string, subtitle = "") {
   const id = toast.info(toastContent(title, subtitle), {
     ...DEFAULT_TOAST_OPTIONS,
+    position: position(),
     autoClose: false,
     closeOnClick: false,
-    icon: <LoadingIcon />,
+    icon: <Spinner size={18} />,
   });
 
   return {
-    update(nextTitle: string, nextSubtitle = "") {
-      toast.update(id, { render: toastContent(nextTitle, nextSubtitle) });
+    update(nextTitle: string, nextSubtitle = "", hash?: string) {
+      toast.update(id, { render: toastContent(nextTitle, nextSubtitle, hash) });
     },
-    succeed(nextTitle: string, nextSubtitle = "") {
+    succeed(nextTitle: string, nextSubtitle = "", hash?: string, brief = false) {
       toast.update(id, {
-        render: toastContent(nextTitle, nextSubtitle),
+        render: toastContent(nextTitle, nextSubtitle, hash),
         type: "success",
-        icon: <CheckCircleIcon width={16} height={16} />,
-        autoClose: 5000,
+        icon: <CheckCircleIcon width={18} height={18} />,
+        // With a link in it, long enough to read and press
+        autoClose: brief ? 3000 : hash ? 12_000 : 5000,
         closeOnClick: true,
       });
     },
-    fail(nextTitle: string, nextSubtitle = "") {
+    fail(nextTitle: string, nextSubtitle = "", hash?: string) {
       toast.update(id, {
-        render: toastContent(nextTitle, nextSubtitle),
+        render: toastContent(nextTitle, nextSubtitle, hash),
         type: "error",
-        icon: <CloseCircleIcon />,
-        autoClose: 8000,
+        icon: <CloseCircleIcon width={18} height={18} />,
+        autoClose: hash ? 20_000 : 8000,
         closeOnClick: true,
       });
     },
@@ -221,7 +237,8 @@ const settleReceipt = (receipt: TransactionReceipt): ToastifyTxReturn =>
         status: false,
         error: new TradeError(
           "The transaction reverted on chain.",
-          "Nothing in the run was applied. Reopen the dialog so fresh quotes are fetched, then execute again.",
+          "Nothing was applied. Reopen the dialog so fresh quotes are fetched, then try again.",
+          receipt.transactionHash,
         ),
         hash: receipt.transactionHash,
       };
@@ -250,12 +267,23 @@ export const handleTx: ToastifyTxFn = async (contractWrite) => {
       }
     }
 
+    let isCancelled = false;
     const receipt = await waitForTransactionReceipt(wagmiConfig, {
       hash,
       chainId: CHAIN_ID,
       confirmations: 0,
       timeout: TIMEOUT, //x seconds timeout, then we poll manually
+      // "Cancel" in the wallet sends another transaction in its place, and that one succeeds
+      onReplaced: ({ reason }) => {
+        isCancelled = reason !== "repriced";
+      },
     });
+    if (isCancelled) {
+      return {
+        status: false,
+        error: new TradeError("The transaction was cancelled in your wallet.", "Nothing was applied."),
+      };
+    }
 
     return settleReceipt(receipt);
     // biome-ignore lint/suspicious/noExplicitAny:
@@ -268,16 +296,9 @@ export const handleTx: ToastifyTxFn = async (contractWrite) => {
       hash = await pollForCallsHash(callsId);
     }
 
-    // timeout so we poll manually
-    if (
-      hash &&
-      (error instanceof WaitForTransactionReceiptTimeoutError ||
-        error instanceof TransactionNotFoundError ||
-        error instanceof TransactionReceiptNotFoundError ||
-        error?.message?.toLowerCase()?.includes("timed out") ||
-        // Reached via the recovery above, where the error is whatever the bundle wait threw.
-        !!callsId)
-    ) {
+    // With a hash it was sent, whatever the wait then threw: a timeout, a node that did not answer, or a
+    // revert (wagmi throws its guess at the reason). Only the receipt says what became of it.
+    if (hash) {
       const newReceipt = await pollForTransactionReceipt(hash);
       if (newReceipt) {
         return settleReceipt(newReceipt);
@@ -288,21 +309,46 @@ export const handleTx: ToastifyTxFn = async (contractWrite) => {
   }
 };
 
+/** One toast from the wallet request to the outcome: it stays as long as the transaction takes. */
 export const toastifyTx: ToastifyTxFn = async (contractWrite, config) => {
-  toastInfo({
-    title: config?.txSent?.title || "Sending transaction...",
-    subtitle: config?.txSent?.subtitle,
+  const title = config?.txSent?.title || "Sending transaction...";
+  const subtitle = config?.txSent?.subtitle;
+  const about = (text: string) => [subtitle, text].filter(Boolean).join(" · ");
+  const runToast = createRunToast(title, about("Confirm it in your wallet."));
+  const result = await handleTx(async () => {
+    const sent = await contractWrite();
+    runToast.update(
+      title,
+      about("Sent. Waiting for the network to confirm it."),
+      typeof sent === "string" ? sent : undefined,
+    );
+    return sent;
   });
-  const result = await handleTx(contractWrite);
+  const isSaid = config?.isInDialog && isPhone();
+  if (isSaid) runToast.dismiss();
   if (result.status) {
-    toastSuccess({
-      title: config?.txSuccess?.title || "Transaction sent!",
-      subtitle: config?.txSent?.subtitle,
-    });
-  } else {
-    toastError({ title: getErrorMessage(result.error), subtitle: config?.txSent?.subtitle });
+    if (isSaid) return result;
+    const got = config?.txSuccess?.subtitle;
+    runToast.succeed(
+      config?.txSuccess?.title || "Transaction sent!",
+      (typeof got === "function" ? got(result.receipt) : got) ?? subtitle,
+      result.receipt.transactionHash,
+      config?.txSuccess?.brief,
+    );
+    return result;
   }
-  return result;
+  // Sent, and no receipt in all that time: not a failure, and above all not one to repeat
+  const error =
+    result.hash && !(result.error instanceof TradeError) ? new UnconfirmedError(result.hash) : result.error;
+  if (isSaid) return { ...result, error };
+  const { headline, recovery, hash } = describeError(error);
+  const reason = getErrorMessage(error) || headline;
+  if (config?.txError && !(error instanceof UnconfirmedError)) {
+    runToast.fail(config.txError.title, reason, hash);
+  } else {
+    runToast.fail(reason, [subtitle, recovery].filter(Boolean).join(" · "), hash);
+  }
+  return { ...result, error };
 };
 
 export const toastifySendCallsTx: ToastifySendCalls = async (account, calls, wagmiConfig, config) => {
@@ -352,7 +398,12 @@ export const toastifySendCallsTx: ToastifySendCalls = async (account, calls, wag
     }
 
     if (isLastBatch) {
-      runToast.succeed(config?.txSuccess?.title || "Transaction sent");
+      const got = config?.txSuccess?.subtitle;
+      runToast.succeed(
+        config?.txSuccess?.title || "Transaction sent",
+        typeof got === "function" ? got(result.receipt) : got,
+        result.receipt.transactionHash,
+      );
     }
 
     lastReceipt = result.receipt;
@@ -718,6 +769,7 @@ export const toastifyBatchTxSessionKey = async (
 
       lastReceipt = await sendBatch(batch.calls, progress);
       noteSentBlock(lastReceipt);
+      onStateChange({ ...progress, receipt: lastReceipt });
       executedCalls += batch.executed;
       prunedCalls += batch.pruned;
     }
@@ -813,6 +865,15 @@ export const toastifyBatchTxOwner = async (
           title: i === input.length - 1 ? "Done!" : `Batch ${i + 1}/${input.length} sent!`,
         },
       });
+      if (result.status) {
+        onStateChange({
+          phase: phase ?? "work",
+          label: message ?? `Executing batch ${i + 1}`,
+          step,
+          of,
+          receipt: result.receipt,
+        });
+      }
 
       // A send that failed is never swallowed: skipFailCalls governs call pruning, not transport.
       if (!result.status) {
@@ -830,7 +891,7 @@ export const toastifyBatchTxOwner = async (
   return { status: true, receipt: lastReceipt, executedCalls, prunedCalls, skippedBatches };
 };
 
-/** Shared by both pollers: ~64s of backoff, jittered to prevent synchronized retries. */
+/** ~64s of backoff, jittered to prevent synchronized retries. */
 const backoff = (attempt: number, initialInterval: number) =>
   new Promise((resolve) =>
     setTimeout(resolve, initialInterval * 2 ** attempt + Math.round(Math.random() * 1000)),
@@ -861,21 +922,32 @@ async function pollForCallsHash(id: string, maxAttempts = 7, initialInterval = 5
   return undefined;
 }
 
-async function pollForTransactionReceipt(
-  hash: `0x${string}`,
-  maxAttempts = 7,
-  initialInterval = 500,
-) {
-  for (let i = 0; i < maxAttempts; i++) {
+/** How long a sent transaction is asked after, once the first wait for it has ended. */
+const RECEIPT_WAIT_MS = 70_000;
+
+async function pollForTransactionReceipt(hash: `0x${string}`) {
+  let timer: ReturnType<typeof setTimeout>;
+  const tooLong = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), RECEIPT_WAIT_MS);
+  });
+  // A node that answers nothing at all takes most of a minute to fail each time, hence the race
+  return Promise.race([askForReceipt(hash, Date.now() + RECEIPT_WAIT_MS), tooLong]).finally(() =>
+    clearTimeout(timer),
+  );
+}
+
+/** Every few seconds, at an even pace: one that comes late must not fall into a long last pause. */
+async function askForReceipt(hash: `0x${string}`, until: number) {
+  while (Date.now() < until) {
     try {
       const txReceipt = await getTransactionReceipt(wagmiConfig, { hash, chainId: CHAIN_ID });
       if (txReceipt?.blockNumber) {
         return txReceipt;
       }
     } catch (e) {
-      console.warn(`Failed to get transaction receipt for ${hash}, attempt ${i + 1}:`, e);
+      console.warn(`Failed to get transaction receipt for ${hash}:`, e);
     }
-    await backoff(i, initialInterval);
+    await new Promise((resolve) => setTimeout(resolve, 2000 + Math.round(Math.random() * 1000)));
   }
 
   return null;
@@ -886,5 +958,5 @@ function getErrorMessage(error: unknown): string {
     return "Connect your wallet to continue.";
   }
 
-  return getErrorHeadline(error);
+  return describeError(error).headline;
 }

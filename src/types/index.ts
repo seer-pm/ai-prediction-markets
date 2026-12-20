@@ -275,6 +275,8 @@ export type TxProgress = {
    * then ticked it along with everything else, which reads as though nothing was happening.
    */
   skipped?: boolean;
+  /** This stage's transaction just landed. Changes no row: it is what the run's receipt is made of. */
+  receipt?: TransactionReceipt;
 };
 
 export type TxStateChange = (progress: TxProgress) => void;

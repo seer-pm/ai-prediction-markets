@@ -7,6 +7,9 @@ import { XIcon } from "./icons";
 const isWalletWindow = (target: EventTarget | null) =>
   target instanceof Element && !!target.closest("w3m-modal");
 
+/** A press on a message over the dialog is no press outside it */
+const isToast = (target: EventTarget | null) => target instanceof Element && !!target.closest(".Toastify");
+
 /** A dialog pulls the focus back to itself; not from the wallet window, or nothing could be typed there. */
 const leaveFocusThere = (event: FocusEvent) => {
   if (isWalletWindow(event.type === "focusin" ? event.target : event.relatedTarget))
@@ -51,6 +54,10 @@ export function Dialog({
   const block = (event: Event) => {
     if (!dismissible || isWalletWindow(event.target)) event.preventDefault();
   };
+  const onOutside = (event: CustomEvent<{ originalEvent: Event }>) => {
+    block(event);
+    if (isToast(event.detail.originalEvent.target)) event.preventDefault();
+  };
   useEffect(() => {
     if (!open) return;
     document.addEventListener("focusin", leaveFocusThere, true);
@@ -82,8 +89,8 @@ export function Dialog({
         <RadixDialog.Overlay className="ef-scrim" data-open="true" />
         <RadixDialog.Content
           onEscapeKeyDown={onEscape}
-          onPointerDownOutside={block}
-          onInteractOutside={block}
+          onPointerDownOutside={onOutside}
+          onInteractOutside={onOutside}
           data-open="true"
           className={cn("ef-sheet dp-dialog", SIZES[size])}
         >

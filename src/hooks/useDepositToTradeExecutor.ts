@@ -2,6 +2,8 @@ import { erc20Abi } from "@/abis/erc20Abi";
 import { queryClient } from "@/config/queryClient";
 import { config } from "@/config/wagmi";
 import { noteSentBlock, toastifySendCallsTx, toastifyTx } from "@/lib/toastify";
+import { collateral } from "@/utils/constants";
+import { formatCut } from "@/utils/susdsPool";
 import { writeContract } from "@/utils/onOptimism";
 import { useMutation } from "@tanstack/react-query";
 import { Address, encodeFunctionData } from "viem";
@@ -14,6 +16,11 @@ interface DepositProps {
   amounts: bigint[];
   use7702: boolean;
 }
+
+const moved = (token: Address, amount: bigint) =>
+  token.toLowerCase() === collateral.address.toLowerCase()
+    ? `${formatCut(amount, collateral.decimals)} ${collateral.symbol} went from your wallet to the trade wallet.`
+    : undefined;
 
 /**
  * Moves tokens from the connected wallet into the trade wallet: one `transfer` per token, signed
@@ -70,7 +77,7 @@ export async function depositToTradeExecutor({
           title: "Depositing token...",
           subtitle: tokens.length > 1 ? `${i + 1} of ${tokens.length}` : undefined,
         },
-        txSuccess: { title: "Token deposited!" },
+        txSuccess: { title: "Token deposited!", subtitle: moved(tokens[i], amounts[i]) },
       },
     );
     if (!result.status) {

@@ -29,3 +29,4 @@ export { Skeleton } from "./Skeleton";
 export { Spinner } from "./Spinner";
 export { Switch } from "./Switch";
 export { Tooltip, TooltipProvider } from "./Tooltip";
+export { TxLink } from "./TxLink";

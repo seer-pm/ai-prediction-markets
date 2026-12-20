@@ -113,6 +113,7 @@ export const SellAllTokensInterface: React.FC<SellAllTokensInterfaceProps> = ({
             current={progress.current}
             completed={progress.completed}
             skipped={progress.skipped}
+            receipts={progress.receipts}
             status={status}
           />
         )}

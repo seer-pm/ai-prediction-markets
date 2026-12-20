@@ -23,3 +23,7 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
   `useSusdsPool`): wagmi's `simulateContract` goes through the wallet and fails while it is on another network.
 - `e2e/susds-pool.test.mjs` runs the Convert dialog on a private copy of Optimism. It is skipped unless `ANVIL` names
   the anvil program; run it after any change to the swap.
+- A loading animation must also turn with "reduce motion" on. The kit stops every animation after one turn there, from
+  the base layer, so the exception goes in that same layer (`src/index.css`). Run `e2e/spinners.test.mjs` after a kit
+  update or a new spinner.
+- Never shorten a toast's progress bar animation: react-toastify closes the toast when it ends.
