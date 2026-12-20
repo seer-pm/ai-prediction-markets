@@ -10,7 +10,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { decodeFunctionData, formatUnits, parseUnits } from 'viem';
-import { abi, HOOK, openSite, same, shares, SITE, startChain, SUSDS, V3_FACTORY, V3_ROUTER, V4_ROUTER } from './chain-copy.mjs';
+import { abi, HOOK, minimumOf, openSite, same, shares, SITE, startChain, SUSDS, V3_FACTORY, V3_ROUTER, V4_ROUTER } from './chain-copy.mjs';
 
 const { ANVIL, SHOTS, ONLY, VIEW, DIST = 'dist', CONTEST = 'zcash-q4' } = process.env;
 
@@ -24,7 +24,7 @@ const decode = (data) => { try { return decodeFunctionData({ abi, data }); } cat
 const callsOf = ({ data }) => decode(data).args[0].map((call) => ({ to: call.to, ...decode(call.data) }));
 const nameOf = ({ data }) => {
   const calls = decode(data)?.args?.[0];
-  const isBox = Array.isArray(calls) && calls.some((call) => /^(exactInputSingle|swapExact)/.test(decode(call.data)?.functionName ?? ''));
+  const isBox = Array.isArray(calls) && calls.some((call) => /^(exactInputSingle|execute)$/.test(decode(call.data)?.functionName ?? ''));
   const order = Array.isArray(calls) && calls.map((call) => decode(call.data)?.functionName).find((name) => /^(placeOrder|cancelOrder|withdraw)$/.test(name));
   return isBox ? 'trade' : order || (decode(data)?.functionName ?? 'other');
 };
@@ -154,10 +154,12 @@ for (const view of VIEWS) {
         const paid = before[payToken] - after[payToken], got = after[getToken] - before[getToken];
         assert.equal(paid, parseUnits(text, 18), 'the whole amount was taken');
         assert.deepEqual(ui.sent.map((s) => s.name), ['trade'], 'one transaction');
-        const [approve, swap] = callsOf(ui.sent[0]);
-        assert.ok(same(ui.sent[0].to, holder) && same(approve.to, payToken) && same(swap.to, router), `went to ${swap.to}`);
-        assert.deepEqual([approve.args[0].toLowerCase(), approve.args[1]], [router.toLowerCase(), paid]);
-        const minimum = swap.functionName === 'exactInputSingle' ? swap.args[0].amountOutMinimum : swap.args[1];
+        const [give, swap] = callsOf(ui.sent[0]);
+        const isV4 = router === V4_ROUTER;
+        assert.ok(same(ui.sent[0].to, holder) && same(give.to, payToken) && same(swap.to, router), `went to ${swap.to}`);
+        assert.deepEqual([give.functionName, give.args[0].toLowerCase(), give.args[1]], [isV4 ? 'transfer' : 'approve', router.toLowerCase(), paid]);
+        const minimum = isV4 ? minimumOf(swap) : swap.args[0].amountOutMinimum;
+        if (isV4) for (const token of [payToken, getToken]) assert.equal(await chain.read(token, 'balanceOf', [router]), 0n, 'nothing stays in the router');
         assert.ok(Math.abs(Number(formatUnits(minimum, 18)) - least) < 0.011, `the minimum sent is the one shown: ${minimum} / ${least}`);
         assert.ok(got >= minimum);
         assert.equal(await chain.read(payToken, 'allowance', [holder, router]), 0n, 'no approval is left');
@@ -541,9 +543,17 @@ for (const view of VIEWS) {
         await closeDone();
         await orders.waitFor({ state: 'detached' });
       };
-      const openPool = async () => {
+      /** The phone's sheet hides what is too wide instead of scrolling, so the page's own width says nothing */
+      const fitsCard = async () => {
+        const wide = await page.locator('.dp-trade').filter({ visible: true }).first().evaluate((card) => {
+          const edge = card.getBoundingClientRect().right + 0.5;
+          return [...card.querySelectorAll('*')].filter((el) => el.getBoundingClientRect().right > edge).map((el) => el.className || el.tagName);
+        });
+        assert.deepEqual(wide, [], 'nothing sticks out of the trade card');
+      };
+      const openPool = async (reach) => {
         await chain.mint(other, market, shares(50_000));
-        return chain.openV4Pool(other, tokens[YES], SUSDS, await poolPrice(tokens[YES]), shares(5_000));
+        return chain.openV4Pool(other, tokens[YES], SUSDS, await poolPrice(tokens[YES]), shares(5_000), reach);
       };
       const near = (a, b, off, what) => assert.ok(Math.abs(Number(formatUnits(a, 18)) - b) <= off, `${what}: ${formatUnits(a, 18)} / ${b}`);
       const shareNow = () => row.first().locator('.dp-val').first().innerText().then((text) => number(text) / 100);
@@ -560,6 +570,7 @@ for (const view of VIEWS) {
         assert.equal(await chain.read(SUSDS, 'allowance', [holder, HOOK]), 0n, 'no approval is left');
         await orders.getByText('Waiting').waitFor();
         await ui.shot('22-order-waiting');
+        await fitsCard();
         await takeBack('Cancel', '23');
         near((await balances())[SUSDS], Number(formatUnits(start[SUSDS], 18)), 1e-9, 'all of it is back');
         await place('Buy', YES, price, '10');
@@ -568,6 +579,7 @@ for (const view of VIEWS) {
         if (phone) { await drawn(); await page.locator('#dp-tradebar button').tap(); }
         await orders.getByText('Filled').waitFor();
         await ui.shot('24-order-filled');
+        await fitsCard();
         await takeBack('Withdraw', '25');
         const end = await balances();
         assert.ok(end[tokens[YES]] >= shares(10) - 1000n, `the shares asked for: ${end[tokens[YES]]}`);
@@ -623,7 +635,7 @@ for (const view of VIEWS) {
         }
         await pick('Buy');
         await price.fill('0.5');
-        await amountOf.fill('1001');
+        await amountOf.fill('1010'); // the order's own price can be 0.6% under the one typed
         await form.getByText(/^That costs 50\d\.\d+ sUSDS\. Your trade wallet holds 500\.00\.$/).waitFor();
         await ui.shot('26-limit-too-much');
         await form.getByRole('button', { name: 'Max' }).click();
@@ -660,11 +672,41 @@ for (const view of VIEWS) {
         await failed('This order has filled, so it was not cancelled.', '30-cancel-too-late');
       });
 
+      // Each order the price passes is filled in the same transaction, at 100,000 gas or more
+      await step("limit orders in the way: passed and filled, and more than one transaction can pass is refused", async () => {
+        const pool = await openPool(12_000);
+        const opened = await poolPrice(tokens[YES]);
+        await chain.removeV3Pool(tokens[YES], SUSDS);
+        const isToken0 = same(tokens[YES], pool.currency0);
+        const root = Number(opened) / 2 ** 96;
+        const now = Math.floor(Math.log(root ** 2) / Math.log(1.0001) / 60) * 60;
+        await chain.send(other, SUSDS, 'approve', [HOOK, 2n ** 200n]);
+        await chain.deal(holder, tokens[YES], shares(20_000));
+        await reload();
+        await openBox();
+        await pick('Sell');
+        await amount.fill('4300');
+        await form.locator('dl').waitFor(); // the pool itself can take that many
+        // Someone else's 180 orders to buy Yes, one at every price step below the market
+        const steps = Array.from({ length: 180 }, (_, i) => (isToken0 ? now - 60 * (i + 1) : now + 60 * (i + 1)));
+        for (const tick of steps) await chain.send(other, HOOK, 'placeOrder', [pool, tick, !isToken0, shares(1)]);
+        await amount.fill('4301');
+        await form.getByText('There is not enough liquidity for this amount.').waitFor();
+        assert.ok(await submit.isDisabled());
+        const gasOf = async () => (await chain.client.getTransactionReceipt({ hash: ui.sent[0].hash })).gasUsed;
+        await trade('Sell', YES, '200', V4_ROUTER, '34-through-orders');
+        const few = await gasOf();
+        await trade('Sell', YES, '2500', V4_ROUTER);
+        const many = await gasOf();
+        t.diagnostic(`gas: ${few} past a few orders, ${many} past many`);
+        assert.ok(few > 700_000n && many > 11_000_000n && many < 16_777_216n, `gas ${few}, ${many}`);
+      });
+
       await step('a limit order is not lost sight of: Sell all and Withdraw name it, and so does another contest', async () => {
         await openPool();
         const price = ((await shareNow()) - 0.04).toFixed(3);
         await openBox();
-        await trade('Buy', YES, '5', V3_ROUTER);
+        await trade('Buy', YES, '5', V4_ROUTER); // the better price here
         await place('Buy', YES, price, '10');
         await page.getByRole('button', { name: 'Sell all positions' }).click();
         await page.getByRole('dialog').getByText('1 limit order not included').waitFor();
@@ -685,6 +727,7 @@ for (const view of VIEWS) {
         await orders.getByText('1 more in other contests').waitFor();
         assert.equal(await box.locator('.dp-one-toggle').count(), 0);
         await ui.shot('33-other-contest');
+        await fitsCard();
       });
     } finally {
       await browser?.close();

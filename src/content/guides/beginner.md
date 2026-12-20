@@ -137,9 +137,11 @@ Upload a new file and run again. Leave the amount empty to trade only with what 
 
 ### Buying or selling one outcome
 
-Where a contest's markets are paid for in sUSDS directly, such as Zcash Grants, the trade card also has **Buy or sell one outcome**. Pick an outcome in the ranking, open the box, choose **Buy** or **Sell** and enter an amount. It shows what you get, the least you can get, and how far the trade moves the price. If the price falls below that least amount before the trade goes through, nothing is traded.
+Where every outcome is a market of its own, paid for in sUSDS, such as Zcash Grants, the trade card also has **Buy or sell one outcome**. Pick an outcome in the ranking, open the box, choose **Buy** or **Sell** and enter an amount. It shows what you get, the least you can get, and how far the trade moves the price. If the price falls below that least amount before the trade goes through, nothing is traded.
 
 It trades from your trade wallet, so there is nothing to withdraw first, and your wallet signs once. A later run in the same contest can sell or add to what you bought here.
+
+Where the outcome has a pool for limit orders, the box also offers **Limit**: name a price and a number of shares, and the order waits until the market reaches that price. While it waits, Seer's limit-order contract holds what you pay, not your trade wallet, so runs, Sell all, Redeem and Withdraw leave it out. Your orders are listed under **Your limit orders** in the trade card. Cancel one there while it waits, or withdraw it once it has filled.
 
 ### Submitting without trading
 

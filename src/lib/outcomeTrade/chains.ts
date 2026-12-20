@@ -26,7 +26,7 @@ export interface TradeChain {
   v4: {
     stateView: Address;
     quoter: Address;
-    /** Takes the tokens with a plain approval to itself (the router Seer's own trades use) */
+    /** Uniswap's Universal Router, version 2: the same address in its docs and its own repository */
     router: Address;
     /** Seer's limit-order pools: one shape per pair (seer-pm-order-book/src/order-book-config.ts) */
     pool: { fee: number; tickSpacing: number; hooks: Address };
@@ -49,7 +49,7 @@ const CHAINS: Record<number, TradeChain> = {
     v4: {
       stateView: "0xc18a3169788f4f75a170290584eca6395c75ecdb",
       quoter: "0x1f3131a13296fb91c90870043742c3cdbff1a8d7",
-      router: "0x00000000000044a361ae3cac094c9d1b14eece97",
+      router: "0x851116d9223fabed8e56c0e6b8ad0c31d98b3507",
       pool: { fee: 100, tickSpacing: 60, hooks: "0x1f78e79c20d1e77526ac21e3651fabfc22035040" },
       ordersFrom: 154_924_498n,
     },

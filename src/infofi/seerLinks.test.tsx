@@ -20,6 +20,7 @@ const env = vi.hoisted(() => ({ data: null as unknown, error: null as Error | nu
 vi.mock("./useDeepEnv", () => ({ useDeepEnvData: () => env }));
 vi.mock("@/components/ReadinessRail", () => ({ ReadinessRail: () => null }));
 // The Buy/Sell box: only which outcome the page hands it
+vi.mock("@/components/trade/LimitOrders", () => ({ LimitOrders: () => null }));
 vi.mock("@/components/trade/OutcomeTrade", () => ({
   OutcomeTrade: ({ picked }: { picked: PickedOutcome }) => <i data-box={seerMarketUrl(picked.seer)}>{picked.name}</i>,
 }));
@@ -31,6 +32,9 @@ const lc = (s: string) => s.toLowerCase();
 
 /** Contest pages only: the incorrect set has none (see `incorrect`) */
 const CONTESTS = (DEEP_CONTESTS as readonly Contest[]).filter((c) => !c.incorrect);
+
+/** Several outcomes to pick from in one market: no Buy/Sell box */
+const NO_BOX = ["round1", "octant", "round2", "round3", "round2-l1", "round2-l2"];
 
 async function page(id: string, finished = false) {
   env.data = buildDeepLive(raw);
@@ -72,7 +76,11 @@ describe("direct links to Seer", () => {
       const card = container.querySelector(".dp-trade-seer");
       expect(card?.textContent).not.toMatch(/Find these markets/);
       expect(card?.getAttribute("href")).toBe(row.querySelector("a.dp-seer")!.getAttribute("href"));
-      // The Buy/Sell box trades that same outcome
+      // The Buy/Sell box is there for separate markets only, and trades that same outcome
+      if (NO_BOX.includes(id)) {
+        expect(container.querySelector("[data-box]")).toBeNull();
+        continue;
+      }
       await waitFor(() => expect(container.querySelector("[data-box]")?.getAttribute("data-box")).toBe(card!.getAttribute("href")));
       expect(card!.textContent).toContain(container.querySelector("[data-box]")!.textContent);
     }

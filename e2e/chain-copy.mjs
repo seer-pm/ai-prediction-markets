@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import {
-  concat, createPublicClient, createWalletClient, encodeAbiParameters, encodePacked, getCreate2Address, http,
+  concat, createPublicClient, createWalletClient, decodeAbiParameters, encodeAbiParameters, encodePacked, getCreate2Address, http,
   keccak256, maxUint256, parseAbi, parseUnits,
 } from 'viem';
 import { optimism } from 'viem/chains';
@@ -15,7 +15,10 @@ export const SITE = 'https://deep.seer.pm';
 export const SUSDS = '0xb5B2dc7fd34C249F4be7fB1fCea07950784229e0';
 export const V3_ROUTER = '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45';
 export const V3_FACTORY = '0x1F98431c8aD98523631AE4a59f267346ea31F984';
-export const V4_ROUTER = '0x00000000000044a361ae3cac094c9d1b14eece97';
+/** Uniswap's Universal Router, which the app trades through */
+export const V4_ROUTER = '0x851116d9223fabed8e56c0e6b8ad0c31d98b3507';
+/** The one "someone else" trades through: another router, so a fault in the app's calls can't hide in both */
+const OTHER_V4_ROUTER = '0x00000000000044a361ae3cac094c9d1b14eece97';
 export const HOOK = '0x1f78e79c20d1e77526ac21e3651fabfc22035040';
 const POOL_MANAGER = '0x9a13f98cb987694c9f086b1f5eb990eea8264ec3';
 const POSITIONS = '0x3c3ea4b57a46241e54610e5f022e5c45859a1017';
@@ -38,6 +41,7 @@ export const abi = parseAbi([
   'function performCreate2(uint256, bytes, bytes32) returns (address)',
   'function batchExecute(Call[] calls) payable',
   'function swapExactTokensForTokens(uint256 amountIn, uint256 amountOutMin, bool zeroForOne, PoolKey poolKey, bytes hookData, address receiver, uint256 deadline) payable returns (int256)',
+  'function execute(bytes commands, bytes[] inputs, uint256 deadline) payable',
   'function splitPosition(address, address, uint256)',
   'function initialize(PoolKey, uint160) returns (int24)',
   'function modifyLiquidities(bytes, uint256) payable',
@@ -46,6 +50,16 @@ export const abi = parseAbi([
   'function withdraw(uint232 orderId, address to) returns (uint256, uint256)',
 ]);
 const permit2Abi = parseAbi(['function approve(address, address, uint160, uint48)']);
+
+const swapType = { type: 'tuple', components: [
+  { name: 'poolKey', type: 'tuple', components: ['address', 'address', 'uint24', 'int24', 'address'].map((type, i) => ({ type, name: `k${i}` })) },
+  { name: 'zeroForOne', type: 'bool' }, { name: 'amountIn', type: 'uint128' }, { name: 'amountOutMinimum', type: 'uint128' }, { name: 'hookData', type: 'bytes' },
+] };
+/** The least a Universal Router call accepts */
+export const minimumOf = ({ args: [, [input]] }) => {
+  const [, [swap]] = decodeAbiParameters([{ type: 'bytes' }, { type: 'bytes[]' }], input);
+  return decodeAbiParameters([swapType], swap)[0].amountOutMinimum;
+};
 
 export const shares = (n) => parseUnits(String(n), 18);
 export const same = (a, b) => a.toLowerCase() === b.toLowerCase();
@@ -114,8 +128,8 @@ export async function startChain(anvilPath, block) {
     },
     /** Someone else's trade in the limit-order pool, which fills the orders its price passes */
     tradeV4: async (account, key, tokenIn, amountIn) => {
-      await send(account, tokenIn, 'approve', [V4_ROUTER, maxUint256]);
-      await send(account, V4_ROUTER, 'swapExactTokensForTokens', [amountIn, 0n, same(tokenIn, key.currency0), key, '0x', account, 2n ** 40n]);
+      await send(account, tokenIn, 'approve', [OTHER_V4_ROUTER, maxUint256]);
+      await send(account, OTHER_V4_ROUTER, 'swapExactTokensForTokens', [amountIn, 0n, same(tokenIn, key.currency0), key, '0x', account, 2n ** 40n]);
     },
     /** Takes the pair's v3 pool out of the factory: getPool[token0][token1][100], at slot 5 */
     removeV3Pool: async (a, b) => {
@@ -126,7 +140,7 @@ export async function startChain(anvilPath, block) {
       assert.equal(BigInt(await read(V3_FACTORY, 'getPool', [a, b, 100])), 0n);
     },
     /** Opens Seer's limit-order pool for the pair at `sqrtPriceX96` and puts liquidity around it */
-    openV4Pool: async (account, a, b, sqrtPriceX96, liquidity) => {
+    openV4Pool: async (account, a, b, sqrtPriceX96, liquidity, reach = 6000) => {
       const [currency0, currency1] = a.toLowerCase() < b.toLowerCase() ? [a, b] : [b, a];
       const key = { currency0, currency1, fee: 100, tickSpacing: 60, hooks: HOOK };
       await send(account, POOL_MANAGER, 'initialize', [key, sqrtPriceX96]);
@@ -139,7 +153,7 @@ export async function startChain(anvilPath, block) {
       const tick = Math.round(Math.log(price) / Math.log(1.0001) / 60) * 60;
       const mint = encodeAbiParameters(
         [keyType, ...['int24', 'int24', 'uint256', 'uint128', 'uint128', 'address', 'bytes'].map((type) => ({ type }))],
-        [{ k0: currency0, k1: currency1, k2: 100, k3: 60, k4: HOOK }, tick - 6000, tick + 6000, liquidity, 2n ** 127n, 2n ** 127n, account, '0x'],
+        [{ k0: currency0, k1: currency1, k2: 100, k3: 60, k4: HOOK }, tick - reach, tick + reach, liquidity, 2n ** 127n, 2n ** 127n, account, '0x'],
       );
       const settle = encodeAbiParameters([{ type: 'address' }, { type: 'address' }], [currency0, currency1]);
       // MINT_POSITION, SETTLE_PAIR

@@ -3,6 +3,7 @@ import {
   encodeFunctionData,
   keccak256,
   parseAbi,
+  parseAbiParameters,
   type Address,
   type Hex,
 } from "viem";
@@ -80,15 +81,42 @@ export const priceImpact = (side: Side, price: number, amountIn: bigint, out: bi
   return fair > 0 ? Math.max(0, 1 - Number(out) / fair) : 1;
 };
 
-const erc20 = parseAbi(["function approve(address, uint256) returns (bool)"]);
-const v4Router = parseAbi([
-  "struct PoolKey { address currency0; address currency1; uint24 fee; int24 tickSpacing; address hooks; }",
-  "function swapExactTokensForTokens(uint256 amountIn, uint256 amountOutMin, bool zeroForOne, PoolKey poolKey, bytes hookData, address receiver, uint256 deadline) payable returns (int256)",
-]);
+const erc20 = parseAbi(["function approve(address, uint256) returns (bool)", "function transfer(address, uint256) returns (bool)"]);
+const universalRouter = parseAbi(["function execute(bytes commands, bytes[] inputs, uint256 deadline) payable"]);
 
 const DEADLINE_S = 20 * 60;
 
-/** The trade wallet's two calls: let the router take exactly this much, then swap it. */
+const V4_SWAP = "0x10";
+/** SWAP_EXACT_IN_SINGLE, SETTLE, TAKE */
+const SWAP_AND_PAY = "0x060b0e";
+const swapParams = parseAbiParameters([
+  "Swap swap",
+  "struct Swap { PoolKey poolKey; bool zeroForOne; uint128 amountIn; uint128 amountOutMinimum; bytes hookData; }",
+  "struct PoolKey { address currency0; address currency1; uint24 fee; int24 tickSpacing; address hooks; }",
+]);
+
+/**
+ * The router swaps tokens it was handed, so the wallet never approves it. It settles exactly `amountIn`:
+ * a pool that takes less leaves a balance open, and Uniswap refuses the whole transaction.
+ */
+const v4Swap = (key: PoolKey, tokenIn: Address, tokenOut: Address, amountIn: bigint, minOut: bigint, holder: Address, deadline: bigint) => {
+  const steps = [
+    encodeAbiParameters(swapParams, [
+      { poolKey: key, zeroForOne: isToken0(tokenIn, tokenOut), amountIn, amountOutMinimum: minOut, hookData: "0x" },
+    ]),
+    // false: from the router's own tokens
+    encodeAbiParameters(parseAbiParameters("address, uint256, bool"), [tokenIn, amountIn, false]),
+    // 0: all that the swap gave
+    encodeAbiParameters(parseAbiParameters("address, address, uint256"), [tokenOut, holder, 0n]),
+  ];
+  return encodeFunctionData({
+    abi: universalRouter,
+    functionName: "execute",
+    args: [V4_SWAP, [encodeAbiParameters(parseAbiParameters("bytes, bytes[]"), [SWAP_AND_PAY, steps])], deadline],
+  });
+};
+
+/** The trade wallet's two calls, in one transaction: give the router exactly this much to take (v3) or outright (v4), then swap it. */
 export function swapCalls({
   chain,
   pool,
@@ -108,35 +136,25 @@ export function swapCalls({
   holder: Address;
   now?: number;
 }): { to: Address; data: Hex }[] {
-  const swap =
-    pool.kind === "v3"
-      ? getUniswapSwapExecution({
-          tokenIn,
-          tokenOut,
-          fee: pool.fee,
-          recipient: holder,
-          amountIn,
-          amountOutMinimum: minOut,
-        })
-      : {
-          to: chain.v4.router,
-          data: encodeFunctionData({
-            abi: v4Router,
-            functionName: "swapExactTokensForTokens",
-            args: [
-              amountIn,
-              minOut,
-              isToken0(tokenIn, tokenOut),
-              pool.key,
-              "0x",
-              holder,
-              BigInt(Math.floor(now / 1000) + DEADLINE_S),
-            ],
-          }),
-        };
-  const to = pool.kind === "v3" ? chain.v3.router : chain.v4.router;
+  if (pool.kind === "v4") {
+    const { router } = chain.v4;
+    const deadline = BigInt(Math.floor(now / 1000) + DEADLINE_S);
+    return [
+      { to: tokenIn, data: encodeFunctionData({ abi: erc20, functionName: "transfer", args: [router, amountIn] }) },
+      { to: router, data: v4Swap(pool.key, tokenIn, tokenOut, amountIn, minOut, holder, deadline) },
+    ];
+  }
+  const { router } = chain.v3;
+  const swap = getUniswapSwapExecution({
+    tokenIn,
+    tokenOut,
+    fee: pool.fee,
+    recipient: holder,
+    amountIn,
+    amountOutMinimum: minOut,
+  });
   return [
-    { to: tokenIn, data: encodeFunctionData({ abi: erc20, functionName: "approve", args: [to, amountIn] }) },
-    { to, data: swap.data as Hex },
+    { to: tokenIn, data: encodeFunctionData({ abi: erc20, functionName: "approve", args: [router, amountIn] }) },
+    { to: router, data: swap.data as Hex },
   ];
 }

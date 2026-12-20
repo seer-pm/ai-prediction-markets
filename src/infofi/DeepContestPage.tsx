@@ -17,7 +17,7 @@ import { ReadinessRail } from "@/components/ReadinessRail";
 import { LimitOrders } from "@/components/trade/LimitOrders";
 import { OutcomeTrade, type PickedOutcome } from "@/components/trade/OutcomeTrade";
 import { collateral, SEER_MARKETS_URL } from "@/utils/constants";
-import { seerMarketUrl } from "@/utils/seerLinks";
+import { areOwnMarkets, seerMarketUrl } from "@/utils/seerLinks";
 import {
   closeSheetIn,
   dataVersion,
@@ -439,7 +439,7 @@ export function DeepContestPage({
       {active &&
         createPortal(
           <>
-            {!finished && picked && <OutcomeTrade picked={picked} />}
+            {!finished && picked && areOwnMarkets(rows) && <OutcomeTrade picked={picked} />}
             {rows.length > 0 && <LimitOrders rows={rows} />}
           </>,
           oneHost,

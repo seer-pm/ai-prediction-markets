@@ -64,8 +64,10 @@ async function askPool(order: Order, pool: Pool): Promise<bigint | null> {
   try {
     if (pool.kind === "v4") {
       // An amount that empties the pool has the hook walk thousands of price steps. With gas of its own it is
-      // asked alone: folded into a multicall with the v3 pools, it could use up theirs.
-      const own = { gas: chain.maxTxGas };
+      // asked alone: folded into a multicall with the v3 pools, it could use up theirs. Every limit order in
+      // the way costs gas too (about 130,000), so what does not fit in one transaction must be refused
+      // here: a tenth is kept for what the trade adds around the swap.
+      const own = { gas: (chain.maxTxGas * 9n) / 10n };
       const [out] = await readContract(config, {
         ...own,
         address: chain.v4.quoter,

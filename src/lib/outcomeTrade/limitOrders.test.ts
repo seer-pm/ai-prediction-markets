@@ -32,10 +32,12 @@ describe.each(CASES)("a $side with the outcome as token0: $isToken0", ({ token, 
   });
 
   it("is for the shares asked for: a sale takes no more, a buy gets no fewer", () => {
-    for (const shares of ["0.01", "1", "5.925823273770238598", "123456.789"].map(e18)) {
-      const plan = planOrder({ side, key, token, price: 0.37, shares })!;
+    // Balances down to the last unit, at many prices: the rounding differs for each
+    const balances = Array.from({ length: 400 }, (_, i) => 10_000_000_000_000_000n + BigInt(i) ** 3n * 7_919_000_000_000_037n);
+    for (const [i, shares] of [...["0.01", "1", "5.925823273770238598", "123456.789"].map(e18), ...balances].entries()) {
+      const plan = planOrder({ side, key, token, price: 0.02 + (i % 96) / 100, shares })!;
       const mine = side === "sell" ? plan.pay : plan.get;
-      expect(side === "sell" ? mine <= shares : mine >= shares - 1n).toBe(true);
+      expect(side === "sell" ? mine <= shares : mine >= shares).toBe(true);
       expect(Number(mine - shares)).toBeLessThan(1e6);
       expect(Number(mine - shares)).toBeGreaterThan(-1e6);
     }

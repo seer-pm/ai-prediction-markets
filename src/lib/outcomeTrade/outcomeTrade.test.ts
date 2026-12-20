@@ -1,4 +1,4 @@
-import { decodeFunctionData, parseAbi, parseUnits, type Address } from "viem";
+import { decodeAbiParameters, decodeFunctionData, parseAbi, parseAbiParameters, parseUnits, type Address, type Hex } from "viem";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const chainReads = vi.hoisted(() => ({ readContract: vi.fn(), readContracts: vi.fn() }));
@@ -23,7 +23,8 @@ const abi = parseAbi([
   "struct Swap { address tokenIn; address tokenOut; uint24 fee; address recipient; uint256 amountIn; uint256 amountOutMinimum; uint160 sqrtPriceLimitX96; }",
   "function approve(address, uint256) returns (bool)",
   "function exactInputSingle(Swap) payable returns (uint256)",
-  "function swapExactTokensForTokens(uint256, uint256, bool, PoolKey, bytes, address, uint256) payable returns (int256)",
+  "function transfer(address, uint256) returns (bool)",
+  "function execute(bytes commands, bytes[] inputs, uint256 deadline) payable",
 ]);
 
 describe("prices and limits", () => {
@@ -65,15 +66,35 @@ describe("the trade wallet's calls", () => {
     expect(swap.args![0]).toMatchObject({ fee: 100, recipient: LOW.toLowerCase(), amountIn: 100n, amountOutMinimum: 90n });
   });
 
-  it("v4: the same through the v4 router, in the pair's own direction", () => {
-    const pool: Pool = { kind: "v4", key: v4PoolKey(chain, collateral, HIGH), sqrtPriceX96: Q96, liquidity: 1n };
-    const [approve, swap] = decode(swapCalls({ ...shared, pool, now: 0 }));
-    expect((approve.args![0] as string).toLowerCase()).toBe(chain.v4.router);
-    expect(swap.to).toBe(chain.v4.router);
-    expect(swap.args!.slice(0, 3)).toEqual([100n, 90n, true]);
-    expect(swap.args!.slice(5)).toEqual([LOW, 1200n]);
-    const [, back] = decode(swapCalls({ ...shared, tokenIn: HIGH, tokenOut: collateral, pool, now: 0 }));
-    expect(back.args![2]).toBe(false);
+  it("v4: hands the router exactly the amount, never an approval, and swaps to itself for the minimum", () => {
+    const key = v4PoolKey(chain, collateral, HIGH);
+    const pool: Pool = { kind: "v4", key, sqrtPriceX96: Q96, liquidity: 1n };
+    const read = (tokenIn: Address, tokenOut: Address) => {
+      const calls = decode(swapCalls({ ...shared, tokenIn, tokenOut, pool, now: 0 }));
+      expect(calls.map((c) => [c.to.toLowerCase(), c.functionName])).toEqual([[tokenIn.toLowerCase(), "transfer"], [chain.v4.router, "execute"]]);
+      expect([(calls[0].args![0] as string).toLowerCase(), calls[0].args![1]]).toEqual([chain.v4.router, 100n]);
+      const [commands, inputs, deadline] = calls[1].args as [Hex, Hex[], bigint];
+      expect([commands, inputs.length, deadline]).toEqual(["0x10", 1, 1200n]);
+      const [actions, [swap, settle, take]] = decodeAbiParameters(parseAbiParameters("bytes, bytes[]"), inputs[0]);
+      expect(actions).toBe("0x060b0e");
+      const [asked] = decodeAbiParameters(
+        parseAbiParameters([
+          "Swap swap",
+          "struct Swap { PoolKey poolKey; bool zeroForOne; uint128 amountIn; uint128 amountOutMinimum; bytes hookData; }",
+          "struct PoolKey { address currency0; address currency1; uint24 fee; int24 tickSpacing; address hooks; }",
+        ]),
+        swap,
+      );
+      expect(v4PoolId(asked.poolKey)).toBe(v4PoolId(key));
+      expect(asked).toMatchObject({ amountIn: 100n, amountOutMinimum: 90n, hookData: "0x" });
+      const [paid, amount, fromWallet] = decodeAbiParameters(parseAbiParameters("address, uint256, bool"), settle);
+      expect([paid.toLowerCase(), amount, fromWallet]).toEqual([tokenIn.toLowerCase(), 100n, false]);
+      const [got, to, all] = decodeAbiParameters(parseAbiParameters("address, address, uint256"), take);
+      expect([got.toLowerCase(), to.toLowerCase(), all]).toEqual([tokenOut.toLowerCase(), LOW.toLowerCase(), 0n]);
+      return asked.zeroForOne;
+    };
+    expect(read(collateral, HIGH)).toBe(true);
+    expect(read(HIGH, collateral)).toBe(false);
   });
 });
 
@@ -133,6 +154,13 @@ describe("the best pool for an order", () => {
   it("never pays more than 1 collateral for a share", async () => {
     v3Out = v4Out = e18("9.9");
     expect(await quoteOrder(order)).toEqual({ refused: "tooLarge" });
+  });
+
+  // Limit orders in the way cost gas: a swap that only just fits one transaction would fail with its other calls
+  it("asks the v4 pool with less gas than a transaction may use", async () => {
+    await quoteOrder(order);
+    const asked = chainReads.readContract.mock.calls.map(([, call]) => call).find((call) => call.address === chain.v4.quoter);
+    expect(asked.gas).toBeLessThanOrEqual((chain.maxTxGas * 95n) / 100n);
   });
 
   it("a pool that could not be asked fails the quote, rather than pass for one without liquidity", async () => {
