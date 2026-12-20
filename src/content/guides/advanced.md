@@ -54,7 +54,7 @@ Round 2 · L2 nests the same way: a parent asks which repositories will have the
 
 ### Yes/No and ballot markets
 
-The Zcash grants contests have one independent Yes/No market per proposal on the Coinholder-Directed Retroactive Grants ballot. Yes and No together cost about 1; where they cost more than 1.02, a run mints sets and sells both sides, whatever your prediction, because that profit is free.
+The Zcash grants contests have one independent Yes/No market per proposal on the Coinholder-Directed Retroactive Grants ballot. Yes and No together cost about 1; where they cost more than 1.02, a run mints sets and sells both sides in the markets you gave a number for, because that profit is free.
 
 ## How a contest settles
 
@@ -129,6 +129,8 @@ Some contests differ in the detail:
 - **Originality:** each repository is a pair. Deep either buys the undervalued side outright, or mints the UP/DOWN pair, sells the overvalued side and buys the undervalued one.
 - **Zcash grants:** the amount is split equally across the proposals that are still at least half a point off. Where Yes and No together cost more than 1.02, Deep mints and sells both sides. Otherwise it moves both pools toward your number; when a market's share is not enough for the full move, both sides move the same fraction of the way.
 - **Zcash NU7:** the amount is split evenly across the questions you predicted, and each answer is traded toward your number.
+
+If a price moved while the run was being prepared, so that a trade would carry it more than 0.02 past your number, Deep leaves that market out and names it when the run ends.
 
 Trades are packed into as few transactions as fit. If a quote changes before a batch lands, the batch stops instead of trading at a worse price; whatever ran stays done, and running again picks up the rest.
 

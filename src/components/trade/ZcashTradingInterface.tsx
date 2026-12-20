@@ -100,6 +100,7 @@ export const ZcashTradingInterface: React.FC<TradingInterfaceProps> = ({
         executeTradeMutation.data && (
           <SkippedMarketsNotice
             markets={executeTradeMutation.data.skippedMarkets}
+            heldBack={executeTradeMutation.data.heldBackMarkets}
             prunedCalls={executeTradeMutation.data.prunedCalls}
             notSold={executeTradeMutation.data.notSold}
             retry="Run the strategy again to retry them. The amount is split again across every market still away from your number."
@@ -138,8 +139,8 @@ export const ZcashTradingInterface: React.FC<TradingInterfaceProps> = ({
             here, if any.
           </li>
           <li>
-            Where yes and no together cost more than 1.02, mint complete sets and sell both sides
-            until they sum to 1 — this ignores your prediction.
+            Where yes and no together cost more than 1.02 in one of those markets, mint complete sets
+            and sell both sides until they sum to 1. This step leaves what you already hold alone.
           </li>
           <li>
             Otherwise move both pools to your prediction: buy a side priced below it, sell a side

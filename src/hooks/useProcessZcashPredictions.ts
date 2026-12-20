@@ -23,7 +23,7 @@ const pricesOf = (data: GetZcashMarketsDataApiResult | undefined) =>
   data && Object.keys(data.marketsData ?? {}).length ? data : undefined;
 
 /** One row per proposal, with how much it takes to move each of its pools to the user's number. */
-const toRows = (
+export const toRows = (
   data: GetZcashMarketsDataApiResult,
   projectToPredictionMapping: Predictions,
   balanceMapping: Balances,
@@ -64,6 +64,7 @@ const toRows = (
       marketId,
       volumeUntilYesEqual,
       volumeUntilNoEqual,
+      heldBack: !!(yesPool?.partial || noPool?.partial),
       yesBalance: balanceMapping?.[market?.wrappedTokens?.[YES_INDEX] ?? ""],
       noBalance: balanceMapping?.[market?.wrappedTokens?.[NO_INDEX] ?? ""],
       wrappedTokens: market?.wrappedTokens ?? [],
