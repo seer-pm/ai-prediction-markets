@@ -34805,12 +34805,12 @@ function checkFile(text, round3) {
   if (!report.rows.length && !report.problems.length) report.problems.push("No row has a number.");
   return report;
 }
-function printReport(report) {
+function printReport(report, names = false) {
   say(`${report.rows.length} of ${plural(report.total, "proposal")} have a usable number${report.rows.length ? ":" : "."}`);
   report.rows.forEach(({ project, probability }) => say(`  ${`${+(probability * 100).toFixed(2)}%`.padStart(6)}  ${clean2(project)}`));
   if (report.missing.length) {
     say(`
-No number for ${plural(report.missing.length, "proposal")}, so no trade and no score there: ${report.missing.map((title) => clean2(title)).join("; ")}.`);
+No number for ${plural(report.missing.length, "proposal")}, so no trade and no score there${names ? `: ${report.missing.map((title) => clean2(title)).join("; ")}` : ""}.`);
   }
   if (report.problems.length) {
     say(`
@@ -36166,7 +36166,7 @@ async function finish(at, kind, planned, more) {
   const l1 = await Promise.all(steps.map((step) => l1Fee(chain, step.tx.data)));
   const expectedFee = sum(steps.map((step, i) => BigInt(step.gas) * gasPrice + l1[i]));
   const usual = expectedFee * 3n > LEAST_FEE_CAP ? expectedFee * 3n : LEAST_FEE_CAP;
-  if (expectedFee > HIGH_FEE) more.notes.push(`Network fees are unusually high right now (${formatUnits(gasPrice, 9)} gwei). Waiting may make them much lower.`);
+  if (expectedFee > HIGH_FEE) more.notes.push(`Network fees are unusually high right now: this would pay about ${formatUnits(expectedFee, 18).slice(0, 8)} ETH, and a run normally costs less than 0.0001. Waiting an hour often helps.`);
   const plan = {
     format: 1,
     kind,
@@ -36236,6 +36236,10 @@ function afterSales(quote, sold) {
   };
 }
 var keepSlippage = (value, bps) => value * BigInt(1e4 - bps) / 10000n;
+function exactSale(wanted, held) {
+  const off = wanted > held ? wanted - held : held - wanted;
+  return off <= held / 10n ** 12n + 1000n ? held : wanted;
+}
 function swapLegs(quotes, market, available, bps) {
   return quotes.map((quote) => {
     const token = (quote.swapType === "buy" ? quote.buyToken : quote.sellToken).toLowerCase();
@@ -36243,10 +36247,8 @@ function swapLegs(quotes, market, available, bps) {
     if (token !== market.tokens[tokenIndex(side)]) throw new Stop(`A quote for ${clean2(market.project)} is for another market's token. Nothing was planned.`);
     let amountIn = BigInt(quote.sellAmount);
     if (quote.swapType === "sell") {
-      if (amountIn > available[side]) {
-        if (amountIn - available[side] > 10n ** 9n) throw new Stop(`The plan would sell more ${side} of ${clean2(market.project)} than there is. Nothing was planned.`);
-        amountIn = available[side];
-      }
+      amountIn = exactSale(amountIn, available[side]);
+      if (amountIn > available[side]) throw new Stop(`The plan would sell more ${side} of ${clean2(market.project)} than there is. Nothing was planned.`);
       available[side] -= amountIn;
     }
     return {
@@ -37198,13 +37200,16 @@ function writeNew(path, text, mode = 420) {
   try {
     writeFileSync(path, text, { flag: "wx", mode });
   } catch (error) {
-    if (error.code === "EEXIST") throw new Stop(`${resolve(path)} exists already, and is not overwritten.`);
+    if (error.code === "EEXIST") {
+      if (readFileSync2(path, "utf8") === text) return;
+      throw new Stop(`${resolve(path)} exists already, and is not overwritten. Choose another name with --out.`);
+    }
     throw new Stop(`Cannot write ${resolve(path)} (${error.code}).`);
   }
 }
 function check(args) {
   const report = readNumbers(contestOf(args.words[0]), args.words[1]);
-  printReport(report);
+  printReport(report, true);
   if (report.problems.length) process.exitCode = 1;
 }
 async function wallet(args) {

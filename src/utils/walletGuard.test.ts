@@ -222,7 +222,7 @@ describe("no code goes around it", () => {
         (match) => ({ file, first: match[3] }),
       ),
     );
-    expect(calls).toHaveLength(13);
+    expect(calls).toHaveLength(14);
     for (const { file, first } of calls) expect(first, file).toBe("account");
   });
 
@@ -234,6 +234,7 @@ describe("no code goes around it", () => {
       "trade/SellAllTokensInterface",
       "trade/RedeemInterface",
       "trade/RedeemL2Interface",
+      "trade/OutcomeTradeConfirm",
       "ConvertInterface",
       "profile/ProfileDialog",
     ]) {

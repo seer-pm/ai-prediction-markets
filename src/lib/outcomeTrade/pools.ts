@@ -1,0 +1,142 @@
+import {
+  encodeAbiParameters,
+  encodeFunctionData,
+  keccak256,
+  parseAbi,
+  type Address,
+  type Hex,
+} from "viem";
+import { getUniswapSwapExecution } from "@/lib/trade/executeUniswapTrade";
+import type { TradeChain } from "./chains";
+
+/**
+ * One outcome token against its collateral, in either kind of pool: Uniswap v3 (every contest so
+ * far) or Seer's v4 limit-order pool. Nothing here reads the chain (see ./market and ./quote).
+ */
+
+export type Side = "buy" | "sell";
+
+export interface PoolKey {
+  currency0: Address;
+  currency1: Address;
+  fee: number;
+  tickSpacing: number;
+  hooks: Address;
+}
+
+export type Pool = { sqrtPriceX96: bigint; liquidity: bigint } & (
+  | { kind: "v3"; fee: number }
+  | { kind: "v4"; key: PoolKey }
+);
+
+/** The tiers the app's runs look in as well (getQuoteFast) */
+export const V3_FEES = [100, 500, 3000, 10000] as const;
+
+const Q96 = 2n ** 96n;
+
+export const isToken0 = (token: Address, other: Address) => token.toLowerCase() < other.toLowerCase();
+
+export const v4PoolKey = (chain: TradeChain, a: Address, b: Address): PoolKey => {
+  const [currency0, currency1] = isToken0(a, b) ? [a, b] : [b, a];
+  return { currency0, currency1, ...chain.v4.pool };
+};
+
+export const v4PoolId = (key: PoolKey): Hex =>
+  keccak256(
+    encodeAbiParameters(
+      [{ type: "address" }, { type: "address" }, { type: "uint24" }, { type: "int24" }, { type: "address" }],
+      [key.currency0, key.currency1, key.fee, key.tickSpacing, key.hooks],
+    ),
+  );
+
+/** Collateral per share, from a pool's price. Both tokens have 18 decimals, as all of Seer's have. */
+export const sharePrice = (sqrtPriceX96: bigint, outcomeIsToken0: boolean) => {
+  const root = Number(sqrtPriceX96) / Number(Q96);
+  const price = root * root;
+  return outcomeIsToken0 ? price : 1 / price;
+};
+
+/**
+ * Where a v3 quote stops looking: 1 collateral per share when buying (no share pays out more), a
+ * millionth when selling. A quote that ends there was only partly filled. Without a limit a pool that
+ * runs out is walked to the far end of its price range, thousands of reads long.
+ */
+export const priceLimit = (side: Side, outcomeIsToken0: boolean) =>
+  side === "buy" ? Q96 : outcomeIsToken0 ? Q96 / 1000n : Q96 * 1000n;
+
+/** Whether the pool's price is still on the near side of that limit */
+export const isWithinLimit = (side: Side, outcomeIsToken0: boolean, sqrtPriceX96: bigint) =>
+  (side === "buy") === outcomeIsToken0
+    ? sqrtPriceX96 < priceLimit(side, outcomeIsToken0)
+    : sqrtPriceX96 > priceLimit(side, outcomeIsToken0);
+
+/** Seer's own default for a market order */
+export const MAX_SLIPPAGE_BPS = 100n;
+export const minimumOut = (out: bigint) => (out * (10_000n - MAX_SLIPPAGE_BPS)) / 10_000n;
+
+/** How much worse than the pool's price before the trade, fee included: 0.01 is 1% */
+export const priceImpact = (side: Side, price: number, amountIn: bigint, out: bigint) => {
+  const fair = side === "buy" ? Number(amountIn) / price : Number(amountIn) * price;
+  return fair > 0 ? Math.max(0, 1 - Number(out) / fair) : 1;
+};
+
+const erc20 = parseAbi(["function approve(address, uint256) returns (bool)"]);
+const v4Router = parseAbi([
+  "struct PoolKey { address currency0; address currency1; uint24 fee; int24 tickSpacing; address hooks; }",
+  "function swapExactTokensForTokens(uint256 amountIn, uint256 amountOutMin, bool zeroForOne, PoolKey poolKey, bytes hookData, address receiver, uint256 deadline) payable returns (int256)",
+]);
+
+const DEADLINE_S = 20 * 60;
+
+/** The trade wallet's two calls: let the router take exactly this much, then swap it. */
+export function swapCalls({
+  chain,
+  pool,
+  tokenIn,
+  tokenOut,
+  amountIn,
+  minOut,
+  holder,
+  now = Date.now(),
+}: {
+  chain: TradeChain;
+  pool: Pool;
+  tokenIn: Address;
+  tokenOut: Address;
+  amountIn: bigint;
+  minOut: bigint;
+  holder: Address;
+  now?: number;
+}): { to: Address; data: Hex }[] {
+  const swap =
+    pool.kind === "v3"
+      ? getUniswapSwapExecution({
+          tokenIn,
+          tokenOut,
+          fee: pool.fee,
+          recipient: holder,
+          amountIn,
+          amountOutMinimum: minOut,
+        })
+      : {
+          to: chain.v4.router,
+          data: encodeFunctionData({
+            abi: v4Router,
+            functionName: "swapExactTokensForTokens",
+            args: [
+              amountIn,
+              minOut,
+              isToken0(tokenIn, tokenOut),
+              pool.key,
+              "0x",
+              holder,
+              BigInt(Math.floor(now / 1000) + DEADLINE_S),
+            ],
+          }),
+        };
+  const to = pool.kind === "v3" ? chain.v3.router : chain.v4.router;
+  return [
+    { to: tokenIn, data: encodeFunctionData({ abi: erc20, functionName: "approve", args: [to, amountIn] }) },
+    { to, data: swap.data as Hex },
+  ];
+}

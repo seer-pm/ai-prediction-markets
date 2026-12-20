@@ -255,7 +255,7 @@ async function finish(
   const expectedFee = sum(steps.map((step, i) => BigInt(step.gas) * gasPrice + l1[i]));
   // Three times, but never so little that a rise of a few cents stops a run half-way
   const usual = expectedFee * 3n > LEAST_FEE_CAP ? expectedFee * 3n : LEAST_FEE_CAP;
-  if (expectedFee > HIGH_FEE) more.notes.push(`Network fees are unusually high right now (${formatUnits(gasPrice, 9)} gwei). Waiting may make them much lower.`);
+  if (expectedFee > HIGH_FEE) more.notes.push(`Network fees are unusually high right now: this would pay about ${formatUnits(expectedFee, 18).slice(0, 8)} ETH, and a run normally costs less than 0.0001. Waiting an hour often helps.`);
   const plan: Omit<Plan, "id"> = {
     format: 1,
     kind,
@@ -333,18 +333,25 @@ function afterSales(quote: ZcashLegQuoter, sold: UniswapQuoteTradeResult[]): Zca
 
 const keepSlippage = (value: bigint, bps: number) => (value * BigInt(10_000 - bps)) / 10_000n;
 
-/** Turns quotes into legs. Sizes are worked out in ordinary numbers, so the last digits can exceed what is held. */
-function swapLegs(quotes: UniswapQuoteTradeResult[], market: Market, available: Record<Side, bigint>, bps: number): Leg[] {
+/**
+ * The website's maths works a size out in ordinary numbers, which keep about 16 digits. So a sale of
+ * everything can come out a hair above or below what is held: that one becomes exactly what is held.
+ */
+export function exactSale(wanted: bigint, held: bigint) {
+  const off = wanted > held ? wanted - held : held - wanted;
+  return off <= held / 10n ** 12n + 1_000n ? held : wanted;
+}
+
+/** Turns quotes into legs. `available` is what the trade wallet holds at that point; each sale takes from it. */
+export function swapLegs(quotes: UniswapQuoteTradeResult[], market: Market, available: Record<Side, bigint>, bps: number): Leg[] {
   return quotes.map((quote) => {
     const token = (quote.swapType === "buy" ? quote.buyToken : quote.sellToken).toLowerCase();
     const side: Side = token === market.tokens[YES_INDEX] ? "YES" : "NO";
     if (token !== market.tokens[tokenIndex(side)]) throw new Stop(`A quote for ${clean(market.project)} is for another market's token. Nothing was planned.`);
     let amountIn = BigInt(quote.sellAmount);
     if (quote.swapType === "sell") {
-      if (amountIn > available[side]) {
-        if (amountIn - available[side] > 10n ** 9n) throw new Stop(`The plan would sell more ${side} of ${clean(market.project)} than there is. Nothing was planned.`);
-        amountIn = available[side];
-      }
+      amountIn = exactSale(amountIn, available[side]);
+      if (amountIn > available[side]) throw new Stop(`The plan would sell more ${side} of ${clean(market.project)} than there is. Nothing was planned.`);
       available[side] -= amountIn;
     }
     return {

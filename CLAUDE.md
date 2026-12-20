@@ -34,3 +34,7 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
   changing either, or after a merge that touches them, run `npm run build:skill` and commit the result (never merge that
   file by hand); the build fails otherwise. A new contest also needs an entry in `agent/contests.ts`. Changes to what
   the script sends need `npm run test:agent` with `ANVIL` set: a private chain copy, never the real one.
+- The Buy/Sell box (`src/lib/outcomeTrade`, `components/trade/OutcomeTrade*`) works from that same `seer` and reads the
+  rest from the chain, so never add contest ids or lists to it. It shows only where a market is paid for in the chain's
+  own collateral and has not paid out. A new chain needs an entry in `chains.ts`. After any change, run
+  `e2e/outcome-trade.test.mjs` (needs `ANVIL`).

@@ -17,10 +17,10 @@ Every stop starts with `STOPPED:` and the exit code is 1. After `run`, "What hap
 | "did not give a usable answer" | The node is busy or down. Try again in a minute, or with the person's own RPC address in an environment variable: `--rpc-env <NAME>`. |
 | "Wrong chain" | That RPC address is not for Optimism. |
 | "holds ..., and this plan needs ..." | The person sends sUSDS or ETH on Optimism to the address shown, or takes a lower limit. |
-| A note says network fees are unusually high | Tell the person. Waiting an hour often helps. |
+| A note says network fees are unusually high | Tell the person and ask, even if they said not to ask about the trades. Waiting an hour often helps. |
 | "Network fees are too high" | Wait, or ask the person about a higher `--max-fee` (in ETH) for a new plan. |
 | "takes no new trades" | The contest is closed. Selling still works until the markets resolve, then redeem. |
-| Your own app blocks the `run` command | That is a safety check on you, not on the script. Do not work around it. Check with `positions` that nothing was sent, then show the person the plan and the exact command so they can approve it. |
+| Your own app blocks the `run` command | That is a safety check on you, not on the script. Never look for a way around it. Check with `positions` that nothing was sent. Tell the person what was blocked and the reason your app gave, and show them the plan. If they still want it, they can run the exact command themselves in their own terminal. |
 | "record of earlier runs cannot be read" | Do not delete it. Show the person the path; it holds what was spent. |
 
 The record is in `.deep-contests` in the person's home folder (or `DEEP_STATE_DIR`). It holds amounts and transaction hashes, never a key. Keep it: without it the script cannot know what the limit was used for. It is kept on one computer, so a second computer has to be told with `--already-spent`.

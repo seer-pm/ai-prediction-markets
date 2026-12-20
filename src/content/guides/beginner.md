@@ -135,6 +135,12 @@ When it is done the dialog says **Strategy executed**, and the ranking shows you
 
 Upload a new file and run again. Leave the amount empty to trade only with what you already hold: Deep sells what is now too high and buys what is now too low. This costs much less than selling everything and starting over.
 
+### Buying or selling one outcome
+
+Where a contest's markets are paid for in sUSDS directly, such as Zcash Grants, the trade card also has **Buy or sell one outcome**. Pick an outcome in the ranking, open the box, choose **Buy** or **Sell** and enter an amount. It shows what you get, the least you can get, and how far the trade moves the price. If the price falls below that least amount before the trade goes through, nothing is traded.
+
+It trades from your trade wallet, so there is nothing to withdraw first, and your wallet signs once. A later run in the same contest can sell or add to what you bought here.
+
 ### Submitting without trading
 
 **Submit predictions** in the trade card signs your loaded file and saves it for the leaderboard Score without trading anything.

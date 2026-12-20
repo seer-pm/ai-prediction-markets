@@ -202,14 +202,17 @@ function writeNew(path: string, text: string, mode = 0o644) {
   try {
     writeFileSync(path, text, { flag: "wx", mode });
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "EEXIST") throw new Stop(`${resolve(path)} exists already, and is not overwritten.`);
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") {
+      if (readFileSync(path, "utf8") === text) return; // the same plan made twice within one block
+      throw new Stop(`${resolve(path)} exists already, and is not overwritten. Choose another name with --out.`);
+    }
     throw new Stop(`Cannot write ${resolve(path)} (${(error as NodeJS.ErrnoException).code}).`);
   }
 }
 
 function check(args: Args) {
   const report = readNumbers(contestOf(args.words[0]), args.words[1]);
-  printReport(report);
+  printReport(report, true);
   if (report.problems.length) process.exitCode = 1;
 }
 

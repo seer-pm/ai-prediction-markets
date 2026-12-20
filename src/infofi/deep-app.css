@@ -844,6 +844,68 @@ body.sa-app-body[data-scroll-locked] {
 .dp-trade-seer {
   border-radius: var(--radius-row);
 }
+/* Buying or selling the picked outcome alone (OutcomeTrade): second to the run, so closed and quiet */
+.dp-one-host:empty {
+  display: none;
+}
+.dp-one {
+  border-radius: var(--radius-row);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.dp-one-toggle {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-row);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-2);
+  text-align: start;
+  cursor: pointer;
+}
+.dp-one-toggle:hover {
+  color: var(--text);
+}
+.dp-one-chevron {
+  flex: none;
+  color: var(--text-3);
+}
+.dp-one-chevron.is-open {
+  transform: rotate(180deg);
+}
+.dp-one-form,
+.dp-one-toggle + div > .dp-one-note {
+  padding: var(--space-1) var(--space-3) var(--space-3);
+}
+.dp-one-form {
+  display: grid;
+  gap: var(--space-3);
+}
+.dp-one-form > * {
+  min-width: 0;
+}
+.dp-one-name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.dp-one-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.dp-one-note {
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+  text-wrap: pretty;
+}
 /* A long outcome name gives way; "Trade … on Seer" stays whole */
 .dp-trade-seer-name {
   flex: 0 1 auto;

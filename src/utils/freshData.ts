@@ -139,16 +139,17 @@ const LIVE_PRICE_QUERIES = ["fetchOriginalityMarketsData", "fetchZcashMarketsDat
  * After a trade, sell-all or redeem of the user's own: every price read before now is marked as from
  * before it, and read again, the other live contest's too: its page would otherwise go on saying so
  * until it is asked to try again. One that stopped (`error`) counts only if something
- * of it had gone out: otherwise the notice would speak of a trade that never was.
+ * of it had gone out: otherwise the notice would speak of a trade that never was. The Buy/Sell box,
+ * which does not know which contest it is in, gives no name.
  */
-export function refreshAfterOwnTrade(queryName: string, error?: unknown) {
+export function refreshAfterOwnTrade(queryName?: string, error?: unknown) {
   const { sent, mark } = useOwnTradeStore.getState();
   if (!error || sent) {
     mark();
     asked.clear();
   }
   setTimeout(() => {
-    for (const name of new Set([queryName, ...LIVE_PRICE_QUERIES])) {
+    for (const name of new Set([...(queryName ? [queryName] : []), ...LIVE_PRICE_QUERIES])) {
       void queryClient.refetchQueries({ queryKey: [name] });
     }
   }, TRADE_INDEXED_MS);

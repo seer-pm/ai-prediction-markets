@@ -21,6 +21,7 @@ vi.hoisted(() => {
 const env = vi.hoisted(() => ({ data: null as unknown, error: null as Error | null }));
 vi.mock("./useDeepEnv", () => ({ useDeepEnvData: () => env }));
 vi.mock("@/components/ReadinessRail", () => ({ ReadinessRail: () => null }));
+vi.mock("@/components/trade/OutcomeTrade", () => ({ OutcomeTrade: () => null }));
 
 import { DeepContestPage } from "./DeepContestPage";
 

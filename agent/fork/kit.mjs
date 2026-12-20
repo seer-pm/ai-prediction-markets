@@ -132,8 +132,11 @@ export async function startChain({ chainId = 10, fork = true } = {}) {
       ),
     );
   }
+  // anvil always suggests a tip of 1 gwei; Optimism's nodes say 0.001, and the fees in a plan follow from it
+  const front = await startRelay(url);
+  front.always.eth_maxPriorityFeePerGas = async (_, forward) => ({ ...(await forward()), result: '0xf4240' });
   return {
-    url,
+    url: front.url,
     client,
     rpc,
     balance,
@@ -160,7 +163,7 @@ export async function startChain({ chainId = 10, fork = true } = {}) {
       }
       return found;
     },
-    stop: () => anvil.kill(),
+    stop: () => (front.stop(), anvil.kill()),
   };
 }
 
@@ -170,14 +173,14 @@ export async function startChain({ chainId = 10, fork = true } = {}) {
  */
 export const drop = Symbol('drop');
 export async function startRelay(target) {
-  const relay = { on: {}, seen: [], status: undefined };
+  const relay = { on: {}, always: {}, seen: [], status: undefined };
   const answer = async (request) => {
     relay.seen.push(request.method);
     const forward = async () => {
       const response = await fetch(target, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(request) });
       return response.json();
     };
-    const hook = relay.on[request.method] ?? relay.on['*'];
+    const hook = relay.on[request.method] ?? relay.on['*'] ?? relay.always[request.method];
     return hook ? hook(request.params, forward, request) : forward();
   };
   const server = createServer((req, res) => {

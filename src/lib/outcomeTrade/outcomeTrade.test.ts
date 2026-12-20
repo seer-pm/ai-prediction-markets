@@ -1,0 +1,179 @@
+import { decodeFunctionData, parseAbi, parseUnits, type Address } from "viem";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const chainReads = vi.hoisted(() => ({ readContract: vi.fn(), readContracts: vi.fn() }));
+vi.mock("@wagmi/core", () => chainReads);
+vi.mock("@/config/wagmi", () => ({ config: {} }));
+
+import { tradeChain } from "./chains";
+import { readMarket } from "./market";
+import { isWithinLimit, minimumOut, priceImpact, priceLimit, sharePrice, swapCalls, v4PoolId, v4PoolKey, type Pool } from "./pools";
+import { isQuote, quoteOrder, type Order } from "./quote";
+import { ContractFunctionExecutionError, ContractFunctionRevertedError } from "viem";
+
+const chain = tradeChain(10)!;
+const Q96 = 2n ** 96n;
+const LOW = "0x1111111111111111111111111111111111111111" as Address;
+const HIGH = "0xffffffffffffffffffffffffffffffffffffffff" as Address;
+const collateral = chain.collateral.address;
+const e18 = (n: string) => parseUnits(n, 18);
+
+const abi = parseAbi([
+  "struct PoolKey { address currency0; address currency1; uint24 fee; int24 tickSpacing; address hooks; }",
+  "struct Swap { address tokenIn; address tokenOut; uint24 fee; address recipient; uint256 amountIn; uint256 amountOutMinimum; uint160 sqrtPriceLimitX96; }",
+  "function approve(address, uint256) returns (bool)",
+  "function exactInputSingle(Swap) payable returns (uint256)",
+  "function swapExactTokensForTokens(uint256, uint256, bool, PoolKey, bytes, address, uint256) payable returns (int256)",
+]);
+
+describe("prices and limits", () => {
+  it.each([true, false])("a share costs half a collateral (outcome is token0: %s)", (isToken0) => {
+    const root = BigInt(Math.round(Math.sqrt(isToken0 ? 0.5 : 2) * 2 ** 48)) << 48n;
+    expect(sharePrice(root, isToken0)).toBeCloseTo(0.5, 6);
+    for (const side of ["buy", "sell"] as const) expect(isWithinLimit(side, isToken0, root)).toBe(true);
+    // Buying stops at 1 collateral per share, selling at next to nothing
+    expect(sharePrice(priceLimit("buy", isToken0), isToken0)).toBe(1);
+    expect(sharePrice(priceLimit("sell", isToken0), isToken0)).toBeCloseTo(1e-6, 12);
+    // A pool already above 1 is not bought from
+    const dear = isToken0 ? Q96 * 2n : Q96 / 2n;
+    expect(isWithinLimit("buy", isToken0, dear)).toBe(false);
+    expect(isWithinLimit("sell", isToken0, dear)).toBe(true);
+  });
+
+  it("takes 1% off for the minimum, and counts the impact from the price before the trade", () => {
+    expect(minimumOut(10_000n)).toBe(9_900n);
+    expect(priceImpact("buy", 0.5, e18("10"), e18("19"))).toBeCloseTo(0.05, 9);
+    expect(priceImpact("sell", 0.5, e18("10"), e18("4"))).toBeCloseTo(0.2, 9);
+  });
+
+  // As Seer's app derives it (seer-pm-order-book getPoolId): the pair sorted, 0.01%, spacing 60, the hook
+  it("names the same limit-order pool whichever way round the pair is given", () => {
+    const key = v4PoolKey(chain, HIGH, LOW);
+    expect(key).toEqual({ currency0: LOW, currency1: HIGH, fee: 100, tickSpacing: 60, hooks: chain.v4.pool.hooks });
+    expect(v4PoolId(key)).toBe(v4PoolId(v4PoolKey(chain, LOW, HIGH)));
+  });
+});
+
+describe("the trade wallet's calls", () => {
+  const shared = { chain, tokenIn: collateral, tokenOut: HIGH, amountIn: 100n, minOut: 90n, holder: LOW };
+  const decode = (calls: ReturnType<typeof swapCalls>) => calls.map(({ to, data }) => ({ to, ...decodeFunctionData({ abi, data }) }));
+
+  it("v3: approves exactly the amount to the router, and swaps to itself for the minimum", () => {
+    const [approve, swap] = decode(swapCalls({ ...shared, pool: { kind: "v3", fee: 100, sqrtPriceX96: Q96, liquidity: 1n } }));
+    expect([approve.to, approve.args]).toEqual([collateral, [chain.v3.router, 100n]]);
+    expect(swap.to).toBe(chain.v3.router);
+    expect(swap.args![0]).toMatchObject({ fee: 100, recipient: LOW.toLowerCase(), amountIn: 100n, amountOutMinimum: 90n });
+  });
+
+  it("v4: the same through the v4 router, in the pair's own direction", () => {
+    const pool: Pool = { kind: "v4", key: v4PoolKey(chain, collateral, HIGH), sqrtPriceX96: Q96, liquidity: 1n };
+    const [approve, swap] = decode(swapCalls({ ...shared, pool, now: 0 }));
+    expect((approve.args![0] as string).toLowerCase()).toBe(chain.v4.router);
+    expect(swap.to).toBe(chain.v4.router);
+    expect(swap.args!.slice(0, 3)).toEqual([100n, 90n, true]);
+    expect(swap.args!.slice(5)).toEqual([LOW, 1200n]);
+    const [, back] = decode(swapCalls({ ...shared, tokenIn: HIGH, tokenOut: collateral, pool, now: 0 }));
+    expect(back.args![2]).toBe(false);
+  });
+});
+
+describe("the best pool for an order", () => {
+  const order: Order = { chain, side: "buy", token: HIGH, collateral, amountIn: e18("10") };
+  // collateral is token0 here: 2 shares per collateral is a price of 0.5
+  const half = BigInt(Math.round(Math.sqrt(2) * 2 ** 48)) << 48n;
+  const V3 = "0x2222222222222222222222222222222222222222";
+  const zero = "0x0000000000000000000000000000000000000000";
+  let v3: boolean, v4: boolean, v3Out: bigint | Error, v4Out: bigint | Error;
+  const refusal = () =>
+    new ContractFunctionExecutionError(new ContractFunctionRevertedError({ abi: [], functionName: "quote" }), { abi: [], functionName: "quote" });
+
+  beforeEach(() => {
+    v3 = v4 = true;
+    v3Out = e18("19");
+    v4Out = e18("18");
+    chainReads.readContracts.mockImplementation(async (_: unknown, { contracts }: { contracts: { functionName: string; args?: unknown[] }[] }) =>
+      contracts.map(({ functionName, args }) => {
+        if (functionName === "getPool") return v3 && args![2] === 100 ? V3 : zero;
+        if (functionName === "slot0") return [half];
+        if (functionName === "getSlot0") return [v4 ? half : 0n];
+        return 1n;
+      }),
+    );
+    chainReads.readContract.mockImplementation(async (_: unknown, { address }: { address: string }) => {
+      const out = address === chain.v3.quoter ? v3Out : v4Out;
+      if (out instanceof Error) throw out;
+      return address === chain.v3.quoter ? [out, half] : [out, 0n];
+    });
+  });
+
+  it("goes where most comes back", async () => {
+    expect(await quoteOrder(order)).toMatchObject({ out: e18("19"), pool: { kind: "v3" } });
+    v4Out = e18("19.5");
+    const better = await quoteOrder(order);
+    expect(better).toMatchObject({ out: e18("19.5"), minOut: e18("19.305"), pool: { kind: "v4" } });
+    expect(isQuote(better) && better.impact).toBeCloseTo(0.025, 6);
+  });
+
+  it("uses the one pool there is, of either kind", async () => {
+    v3 = false;
+    expect(await quoteOrder(order)).toMatchObject({ pool: { kind: "v4" } });
+    [v3, v4] = [true, false];
+    expect(await quoteOrder(order)).toMatchObject({ pool: { kind: "v3" } });
+  });
+
+  it("a pool that cannot take it all is left out, and none at all is said apart from too little", async () => {
+    v3Out = refusal();
+    expect(await quoteOrder(order)).toMatchObject({ pool: { kind: "v4" } });
+    v4Out = refusal();
+    expect(await quoteOrder(order)).toEqual({ refused: "tooLarge" });
+    [v3, v4] = [false, false];
+    expect(await quoteOrder(order)).toEqual({ refused: "empty" });
+  });
+
+  it("never pays more than 1 collateral for a share", async () => {
+    v3Out = v4Out = e18("9.9");
+    expect(await quoteOrder(order)).toEqual({ refused: "tooLarge" });
+  });
+
+  it("a pool that could not be asked fails the quote, rather than pass for one without liquidity", async () => {
+    v4Out = new Error("HTTP request failed");
+    await expect(quoteOrder(order)).rejects.toThrow("HTTP request failed");
+  });
+});
+
+describe("a market as the chain has it", () => {
+  const answer = (over: Record<string, unknown>) =>
+    chainReads.readContracts.mockImplementation(async (_: unknown, { contracts }: { contracts: { functionName: string; args?: bigint[] }[] }) =>
+      contracts.map(
+        ({ functionName, args }) =>
+          ({
+            numOutcomes: 2n,
+            parentMarket: "0x0000000000000000000000000000000000000000",
+            conditionId: "0x00",
+            payoutDenominator: 0n,
+            outcomes: `outcome ${args?.[0]}`,
+            wrappedOutcome: [`0x${args?.[0]}`, "0x"],
+            ...over,
+          })[functionName],
+      ),
+    );
+  const ref = { chainId: 10, id: LOW, outcome: 1 };
+
+  it("a yes/no market offers both, a long one only the outcome picked", async () => {
+    answer({});
+    expect((await readMarket(ref))!.outcomes.map((o) => o.index)).toEqual([0, 1]);
+    answer({ numOutcomes: 67n });
+    expect((await readMarket(ref))!.outcomes).toEqual([{ index: 1, name: "outcome 1", token: "0x1" }]);
+  });
+
+  it("knows one paid for with another market's token, and one that has paid out", async () => {
+    answer({ parentMarket: HIGH, payoutDenominator: 1n });
+    expect(await readMarket(ref)).toMatchObject({ isConditional: true, isSettled: true });
+    answer({});
+    expect(await readMarket(ref)).toMatchObject({ isConditional: false, isSettled: false });
+  });
+
+  it("a chain without an entry in chains.ts is not traded on", async () => {
+    expect(await readMarket({ ...ref, chainId: 8453 })).toBeNull();
+  });
+});
