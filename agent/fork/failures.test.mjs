@@ -33,7 +33,7 @@ beforeEach(async () => {
   me.file('numbers.csv', numbers);
   await chain.fund(me.address, { susds: units(200) });
   // A revert does not take back a base fee that a test set
-  await chain.rpc('anvil_setNextBlockBaseFeePerGas', ['0x1']);
+  await chain.rpc('anvil_setNextBlockBaseFeePerGas', ['0xf4240']);
   await chain.rpc('evm_mine');
   start = await chain.client.getBlockNumber({ cacheTime: 0 });
 });
@@ -360,7 +360,7 @@ test('too little sUSDS, and too little ETH', opts, async () => {
 
 test('network fees go far past what was expected: it stops', opts, async () => {
   const { file, plan } = await buy();
-  await chain.rpc('anvil_setNextBlockBaseFeePerGas', [`0x${(20n * 10n ** 9n).toString(16)}`]);
+  await chain.rpc('anvil_setNextBlockBaseFeePerGas', [`0x${(5n * 10n ** 9n).toString(16)}`]);
   await chain.rpc('evm_mine');
   await chain.fund(me.address, { susds: units(200), eth: 10n ** 18n });
   const result = await me.run(file, LIMIT);

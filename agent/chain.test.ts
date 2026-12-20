@@ -3,7 +3,8 @@ import { expect, it } from "vitest";
 import { ZCASH_Q4_MARKETS } from "@/utils/zcashQ4Markets";
 import { closedReason, readMarkets, readPools, type Chain, type Market } from "./chain";
 import { CHAINS } from "./chains";
-import { CONTESTS } from "./contests";
+import { CONTESTS, NOT_SUPPORTED } from "./contests";
+import { DEEP_CONTESTS, type Contest } from "@/utils/contests";
 
 /** A chain that answers for the contest's markets, with one of them bent. */
 const [contest] = CONTESTS;
@@ -26,6 +27,12 @@ const read = (bend: Partial<ReturnType<typeof market>> = {}) => {
   const client = { multicall: async () => markets };
   return readMarkets({ info: CHAINS[10], client } as unknown as Chain, contest, block);
 };
+
+it("has something to say about every contest that is open on the site", () => {
+  const open = (DEEP_CONTESTS as readonly Contest[]).filter((c) => !c.finished && !c.incorrect).map((c) => c.id);
+  const known = [...CONTESTS.map((c) => c.id), ...Object.keys(NOT_SUPPORTED)];
+  expect(open.filter((id) => !known.includes(id))).toEqual([]);
+});
 
 it("takes the contest's own markets", async () => {
   expect(await read()).toHaveLength(55);

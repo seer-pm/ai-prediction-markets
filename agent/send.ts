@@ -11,6 +11,7 @@ import {
   ask,
   closedReason,
   erc20,
+  feesNow,
   hasCode,
   latestBlock,
   readHoldings,
@@ -188,13 +189,15 @@ export function verifyPlan(chain: Chain, contest: AgentContest, plan: Plan, owne
 }
 
 /** What a plan did and did not do, from the record. */
-export function account(plan: Plan, book: Book, chain: Chain) {
+export function account(plan: Plan, book: Book, chain: Chain, symbol: string) {
   say("\nWhat happened:");
   plan.steps.forEach((step, index) => {
     const entries = book.entries.filter((e) => e.plan === plan.id && e.step === index && e.state !== "replaced");
     const entry = entries.find((e) => e.state === "done") ?? entries.find((e) => e.state === "open") ?? entries.at(-1);
     const word = entry ? { done: "DONE    ", open: "UNKNOWN ", failed: "FAILED  ", replaced: "" }[entry.state] : "NOT DONE";
-    say(`  ${word} ${index + 1}. ${step.title}${entry ? `  ${chain.info.explorer}/tx/${entry.hash}` : ""}`);
+    const cost = BigInt(entry?.cost ?? 0);
+    const moved = entry?.state === "done" && cost ? ` (${show(cost < 0n ? -cost : cost)} ${symbol} ${cost < 0n ? "came back" : "went in"})` : "";
+    say(`  ${word} ${index + 1}. ${step.title}${moved}${entry ? `  ${chain.info.explorer}/tx/${entry.hash}` : ""}`);
     if (entry?.state === "failed") say("           The chain refused it, so nothing in this step happened. Only its network fee was paid.");
     if (entry?.state === "open") say("           Prepared and perhaps sent, but not confirmed: it can still go through. Run the same command again to finish it; it is never done twice.");
   });
@@ -222,11 +225,13 @@ export async function run({
     try {
       await execute(book);
     } finally {
-      account(plan, book, chain);
+      account(plan, book, chain, symbol);
       if (plan.kind !== "withdraw") {
         say(`\nNet ${symbol} in this contest now: ${show(usedOf(book, contest.id))}${limit === undefined ? "" : ` of your limit of ${show(limit)}`}.`);
       }
       say(`Network fees paid for this plan: ${showEth(feesOf(book))}.`);
+      const idle = await latestBlock(chain).then((block) => moneyOf(chain, contest, plan.tradeWallet, block)).catch(() => 0n);
+      if (idle > 0n) say(`Not in use in the trade wallet: ${show(idle)} ${symbol}. A later plan uses it first; withdraw moves it to your own wallet.`);
     }
   } finally {
     held.release();
@@ -293,9 +298,9 @@ export async function run({
     }
     const fromWallet = plan.kind === "withdraw" ? BigInt(plan.steps[0].amount!) : toCome;
     if (at.money + deposit < fromWallet) throw new Stop(`The trade wallet has less ${symbol} than when the plan was made. ${so} Make a new plan.`);
-    const [eth, gasPrice] = await Promise.all([
+    const [eth, { price: gasPrice }] = await Promise.all([
       ask("the ETH balance", () => chain.client.getBalance({ address: owner, blockNumber: at.block.number })),
-      ask("the network fee", () => chain.client.getGasPrice()),
+      feesNow(chain),
     ]);
     const fees = left.reduce((sum, { step }) => sum + BigInt(step.gas), 0n) * gasPrice;
     if (eth < fees || eth === 0n) {
@@ -403,9 +408,8 @@ export async function run({
 
   /** Fees inside the plan's cap: the most this transaction can cost never goes past what is left of it. */
   async function feesFor(book: Book, { gas, gasLimit, after }: Record<"gas" | "gasLimit" | "after", bigint>, step: Step, rivals: Entry[]) {
-    const [price, now, balance, data] = await Promise.all([
-      ask("the network fee", () => chain.client.estimateFeesPerGas()),
-      ask("the network fee", () => chain.client.getGasPrice()),
+    const [{ base, tip: usual, price: now }, balance, data] = await Promise.all([
+      feesNow(chain),
       ask("the ETH balance", () => chain.client.getBalance({ address: owner })),
       l1Fee(chain, step.tx.data),
     ]);
@@ -414,8 +418,8 @@ export async function run({
       new Stop(`Network fees are too high for this plan: it may pay ${showEth(BigInt(plan.maxFee))} in all, has paid ${showEth(feesOf(book))}, and the rest of it would go past that. "${step.title}" was not sent. Wait for lower fees, or make a new plan for the rest, with a higher --max-fee if you accept it.`);
     // The steps after this one have to fit as well: better not to start than to stop half-way
     if (cap <= 0n || (gas + after) * now > cap) throw overCap();
-    let tip = price.maxPriorityFeePerGas;
-    let max = price.maxFeePerGas * 2n;
+    let tip = usual;
+    let max = base * 3n + tip;
     for (const old of rivals) {
       // It takes the place of one that was never confirmed; the network asks for a higher fee then
       max = maxOf(max, (BigInt(old.maxFeePerGas) * 5n) / 4n + 1n);

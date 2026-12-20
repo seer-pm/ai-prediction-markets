@@ -30,3 +30,7 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
 - A new contest: give every row a `seer` (market, and the outcome's place in the market's on-chain list) in
   `src/infofi/live/build.ts`. That makes its direct Seer links; `src/infofi/seerLinks.test.tsx` fails for a contest in
   `DEEP_CONTESTS` without them. On another chain, also set the contest's `chainId`.
+- `skills/deep-contests/scripts/deep.mjs` is built from `agent/` and the maths it shares with the site in `src/`. After
+  changing either, or after a merge that touches them, run `npm run build:skill` and commit the result (never merge that
+  file by hand); the build fails otherwise. A new contest also needs an entry in `agent/contests.ts`. Changes to what
+  the script sends need `npm run test:agent` with `ANVIL` set: a private chain copy, never the real one.

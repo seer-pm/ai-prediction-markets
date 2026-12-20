@@ -20,6 +20,7 @@ import { encodeFunctionData, formatUnits, parseAbi, parseUnits, type Address, ty
 import {
   ask,
   erc20,
+  feesNow,
   quoteDetails,
   quoterAt,
   readPools,
@@ -103,6 +104,10 @@ export const PLAN_LIFETIME_SECONDS = 15 * 60;
 const GAS = { base: 60_000n, create: 1_000_000n, transfer: 90_000n, mint: 620_000n, merge: 420_000n, swap: 230_000n, redeem: 330_000n };
 /** Markets are packed up to this, well under the chain's cap for one transaction. */
 const GAS_PER_TX = 11_000_000n;
+
+/** A whole run usually costs well under a tenth of this. */
+const HIGH_FEE = 10n ** 15n;
+const LEAST_FEE_CAP = 10n ** 14n;
 
 const oracleAbi = parseAbi(["function getL1FeeUpperBound(uint256) view returns (uint256)"]);
 
@@ -245,11 +250,12 @@ async function finish(
   if (!bare.length) throw new Stop("There is nothing to do.");
   const steps: Step[] = bare.map((step) => ({ ...step, tx: transactionOf(chain, contest, owner, step) }));
 
-  const gasPrice = await ask("the network fee", () => chain.client.getGasPrice());
+  const { price: gasPrice } = await feesNow(chain);
   const l1 = await Promise.all(steps.map((step) => l1Fee(chain, step.tx.data)));
   const expectedFee = sum(steps.map((step, i) => BigInt(step.gas) * gasPrice + l1[i]));
-  // Three times, but never so little that a fraction of a cent stops a run half-way
-  const usual = expectedFee * 3n > 20_000_000_000_000n ? expectedFee * 3n : 20_000_000_000_000n;
+  // Three times, but never so little that a rise of a few cents stops a run half-way
+  const usual = expectedFee * 3n > LEAST_FEE_CAP ? expectedFee * 3n : LEAST_FEE_CAP;
+  if (expectedFee > HIGH_FEE) more.notes.push(`Network fees are unusually high right now (${formatUnits(gasPrice, 9)} gwei). Waiting may make them much lower.`);
   const plan: Omit<Plan, "id"> = {
     format: 1,
     kind,
@@ -446,10 +452,11 @@ const DUST = 10n ** 14n;
 
 /** Merges matched Yes + No + Invalid sets back to collateral, then sells what is left. */
 export async function planSell(at: Situation, given: { only?: Market[]; slippageBps: number; maxFee?: bigint }): Promise<Plan> {
-  const chosen = (given.only ?? at.markets).filter((market) => market.tokens.some((token) => (at.holdings[token] ?? 0n) > 0n));
-  if (!chosen.length) throw new Stop("The trade wallet holds no tokens there, so there is nothing to sell.");
-  const resolved = chosen.filter((market) => market.resolved);
-  if (resolved.length) throw new Stop(`${plural(resolved.length, "market")} you hold are resolved. Use redeem for those: it pays their full value.`);
+  const held = (given.only ?? at.markets).filter((market) => market.tokens.some((token) => (at.holdings[token] ?? 0n) > 0n));
+  if (!held.length) throw new Stop("The trade wallet holds no tokens there, so there is nothing to sell.");
+  const chosen = held.filter((market) => !market.resolved);
+  const resolved = held.length > chosen.length ? `${plural(held.length - chosen.length, "market")} you hold tokens in already resolved. Use redeem for that: it pays the full value.` : undefined;
+  if (!chosen.length) throw new Stop(resolved!);
   const { rows, pools } = await rowsOf({ ...at, markets: chosen }, {});
   const { merges, rows: left } = planZcashSetMerges(rows, chosen.flatMap((market) => market.tokens.map((token) => at.holdings[token] ?? 0n)));
   const worthwhile = left.map((row) => ({
@@ -468,7 +475,8 @@ export async function planSell(at: Situation, given: { only?: Market[]; slippage
   const leftOut = [...new Set(failed.map(({ row }) => `${row.project}: no pool takes what you hold`))];
   if (!planned.length) throw new Stop(leftOut.length ? `Nothing can be sold now.\n  - ${leftOut.map((l) => clean(l)).join("\n  - ")}` : "What the trade wallet holds there is too little to sell.");
   const invalid = sum(chosen.map((market) => (at.holdings[market.tokens[2]] ?? 0n) - (merges.find((m) => m.marketId === market.id)?.amount ?? 0n)));
-  const notes = invalid >= DUST ? [`${show(invalid, 2)} Invalid tokens stay in the trade wallet: nobody buys them. They pay only if their question is voided.`] : [];
+  const notes = resolved ? [resolved] : [];
+  if (invalid >= DUST) notes.push(`${show(invalid, 2)} Invalid tokens stay in the trade wallet: nobody buys them. They pay only if their question is voided.`);
   return finish(at, "sell", planned, { verb: "Sell in", slippageBps: given.slippageBps, maxFee: given.maxFee, leftOut, notes });
 }
 

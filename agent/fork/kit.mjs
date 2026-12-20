@@ -105,7 +105,7 @@ export async function startChain({ chainId = 10, fork = true } = {}) {
   const port = await freePort();
   const anvil = spawn(
     ANVIL,
-    ['--port', String(port), '--chain-id', String(chainId), '--silent', ...(fork ? ['--no-rate-limit', '--fork-url', await startSource(), '--fork-block-number', String(FORK_BLOCK), '--no-storage-caching', '--timeout', '120000'] : [])],
+    ['--port', String(port), '--chain-id', String(chainId), '--silent', '--disable-min-priority-fee', ...(fork ? ['--no-rate-limit', '--fork-url', await startSource(), '--fork-block-number', String(FORK_BLOCK), '--no-storage-caching', '--timeout', '120000'] : [])],
     { stdio: 'ignore' },
   );
   const url = `http://127.0.0.1:${port}`;
@@ -138,7 +138,7 @@ export async function startChain({ chainId = 10, fork = true } = {}) {
     rpc,
     balance,
     allowance: (token, owner, spender) => client.readContract({ address: token, abi, functionName: 'allowance', args: [owner, spender] }),
-    fund: async (who, { susds = 0n, eth = 10n ** 18n /* anvil asks far more for gas than Optimism */ } = {}) => {
+    fund: async (who, { susds = 0n, eth = 10n ** 16n } = {}) => {
       await rpc('anvil_setBalance', [who, toHex(eth)]);
       await rpc('anvil_dealERC20', [who, SUSDS, toHex(susds)]);
       assert.equal(await balance(SUSDS, who), susds);

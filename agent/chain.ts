@@ -87,6 +87,14 @@ export interface Block {
 export const latestBlock = (chain: Chain): Promise<Block> =>
   ask("latest block", () => chain.client.getBlock({ blockTag: "latest" }));
 
+/** What a transaction pays per unit of gas now: the plan's estimate and the run both go by this. */
+export const feesNow = (chain: Chain) =>
+  ask("the network fee", async () => {
+    const [{ baseFeePerGas }, tip] = await Promise.all([chain.client.getBlock({ blockTag: "latest" }), chain.client.estimateMaxPriorityFeePerGas()]);
+    const base = baseFeePerGas ?? 0n;
+    return { base, tip, price: base + tip };
+  });
+
 export interface Market {
   id: Address;
   /** The proposal's title on the ballot, checked against the market's own name on the chain. */

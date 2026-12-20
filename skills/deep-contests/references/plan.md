@@ -1,27 +1,29 @@
 # Reading a plan
 
-For each market the plan shows the person's number and the trades, in order:
+For each market the plan shows the person's number and the trades, in order. The line with `=` sums them up.
 
 - "turn 1 sUSDS into 1 Yes + No + Invalid": a full set always costs 1. The side they think is too expensive is then sold.
 - "buy" and "sell": the amount, what it costs or gives, and the price before and after.
+- A number above the market's price gives Yes tokens, one below it gives No tokens. So 60% where the market says 75% is a bet that the answer is No.
+- Yes and No are priced apart and need not add up to 1. If both cost less than the person's number makes them worth, the plan buys both. If they cost more than 1 together, it sells both.
 
 Then the totals:
 
-- **Goes in**: sUSDS that stays in the contest, and the most that can be in use on the way. The second figure is what the limit is held against.
-- **Trading cost**: pool fees and the price the trades themselves move. It is part of "Goes in".
-- **Network fees**: paid in ETH, outside the limit, with their own cap.
+- **Goes in**: sUSDS that stays in the contest, and the most that can be in use on the way, because a full set is paid before its unwanted side is sold. The second figure is what the limit is held against.
+- **Trading cost**: pool fees and the price the trades themselves move, measured from the price just before each trade. It is part of "Goes in" or "Comes back".
+- **Network fees**: paid in ETH, outside the limit, with their own cap: three times what is expected, unless `--max-fee` says otherwise. The cap is fixed when the plan is made.
 
-The money is split evenly over the markets where the person's number differs from the market by at least half a point, as on deep.seer.pm. If the limit is small, some markets get too little to trade; the plan says how many.
+The limit is split into equal shares over the markets where the person's number differs from the market by at least half a point, as on deep.seer.pm. A share is the most a market can take. Usually less goes in: selling the unwanted side gives money back, and buying stops once the price reaches the person's number. If the limit is small, some shares are too small to trade; the plan says how many.
 
 ## Options
 
 - `--slippage 0.5`: the most a price may get worse before a trade is refused, in percent (at most 5).
-- `--max-fee 0.001`: the most ETH the run may pay in network fees.
+- `--max-fee <ETH>`: the most ETH the run may pay in network fees.
 - `--out plan.json`: where to write the plan. Nothing is ever overwritten.
 
 ## The plan file
 
-JSON. `steps[].tx` holds each unsigned transaction: `{chainId, from, to, value, data}`. They can be read or simulated with any tool. `run` builds them again from the rest of the file and refuses if one differs.
+JSON. Once it was run or is too old it can be deleted. `steps[].tx` holds each unsigned transaction: `{chainId, from, to, value, data}`. They can be read or simulated with any tool. `run` builds them again from the rest of the file and refuses if one differs.
 
 Approvals inside are always for the exact amount of the next call, never unlimited. Every step that trades is all or nothing: if one price in it is worse than allowed, the whole step does not happen.
 

@@ -82,16 +82,16 @@ test('redeem after the markets have a result', { skip, timeout: 20 * 60_000 }, a
   const winner = person(chain.url);
   await chain.fund(winner.address, { susds: units(60) });
   const lines = me.read('template.csv').trim().split('\n');
-  winner.file('three.csv', [lines[0], `${lines[1]}0.9`, `${lines[2]}0.9`, `${lines[3]}0.1`].join('\n'));
-  const { file, plan } = await winner.plan(['plan', 'zcash-q4', 'three.csv', '--limit', '9']);
-  assert.equal((await winner.run(file, 9)).code, 0);
+  winner.file('four.csv', [lines[0], `${lines[1]}0.9`, `${lines[2]}0.9`, `${lines[3]}0.1`, `${lines[4]}0.9`].join('\n'));
+  const { file, plan } = await winner.plan(['plan', 'zcash-q4', 'four.csv', '--limit', '12']);
+  assert.equal((await winner.run(file, 12)).code, 0);
   const early = await winner.deep(['redeem', 'zcash-q4', '--key-env', 'MY_KEY']);
-  assert.match(early.out, /None of the 3 markets you hold tokens in is resolved yet/);
+  assert.match(early.out, /None of the 4 markets you hold tokens in is resolved yet/);
 
   // Someone answers on Reality: the first is approved, the second is not, the third is void
   const other = person(chain.url);
-  await chain.fund(other.address);
-  const markets = plan.steps.at(-1).markets;
+  await chain.fund(other.address, { eth: 10n ** 18n });
+  const markets = plan.steps.at(-1).markets.slice(0, 3); // the fourth gets no answer
   const read = (address, text, args = []) => chain.client.readContract({ address, abi: parseAbi([`function ${text}`]), functionName: text.split('(')[0], args });
   const results = [0n, 1n, 2n ** 256n - 1n];
   for (const [i, { market }] of markets.entries()) {
@@ -118,6 +118,10 @@ test('redeem after the markets have a result', { skip, timeout: 20 * 60_000 }, a
   assert.equal(done.code, 0, done.out);
   const paid = (await chain.balance(SUSDS, plan.tradeWallet)) - before;
   console.log('redeemed', N(paid), 'for winning tokens', held.map(N).join(' + '));
+  // The one without a result can still be sold, and only that one
+  const { plan: rest, out: restOut } = await winner.plan(['sell', 'zcash-q4']);
+  assert.deepEqual(rest.steps.flatMap((s) => s.markets.map((m) => m.number)), [4]);
+  assert.match(restOut, /1 market you hold tokens in already resolved/);
   assert.ok(paid > 0n && held.reduce((a, b) => a + b, 0n) - paid < 10n, 'every winning token pays 1');
   other.clean();
   winner.clean();
