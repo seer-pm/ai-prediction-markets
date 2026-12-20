@@ -38,6 +38,7 @@ import { executeZcashStrategy } from "@/hooks/useExecuteZcashStrategy";
 import { toRows as toOriginalityRows } from "@/hooks/useProcessOriginalityPredictions";
 import { toRows as toZcashRows } from "@/hooks/useProcessZcashPredictions";
 import type { CallBatchesInput } from "@/types";
+import { CHAIN_ID, UNISWAP_ROUTER_ADDRESSES } from "@/utils/constants";
 import { ZCASH_ROUNDS } from "@/utils/zcashRounds";
 
 // --- pools -------------------------------------------------------------------------------------
@@ -107,7 +108,7 @@ const swap = (pool: Pool, action: "buy" | "sell", amountIn: bigint, limit = 0n) 
     if (left <= 0n || isPast(big(root))) break;
     tick = up ? stop : stop - 1;
   }
-  return { out, root: big(root) };
+  return { out, root: big(root), used: amountIn - left };
 };
 
 const answerQuery = async ({ query, variables }: { query: unknown; variables: Record<string, never> }) => {
@@ -162,37 +163,45 @@ const answerQuote = async ({ args }: { args: [{ tokenIn: Address; tokenOut: Addr
 };
 
 const callAbi = parseAbi([
+  "function approve(address spender, uint256 amount)",
   "function exactInputSingle((address tokenIn, address tokenOut, uint24 fee, address recipient, uint256 amountIn, uint256 amountOutMinimum, uint160 sqrtPriceLimitX96))",
   "function splitPosition(address collateralToken, address market, uint256 amount)",
 ]);
-/** The trade wallet: makes the swaps it is sent, which move the pools, and notes the sets it mints. */
+/**
+ * The trade wallet: makes the swaps it is sent, which move the pools, and notes the sets it mints and
+ * what the router may still take. A swap the router would refuse is left out, as on the site.
+ */
 const playBatches = async (batches: CallBatchesInput) => {
+  sent.push(...batches.map(({ calls }) => calls as { to: Address; data: Hex }[]));
   let executedCalls = 0;
-  for (const { data } of batches.flatMap(({ calls }) => calls) as { data: Hex }[]) {
+  for (const { to, data } of batches.flatMap(({ calls }) => calls) as { to: Address; data: Hex }[]) {
     executedCalls++;
-    let call;
-    try {
-      call = decodeFunctionData({ abi: callAbi, data });
-    } catch {
-      continue; // an approval
+    const call = decodeFunctionData({ abi: callAbi, data });
+    if (call.functionName === "approve") {
+      if (call.args[0] === UNISWAP_ROUTER_ADDRESSES[CHAIN_ID]) allowed.set(to.toLowerCase(), call.args[1]);
+      continue;
     }
     if (call.functionName === "splitPosition") {
       const [, market, amount] = call.args;
       minted.set(market.toLowerCase(), Number(formatUnits(amount, 18)));
       continue;
     }
-    const [{ tokenIn, tokenOut, fee, amountIn }] = call.args;
+    const [{ tokenIn, tokenOut, fee, amountIn, amountOutMinimum, sqrtPriceLimitX96 }] = call.args;
     const action = tokenIn.toLowerCase() === CASH ? "buy" : "sell";
     const outcome = (action === "buy" ? tokenOut : tokenIn).toLowerCase() as Address;
     const pool = pools.find((p) => p.fee === fee && p.token === outcome)!;
-    const { out, root } = swap(pool, action, amountIn);
+    const { out, root, used } = swap(pool, action, amountIn, sqrtPriceLimitX96);
+    if (out < amountOutMinimum) continue;
+    allowed.set(tokenIn.toLowerCase(), allowed.get(tokenIn.toLowerCase())! - used);
     pools = pools.map((p) => (p === pool ? { ...p, price: (Number(root) / 2 ** 96) ** 2 } : p));
-    trades.push({ outcome, action, size: Number(formatUnits(amountIn, 18)), got: Number(formatUnits(out, 18)) });
+    trades.push({ outcome, action, size: Number(formatUnits(used, 18)), got: Number(formatUnits(out, 18)) });
   }
   return { status: true, executedCalls, prunedCalls: 0, notSold: [], completedBatches: batches.length };
 };
 let trades: { outcome: Address; action: "buy" | "sell"; size: number; got: number }[] = [];
 let minted = new Map<string, number>();
+const allowed = new Map<string, bigint>();
+let sent: { to: Address; data: Hex }[][] = [];
 
 /** As a contest is seeded: one wide position. */
 const seeded = (outcome: Address, price: number, depth = 200n): Pool => ({
@@ -212,6 +221,8 @@ beforeEach(() => {
   pools = [];
   trades = [];
   minted = new Map();
+  allowed.clear();
+  sent = [];
   outside.send = playBatches as never;
   outside.query = answerQuery as never;
   outside.read = answerQuote as never;
@@ -277,7 +288,7 @@ const contests = {
     no: (n: number) => token(0x5000 + n * 16),
     nameOf: (n: number) => `org/repo-${n}`,
     async run({ numbers, held, amount, meanwhile }: Plan) {
-      const marketList = [0, 1, 2].map((n) => ({ repo: this.nameOf(n), address: market(n) }));
+      const marketList = Array.from({ length: 45 }, (_, n) => n).map((n) => ({ repo: this.nameOf(n), address: market(n) }));
       const readRows = async () => {
         const data = await answerOf(
           serveOriginalityOnChainData(new Request("https://deep.test/?fresh=1"), {
@@ -437,6 +448,25 @@ describe.each(Object.entries(contests))("a run on %s", (_, contest) => {
       expect(tradesOn(1).length).toBeGreaterThan(0);
     });
 
+    it("ends as done when only the sale from balance had something to do", async () => {
+      pools = [seeded(yes(0), 0.5), seeded(no(0), 0.7)];
+      const ran = await run({ numbers: { 0: 0.3 }, held: { 0: { yes: 500 } }, amount: 0 });
+      expect(trades.map(({ outcome, action }) => [action, outcome])).toEqual([["sell", yes(0)]]);
+      expect(ran).toMatchObject({ status: true, salesOnly: true, heldBackMarkets: [], skippedMarkets: [] });
+      expect("stopped" in ran).toBe(false);
+    });
+
+    it("does not speak of a sale that did not go through", async () => {
+      pools = [seeded(yes(0), 0.5), seeded(no(0), 0.7)];
+      outside.send = async (batches: unknown) => ({
+        status: true, executedCalls: 0, prunedCalls: 1, completedBatches: 1,
+        notSold: (batches as { calls: { sale?: string }[] }[]).flatMap(({ calls }) => calls.flatMap(({ sale }) => sale ?? [])),
+      });
+      const ran = await run({ numbers: { 0: 0.3 }, held: { 0: { yes: 500 } }, amount: 0 });
+      expect(ran).not.toMatchObject({ salesOnly: true });
+      expect((ran as { notSold?: string[] }).notSold ?? []).toContain(`${contest.nameOf(0)} (${contest === contests["Yes/No markets"] ? "YES" : "UP"})`);
+    });
+
     it("says so when that leaves nothing to trade", async () => {
       const ran = await run({ numbers: { 0: 0.4 }, held: { 0: { yes: 500 } }, amount: 20, ...deepThenNot() });
       expect(ran).toMatchObject({ stopped: expect.stringMatching(/^1 (market|repository) was held back/) });
@@ -453,6 +483,82 @@ describe.each(Object.entries(contests))("a run on %s", (_, contest) => {
       expect(heldBack(ran)).toEqual([]);
       expect(tradesOn(0).some(({ outcome, action }) => outcome === no(0) && action === "buy")).toBe(true);
       expect(priceOf(no(0))).toBeGreaterThan(1);
+    });
+
+    it("stops at the number when the pool has changed since the quote, and keeps the rest of the money", async () => {
+      pools = [seeded(yes(0), 0.3), seeded(no(0), 0.7)];
+      const plan: Plan = {
+        numbers: { 0: 0.005 },
+        amount: 4000,
+        meanwhile: () => (pools = [pools[0], seeded(no(0), 0.705)]), // so the last of it is asked for
+      };
+      const start = pools;
+      await run(plan);
+      const alone = trades;
+      const bought = alone.find(({ outcome, action }) => outcome === no(0) && action === "buy")!;
+      expect(bought.size).toBeGreaterThan(20);
+
+      pools = start;
+      outside.send = ((batches: CallBatchesInput) => {
+        const more = { from: tickOf(1.06), to: tickOf(50), liquidity: 5_000n * ONE };
+        pools = pools.map((p) => (p.token === no(0) ? { ...p, positions: [...p.positions.slice(0, 1), more] } : p));
+        return playBatches(batches);
+      }) as never;
+      await run(plan);
+      expect(trades).toEqual(alone);
+      expect(priceOf(no(0))).toBeLessThan(0.995 + 0.021);
+      expect([...allowed.values()]).toContain(0n);
+      expect([...allowed.values()].filter((left) => left > 0n)).toEqual([]);
+    });
+
+    it("stops a sale with a number near 0 too, when the pool has changed since the quote", async () => {
+      const start = [seeded(yes(0), 0.5), seeded(no(0), 0.5)];
+      const plan: Plan = {
+        numbers: { 0: 0.01 },
+        held: { 0: { yes: 5000 } },
+        amount: 0,
+        meanwhile: () => (pools = [seeded(yes(0), 0.49), pools[1]]), // so more is sold than the pool takes
+      };
+      pools = start;
+      await run(plan);
+      const alone = trades;
+      expect(alone[0]).toMatchObject({ outcome: yes(0), action: "sell" });
+      expect(alone[0].size).toBeGreaterThan(500);
+
+      pools = start;
+      outside.send = ((batches: CallBatchesInput) => {
+        const more = { from: tickOf(0.0001), to: tickOf(0.0009), liquidity: 5_000n * ONE };
+        pools = pools.map((p) => (p.token === yes(0) ? { ...p, positions: [...p.positions.slice(0, 1), more] } : p));
+        return playBatches(batches);
+      }) as never;
+      await run(plan);
+      expect(trades[0]).toEqual(alone[0]);
+      expect(priceOf(yes(0))).toBeGreaterThan(0.00099);
+      expect([...allowed.values()].filter((left) => left > 0n)).toEqual([]);
+    });
+
+    it.each(["bought", "sold from balance", "minted and sold"])("keeps the calls of a trade in one transaction: 40 markets %s", async (how) => {
+      const all = Array.from({ length: 40 }, (_, n) => n);
+      pools = all.flatMap((n) => [seeded(yes(n), how === "minted and sold" ? 0.75 : 0.5), seeded(no(n), 0.47)]);
+      await run({
+        numbers: Object.fromEntries(all.map((n) => [n, how === "bought" ? 0.7 : how === "minted and sold" ? 0.6 : 0.3])),
+        held: how === "sold from balance" ? Object.fromEntries(all.map((n) => [n, { yes: 5 }])) : undefined,
+        amount: how === "sold from balance" ? 0 : 400,
+      });
+      expect(trades.length).toBeGreaterThanOrEqual(40);
+      expect(sent.filter((calls) => calls.length > 50).length).toBeGreaterThan(0);
+      for (const calls of sent) {
+        expect(calls.length).toBeLessThanOrEqual(100);
+        const names = calls.map(({ data }) => decodeFunctionData({ abi: callAbi, data }).functionName);
+        // As many approvals before each swap or split as it needs, and none left for the next transaction
+        expect(names[0]).toBe("approve");
+        names.forEach((name, i) => name !== "approve" && expect(names[i - 1]).toBe("approve"));
+        const approvals = calls.filter((_, i) => names[i] === "approve").length;
+        expect(approvals).toBeGreaterThanOrEqual(names.length - approvals);
+        const last = decodeFunctionData({ abi: callAbi, data: calls[calls.length - 1].data });
+        if (last.functionName === "approve") expect(last.args[1]).toBe(0n);
+      }
+      expect([...allowed.values()].filter((left) => left > 0n)).toEqual([]);
     });
 
     it("holds back a buy in a pool that is already past the number", async () => {

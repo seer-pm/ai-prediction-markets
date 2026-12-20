@@ -5,6 +5,8 @@
  *
  * A new kind of pool, such as Seer's v4 one, is added here: it is known by its whole key (its hook,
  * fee and spacing), never by how much money is in it.
+ *
+ * The Buy/Sell box goes by it too (`mainPool` in lib/outcomeTrade/pools).
  */
 export const CONTEST_FEE_TIER = 100; // 0.01%
 

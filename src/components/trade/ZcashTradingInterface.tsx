@@ -103,6 +103,7 @@ export const ZcashTradingInterface: React.FC<TradingInterfaceProps> = ({
             heldBack={executeTradeMutation.data.heldBackMarkets}
             prunedCalls={executeTradeMutation.data.prunedCalls}
             notSold={executeTradeMutation.data.notSold}
+            salesOnly={executeTradeMutation.data.salesOnly}
             retry="Run the strategy again to retry them. The amount is split again across every market still away from your number."
           />
         )

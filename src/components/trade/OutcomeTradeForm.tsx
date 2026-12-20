@@ -8,7 +8,7 @@ import { useTradeWalletStatus } from "@/hooks/useTradeWalletStatus";
 import { tradeChain, type TradeChain } from "@/lib/outcomeTrade/chains";
 import type { Outcome, TradeMarket } from "@/lib/outcomeTrade/market";
 import type { Side } from "@/lib/outcomeTrade/pools";
-import { isQuote, type Order } from "@/lib/outcomeTrade/quote";
+import { isQuote, type Order, type Refusal } from "@/lib/outcomeTrade/quote";
 import { safeParseUnits } from "@/utils/format";
 import { formatCut } from "@/utils/susdsPool";
 import { lazy, Suspense, useId, useState, type ReactNode } from "react";
@@ -45,6 +45,15 @@ const stillNeeds = ({ isConnected, isCreated, isUseOldWallet, isCheckingExecutor
         : isUseOldWallet
           ? "Your old trade wallet can't buy or sell here."
           : undefined;
+
+const refusalText = ({ refused, largest }: Refusal, side: Side, name: string, unit: string) => {
+  const [verb, done] = side === "buy" ? ["pay", "bought"] : ["sell", "sold"];
+  if (refused === "empty" || (largest !== undefined && largest < parseUnits(SMALLEST, DECIMALS)))
+    return `${name} has no liquidity right now, so it can't be ${done}.`;
+  return `There is not enough liquidity for this amount. ${
+    largest === undefined ? "Try a smaller one." : `The most you can ${verb} now is ${formatCut(largest, DECIMALS)} ${unit}.`
+  }`;
+};
 
 export default function OutcomeTradeForm({ picked, market }: { picked: PickedOutcome; market: TradeMarket }) {
   const chain = tradeChain(picked.seer.chainId)!;
@@ -121,6 +130,7 @@ function MarketOrderForm({ chain, side, outcome, about, account, tradeExecutor, 
     formState: { errors, isValid },
     watch,
     setValue,
+    reset,
     trigger,
     getValues,
   } = useForm<{ amount: string }>({ mode: "onChange", defaultValues: { amount: "" } });
@@ -184,9 +194,7 @@ function MarketOrderForm({ chain, side, outcome, about, account, tradeExecutor, 
           <QuoteFigures quote={answer.data} name={outcome.name} />
         ) : answer.data && settled === amountIn ? (
           <p className="dp-one-note" role="status">
-            {"refused" in answer.data && answer.data.refused === "empty"
-              ? `${outcome.name} has no liquidity right now, so it can't be traded.`
-              : "There is not enough liquidity for this amount. Try a smaller one."}
+            {refusalText(answer.data as Refusal, side, outcome.name, unit)}
           </p>
         ) : (
           <p className="dp-one-note" role="status">
@@ -207,7 +215,7 @@ function MarketOrderForm({ chain, side, outcome, about, account, tradeExecutor, 
           about={about}
           account={account}
           tradeExecutor={tradeExecutor}
-          onDone={() => setValue("amount", "")}
+          onDone={() => reset()}
           onClose={() => setConfirming(undefined)}
         />
       )}

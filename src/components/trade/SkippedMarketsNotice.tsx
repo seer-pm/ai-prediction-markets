@@ -12,6 +12,7 @@ export function SkippedMarketsNotice({
   heldBack = [],
   prunedCalls = 0,
   notSold = [],
+  salesOnly = false,
   retry,
 }: {
   /** Proposal titles whose quotes failed every attempt. */
@@ -21,11 +22,13 @@ export function SkippedMarketsNotice({
   prunedCalls?: number;
   /** Positions whose sale was one of those calls. */
   notSold?: string[];
+  /** The run sold from the balance, and nothing after that had a trade to make. */
+  salesOnly?: boolean;
   /** What running again does, in the dialog's own words. */
   retry: string;
 }) {
   const notTraded = markets.length + heldBack.length;
-  if (!notTraded && !prunedCalls) return null;
+  if (!notTraded && !prunedCalls && !salesOnly) return null;
 
   const positions = [...new Set(notSold)];
   const otherCalls = prunedCalls - notSold.length;
@@ -33,10 +36,18 @@ export function SkippedMarketsNotice({
     ? `${notTraded} market${notTraded === 1 ? " was" : "s were"} not traded`
     : positions.length
       ? `${positions.length} position${positions.length === 1 ? " was" : "s were"} not sold`
-      : `${prunedCalls} call${prunedCalls === 1 ? " was" : "s were"} left out`;
+      : prunedCalls
+        ? `${prunedCalls} call${prunedCalls === 1 ? " was" : "s were"} left out`
+        : "Only sales were made";
 
   return (
     <Panel tone="info" title={title}>
+      {salesOnly && (
+        <p className="mb-1.5">
+          The run sold from what you already hold, and that went through. After that no market had a
+          trade left to make, so the amount you entered was not used.
+        </p>
+      )}
       {markets.length > 0 && (
         <>
           <p>
@@ -66,7 +77,7 @@ export function SkippedMarketsNotice({
           {otherCalls === 1 ? "was" : "were"} taken out of the batch.
         </p>
       )}
-      <p className="mt-1.5">{retry}</p>
+      {(notTraded > 0 || prunedCalls > 0) && <p className="mt-1.5">{retry}</p>}
     </Panel>
   );
 }
