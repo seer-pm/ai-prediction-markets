@@ -38,6 +38,7 @@ import { executeZcashStrategy } from "@/hooks/useExecuteZcashStrategy";
 import { toRows as toOriginalityRows } from "@/hooks/useProcessOriginalityPredictions";
 import { toRows as toZcashRows } from "@/hooks/useProcessZcashPredictions";
 import type { CallBatchesInput } from "@/types";
+import { CHAIN_ID, UNISWAP_ROUTER_ADDRESSES } from "@/utils/constants";
 import { ZCASH_ROUNDS } from "@/utils/zcashRounds";
 
 // --- pools -------------------------------------------------------------------------------------
@@ -107,7 +108,7 @@ const swap = (pool: Pool, action: "buy" | "sell", amountIn: bigint, limit = 0n) 
     if (left <= 0n || isPast(big(root))) break;
     tick = up ? stop : stop - 1;
   }
-  return { out, root: big(root) };
+  return { out, root: big(root), used: amountIn - left };
 };
 
 const answerQuery = async ({ query, variables }: { query: unknown; variables: Record<string, never> }) => {
@@ -162,37 +163,43 @@ const answerQuote = async ({ args }: { args: [{ tokenIn: Address; tokenOut: Addr
 };
 
 const callAbi = parseAbi([
+  "function approve(address spender, uint256 amount)",
   "function exactInputSingle((address tokenIn, address tokenOut, uint24 fee, address recipient, uint256 amountIn, uint256 amountOutMinimum, uint160 sqrtPriceLimitX96))",
   "function splitPosition(address collateralToken, address market, uint256 amount)",
 ]);
-/** The trade wallet: makes the swaps it is sent, which move the pools, and notes the sets it mints. */
+/**
+ * The trade wallet: makes the swaps it is sent, which move the pools, and notes the sets it mints and
+ * what the router may still take. A swap the router would refuse is left out, as on the site.
+ */
 const playBatches = async (batches: CallBatchesInput) => {
   let executedCalls = 0;
-  for (const { data } of batches.flatMap(({ calls }) => calls) as { data: Hex }[]) {
+  for (const { to, data } of batches.flatMap(({ calls }) => calls) as { to: Address; data: Hex }[]) {
     executedCalls++;
-    let call;
-    try {
-      call = decodeFunctionData({ abi: callAbi, data });
-    } catch {
-      continue; // an approval
+    const call = decodeFunctionData({ abi: callAbi, data });
+    if (call.functionName === "approve") {
+      if (call.args[0] === UNISWAP_ROUTER_ADDRESSES[CHAIN_ID]) allowed.set(to.toLowerCase(), call.args[1]);
+      continue;
     }
     if (call.functionName === "splitPosition") {
       const [, market, amount] = call.args;
       minted.set(market.toLowerCase(), Number(formatUnits(amount, 18)));
       continue;
     }
-    const [{ tokenIn, tokenOut, fee, amountIn }] = call.args;
+    const [{ tokenIn, tokenOut, fee, amountIn, amountOutMinimum, sqrtPriceLimitX96 }] = call.args;
     const action = tokenIn.toLowerCase() === CASH ? "buy" : "sell";
     const outcome = (action === "buy" ? tokenOut : tokenIn).toLowerCase() as Address;
     const pool = pools.find((p) => p.fee === fee && p.token === outcome)!;
-    const { out, root } = swap(pool, action, amountIn);
+    const { out, root, used } = swap(pool, action, amountIn, sqrtPriceLimitX96);
+    if (out < amountOutMinimum) continue;
+    allowed.set(tokenIn.toLowerCase(), allowed.get(tokenIn.toLowerCase())! - used);
     pools = pools.map((p) => (p === pool ? { ...p, price: (Number(root) / 2 ** 96) ** 2 } : p));
-    trades.push({ outcome, action, size: Number(formatUnits(amountIn, 18)), got: Number(formatUnits(out, 18)) });
+    trades.push({ outcome, action, size: Number(formatUnits(used, 18)), got: Number(formatUnits(out, 18)) });
   }
   return { status: true, executedCalls, prunedCalls: 0, notSold: [], completedBatches: batches.length };
 };
 let trades: { outcome: Address; action: "buy" | "sell"; size: number; got: number }[] = [];
 let minted = new Map<string, number>();
+const allowed = new Map<string, bigint>();
 
 /** As a contest is seeded: one wide position. */
 const seeded = (outcome: Address, price: number, depth = 200n): Pool => ({
@@ -212,6 +219,7 @@ beforeEach(() => {
   pools = [];
   trades = [];
   minted = new Map();
+  allowed.clear();
   outside.send = playBatches as never;
   outside.query = answerQuery as never;
   outside.read = answerQuote as never;
@@ -453,6 +461,32 @@ describe.each(Object.entries(contests))("a run on %s", (_, contest) => {
       expect(heldBack(ran)).toEqual([]);
       expect(tradesOn(0).some(({ outcome, action }) => outcome === no(0) && action === "buy")).toBe(true);
       expect(priceOf(no(0))).toBeGreaterThan(1);
+    });
+
+    it("stops at the number when the pool has changed since the quote, and keeps the rest of the money", async () => {
+      pools = [seeded(yes(0), 0.3), seeded(no(0), 0.7)];
+      const plan: Plan = {
+        numbers: { 0: 0.005 },
+        amount: 4000,
+        meanwhile: () => (pools = [pools[0], seeded(no(0), 0.705)]), // so the last of it is asked for
+      };
+      const start = pools;
+      await run(plan);
+      const alone = trades;
+      const bought = alone.find(({ outcome, action }) => outcome === no(0) && action === "buy")!;
+      expect(bought.size).toBeGreaterThan(20);
+
+      pools = start;
+      outside.send = ((batches: CallBatchesInput) => {
+        const more = { from: tickOf(1.06), to: tickOf(50), liquidity: 5_000n * ONE };
+        pools = pools.map((p) => (p.token === no(0) ? { ...p, positions: [...p.positions.slice(0, 1), more] } : p));
+        return playBatches(batches);
+      }) as never;
+      await run(plan);
+      expect(trades).toEqual(alone);
+      expect(priceOf(no(0))).toBeLessThan(0.995 + 0.021);
+      expect([...allowed.values()]).toContain(0n);
+      expect([...allowed.values()].filter((left) => left > 0n)).toEqual([]);
     });
 
     it("holds back a buy in a pool that is already past the number", async () => {

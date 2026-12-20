@@ -194,6 +194,8 @@ export interface UniswapQuoteTradeResult {
   sellAmount: string;
   swapType: "buy" | "sell";
   fee: number; // Uniswap V3 fee tier (100, 500, 3000, 10000)
+  /** With the person's number: the pool price the swap may not go past, 0 when no price is that far */
+  sqrtPriceLimitX96?: bigint;
   gasEstimate?: bigint;
 }
 

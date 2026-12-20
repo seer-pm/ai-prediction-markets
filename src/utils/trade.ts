@@ -34,6 +34,8 @@ export const getQuoteTradeCalls = (
       return [
         ...getTradeApprovals7702(tradeExecutor, quote),
         { ...getUniswapTradeExecution(quote, tradeExecutor), sale: saleName?.(quote) },
+        // A swap that stops at its limit, or where the pool's money ends, leaves part of the approval unused
+        ...(quote.sqrtPriceLimitX96 !== undefined ? getTradeApprovals7702(tradeExecutor, quote, 0n) : []),
       ];
     })
     .flat();
