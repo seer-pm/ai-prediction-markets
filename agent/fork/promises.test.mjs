@@ -363,7 +363,7 @@ test('4: a market that is not in the file is left alone, also when Yes and No co
   numbers({ 5: 0.9 });
   const { file, plan, out } = await buy(30);
   assert.deepEqual(marketsOf(plan).map((m) => m.number), [6]);
-  assert.ok(!/worse price than your number/.test(out), 'it was not even considered');
+  assert.ok(!out.includes(market.project), 'it was not even considered');
   ok(await me.run(file, 30));
   assert.equal(await held(), had);
   other.clean();
