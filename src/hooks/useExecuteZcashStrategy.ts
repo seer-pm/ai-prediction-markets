@@ -7,6 +7,7 @@ import {
   ZCASH_QUOTE_ATTEMPTS,
   type ZcashQuoteFailure,
 } from "@/lib/trade/getZcashQuote";
+import { settleZcashPresale } from "@/lib/trade/zcashRows";
 import { allocateZcashBudget, getZcashMinMint } from "@/utils/zcashBudget";
 import {
   BatchTxResult,
@@ -20,9 +21,8 @@ import { noTradeError, TradeError } from "@/utils/errors";
 import { safeParseUnits } from "@/utils/format";
 import { refreshAfterOwnTrade } from "@/utils/freshData";
 import { getQuoteTradeCalls } from "@/utils/trade";
-import { NO_INDEX, YES_INDEX } from "@/utils/zcashMarkets";
 import { useMutation } from "@tanstack/react-query";
-import { Address, formatUnits } from "viem";
+import { Address } from "viem";
 import { splitFromRouter } from "./useExecuteL2Strategy";
 import { useTxProgress } from "./useTxProgress";
 
@@ -84,17 +84,6 @@ const executeZcashStrategy = async ({
     });
   let prunedCalls = 0;
 
-  const sellTokenMapping = sellFromBalanceQuotes.reduce(
-    (acc, result) => {
-      acc[result.sellToken.toLowerCase()] = {
-        sellAmount: BigInt(result.sellAmount),
-        value: BigInt(result.value),
-      };
-      return acc;
-    },
-    {} as { [key: string]: { sellAmount: bigint; value: bigint } },
-  );
-
   if (sellFromBalanceQuotes.length) {
     const sellFromBalanceCalls = getQuoteTradeCalls(tradeExecutor, sellFromBalanceQuotes);
     const sellInput: CallBatchesInput = [];
@@ -121,26 +110,7 @@ const executeZcashStrategy = async ({
 
   // 2. Fold the pre-sale into each row: the tokens are gone and the pools have already moved, so
   //    the remaining headroom shrinks by exactly what was sold.
-  const proceedsByMarket: { [marketId: string]: bigint } = {};
-  const settledTableData = tableData.map((initialRow) => {
-    const row = { ...initialRow };
-    for (const index of [YES_INDEX, NO_INDEX]) {
-      const token = row.wrappedTokens[index]?.toLowerCase();
-      const data = token ? sellTokenMapping[token] : undefined;
-      if (!data) continue;
-
-      const sold = Number(formatUnits(data.sellAmount, DECIMALS));
-      if (index === YES_INDEX) {
-        row.volumeUntilYesPrice = Math.max(0, row.volumeUntilYesPrice - sold);
-        row.yesBalance = row.yesBalance ? row.yesBalance - data.sellAmount : row.yesBalance;
-      } else {
-        row.volumeUntilNoPrice = Math.max(0, row.volumeUntilNoPrice - sold);
-        row.noBalance = row.noBalance ? row.noBalance - data.sellAmount : row.noBalance;
-      }
-      proceedsByMarket[row.marketId] = (proceedsByMarket[row.marketId] ?? 0n) + data.value;
-    }
-    return row;
-  });
+  const { settledTableData, proceedsByMarket } = settleZcashPresale(tableData, sellFromBalanceQuotes);
 
   // 3. Divide the mint amount equally across the markets the user predicted and that still have a
   //    move to make. Each row's own pre-sale proceeds are added on top of its slice.

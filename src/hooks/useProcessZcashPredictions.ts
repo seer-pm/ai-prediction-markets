@@ -1,12 +1,9 @@
-import { ZcashRow, ZcashTableData } from "@/types";
-import { ARB_SUM_THRESHOLD, MIN_PRICE } from "@/utils/constants";
+import { zcashRows } from "@/lib/trade/zcashRows";
+import { ZcashRow } from "@/types";
 import { isSettled } from "@/utils/freshData";
-import { NO_INDEX, YES_INDEX } from "@/utils/zcashMarkets";
-import { getZcashRoundMarketByTitle, type ZcashRoundId } from "@/utils/zcashRounds";
+import type { ZcashRoundId } from "@/utils/zcashRounds";
 import { useCallback, useMemo } from "react";
-import { zeroAddress } from "viem";
 import { useWalletAccount } from "@/stores/walletHoldStore";
-import { getVolumeUntilPrice } from "../lib/trade/getVolumeUntilPrice";
 import type { PricesState } from "@/components/contest/OldPricesNotice";
 import { useCheckTradeExecutorCreated } from "./useCheckTradeExecutorCreated";
 import { useTokensBalances } from "./useTokensBalances";
@@ -16,112 +13,8 @@ import {
   type GetZcashMarketsDataApiResult,
 } from "./useZcashMarketsData";
 
-type Balances = { [token: string]: bigint } | undefined;
-type Predictions = { [project: string]: ZcashRow };
-
 const pricesOf = (data: GetZcashMarketsDataApiResult | undefined) =>
   data && Object.keys(data.marketsData ?? {}).length ? data : undefined;
-
-/** One row per proposal, with how much it takes to move each of its pools to the user's number. */
-const toRows = (
-  data: GetZcashMarketsDataApiResult,
-  projectToPredictionMapping: Predictions,
-  balanceMapping: Balances,
-  roundId: ZcashRoundId,
-): ZcashTableData[] =>
-  Object.entries(data.marketsData).map(([project, marketPoolData]) => {
-    const prediction = projectToPredictionMapping[project.toLowerCase()];
-    const { id: marketId, yesPrice, noPrice, yesPool, noPool } = marketPoolData;
-    const market = data.markets.find((market) => market.id === marketId);
-    const ballot = getZcashRoundMarketByTitle(roundId, project);
-
-    // Prediction-independent arbitrage bounds: when YES+NO>1 we can mint a
-    // complete set and sell both sides until each pool reaches its
-    // proportional share of 1 (target_yes = yesPrice/sum, target_no = noPrice/sum).
-    const sumPrice = (yesPrice ?? 0) + (noPrice ?? 0);
-    const isArb = sumPrice > 1 + ARB_SUM_THRESHOLD;
-    const volumeUntilYesEqual =
-      isArb && yesPool && yesPrice && market
-        ? getVolumeUntilPrice(
-            yesPool,
-            yesPrice / sumPrice,
-            market.wrappedTokens[YES_INDEX],
-            "sell",
-          )
-        : 0;
-    const volumeUntilNoEqual =
-      isArb && noPool && noPrice && market
-        ? getVolumeUntilPrice(noPool, noPrice / sumPrice, market.wrappedTokens[NO_INDEX], "sell")
-        : 0;
-
-    const base = {
-      project,
-      applicant: ballot?.applicant ?? "",
-      requestedUsd: ballot?.requestedUsd ?? 0,
-      tier: ballot?.tier ?? "",
-      yesPrice,
-      noPrice,
-      marketId,
-      volumeUntilYesEqual,
-      volumeUntilNoEqual,
-      yesBalance: balanceMapping?.[market?.wrappedTokens?.[YES_INDEX] ?? ""],
-      noBalance: balanceMapping?.[market?.wrappedTokens?.[NO_INDEX] ?? ""],
-      wrappedTokens: market?.wrappedTokens ?? [],
-      collateralToken: market?.collateralToken ?? zeroAddress,
-    };
-
-    if (!prediction) {
-      return {
-        ...base,
-        predictedProbability: null,
-        yesDifference: null,
-        noDifference: null,
-        hasPrediction: false,
-        volumeUntilYesPrice: 0,
-        volumeUntilNoPrice: 0,
-      };
-    }
-
-    // The prediction is the YES target price outright. `MIN_PRICE` keeps the bound off the
-    // extremes — a pool cannot be sold to 0 — the same guard `useProcessOriginalityPredictions`
-    // applies to its scalar pairs.
-    const yesTarget = Math.min(Math.max(prediction.probability, MIN_PRICE), 1 - MIN_PRICE);
-    const noTarget = 1 - yesTarget;
-
-    const yesDifference = yesPrice === null ? null : yesTarget - yesPrice;
-    const noDifference = noPrice === null ? null : noTarget - noPrice;
-    // `!= null` rather than a truthiness check: a difference of exactly 0 is a real answer
-    // ("this side is already where the number would put it") and must not be confused with "no
-    // price".
-    const volumeUntilYesPrice =
-      yesPool && yesDifference != null && yesDifference !== 0 && market
-        ? getVolumeUntilPrice(
-            yesPool,
-            yesTarget,
-            market.wrappedTokens[YES_INDEX],
-            yesDifference > 0 ? "buy" : "sell",
-          )
-        : 0;
-    const volumeUntilNoPrice =
-      noPool && noDifference != null && noDifference !== 0 && market
-        ? getVolumeUntilPrice(
-            noPool,
-            noTarget,
-            market.wrappedTokens[NO_INDEX],
-            noDifference > 0 ? "buy" : "sell",
-          )
-        : 0;
-
-    return {
-      ...base,
-      predictedProbability: prediction.probability,
-      yesDifference,
-      noDifference,
-      hasPrediction: true,
-      volumeUntilYesPrice,
-      volumeUntilNoPrice,
-    };
-  });
 
 /**
  * Turns a predictions CSV into one row per Zcash proposal.
@@ -187,13 +80,13 @@ export const useProcessZcashPredictions = (predictions: ZcashRow[], roundId: Zca
   }, [data?.marketsData]);
 
   const processedData = useMemo(
-    () => pricesOf(data) && toRows(data!, projectToPredictionMapping, balanceMapping, roundId),
+    () => pricesOf(data) && zcashRows(data!, projectToPredictionMapping, balanceMapping, roundId),
     [data, projectToPredictionMapping, balanceMapping, roundId],
   );
 
   // For a run: the same rows, from prices read when it is called
   const readRows = useCallback(
-    async () => toRows(await readZcashPricesForRun(roundId), projectToPredictionMapping, balanceMapping, roundId),
+    async () => zcashRows(await readZcashPricesForRun(roundId), projectToPredictionMapping, balanceMapping, roundId),
     [projectToPredictionMapping, balanceMapping, roundId],
   );
   const prices: PricesState = {

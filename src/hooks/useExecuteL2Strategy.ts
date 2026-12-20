@@ -1,5 +1,3 @@
-import { erc20Abi } from "@/abis/erc20Abi";
-import { RouterAbi } from "@/abis/RouterAbi";
 import { queryClient, TRADE_RUN_MUTATION_KEY } from "@/config/queryClient";
 import { toastifyBatchTxSessionKey, toastSuccess, waitForSentBlock, UNWIND_MIN_PERMISSION_SECONDS } from "@/lib/toastify";
 import { CallBatchesInput, L2TradeProps, TxStateChange } from "@/types";
@@ -14,73 +12,19 @@ import {
 } from "@/utils/constants";
 import { useMutation } from "@tanstack/react-query";
 import { useTxProgress } from "./useTxProgress";
-import { Address, encodeFunctionData, parseUnits } from "viem";
+import { Address, parseUnits } from "viem";
 import { Execution } from "./useCheck7702Support";
 import { getL2BuyQuotes } from "@/lib/trade/getQuote";
 import { withdrawFundSessionKey, withRunLock } from "@/lib/on-chain/sessionKey";
 import { describeSellFailure, getQuoteTradeCalls } from "@/utils/trade";
 import { l2MarketOutcomes } from "@/utils/l2MarketOutcomes";
 import { noTradeError } from "@/utils/errors";
+import { mergeFromRouter, redeemFromRouter, splitFromRouter } from "@/lib/on-chain/routerCalls";
+
+// Other contests' hooks take these from here
+export { mergeFromRouter, redeemFromRouter, splitFromRouter };
 
 const collateral = COLLATERAL_TOKENS[CHAIN_ID].primary;
-
-export function splitFromRouter(
-  router: Address,
-  amount: bigint,
-  marketId: Address,
-  token: Address,
-): Execution[] {
-  return [
-    {
-      to: token,
-      value: 0n,
-      data: encodeFunctionData({
-        abi: erc20Abi,
-        functionName: "approve",
-        args: [router, amount],
-      }),
-    },
-    {
-      to: router,
-      value: 0n,
-      data: encodeFunctionData({
-        abi: RouterAbi,
-        functionName: "splitPosition",
-        args: [collateral.address, marketId, amount],
-      }),
-    },
-  ];
-}
-
-export function mergeFromRouter(
-  router: Address,
-  amount: bigint,
-  marketId: Address,
-  tokens: Address[],
-): Execution[] {
-  return [
-    ...tokens.map((token) => {
-      return {
-        to: token,
-        value: 0n,
-        data: encodeFunctionData({
-          abi: erc20Abi,
-          functionName: "approve",
-          args: [router, amount],
-        }),
-      };
-    }),
-    {
-      to: router,
-      value: 0n,
-      data: encodeFunctionData({
-        abi: RouterAbi,
-        functionName: "mergePositions",
-        args: [collateral.address, marketId, amount],
-      }),
-    },
-  ];
-}
 
 /**
  * Builds the merge batches that undo a mint when a later phase of a strategy aborts, so a failed
@@ -133,36 +77,6 @@ export async function getUnwindMintCalls(
   }
 
   return input;
-}
-
-export function redeemFromRouter(
-  router: Address,
-  collateralToken: Address,
-  marketId: Address,
-  tokens: Address[],
-  outcomeIndexes: bigint[],
-  amounts: bigint[],
-): Execution[] {
-  return [
-    ...tokens.map((token, i) => ({
-      to: token,
-      value: 0n,
-      data: encodeFunctionData({
-        abi: erc20Abi,
-        functionName: "approve",
-        args: [router, amounts[i]],
-      }),
-    })),
-    {
-      to: router,
-      value: 0n,
-      data: encodeFunctionData({
-        abi: RouterAbi,
-        functionName: "redeemPositions",
-        args: [collateralToken, marketId, outcomeIndexes, amounts],
-      }),
-    },
-  ];
 }
 
 // redeemPositions accepts arrays, so a market with many outcomes can be redeemed
