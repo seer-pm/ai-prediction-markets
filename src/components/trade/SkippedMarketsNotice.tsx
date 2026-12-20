@@ -44,8 +44,9 @@ export function SkippedMarketsNotice({
     <Panel tone="info" title={title}>
       {salesOnly && (
         <p className="mb-1.5">
-          The run sold from what you already hold, and that went through. After that no market had a
-          trade left to make, so the amount you entered was not used.
+          The run sold from what you already hold, and that went through.{" "}
+          {notTraded ? "Nothing was traded after it" : "After that no market had a trade left to make"}, so
+          the amount you entered was not used.
         </p>
       )}
       {markets.length > 0 && (

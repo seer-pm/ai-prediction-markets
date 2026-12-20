@@ -14,7 +14,7 @@ import { CHAIN_ID, collateral, DECIMALS, ROUTER_ADDRESSES, VOLUME_MIN } from "@/
 import { noTradeError } from "@/utils/errors";
 import { safeParseUnits } from "@/utils/format";
 import { refreshAfterOwnTrade } from "@/utils/freshData";
-import { getQuoteTradeCalls, getQuoteTrades, inBatches, NOT_SOLD_SEE_DIALOG, saleNames, SALES_ONLY_SEE_DIALOG, type RunReceipt, ZCASH_SIDES } from "@/utils/trade";
+import { getQuoteTradeCalls, getQuoteTrades, inBatches, NOT_SOLD_SEE_DIALOG, saleNames, salesOnlySeeDialog, type RunReceipt, ZCASH_SIDES } from "@/utils/trade";
 import { NO_INDEX, YES_INDEX } from "@/utils/zcashMarkets";
 import { useMutation } from "@tanstack/react-query";
 import { Address, formatUnits } from "viem";
@@ -158,12 +158,13 @@ export const executeZcashStrategy = async ({
   const finish = async (result: RunReceipt, salesOnly = false) => {
     onStateChange({ phase: "settle", label: "Returning unused gas" });
     await withdrawFundSessionKey();
+    const left = notTraded ? `${notTraded} market${notTraded === 1 ? " was" : "s were"} not traded.` : "";
     toastSuccess({
       title: "Strategy executed",
       subtitle: salesOnly
-        ? SALES_ONLY_SEE_DIALOG
-        : notTraded
-          ? `${notTraded} market${notTraded === 1 ? " was" : "s were"} not traded. See the dialog.`
+        ? salesOnlySeeDialog(left)
+        : left
+          ? `${left} See the dialog.`
           : notSold.length
             ? NOT_SOLD_SEE_DIALOG
             : "",
