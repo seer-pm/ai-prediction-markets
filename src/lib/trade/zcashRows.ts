@@ -5,6 +5,7 @@ import { NO_INDEX, YES_INDEX } from "@/utils/zcashMarkets";
 import { getZcashRoundMarketByTitle, type ZcashRoundId } from "@/utils/zcashRounds";
 import { formatUnits, zeroAddress } from "viem";
 import { getVolumeUntilPrice } from "./getVolumeUntilPrice";
+import { wasHeldBack, type QuoteFailure } from "./settleWithRetry";
 
 /**
  * The row maths of a Zcash grants run, with nothing in it that needs a browser: the website's hooks
@@ -56,6 +57,7 @@ export const zcashRows = (
       marketId,
       volumeUntilYesEqual,
       volumeUntilNoEqual,
+      heldBack: !!(yesPool?.partial || noPool?.partial),
       yesBalance: balanceMapping?.[market?.wrappedTokens?.[YES_INDEX] ?? ""],
       noBalance: balanceMapping?.[market?.wrappedTokens?.[NO_INDEX] ?? ""],
       wrappedTokens: market?.wrappedTokens ?? [],
@@ -122,6 +124,7 @@ export const zcashRows = (
 export const settleZcashPresale = (
   tableData: ZcashTableData[],
   sellFromBalanceQuotes: UniswapQuoteTradeResult[],
+  presaleFailed: QuoteFailure<ZcashTableData>[] = [],
 ) => {
   const sellTokenMapping = sellFromBalanceQuotes.reduce(
     (acc, result) => {
@@ -137,6 +140,7 @@ export const settleZcashPresale = (
   const proceedsByMarket: { [marketId: string]: bigint } = {};
   const settledTableData = tableData.map((initialRow) => {
     const row = { ...initialRow };
+    if (wasHeldBack(initialRow, presaleFailed)) row.heldBack = true;
     for (const index of [YES_INDEX, NO_INDEX]) {
       const token = row.wrappedTokens[index]?.toLowerCase();
       const data = token ? sellTokenMapping[token] : undefined;

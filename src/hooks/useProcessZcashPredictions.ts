@@ -6,7 +6,7 @@ import { useCallback, useMemo } from "react";
 import { useWalletAccount } from "@/stores/walletHoldStore";
 import type { PricesState } from "@/components/contest/OldPricesNotice";
 import { useCheckTradeExecutorCreated } from "./useCheckTradeExecutorCreated";
-import { useTokensBalances } from "./useTokensBalances";
+import { readBalancesForRun, useTokensBalances } from "./useTokensBalances";
 import {
   readZcashPricesForRun,
   useZcashMarketsData,
@@ -84,10 +84,14 @@ export const useProcessZcashPredictions = (predictions: ZcashRow[], roundId: Zca
     [data, projectToPredictionMapping, balanceMapping, roundId],
   );
 
-  // For a run: the same rows, from prices read when it is called
+  // For a run: the same rows, from prices and balances read when it is called
+  const holder = checkResult?.predictedAddress;
   const readRows = useCallback(
-    async () => zcashRows(await readZcashPricesForRun(roundId), projectToPredictionMapping, balanceMapping, roundId),
-    [projectToPredictionMapping, balanceMapping, roundId],
+    async () => {
+      const now = await readZcashPricesForRun(roundId);
+      return zcashRows(now, projectToPredictionMapping, await readBalancesForRun(holder, now.markets), roundId);
+    },
+    [projectToPredictionMapping, holder, roundId],
   );
   const prices: PricesState = {
     asOf: data?.asOf,

@@ -350,6 +350,7 @@ const ZcashGrantsMarkets = ({ roundId }: { roundId: ZcashRoundId }) => {
             <SkippedMarketsNotice
               markets={sellAll.data.skippedMarkets}
               prunedCalls={sellAll.data.prunedCalls}
+              notSold={sellAll.data.notSold}
               retry="Those positions are still in your wallet. Run Sell all again to sell them."
             />
           )

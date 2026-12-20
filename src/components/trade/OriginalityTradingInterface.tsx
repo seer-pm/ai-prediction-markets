@@ -93,7 +93,9 @@ export const OriginalityTradingInterface: React.FC<TradingInterfaceProps> = ({
         executeTradeMutation.data && (
           <SkippedMarketsNotice
             markets={executeTradeMutation.data.skippedMarkets}
+            heldBack={executeTradeMutation.data.heldBackMarkets}
             prunedCalls={executeTradeMutation.data.prunedCalls}
+            notSold={executeTradeMutation.data.notSold}
             retry="Their share of the amount is still in your wallet as their tokens. Run the strategy again to retry them."
           />
         )

@@ -29,7 +29,10 @@ const SwapRouterAbi = [
   },
 ] as const;
 
-/** One swap through one pool of SwapRouter02. */
+/**
+ * One swap through one pool of SwapRouter02. With a price limit it stops there, and what it did not
+ * use never leaves the wallet: the router takes only what the pool asks for.
+ */
 export function getUniswapSwapExecution(
   swap: {
     tokenIn: Address;
@@ -38,13 +41,14 @@ export function getUniswapSwapExecution(
     recipient: Address;
     amountIn: bigint;
     amountOutMinimum: bigint;
+    sqrtPriceLimitX96?: bigint;
   },
   router: Address = UNISWAP_ROUTER_ADDRESSES[CHAIN_ID],
 ): Execution {
   const data = encodeFunctionData({
     abi: SwapRouterAbi,
     functionName: "exactInputSingle",
-    args: [{ ...swap, sqrtPriceLimitX96: 0n }],
+    args: [{ ...swap, sqrtPriceLimitX96: swap.sqrtPriceLimitX96 ?? 0n }],
   });
 
   return {
@@ -71,6 +75,7 @@ export function getUniswapTradeExecution(
       recipient: account,
       amountIn: BigInt(quote.sellAmount),
       amountOutMinimum: (quote.value * (10000n - slippageBps)) / 10000n,
+      sqrtPriceLimitX96: quote.sqrtPriceLimitX96,
     },
     router,
   );

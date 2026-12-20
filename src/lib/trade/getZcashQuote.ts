@@ -11,8 +11,8 @@ export { ZCASH_QUOTE_ATTEMPTS, type ZcashQuoteFailure } from "./planZcashQuotes"
 
 const quoterFor =
   (account: Address): plan.ZcashLegQuoter =>
-  (amount, outcomeToken, collateralToken, action) =>
-    getUniswapQuote(CHAIN_ID, account, amount, outcomeToken, collateralToken, action);
+  (amount, outcomeToken, collateralToken, action, ownPrice) =>
+    getUniswapQuote(CHAIN_ID, account, amount, outcomeToken, collateralToken, action, ownPrice);
 
 type From<T extends (props: never) => unknown> = Omit<Parameters<T>[0], "quote"> & {
   account: Address;

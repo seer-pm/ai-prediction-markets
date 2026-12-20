@@ -35469,7 +35469,7 @@ function getUniswapSwapExecution(swap, router = UNISWAP_ROUTER_ADDRESSES[CHAIN_I
   const data = encodeFunctionData({
     abi: SwapRouterAbi,
     functionName: "exactInputSingle",
-    args: [{ ...swap, sqrtPriceLimitX96: 0n }]
+    args: [{ ...swap, sqrtPriceLimitX96: swap.sqrtPriceLimitX96 ?? 0n }]
   });
   return {
     to: router,
@@ -35502,6 +35502,7 @@ var allocateZcashBudget = ({
     return { ...row, amount: formatUnits(allocation + proceeds, DECIMALS) };
   });
 };
+var zcashSetsToSell = (row, share) => Math.min(row.volumeUntilYesEqual, row.volumeUntilNoEqual, share);
 var zcashRowTradesAt = (row, share) => {
   if (row.hasPrediction && hasZcashEdge(row)) {
     for (const side of ["YES", "NO"]) {
@@ -35510,17 +35511,8 @@ var zcashRowTradesAt = (row, share) => {
       if (Math.min(sideBalance(row, side), sideVolume(row, side)) >= VOLUME_MIN) return true;
     }
   }
-  const volYesEq = row.volumeUntilYesEqual;
-  const volNoEq = row.volumeUntilNoEqual;
-  if (volYesEq >= VOLUME_MIN || volNoEq >= VOLUME_MIN) {
-    const yesBalance = sideBalance(row, "YES");
-    const noBalance = sideBalance(row, "NO");
-    const mint2 = Math.max(0, Math.min(volYesEq - yesBalance, volNoEq - noBalance, share));
-    if (Math.min(volYesEq, yesBalance + mint2) >= VOLUME_MIN || Math.min(volNoEq, noBalance + mint2) >= VOLUME_MIN) {
-      return true;
-    }
-  }
   if (!row.hasPrediction) return false;
+  if (zcashSetsToSell(row, share) >= VOLUME_MIN) return true;
   const plan = planZcashLegs({ ...row, amount: share.toFixed(18) });
   if (!plan) return false;
   switch (plan.kind) {
@@ -35605,6 +35597,20 @@ var planZcashLegs = (row) => {
   return planPaired(row, share);
 };
 
+// src/lib/trade/exactAmount.ts
+var ROUNDING = 10n ** BigInt(DECIMALS - 9);
+var exactAmount = (volume, available) => {
+  const wanted = parseUnits(volume.toFixed(15), DECIMALS);
+  return formatUnits(wanted > available - ROUNDING ? available : wanted, DECIMALS);
+};
+
+// src/lib/trade/ownNumber.ts
+var OutOfBoundsError = class extends Error {
+  constructor() {
+    super("No trade here stays within the number given");
+  }
+};
+
 // src/lib/trade/settleWithRetry.ts
 var QUOTE_ATTEMPTS = 3;
 var RETRY_DELAY_MS = 1e3;
@@ -35612,78 +35618,80 @@ var settleWithRetry = async (items, task) => {
   const values = /* @__PURE__ */ new Map();
   let pending = items.map((item, index2) => ({ item, index: index2 }));
   let failed = [];
+  const final = [];
   for (let attempt = 0; attempt < QUOTE_ATTEMPTS && pending.length; attempt++) {
     if (attempt > 0) await new Promise((resolve2) => setTimeout(resolve2, RETRY_DELAY_MS * attempt));
     const results = await Promise.allSettled(pending.map(({ item }) => task(item)));
     failed = [];
     results.forEach((result, i) => {
       if (result.status === "fulfilled") values.set(pending[i].index, result.value);
-      else failed.push({ ...pending[i], error: result.reason });
+      else {
+        const list = result.reason instanceof OutOfBoundsError ? final : failed;
+        list.push({ ...pending[i], error: result.reason });
+      }
     });
     pending = failed;
   }
   return {
     done: [...values.entries()].sort(([a], [b]) => a - b).map(([index2, value]) => ({ item: items[index2], value })),
-    failed: failed.map(({ item, error }) => ({ item, error }))
+    failed: [...final, ...failed].sort((a, b) => a.index - b.index).map(({ item, error }) => ({ item, error }))
   };
 };
+var wasHeldBack = (row, presaleFailed) => presaleFailed.some((failure) => failure.row === row && failure.error instanceof OutOfBoundsError);
 
 // src/lib/trade/planZcashQuotes.ts
-var toAmount = (value) => value.toFixed(15);
+var rowBudget = (row) => parseUnits(row.amount ?? "0", DECIMALS);
+var rowBalance = (row, side) => (side === "YES" ? row.yesBalance : row.noBalance) ?? 0n;
 var quoteLeg = async ({
   quote,
   row,
   side,
   action,
-  volume
+  volume,
+  available,
+  isSet = false
 }) => {
   if (!(volume >= VOLUME_MIN)) return null;
   const token = row.wrappedTokens[sideIndex(side)];
   if (!token) return null;
+  const number = row.predictedProbability;
+  if (number === null) return null;
+  const ownPrice = side === "YES" ? number : 1 - number;
   return quote(
-    toAmount(volume),
+    exactAmount(volume, available),
     { address: token, symbol: side, decimals: DECIMALS },
     { address: row.collateralToken, symbol: row.project, decimals: DECIMALS },
-    action
+    action,
+    isSet ? void 0 : ownPrice
   );
 };
 var arbSellZcashQuotes = async ({
   quote,
   row
 }) => {
-  const volYes = row.volumeUntilYesEqual;
-  const volNo = row.volumeUntilNoEqual;
-  if (volYes < VOLUME_MIN && volNo < VOLUME_MIN) return null;
-  const yesBal = sideBalance(row, "YES");
-  const noBal = sideBalance(row, "NO");
-  const cap = Number(row.amount ?? "0");
-  const mintAmount = Math.max(0, Math.min(volYes - yesBal, volNo - noBal, cap));
-  const sellYes = Math.min(volYes, yesBal + mintAmount);
-  const sellNo = Math.min(volNo, noBal + mintAmount);
-  const [yesQuote, noQuote] = await Promise.all([
-    quoteLeg({ quote, row, side: "YES", action: "sell", volume: sellYes }),
-    quoteLeg({ quote, row, side: "NO", action: "sell", volume: sellNo })
-  ]);
-  const quotes = [yesQuote, noQuote].filter(Boolean);
-  if (!quotes.length) return null;
-  return {
-    quoteType: "arb-sell",
-    quotes,
-    row,
-    mintAmount: toAmount(mintAmount)
-  };
+  const size5 = zcashSetsToSell(row, Number(row.amount ?? "0"));
+  if (size5 < VOLUME_MIN) return null;
+  const mint2 = exactAmount(size5, rowBudget(row));
+  const minted = parseUnits(mint2, DECIMALS);
+  const sellSide = (side) => quoteLeg({ quote, row, side, action: "sell", volume: size5, available: minted, isSet: true });
+  const [yesQuote, noQuote] = await Promise.all([sellSide("YES"), sellSide("NO")]);
+  if (!yesQuote || !noQuote || yesQuote.value + noQuote.value < minted) return null;
+  return { quoteType: "arb-sell", quotes: [yesQuote, noQuote], row, mintAmount: mint2 };
 };
 var pairedZcashQuotes = async ({
   quote,
   row,
   plan
 }) => {
+  const mint2 = exactAmount(plan.mintAmount, rowBudget(row));
+  const minted = parseUnits(mint2, DECIMALS);
   const sellQuote = await quoteLeg({
     quote,
     row,
     side: plan.sellSide,
     action: "sell",
-    volume: plan.sellVolume
+    volume: plan.sellVolume,
+    available: rowBalance(row, plan.sellSide) + minted
   });
   const proceeds = sellQuote ? Number(formatUnits(sellQuote.value, DECIMALS)) : 0;
   const buyQuote = await quoteLeg({
@@ -35691,7 +35699,8 @@ var pairedZcashQuotes = async ({
     row,
     side: plan.buySide,
     action: "buy",
-    volume: Math.min(plan.buyCeiling, plan.cashAfterMint + proceeds)
+    volume: Math.min(plan.buyCeiling, plan.cashAfterMint + proceeds),
+    available: rowBudget(row) - minted + (sellQuote?.value ?? 0n)
   });
   const quotes = [sellQuote, buyQuote].filter(Boolean);
   if (!quotes.length) return null;
@@ -35699,7 +35708,7 @@ var pairedZcashQuotes = async ({
     quoteType: "paired",
     quotes,
     row,
-    mintAmount: toAmount(plan.mintAmount)
+    mintAmount: mint2
   };
 };
 var dualBuyZcashQuotes = async ({
@@ -35707,9 +35716,11 @@ var dualBuyZcashQuotes = async ({
   row,
   plan
 }) => {
+  const budget = rowBudget(row);
+  const left = budget - parseUnits(exactAmount(plan.yesVolume, budget), DECIMALS);
   const [yesQuote, noQuote] = await Promise.all([
-    quoteLeg({ quote, row, side: "YES", action: "buy", volume: plan.yesVolume }),
-    quoteLeg({ quote, row, side: "NO", action: "buy", volume: plan.noVolume })
+    quoteLeg({ quote, row, side: "YES", action: "buy", volume: plan.yesVolume, available: budget }),
+    quoteLeg({ quote, row, side: "NO", action: "buy", volume: plan.noVolume, available: left })
   ]);
   const quotes = [yesQuote, noQuote].filter(Boolean);
   if (!quotes.length) return null;
@@ -35720,21 +35731,24 @@ var dualSellZcashQuotes = async ({
   row,
   plan
 }) => {
+  const mint2 = exactAmount(plan.mintAmount, rowBudget(row));
+  const minted = parseUnits(mint2, DECIMALS);
   const [yesQuote, noQuote] = await Promise.all([
-    quoteLeg({ quote, row, side: "YES", action: "sell", volume: plan.yesVolume }),
-    quoteLeg({ quote, row, side: "NO", action: "sell", volume: plan.noVolume })
+    quoteLeg({ quote, row, side: "YES", action: "sell", volume: plan.yesVolume, available: rowBalance(row, "YES") + minted }),
+    quoteLeg({ quote, row, side: "NO", action: "sell", volume: plan.noVolume, available: rowBalance(row, "NO") + minted })
   ]);
   const quotes = [yesQuote, noQuote].filter(Boolean);
   if (!quotes.length) return null;
-  return { quoteType: "dual-sell", quotes, row, mintAmount: toAmount(plan.mintAmount) };
+  return { quoteType: "dual-sell", quotes, row, mintAmount: mint2 };
 };
 var compareZcashQuotes = async ({
   quote,
   row
 }) => {
+  if (!row.hasPrediction) return null;
+  if (row.heldBack) throw new OutOfBoundsError();
   const arb = await arbSellZcashQuotes({ quote, row });
   if (arb) return arb;
-  if (!row.hasPrediction) return null;
   const plan = planZcashLegs(row);
   if (!plan) return null;
   switch (plan.kind) {
@@ -35753,10 +35767,10 @@ var getSellFromBalanceForSide = async ({
 }) => {
   const difference = sideDifference(row, side);
   if (difference == null || difference >= 0) return null;
-  const balance = side === "YES" ? row.yesBalance ?? 0n : row.noBalance ?? 0n;
+  const balance = rowBalance(row, side);
   if (!balance) return null;
   const volume = Math.min(Number(formatUnits(balance, DECIMALS)), sideVolume(row, side));
-  return quoteLeg({ quote, row, side, action: "sell", volume });
+  return quoteLeg({ quote, row, side, action: "sell", volume, available: balance });
 };
 var getSellFromBalanceZcashQuotes = async ({
   quote,
@@ -35920,6 +35934,7 @@ var zcashRows = (data, projectToPredictionMapping, balanceMapping, roundId) => O
     marketId,
     volumeUntilYesEqual,
     volumeUntilNoEqual,
+    heldBack: !!(yesPool?.partial || noPool?.partial),
     yesBalance: balanceMapping?.[market?.wrappedTokens?.[YES_INDEX] ?? ""],
     noBalance: balanceMapping?.[market?.wrappedTokens?.[NO_INDEX] ?? ""],
     wrappedTokens: market?.wrappedTokens ?? [],
@@ -35962,7 +35977,7 @@ var zcashRows = (data, projectToPredictionMapping, balanceMapping, roundId) => O
     volumeUntilNoPrice
   };
 });
-var settleZcashPresale = (tableData, sellFromBalanceQuotes) => {
+var settleZcashPresale = (tableData, sellFromBalanceQuotes, presaleFailed = []) => {
   const sellTokenMapping = sellFromBalanceQuotes.reduce(
     (acc, result) => {
       acc[result.sellToken.toLowerCase()] = {
@@ -35976,6 +35991,7 @@ var settleZcashPresale = (tableData, sellFromBalanceQuotes) => {
   const proceedsByMarket = {};
   const settledTableData = tableData.map((initialRow) => {
     const row = { ...initialRow };
+    if (wasHeldBack(initialRow, presaleFailed)) row.heldBack = true;
     for (const index2 of [YES_INDEX, NO_INDEX]) {
       const token = row.wrappedTokens[index2]?.toLowerCase();
       const data = token ? sellTokenMapping[token] : void 0;
@@ -36209,13 +36225,13 @@ function exactSale(wanted, held) {
   const off = wanted > held ? wanted - held : held - wanted;
   return off <= held / 10n ** 12n + 1000n ? held : wanted;
 }
-var ROUNDING = 1e-4;
+var ROUNDING2 = 1e-4;
 var ownValue = (side, probability) => side === "YES" ? probability : 1 - probability;
-var ownFloor = (amountIn, side, probability, fee) => parseUnits((Number(formatUnits(amountIn, 18)) * ownValue(side, probability) * (1 - fee / 1e6 - ROUNDING)).toFixed(18), 18);
+var ownFloor = (amountIn, side, probability, fee) => parseUnits((Number(formatUnits(amountIn, 18)) * ownValue(side, probability) * (1 - fee / 1e6 - ROUNDING2)).toFixed(18), 18);
 var fitsNumber = (legs, probability) => legs.every((leg) => {
   if (leg.do !== "swap") return true;
   if (leg.action === "sell") return BigInt(leg.minOut) >= ownFloor(BigInt(leg.amountIn), leg.side, probability, leg.fee);
-  return Number(leg.amountIn) <= Number(leg.out) * ownValue(leg.side, probability) * (1 + leg.fee / 1e6 + ROUNDING);
+  return Number(leg.amountIn) <= Number(leg.out) * ownValue(leg.side, probability) * (1 + leg.fee / 1e6 + ROUNDING2);
 });
 function protect(legs, probability) {
   return legs.map((leg) => {

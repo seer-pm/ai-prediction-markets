@@ -39,12 +39,12 @@ export function getApprovals7702({ tokensAddresses, spender, amounts }: Approval
   return calls;
 }
 
-export function getTradeApprovals7702(account: Address, quote: UniswapQuoteTradeResult) {
+export function getTradeApprovals7702(account: Address, quote: UniswapQuoteTradeResult, amount = BigInt(quote.sellAmount)) {
   return getApprovals7702({
     tokensAddresses: [quote.sellToken],
     account,
     spender: UNISWAP_ROUTER_ADDRESSES[CHAIN_ID],
-    amounts: BigInt(quote.sellAmount),
+    amounts: amount,
     chainId: CHAIN_ID,
   });
 }

@@ -26,7 +26,9 @@ import {
 import { l2MarketOutcomes, l2OutcomeTokens } from "@/utils/l2MarketOutcomes";
 import pLimit from "p-limit";
 import { Address, encodeFunctionData, formatUnits, parseUnits, zeroAddress } from "viem";
+import { exactAmount } from "./exactAmount";
 import { getUniswapQuoteFast } from "./getQuoteFast";
+import { OutOfBoundsError } from "./ownNumber";
 import { settleWithRetry, type QuoteFailure } from "./settleWithRetry";
 
 export const getUniswapQuote: QuoteTradeFn = getUniswapQuoteFast;
@@ -667,6 +669,9 @@ const getBoundedOriginalityQuote = async ({
 
   if (Number(cappedVolume) < VOLUME_MIN) return null;
 
+  const number = row.predictedOriginality;
+  if (number === null) return null;
+
   return getUniswapQuote(
     chainId,
     account,
@@ -682,6 +687,7 @@ const getBoundedOriginalityQuote = async ({
       decimals: DECIMALS,
     },
     action,
+    side === "UP" ? number : 1 - number,
   );
 };
 
@@ -785,11 +791,11 @@ const dualSellOriginalityQuotes = async ({
   return [up, down].filter(Boolean) as UniswapQuoteTradeResult[];
 };
 
-// UP+DOWN>1 arbitrage: mint a complete set and sell both sides until each pool
-// reaches its proportional share of 1. Ignores the user's prediction. Existing
-// token balances are sold first (free), so we only mint the symmetric remainder.
-// A sell that fails to quote fails the row (retried, then named) rather than
-// selling one side alone.
+// UP+DOWN>1 arbitrage: mint complete sets and sell both sides until each pool reaches its
+// proportional share of 1. Only sets minted here are sold, never what is already held: a holding is
+// sold down to the person's number and no further (`getSellFromBalanceQuotes`). Null when the sets
+// would not bring back what they cost. A sell that fails to quote fails the row (retried, then
+// named) rather than selling one side alone.
 const arbSellOriginalityQuotes = async ({
   account,
   row,
@@ -797,50 +803,23 @@ const arbSellOriginalityQuotes = async ({
   account: Address;
   row: OriginalityTableData;
 }): Promise<OriginalityQuoteResult | null> => {
-  const volUp = row.volumeUntilUpEqual;
-  const volDown = row.volumeUntilDownEqual;
+  const size = Math.min(row.volumeUntilUpEqual, row.volumeUntilDownEqual, Number(row.amount ?? "0"));
+  if (size < VOLUME_MIN) return null;
+  const mint = exactAmount(size, parseUnits(row.amount ?? "0", DECIMALS));
 
-  // No headroom on either side to push the sum back toward 1.
-  if (volUp < VOLUME_MIN && volDown < VOLUME_MIN) return null;
+  const sellSide = (symbol: TradeSide) =>
+    getUniswapQuote(
+      CHAIN_ID,
+      account,
+      mint,
+      { address: row.wrappedTokens[symbol === "UP" ? 1 : 0], symbol, decimals: DECIMALS },
+      { address: row.collateralToken, symbol: row.repo, decimals: DECIMALS },
+      "sell",
+    );
+  const quotes = await Promise.all([sellSide("UP"), sellSide("DOWN")]);
+  if (quotes[0].value + quotes[1].value < parseUnits(mint, DECIMALS)) return null;
 
-  const upBal = Number(formatUnits(row.upBalance ?? 0n, DECIMALS));
-  const downBal = Number(formatUnits(row.downBalance ?? 0n, DECIMALS));
-  const cap = Number(row.amount ?? "0"); // per-repo collateral available to mint
-
-  // Mint only the symmetric headroom left after selling tokens already owned.
-  const mintAmount = Math.max(0, Math.min(volUp - upBal, volDown - downBal, cap));
-
-  // Each side sells owned + minted tokens, capped so we never overshoot sum<1.
-  const sellUp = Math.min(volUp, upBal + mintAmount);
-  const sellDown = Math.min(volDown, downBal + mintAmount);
-
-  const [upToken, downToken] = [row.wrappedTokens[1], row.wrappedTokens[0]];
-  const sellQuote = (token: Address, symbol: TradeSide, amount: number) =>
-    amount < VOLUME_MIN
-      ? Promise.resolve(null)
-      : getUniswapQuote(
-          CHAIN_ID,
-          account,
-          amount.toFixed(15),
-          { address: token, symbol, decimals: DECIMALS },
-          { address: row.collateralToken, symbol: row.repo, decimals: DECIMALS },
-          "sell",
-        );
-
-  const [upSell, downSell] = await Promise.all([
-    sellQuote(upToken, "UP", sellUp),
-    sellQuote(downToken, "DOWN", sellDown),
-  ]);
-
-  const quotes = [upSell, downSell].filter(Boolean) as UniswapQuoteTradeResult[];
-  if (!quotes.length) return null;
-
-  return {
-    quoteType: "arb-sell",
-    quotes,
-    row,
-    mintAmount: mintAmount.toFixed(15),
-  };
+  return { quoteType: "arb-sell", quotes, row, mintAmount: mint };
 };
 
 const compareOriginalityQuotes = async ({
@@ -850,9 +829,11 @@ const compareOriginalityQuotes = async ({
   account: Address;
   row: OriginalityTableData;
 }): Promise<OriginalityQuoteResult | undefined> => {
-  if (!row.amount) return;
+  // A market without a number in the person's file is never touched.
+  if (!row.amount || !row.hasPrediction) return;
+  if (row.heldBack) throw new OutOfBoundsError();
   const amount = row.amount;
-  // UP+DOWN>1 arbitrage takes priority and ignores the prediction.
+  // UP+DOWN>1 arbitrage takes priority, and does not depend on the number.
   const arbQuote = await arbSellOriginalityQuotes({ account, row });
   if (arbQuote) return arbQuote;
   if (!row.upDifference || !row.downDifference) return;

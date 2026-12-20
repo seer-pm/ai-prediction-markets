@@ -39,3 +39,10 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
   rest from the chain, so never add contest ids or lists to it. It shows only where a market is paid for in the chain's
   own collateral and has not paid out. A new chain needs an entry in `chains.ts`. After any change, run
   `e2e/outcome-trade.test.mjs` (needs `ANVIL`).
+- A run works its sizes out in plain numbers, and a wallet counts to the last unit: pass every amount a run sells, mints or
+  spends through `exactAmount` (`src/lib/trade/exactAmount.ts`) with what the wallet has at that moment. `fullSale.test.ts`
+  plays every contest type on an exact ledger; add a new contest type there.
+- Which pool is a contest's own is said in one place, `src/utils/contestPools.ts`; prices, sizes and quotes all go by it.
+  Never pick a pool by how much is in it, and never work from a list the index may have cut off (it gives 100 items
+  unless asked, 1,000 at most). A run passes the person's number to every quote (`ownPrice`), so that no trade goes past
+  it, and never trades a market without one. `contestRuns.test.ts` plays whole runs; add a new contest type there too.

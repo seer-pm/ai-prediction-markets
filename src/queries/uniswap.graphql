@@ -21,7 +21,7 @@ query GetPools(
     liquidity
     sqrtPrice
     tick
-    ticks {
+    ticks(first: 1000, orderBy: tickIdx) {
       tickIdx
       liquidityNet
     }
@@ -47,5 +47,13 @@ query GetPools(
     block {
       timestamp
     }
+  }
+}
+
+# The rest of a pool's ticks, when it has more than one answer can hold
+query GetPoolTicks($pool: String!, $after: BigInt!) {
+  ticks(first: 1000, orderBy: tickIdx, where: { pool: $pool, tickIdx_gt: $after }) {
+    tickIdx
+    liquidityNet
   }
 }

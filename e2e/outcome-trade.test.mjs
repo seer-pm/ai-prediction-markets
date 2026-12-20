@@ -75,6 +75,7 @@ for (const view of VIEWS) {
         await page.goto(`${SITE}/blank-for-test`); // an open contest page would write its figures back
         await page.evaluate(() => new Promise((resolve, reject) => {
           localStorage.removeItem('deep-own-trade-at');
+          for (const kept of Object.keys(localStorage)) if (/^zcash/i.test(kept)) localStorage.removeItem(kept); // uploaded predictions
           const gone = indexedDB.deleteDatabase('keyval-store');
           gone.onsuccess = resolve;
           gone.onerror = gone.onblocked = () => reject(new Error('the kept figures could not be removed'));
@@ -407,15 +408,11 @@ for (const view of VIEWS) {
         assert.ok(after[SUSDS] > before[SUSDS]);
       });
 
-      await step('bought here, then a contest run sells it down and the rest of the sUSDS is withdrawn', async () => {
-        await openBox();
-        const name = await form.locator('.dp-one-name').getAttribute('title');
-        const bought = await trade('Buy', YES, '5', V3_ROUTER);
-        const price = number(await row.first().locator('.dp-val').first().innerText()) / 100;
+      /** A contest run on the page's first outcome, aiming at `price` */
+      const contestRun = async (name, price) => {
         await page.getByRole('button', { name: 'Upload predictions' }).filter({ visible: true }).first().click();
-        // A little under the market: the run sells some of what is held, down to this price
         await page.locator('input[type=file]').setInputFiles({
-          name: 'predictions.csv', mimeType: 'text/csv', buffer: Buffer.from(`project,probability\n"${name}",${(price - 0.02).toFixed(3)}\n`),
+          name: 'predictions.csv', mimeType: 'text/csv', buffer: Buffer.from(`project,probability\n"${name}",${price}\n`),
         });
         const upload = page.getByRole('dialog', { name: 'Upload predictions' });
         await upload.getByRole('button', { name: /^(Done|Close)$/ }).first().click();
@@ -428,6 +425,55 @@ for (const view of VIEWS) {
         await ui.shot('18-run');
         await run.getByRole('button', { name: 'Execute strategy' }).click();
         await run.getByText('Strategy executed').waitFor({ timeout: 180_000 });
+        return run;
+      };
+      // Held from before, and one unit too many once it has been through a plain number
+      const HELD = 5_925_823_273_770_238_598n;
+      const withPosition = async () => {
+        await chain.deal(holder, tokens[YES], HELD);
+        await reload();
+        await openBox();
+        return form.locator('.dp-one-name').getAttribute('title');
+      };
+
+      await step('a contest run that sells a whole position sells it to the last unit', async () => {
+        assert.ok(parseUnits(Number(formatUnits(HELD, 18)).toFixed(15), 18) > HELD, 'the balance is one that rounds up');
+        const run = await contestRun(await withPosition(), '0.05');
+        assert.equal((await balances())[tokens[YES]], 0n, 'nothing stays behind');
+        assert.equal(await run.getByText(/left out|not sold/).count(), 0);
+      });
+
+      await step('a contest run also sells what came in after the page read the balances', async () => {
+        await openBox();
+        const name = await form.locator('.dp-one-name').getAttribute('title');
+        await pick('Sell');
+        await form.getByText(/Balance\s*0\.00/).waitFor();
+        await chain.deal(holder, tokens[YES], HELD); // bought on Seer, or in another tab
+        await contestRun(name, '0.05');
+        assert.equal((await balances())[tokens[YES]], 0n);
+      });
+
+      await step('a sale the run had to leave out is named, and still held', async () => {
+        const name = await withPosition();
+        await chain.mint(other, market, shares(300));
+        // As the wallet is asked to start the run, someone else sells: the price is gone
+        ui.steps.before = async () => { ui.steps.before = undefined; await chain.tradeV3(other, tokens[YES], SUSDS, shares(20)); };
+        const run = await contestRun(name, '0.05');
+        await run.getByText('1 position was not sold').waitFor();
+        await run.getByText(`Not sold, and still in your trade wallet: ${name} (YES).`).waitFor();
+        await run.getByText(/^Run the strategy again to retry/).waitFor();
+        await ui.shot('21-not-sold');
+        assert.ok((await balances())[tokens[YES]] >= HELD, 'the position is still there');
+        assert.equal(await kit.sidewaysOverflow(page), 0);
+      });
+
+      await step('bought here, then a contest run sells it down and the rest of the sUSDS is withdrawn', async () => {
+        await openBox();
+        const name = await form.locator('.dp-one-name').getAttribute('title');
+        const bought = await trade('Buy', YES, '5', V3_ROUTER);
+        const price = number(await row.first().locator('.dp-val').first().innerText()) / 100;
+        // A little under the market: the run sells some of what is held, down to this price
+        const run = await contestRun(name, (price - 0.02).toFixed(3));
         await ui.shot('19-run-done');
         const after = await balances();
         assert.ok(after[tokens[YES]] < bought, `the run sold from it: ${formatUnits(after[tokens[YES]], 18)} of ${formatUnits(bought, 18)}`);

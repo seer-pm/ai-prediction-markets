@@ -739,6 +739,7 @@ export const toastifyBatchTxSessionKey = async (
   let prunedCalls = 0;
   let skippedBatches = 0;
   let completedBatches = 0;
+  const notSold: string[] = [];
 
   try {
     for (let i = 0; i < input.length; i++) {
@@ -759,6 +760,8 @@ export const toastifyBatchTxSessionKey = async (
       onStateChange(progress);
 
       const batch = await executeBatch(calls as Execution[], skipFailCalls);
+      const kept = new Set<unknown>(batch?.calls);
+      for (const call of calls) if (call.sale && !kept.has(call)) notSold.push(call.sale);
 
       if (!batch) {
         // Every call in this batch reverted during simulation.
@@ -776,7 +779,7 @@ export const toastifyBatchTxSessionKey = async (
   } catch (error: any) {
     return { status: false, error, completedBatches };
   }
-  return { status: true, receipt: lastReceipt, executedCalls, prunedCalls, skippedBatches };
+  return { status: true, receipt: lastReceipt, executedCalls, prunedCalls, skippedBatches, notSold };
 };
 
 // Owner-signed counterpart to toastifyBatchTxSessionKey, for trade executors that don't

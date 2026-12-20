@@ -1,12 +1,8 @@
 import { queryClient, TRADE_RUN_MUTATION_KEY } from "@/config/queryClient";
 import { withdrawFundSessionKey, withRunLock } from "@/lib/on-chain/sessionKey";
 import { toastifyBatchTxSessionKey, toastSuccess } from "@/lib/toastify";
-import {
-  getSellFromBalanceZcashQuotes,
-  getZcashQuotes,
-  ZCASH_QUOTE_ATTEMPTS,
-  type ZcashQuoteFailure,
-} from "@/lib/trade/getZcashQuote";
+import { getSellFromBalanceZcashQuotes, getZcashQuotes } from "@/lib/trade/getZcashQuote";
+import { leftOut, nothingPricedError } from "@/lib/trade/settleWithRetry";
 import { settleZcashPresale } from "@/lib/trade/zcashRows";
 import { allocateZcashBudget, getZcashMinMint } from "@/utils/zcashBudget";
 import {
@@ -17,16 +13,14 @@ import {
   ZcashTradeProps,
 } from "@/types";
 import { CHAIN_ID, collateral, DECIMALS, ROUTER_ADDRESSES, VOLUME_MIN } from "@/utils/constants";
-import { noTradeError, TradeError } from "@/utils/errors";
+import { noTradeError } from "@/utils/errors";
 import { safeParseUnits } from "@/utils/format";
 import { refreshAfterOwnTrade } from "@/utils/freshData";
-import { getQuoteTradeCalls } from "@/utils/trade";
+import { getQuoteTradeCalls, getQuoteTrades, inBatches, NOT_SOLD_SEE_DIALOG, saleNames, ZCASH_SIDES } from "@/utils/trade";
 import { useMutation } from "@tanstack/react-query";
 import { Address } from "viem";
 import { splitFromRouter } from "./useExecuteL2Strategy";
 import { useTxProgress } from "./useTxProgress";
-
-const BATCH_SIZE = 100;
 
 /**
  * Build the calls for one run.
@@ -45,23 +39,21 @@ const getTradeExecutorCalls = ({
 }) => {
   const router = ROUTER_ADDRESSES[CHAIN_ID];
 
-  return quoteResults
-    .map(({ quotes, row, mintAmount }) => {
-      const tradeCalls = getQuoteTradeCalls(tradeExecutor, quotes);
-      const mintValue = safeParseUnits(mintAmount ?? "0", DECIMALS);
-      // Skip a wasted splitPosition(0) on branches that only buy, or that sell purely from balance.
-      if (mintValue <= 0n) {
-        return tradeCalls;
-      }
-      return [
-        ...splitFromRouter(router, mintValue, row.marketId as Address, row.collateralToken),
-        ...tradeCalls,
-      ];
-    })
-    .flat();
+  return quoteResults.map(({ quotes, row, mintAmount }) => {
+    const tradeCalls = getQuoteTradeCalls(tradeExecutor, quotes, saleNames([row], ZCASH_SIDES, ({ project }) => project));
+    const mintValue = safeParseUnits(mintAmount ?? "0", DECIMALS);
+    // Skip a wasted splitPosition(0) on branches that only buy, or that sell purely from balance.
+    if (mintValue <= 0n) {
+      return tradeCalls;
+    }
+    return [
+      ...splitFromRouter(router, mintValue, row.marketId as Address, row.collateralToken),
+      ...tradeCalls,
+    ];
+  });
 };
 
-const executeZcashStrategy = async ({
+export const executeZcashStrategy = async ({
   amount,
   readRows,
   tradeExecutor,
@@ -83,18 +75,20 @@ const executeZcashStrategy = async ({
       tableData,
     });
   let prunedCalls = 0;
+  const notSold: string[] = [];
 
   if (sellFromBalanceQuotes.length) {
-    const sellFromBalanceCalls = getQuoteTradeCalls(tradeExecutor, sellFromBalanceQuotes);
-    const sellInput: CallBatchesInput = [];
-    for (let i = 0; i < sellFromBalanceCalls.length; i += BATCH_SIZE) {
-      sellInput.push({
-        calls: sellFromBalanceCalls.slice(i, i + BATCH_SIZE),
-        message: `Selling overvalued tokens from balance batch ${i / BATCH_SIZE + 1}/${Math.ceil(sellFromBalanceCalls.length / BATCH_SIZE)}`,
-        phase: "sell",
-        skipFailCalls: true,
-      });
-    }
+    const sells = getQuoteTrades(
+      tradeExecutor,
+      sellFromBalanceQuotes,
+      saleNames(tableData, ZCASH_SIDES, ({ project }) => project),
+    );
+    const sellInput: CallBatchesInput = inBatches(sells).map((calls, i, all) => ({
+      calls,
+      message: `Selling overvalued tokens from balance batch ${i + 1}/${all.length}`,
+      phase: "sell",
+      skipFailCalls: true,
+    }));
     const sellResult = await toastifyBatchTxSessionKey(
       tradeExecutor,
       sellInput,
@@ -106,11 +100,12 @@ const executeZcashStrategy = async ({
       throw sellResult.error;
     }
     prunedCalls += sellResult.prunedCalls;
+    notSold.push(...(sellResult.notSold ?? []));
   }
 
   // 2. Fold the pre-sale into each row: the tokens are gone and the pools have already moved, so
   //    the remaining headroom shrinks by exactly what was sold.
-  const { settledTableData, proceedsByMarket } = settleZcashPresale(tableData, sellFromBalanceQuotes);
+  const { settledTableData, proceedsByMarket } = settleZcashPresale(tableData, sellFromBalanceQuotes, presaleFailed);
 
   // 3. Divide the mint amount equally across the markets the user predicted and that still have a
   //    move to make. Each row's own pre-sale proceeds are added on top of its slice.
@@ -124,7 +119,8 @@ const executeZcashStrategy = async ({
     account: tradeExecutor,
     tableData: newTableData,
   });
-  const skippedMarkets = skippedMarketNames([...presaleFailed, ...failed]);
+  const { skippedMarkets, heldBackMarkets } = leftOut([...presaleFailed, ...failed], (row) => row.project);
+  const notTraded = skippedMarkets.length + heldBackMarkets.length;
   // Nothing to trade: say whether the amount was too small to split, rather than "No quote found".
   const nothingToTrade = () =>
     noTradeError({
@@ -134,12 +130,8 @@ const executeZcashStrategy = async ({
       symbol: collateral.symbol,
     });
   if (!zcashQuoteResults.length) {
-    // Every market that had something to do failed to price: that, not the amount, is the cause.
     if (failed.length) {
-      throw new TradeError(
-        `${failed.length} market${failed.length === 1 ? "" : "s"} could not be priced, and nothing else had a trade to make.`,
-        `Their quotes failed ${ZCASH_QUOTE_ATTEMPTS} times each, usually a network problem rather than the pools. Nothing was traded in this step; try again in a minute.`,
-      );
+      throw nothingPricedError(failed, ["market", "markets"], "Nothing was traded in this step");
     }
     throw nothingToTrade();
   }
@@ -152,14 +144,11 @@ const executeZcashStrategy = async ({
     throw nothingToTrade();
   }
 
-  const input: CallBatchesInput = [];
-  for (let i = 0; i < tradeExecutorCalls.length; i += BATCH_SIZE) {
-    input.push({
-      calls: tradeExecutorCalls.slice(i, i + BATCH_SIZE),
-      message: `Executing trade batch ${i / BATCH_SIZE + 1}/${Math.ceil(tradeExecutorCalls.length / BATCH_SIZE)}`,
-      skipFailCalls: true,
-    });
-  }
+  const input: CallBatchesInput = inBatches(tradeExecutorCalls).map((calls, i, all) => ({
+    calls,
+    message: `Executing trade batch ${i + 1}/${all.length}`,
+    skipFailCalls: true,
+  }));
 
   const result = await toastifyBatchTxSessionKey(tradeExecutor, input, onStateChange, 15_000_000n);
   if (!result.status) {
@@ -168,27 +157,28 @@ const executeZcashStrategy = async ({
   }
 
   prunedCalls += result.prunedCalls;
+  notSold.push(...(result.notSold ?? []));
 
   onStateChange({ phase: "settle", label: "Returning unused gas" });
   await withdrawFundSessionKey();
   toastSuccess({
     title: "Strategy executed",
-    subtitle: skippedMarkets.length
-      ? `${skippedMarkets.length} market${skippedMarkets.length === 1 ? " was" : "s were"} not traded. See the dialog.`
-      : "",
+    subtitle: notTraded
+      ? `${notTraded} market${notTraded === 1 ? " was" : "s were"} not traded. See the dialog.`
+      : notSold.length
+        ? NOT_SOLD_SEE_DIALOG
+        : "",
   });
-  return { ...result, prunedCalls, skippedMarkets } satisfies ZcashRunResult;
+  return { ...result, prunedCalls, notSold, skippedMarkets, heldBackMarkets } satisfies ZcashRunResult;
 };
 
 /** What the dialog reports after a run that went through. */
 export type ZcashRunResult = Extract<BatchTxResult, { status: true }> & {
   /** Markets whose quotes failed every attempt, by proposal title, so were left out. */
   skippedMarkets: string[];
+  /** Markets where no trade could be sized that stays within the person's number. */
+  heldBackMarkets: string[];
 };
-
-const skippedMarketNames = (failures: ZcashQuoteFailure[]) => [
-  ...new Set(failures.map(({ row }) => row.project)),
-];
 
 const refreshAfterRun = (error?: unknown) => {
   refreshAfterOwnTrade("fetchZcashMarketsData", error);

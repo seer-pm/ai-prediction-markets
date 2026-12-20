@@ -1,3 +1,4 @@
+import { OutOfBoundsError } from "@/lib/trade/ownNumber";
 import { allocateZcashBudget } from "@/utils/zcashBudget";
 import { ZCASH_Q4_MARKETS } from "@/utils/zcashQ4Markets";
 import { TickMath } from "@uniswap/v3-sdk";
@@ -42,13 +43,15 @@ export async function runCases(maths: RunMaths) {
   const count = (name: string) => (counts[name] = (counts[name] ?? 0) + 1);
 
   // Pays a price that moves with the size, and differs per token: enough to notice a swapped leg
-  maths.setQuoter(async (_chain, _account, amount, outcome, collateral, action) => {
+  maths.setQuoter(async (_chain, _account, amount, outcome, collateral, action, ownPrice) => {
+    // Some pools have moved past the number since they were read
+    if (ownPrice !== undefined && parseInt(outcome.address.slice(8, 12), 16) % 29 === 0) throw new OutOfBoundsError();
     const amountIn = parseUnits(amount, 18);
     const price = BigInt(parseInt(outcome.address.slice(2, 8), 16) % 900) + 50n;
     const out = action === "buy" ? (amountIn * 1000n) / price : (amountIn * price) / 1000n;
     const value = (out * 10n ** 21n) / (10n ** 21n + amountIn);
     const [buyToken, sellToken] = action === "buy" ? [outcome.address, collateral.address] : [collateral.address, outcome.address];
-    return { value, decimals: 18, buyToken, sellToken, sellAmount: amountIn.toString(), swapType: action, fee: 100, gasEstimate: 1n };
+    return { value, decimals: 18, buyToken, sellToken, sellAmount: amountIn.toString(), swapType: action, fee: 100, gasEstimate: 1n, sqrtPriceLimitX96: ownPrice === undefined ? undefined : BigInt(Math.round(ownPrice * 1e9)) };
   });
 
   const hashes: string[] = [];
@@ -81,6 +84,7 @@ export async function runCases(maths: RunMaths) {
             token1: first ? COLLATERAL : outcome,
             ticks: ticks.map((tickIdx, k) => ({ tickIdx: String(tickIdx), liquidityNet: String(k % 2 ? -net : net) })),
             feeTier: random() < 0.5 ? "100" : "10000",
+            ...(random() < 0.03 ? { partial: true } : {}),
           },
           price: first ? price0 : 1 / price0,
         };
@@ -101,7 +105,7 @@ export async function runCases(maths: RunMaths) {
     const account = token(900000 + n);
     const rows = maths.zcashRows({ marketsData, markets }, predictions, random() < 0.1 ? undefined : balances, "zcash-q4");
     const presale = await maths.getSellFromBalanceZcashQuotes({ account, tableData: rows });
-    const { settledTableData, proceedsByMarket } = maths.settleZcashPresale(rows, presale.quotes);
+    const { settledTableData, proceedsByMarket } = maths.settleZcashPresale(rows, presale.quotes, presale.failed);
     const amount = ["", "0", "0.5", "5", "50", "1000"][Math.floor(random() * 6)];
     const run = await maths.getZcashQuotes({
       account,
@@ -110,6 +114,7 @@ export async function runCases(maths: RunMaths) {
     const sellAll = await maths.getSellAllZcashQuotes({ account, tableData: rows });
     presale.quotes.forEach(() => count("sold from balance"));
     run.results.forEach((result: any) => count(result.quoteType));
+    [...presale.failed, ...run.failed].forEach(() => count("held back"));
     sellAll.quotes.forEach(() => count("sell all"));
 
     const [first] = markets;

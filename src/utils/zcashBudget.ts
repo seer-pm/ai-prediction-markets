@@ -68,9 +68,8 @@ export const isZcashRowFundable = (row: ZcashTableData) =>
  * child the full amount — these are 37 top-level markets collateralized in sUSDS, so a share spent
  * on one is a share not available to another.
  *
- * A row with no prediction still receives its own sell proceeds to recycle. That is its own money
- * rather than the user's mint, and it is what lets the arbitrage branch fire on a market the user
- * never had a view on.
+ * A row's own sell proceeds are added to its slice: they are its own money rather than the user's
+ * mint.
  *
  * Any slice a row cannot use is simply not spent; it is not redistributed. That keeps the number
  * the user sees under "Per market" true for every market in the run.
@@ -96,6 +95,13 @@ export const allocateZcashBudget = ({
 };
 
 /**
+ * Complete sets to mint and sell where YES and NO together cost more than 1: as many as both pools
+ * take before each is at its proportional share of 1, within what the row may spend.
+ */
+export const zcashSetsToSell = (row: ZcashTableData, share: number) =>
+  Math.min(row.volumeUntilYesEqual, row.volumeUntilNoEqual, share);
+
+/**
  * Whether a row handed `share` sUSDS would put at least one leg in front of the quoter.
  *
  * Mirrors `compareZcashQuotes` in `lib/trade/getZcashQuote`: the YES+NO>1 arbitrage is tried first
@@ -114,21 +120,9 @@ const zcashRowTradesAt = (row: ZcashTableData, share: number): boolean => {
     }
   }
 
-  const volYesEq = row.volumeUntilYesEqual;
-  const volNoEq = row.volumeUntilNoEqual;
-  if (volYesEq >= VOLUME_MIN || volNoEq >= VOLUME_MIN) {
-    const yesBalance = sideBalance(row, "YES");
-    const noBalance = sideBalance(row, "NO");
-    const mint = Math.max(0, Math.min(volYesEq - yesBalance, volNoEq - noBalance, share));
-    if (
-      Math.min(volYesEq, yesBalance + mint) >= VOLUME_MIN ||
-      Math.min(volNoEq, noBalance + mint) >= VOLUME_MIN
-    ) {
-      return true;
-    }
-  }
-
   if (!row.hasPrediction) return false;
+  if (zcashSetsToSell(row, share) >= VOLUME_MIN) return true;
+
   const plan = planZcashLegs({ ...row, amount: share.toFixed(18) });
   if (!plan) return false;
 
