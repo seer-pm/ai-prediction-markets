@@ -42,6 +42,16 @@ export const fetchTokensBalancesOrThrow = async (
   return balances;
 };
 
+/**
+ * For a run: what the trade wallet holds now, by token. The page's own balances can be older than the
+ * last trade, and shares it does not know of would be left unsold.
+ */
+export const readBalancesForRun = async (holder: Address | undefined, markets: { wrappedTokens: Address[] }[]) => {
+  const tokens = markets.flatMap((market) => market.wrappedTokens);
+  const balances = holder ? await fetchTokensBalancesOrThrow(holder, tokens) : [];
+  return Object.fromEntries(balances.map((balance, i) => [tokens[i], balance]));
+};
+
 export const useTokensBalances = (account: Address | undefined, tokens: Address[] | undefined) => {
   return useQuery({
     enabled: !!account && tokens && tokens.length > 0,

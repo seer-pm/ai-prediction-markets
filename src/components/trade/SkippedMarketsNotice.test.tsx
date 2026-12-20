@@ -37,6 +37,14 @@ describe("SkippedMarketsNotice", () => {
     expect(screen.getByText(/would have failed on chain/)).toBeTruthy();
   });
 
+  it("names the positions whose sale was left out, and counts only the other calls beside them", () => {
+    render(<SkippedMarketsNotice markets={[]} prunedCalls={3} notSold={["VIZOR (YES)", "NOZY (NO)"]} retry={RETRY} />);
+    expect(screen.getByText("2 positions were not sold")).toBeTruthy();
+    expect(screen.getByText(/still in your trade wallet: VIZOR \(YES\), NOZY \(NO\)\./)).toBeTruthy();
+    expect(screen.getByText(/1 other call would have failed on chain and was taken out/)).toBeTruthy();
+    expect(screen.getByText(RETRY)).toBeTruthy();
+  });
+
   it("says nothing when the run left nothing out", () => {
     const { container } = render(<SkippedMarketsNotice markets={[]} prunedCalls={0} retry={RETRY} />);
     expect(container.textContent).toBe("");
@@ -69,5 +77,7 @@ describe("SkippedMarketsNotice", () => {
     );
     expect(screen.getByText("Strategy executed")).toBeTruthy();
     expect(screen.getByText("1 market was not traded")).toBeTruthy();
+    // Never that every position is now where it should be: the notice below may say otherwise
+    expect(screen.getByText(/^This run's trades are on chain\./)).toBeTruthy();
   });
 });

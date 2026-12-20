@@ -26,6 +26,8 @@ vi.mock("@/hooks/useCheckTradeExecutorCreated", () => ({
 }));
 vi.mock("@/hooks/useTokensBalances", () => ({
   useTokensBalances: (_a: unknown, tokens?: string[]) => ({ data: (tokens ?? []).map(() => 5n * 10n ** 18n), isLoading: false }),
+  readBalancesForRun: async (_a: unknown, markets: { wrappedTokens: string[] }[]) =>
+    Object.fromEntries(markets.flatMap((market) => market.wrappedTokens.map((token) => [token, 7n * 10n ** 18n]))),
 }));
 vi.mock("@/hooks/useTokenBalance", () => ({
   useTokenBalance: () => ({ data: { value: 100n * 10n ** 18n, decimals: 18 }, isLoading: false }),
@@ -150,7 +152,7 @@ it("an answer that is fresh but still from before the user's own trade is said t
   expect(dialog()?.textContent).toMatch(/from before your last trade.*newer ones have not come in yet/);
 });
 
-it("a run sizes its trades on prices read when it starts, not on the page's", async () => {
+it("a run sizes its trades on prices and balances read when it starts, not on the page's", async () => {
   reply = async () => answer(0.5, 300);
   await open();
   fireEvent.change(dialog()!.querySelector("input")!, { target: { value: "20" } });
@@ -165,6 +167,7 @@ it("a run sizes its trades on prices read when it starts, not on the page's", as
   expect(row.yesPrice).toBeCloseTo(0.7, 3);
   expect(row.yesDifference).toBeCloseTo(-0.1, 3);
   expect(row.noDifference).toBeGreaterThan(0);
+  expect(row.yesBalance).toBe(7n * 10n ** 18n); // the page still says 5
   // …and with none to be had there is nothing to size: the run stops before it signs anything
   vi.useFakeTimers();
   reply = async () => { throw new TypeError("Failed to fetch"); };

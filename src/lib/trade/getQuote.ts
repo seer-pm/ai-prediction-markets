@@ -26,6 +26,7 @@ import {
 import { l2MarketOutcomes, l2OutcomeTokens } from "@/utils/l2MarketOutcomes";
 import pLimit from "p-limit";
 import { Address, encodeFunctionData, formatUnits, parseUnits, zeroAddress } from "viem";
+import { exactAmount } from "./exactAmount";
 import { getUniswapQuoteFast } from "./getQuoteFast";
 import { settleWithRetry, type QuoteFailure } from "./settleWithRetry";
 
@@ -813,23 +814,25 @@ const arbSellOriginalityQuotes = async ({
   // Each side sells owned + minted tokens, capped so we never overshoot sum<1.
   const sellUp = Math.min(volUp, upBal + mintAmount);
   const sellDown = Math.min(volDown, downBal + mintAmount);
+  const mint = exactAmount(mintAmount, parseUnits(row.amount ?? "0", DECIMALS));
+  const minted = parseUnits(mint, DECIMALS);
 
   const [upToken, downToken] = [row.wrappedTokens[1], row.wrappedTokens[0]];
-  const sellQuote = (token: Address, symbol: TradeSide, amount: number) =>
+  const sellQuote = (token: Address, symbol: TradeSide, amount: number, balance = 0n) =>
     amount < VOLUME_MIN
       ? Promise.resolve(null)
       : getUniswapQuote(
           CHAIN_ID,
           account,
-          amount.toFixed(15),
+          exactAmount(amount, balance + minted),
           { address: token, symbol, decimals: DECIMALS },
           { address: row.collateralToken, symbol: row.repo, decimals: DECIMALS },
           "sell",
         );
 
   const [upSell, downSell] = await Promise.all([
-    sellQuote(upToken, "UP", sellUp),
-    sellQuote(downToken, "DOWN", sellDown),
+    sellQuote(upToken, "UP", sellUp, row.upBalance),
+    sellQuote(downToken, "DOWN", sellDown, row.downBalance),
   ]);
 
   const quotes = [upSell, downSell].filter(Boolean) as UniswapQuoteTradeResult[];
@@ -839,7 +842,7 @@ const arbSellOriginalityQuotes = async ({
     quoteType: "arb-sell",
     quotes,
     row,
-    mintAmount: mintAmount.toFixed(15),
+    mintAmount: mint,
   };
 };
 

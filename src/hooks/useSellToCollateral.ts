@@ -13,7 +13,7 @@ import { Address } from "viem";
 import { mergeFromRouter } from "./useExecuteL2Strategy";
 import { fetchTokensBalancesOrThrow } from "./useTokensBalances";
 import { TradeError } from "@/utils/errors";
-import { getQuoteTradeCalls } from "@/utils/trade";
+import { getQuoteTradeCalls, ORIGINALITY_SIDES, saleNames } from "@/utils/trade";
 import { CompleteSetMerge, planCompleteSetMerges } from "@/utils/completeSets";
 import { OriginalityMiddleMarket } from "@/utils/originalityRounds";
 
@@ -111,7 +111,11 @@ async function sellToCollateral({
     tableData: rows,
   });
   const skippedMarkets = skippedNames(failed, (row) => row.repo);
-  const swapCalls = getQuoteTradeCalls(tradeExecutor, sellAllQuotes);
+  const swapCalls = getQuoteTradeCalls(
+    tradeExecutor,
+    sellAllQuotes,
+    saleNames(rows, ORIGINALITY_SIDES, ({ repo }) => repo),
+  );
   const BATCH_SIZE = 100;
   // An approve and a swap per sell. A large sell costs up to ~490k gas for the pair (60 calls
   // measured 14.1M on a fork, 2026-10-02), so a 100-call batch lost its tail to the 2^24 cap —
