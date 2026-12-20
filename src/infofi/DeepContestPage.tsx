@@ -14,6 +14,7 @@ import ErrorBoundary from "@/components/ErrorBoundary";
 import { ContestProvider } from "@/components/contest/ContestContext";
 import type { MineRows } from "@/components/contest/contestMine";
 import { ReadinessRail } from "@/components/ReadinessRail";
+import { OutcomeTrade, type PickedOutcome } from "@/components/trade/OutcomeTrade";
 import { collateral, SEER_MARKETS_URL } from "@/utils/constants";
 import { seerMarketUrl } from "@/utils/seerLinks";
 import {
@@ -75,6 +76,13 @@ export function DeepContestPage({
     el.className = "dp-setup-host";
     return el;
   });
+  // Under the run's actions: buying or selling the picked outcome alone
+  const [oneHost] = useState(() => {
+    const el = document.createElement("div");
+    el.className = "dp-one-host";
+    return el;
+  });
+  const [picked, setPicked] = useState<PickedOutcome>();
   // Beside the "traded" figure: the contest panel's volume refresh
   const [refreshHost] = useState(() => {
     const el = document.createElement("span");
@@ -141,6 +149,7 @@ export function DeepContestPage({
           : "");
       card.appendChild(setupHost);
       card.appendChild(cardHost);
+      card.appendChild(oneHost);
       const seer = document.createElement("a");
       seer.className = "ef-btn ef-btn--ghost ef-btn--block dp-trade-seer";
       seer.target = "_blank";
@@ -149,6 +158,7 @@ export function DeepContestPage({
       // the data is still loading, or the contest has no prices
       const label = (name?: string) => {
         const outcome = model?.outcomes?.find((x) => x.name === name) ?? model?.outcomes?.[0];
+        setPicked(outcome?.seer && { name: outcome.on ?? outcome.name, seer: outcome.seer });
         if (!outcome?.seer) {
           seer.href = SEER_MARKETS_URL;
           seer.textContent = "Find these markets on Seer ↗";
@@ -423,6 +433,7 @@ export function DeepContestPage({
       )}
       {/* The three steps before a first trade, in the trade card; nothing once you are through or once it ended */}
       {!finished && createPortal(<ReadinessRail variant="card" />, setupHost)}
+      {!finished && active && picked && createPortal(<OutcomeTrade picked={picked} />, oneHost)}
     </>
   );
 }

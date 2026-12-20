@@ -5,7 +5,9 @@
  */
 import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { PickedOutcome } from "@/components/trade/OutcomeTrade";
 import { contestChainId, DEEP_CONTESTS, type Contest } from "@/utils/contests";
+import { seerMarketUrl } from "@/utils/seerLinks";
 import fixture from "./live/__fixtures__/deep-raw-2026-12-10.json";
 import { buildDeepLive } from "./live/build";
 import type { DeepRaw } from "./live/sources";
@@ -17,6 +19,10 @@ vi.hoisted(() => {
 const env = vi.hoisted(() => ({ data: null as unknown, error: null as Error | null }));
 vi.mock("./useDeepEnv", () => ({ useDeepEnvData: () => env }));
 vi.mock("@/components/ReadinessRail", () => ({ ReadinessRail: () => null }));
+// The Buy/Sell box: only which outcome the page hands it
+vi.mock("@/components/trade/OutcomeTrade", () => ({
+  OutcomeTrade: ({ picked }: { picked: PickedOutcome }) => <i data-box={seerMarketUrl(picked.seer)}>{picked.name}</i>,
+}));
 
 import { DeepContestPage } from "./DeepContestPage";
 
@@ -26,10 +32,10 @@ const lc = (s: string) => s.toLowerCase();
 /** Contest pages only: the incorrect set has none (see `incorrect`) */
 const CONTESTS = (DEEP_CONTESTS as readonly Contest[]).filter((c) => !c.incorrect);
 
-async function page(id: string) {
+async function page(id: string, finished = false) {
   env.data = buildDeepLive(raw);
   const { container } = render(
-    <DeepContestPage contestId={id} finished={false} Component={() => null} active navigate={() => {}} />,
+    <DeepContestPage contestId={id} finished={finished} Component={() => null} active navigate={() => {}} />,
   );
   await waitFor(() => expect(container.querySelector("#dp-tree .dp-br")).toBeTruthy());
   container.querySelector<HTMLButtonElement>("#dp-tree [data-more]")?.click();
@@ -66,7 +72,16 @@ describe("direct links to Seer", () => {
       const card = container.querySelector(".dp-trade-seer");
       expect(card?.textContent).not.toMatch(/Find these markets/);
       expect(card?.getAttribute("href")).toBe(row.querySelector("a.dp-seer")!.getAttribute("href"));
+      // The Buy/Sell box trades that same outcome
+      await waitFor(() => expect(container.querySelector("[data-box]")?.getAttribute("data-box")).toBe(card!.getAttribute("href")));
+      expect(card!.textContent).toContain(container.querySelector("[data-box]")!.textContent);
     }
+  });
+
+  it("a finished contest has no Buy/Sell box", async () => {
+    expect((await page("zcash-q4", true)).querySelector("[data-box]")).toBeNull();
+    cleanup();
+    expect((await page("zcash-q4")).querySelector("[data-box]")).toBeTruthy();
   });
 
   // The outcome's place on chain, not on screen: rows are sorted and leave outcomes out ("Invalid")

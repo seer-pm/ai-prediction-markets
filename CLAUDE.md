@@ -30,3 +30,7 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
 - A new contest: give every row a `seer` (market, and the outcome's place in the market's on-chain list) in
   `src/infofi/live/build.ts`. That makes its direct Seer links; `src/infofi/seerLinks.test.tsx` fails for a contest in
   `DEEP_CONTESTS` without them. On another chain, also set the contest's `chainId`.
+- The Buy/Sell box (`src/lib/outcomeTrade`, `components/trade/OutcomeTrade*`) works from that same `seer` and reads the
+  rest from the chain, so never add contest ids or lists to it. It shows only where a market is paid for in the chain's
+  own collateral and has not paid out. A new chain needs an entry in `chains.ts`. After any change, run
+  `e2e/outcome-trade.test.mjs` (needs `ANVIL`).
