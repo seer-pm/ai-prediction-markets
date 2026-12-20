@@ -288,8 +288,8 @@ export async function numbersFrom(who, probability) {
 
 // --- other people on the chain ---------------------------------------------------------------------
 
-const ROUTER = '0x179d8F8c811B8C759c33809dbc6c5ceDc62D05DD';
-const SWAP = '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45';
+export const ROUTER = '0x179d8F8c811B8C759c33809dbc6c5ceDc62D05DD';
+export const SWAP = '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45';
 const REALITY = '0x0eF940F7f053a2eF5D6578841072488aF0c7d89A';
 const POSITIONS = '0xC36442b4a4522E871399CD717aBDD847Ab11FE88';
 const FACTORY = '0x1F98431c8aD98523631AE4a59f267346ea31F984';
@@ -322,11 +322,11 @@ export async function poolsOf(chain, token) {
   return found;
 }
 
-/** Somebody with money who trades, or tries something. */
-export async function stranger(chain, susds = 5000) {
+/** Somebody with money who trades. */
+export async function otherPerson(chain, susds = 5000) {
   const who = person(chain.url);
   await chain.fund(who.address, { susds: units(susds), eth: 10n ** 18n });
-  const send = async (to, data, value) => assert.equal((await chain.as(who.address, to, data, value)).status, 'success', 'the stranger could do it');
+  const send = async (to, data, value) => assert.equal((await chain.as(who.address, to, data, value)).status, 'success', 'the other person could do it');
   const swap = async (tokenIn, tokenOut, amountIn, limit = 0n) => {
     await send(tokenIn, call('approve', [SWAP, amountIn]));
     await send(SWAP, call('exactInputSingle', [{ tokenIn, tokenOut, fee: 100, recipient: who.address, amountIn, amountOutMinimum: 0n, sqrtPriceLimitX96: limit }]));
@@ -344,10 +344,10 @@ export async function stranger(chain, susds = 5000) {
       await send(ROUTER, call('splitPosition', [SUSDS, market, units(amount)]));
     },
     /**
-     * A pool of their own in an unused tier, at a price they made up, deep in one narrow spot. `parked`:
+     * A pool in an unused tier, at any price, deep in one narrow spot. `parked`:
      * money on one side far from the price, which the pool then "holds" and they can take out again.
      */
-    fakePool: async (token, price, liquidity, parked = 0) => {
+    newPool: async (token, price, liquidity, parked = 0) => {
       const [fee, spacing] = [500, 10];
       const [token0, token1] = isToken0(token) ? [token, SUSDS] : [SUSDS, token];
       const tick = Math.floor(Math.log(isToken0(token) ? price : 1 / price) / Math.log(1.0001) / spacing) * spacing;
@@ -370,7 +370,7 @@ export async function stranger(chain, susds = 5000) {
 
 /** Somebody answers a market's question on Reality. 0 is Yes. */
 export async function answer(chain, market, result = 0n) {
-  const other = await stranger(chain, 1);
+  const other = await otherPerson(chain, 1);
   const [question] = await chain.client.readContract({ address: market, abi: parseAbi(['function questionsIds() view returns (bytes32[])']), functionName: 'questionsIds' });
   await other.send(REALITY, call('submitAnswer', [question, `0x${result.toString(16).padStart(64, '0')}`, 0n]), 10n ** 16n);
   other.clean();
@@ -380,7 +380,7 @@ export async function answer(chain, market, result = 0n) {
 export async function resolve(chain, markets) {
   await chain.rpc('evm_increaseTime', [5 * 24 * 3600]);
   await chain.rpc('evm_mine');
-  const other = await stranger(chain, 1);
+  const other = await otherPerson(chain, 1);
   for (const market of markets) {
     const proxy = await chain.client.readContract({ address: market, abi: parseAbi(['function realityProxy() view returns (address)']), functionName: 'realityProxy' });
     await other.send(proxy, call('resolve', [market]));

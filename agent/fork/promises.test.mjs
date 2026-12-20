@@ -1,6 +1,7 @@
-// The attacks of the audit of 20 December 2026, each made to really happen on a private copy of
-// Optimism. The limit is judged by what left the person's own wallet and what is in the contest, read
-// from the chain: never by what the script says about itself.
+// What the script promises, each tried on a private copy of Optimism in a case made to break it. The
+// limit is judged by what left the person's own wallet and what is in the contest, read from the
+// chain: never by what the script says about itself. The numbers are those of the review of 20
+// December 2026.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -9,7 +10,7 @@ import { createServer } from 'node:http';
 import { join } from 'node:path';
 import test, { after, before, beforeEach } from 'node:test';
 import { encodeAbiParameters } from 'viem';
-import { answer, call, drop, numbersFrom, person, poolsOf, resolve, SCRIPT, skip, startChain, startRelay, stranger, SUSDS, units, wait } from './kit.mjs';
+import { answer, call, drop, numbersFrom, person, poolsOf, resolve, ROUTER, SCRIPT, skip, startChain, startRelay, otherPerson, SUSDS, SWAP, units, wait } from './kit.mjs';
 
 const N = (value) => Number(value) / 1e18;
 const HAD = 200;
@@ -154,7 +155,7 @@ for (const during of [false, true]) {
     numbers({ 0: 0.95, 1: 0.95 });
     await withTradeWallet();
     const { file, plan } = await buy(20);
-    const other = await stranger(chain, 100);
+    const other = await otherPerson(chain, 100);
     const pay = () => other.send(SUSDS, call('transfer', [plan.tradeWallet, units(15)]));
     let once;
     if (!during) await pay();
@@ -199,7 +200,7 @@ test('2: a profit does not raise the limit of later runs', opts, async () => {
   const { file, plan } = await buy(8);
   ok(await me.run(file, 8));
   const [market] = marketsOf(plan);
-  const other = await stranger(chain);
+  const other = await otherPerson(chain);
   await other.buyTo(market.tokens[0], 0.9);
   const sell = await me.plan(['sell', 'zcash-q4', '--slippage', '5']);
   ok(await me.run(sell.file));
@@ -216,7 +217,7 @@ test('2: a profit does not raise the limit of later runs', opts, async () => {
   other.clean();
 });
 
-// --- 3: somebody else's prices ------------------------------------------------------------------------
+// --- 3: prices that are not what they seem ------------------------------------------------------------------------
 
 /** Holds No of the first market, by a number of 0.05. */
 async function holdNo(limit = 40) {
@@ -228,7 +229,7 @@ async function holdNo(limit = 40) {
   return { market, plan, held: () => chain.balance(market.tokens[1], plan.tradeWallet) };
 }
 /** Plans and runs, if it will. No token that was held may go for less than the person's number makes it worth. */
-async function neverCheap({ market, plan, held }, name, limit = 40) {
+async function keepsToNumber({ market, plan, held }, name, limit = 40) {
   const before = [N(await held()), await idle(plan)];
   const result = await tryPlan(limit, 'next.json');
   let given = 0;
@@ -249,15 +250,15 @@ for (const [name, at, depth, parked] of [
   ['a believable price, and much money parked in it', 0.97, 3, 4000],
   ['a price of 150', 150, 1.5, 0],
 ]) {
-  test(`3: a stranger's pool with ${name} does not make it dump a holding`, opts, async () => {
+  test(`3: another pool of the token, with ${name}, changes nothing for a holding`, opts, async () => {
     const holding = await holdNo();
-    const other = await stranger(chain);
+    const other = await otherPerson(chain);
     await other.mint(holding.market.market, 10);
     const [real] = await poolsOf(chain, holding.market.tokens[0]);
     ok(await tryPlan(40, 'alone.json'));
-    await other.fakePool(holding.market.tokens[0], at, real.liquidity * depth, parked);
+    await other.newPool(holding.market.tokens[0], at, real.liquidity * depth, parked);
     assert.equal((await poolsOf(chain, holding.market.tokens[0])).length, 2);
-    await neverCheap(holding, name);
+    await keepsToNumber(holding, name);
     // It makes no difference at all
     const trades = (file) => marketsOf(JSON.parse(me.read(file))).map(({ project, legs }) => ({ project, legs }));
     assert.deepEqual(trades('next.json'), trades('alone.json'));
@@ -265,7 +266,7 @@ for (const [name, at, depth, parked] of [
   });
 }
 for (const [name, change] of [
-  ["a stranger's pool for the token that is held", (other, { no }, real) => other.fakePool(no, 0.97, real.liquidity * 3, 4000)],
+  ['another pool of the token that is held', (other, { no }, real) => other.newPool(no, 0.97, real.liquidity * 3, 4000)],
   ["the market's own pool bought up to just above the number", (other, { no }) => other.buyTo(no, 0.956)],
   ["the market's own pool bought up to far above the number", (other, { no }) => other.buyTo(no, 0.995)],
   ["the market's own pool sold down", (other, { no }) => other.sell(no, units(90))],
@@ -281,20 +282,82 @@ for (const [name, change] of [
   test(`3: ${name}: nothing held goes for less than the person's number`, opts, async () => {
     const holding = await holdNo();
     const [yes, no] = holding.market.tokens;
-    const other = await stranger(chain);
+    const other = await otherPerson(chain);
     await other.mint(holding.market.market, 100);
     await change(other, { yes, no }, (await poolsOf(chain, no))[0]);
-    await neverCheap(holding, name);
+    await keepsToNumber(holding, name);
     other.clean();
   });
 }
+
+for (const early of [true, false]) test(early ? '3: a pool that moves between plan and run, so that a trade would end past the number: nothing is sent' : '3: a pool that moves after the last check: the swap itself stops at the number, and no approval is left', opts, async () => {
+  numbers({ 5: 0.9 });
+  await withTradeWallet();
+  const { file, plan } = await buy(150, { more: ['--slippage', '5'] });
+  const [market] = marketsOf(plan);
+  const [yes] = market.tokens;
+  const leg = market.legs.find(({ action }) => action === 'buy');
+  assert.equal(leg.side, 'YES');
+  assert.ok(Math.abs(leg.priceAfter - 0.9) < 0.002, `the plan buys up to the number: ${leg.priceAfter}`);
+  // Just before the trade goes out, the pool rises so far that the whole of it would end above 0.92
+  const other = await otherPerson(chain);
+  const start = await price(yes);
+  const moved = (Math.sqrt(start) + (Math.sqrt(0.925) - Math.sqrt(0.9))) ** 2;
+  if (early) {
+    await other.buyTo(yes, moved);
+    const result = await me.run(file, 150);
+    assert.equal(result.code, 1);
+    assert.match(result.out, /Prices moved since the plan was made/);
+    assert.equal(await left(), 0);
+    // A new plan fits the pool as it is now
+    ok(await me.run((await buy(150)).file, 150));
+    assert.ok((await price(yes)) < 0.902);
+    other.clean();
+    return;
+  }
+  const seen = new Set();
+  relay.on.eth_sendRawTransaction = async ([raw], forward) => {
+    if (!seen.has(raw) && seen.add(raw).size === 2) await other.buyTo(yes, moved);
+    return forward();
+  };
+  ok(await me.run(file, 150));
+  const after = await price(yes);
+  console.log(`the pool went ${start.toFixed(4)} -> ${moved.toFixed(4)} -> ${after.toFixed(4)}; unused sUSDS ${await idle(plan)}`);
+  assert.ok(after > 0.915 && after <= 0.9201, `the swap ended at ${after}`);
+  assert.ok((await idle(plan)) > 0, 'what the swap did not use stayed in the trade wallet');
+  for (const token of [SUSDS, ...market.tokens]) assert.equal(await chain.allowance(token, plan.tradeWallet, SWAP), 0n);
+  within(await left(), 150, 'left the wallet');
+  // The record has what really happened, not what was planned
+  const { out } = await me.deep(['positions', 'zcash-q4', ...KEY]);
+  assert.doesNotMatch(out, /does not explain/);
+  const inside = (await left()) - (await idle(plan));
+  assert.ok(Math.abs(Number(me.book().entries.at(-1).cost) / 1e18 - inside) < 1e-6);
+  other.clean();
+});
+
+test('3: with numbers of 0 and 1 a swap ends where its pool does, and no approval is left', opts, async () => {
+  numbers(Object.fromEntries(Array.from({ length: 8 }, (_, i) => [i, i % 2])));
+  const { file, plan } = await buy(200);
+  assert.equal(marketsOf(plan).length, 8, 'none of them is left out');
+  ok(await me.run(file, 200));
+  within(await left(), 200, 'left the wallet');
+  const none = async (when) => {
+    for (const token of [SUSDS, ...marketsOf(plan).flatMap(({ tokens }) => tokens)]) {
+      for (const spender of [SWAP, ROUTER]) assert.equal(await chain.allowance(token, plan.tradeWallet, spender), 0n, when);
+    }
+  };
+  await none('after buying');
+  const sell = await me.plan(['sell', 'zcash-q4', '--slippage', '5']);
+  ok(await me.run(sell.file));
+  await none('after selling');
+});
 
 // --- 4: no number, no trade ---------------------------------------------------------------------------
 
 test('4: a market that is not in the file is left alone, also when Yes and No cost more than 1 together', opts, async () => {
   const { market, held } = await holdNo(20);
   const had = await held();
-  const other = await stranger(chain);
+  const other = await otherPerson(chain);
   await other.buyTo(market.tokens[0], 0.75);
   assert.ok((await price(market.tokens[0])) + (await price(market.tokens[1])) > 1.02);
   numbers({ 5: 0.9 });
@@ -391,7 +454,7 @@ async function loseSome(options) {
   const { file, plan } = await buy(30, options);
   const before = (await left()) - (await idle(plan));
   ok(await me.run(file, 30, options));
-  const other = await stranger(chain);
+  const other = await otherPerson(chain);
   for (const market of marketsOf(plan).slice(0, 3)) {
     await other.mint(market.market, 40);
     for (const side of [0, 1]) await other.sell(market.tokens[side], units(40));

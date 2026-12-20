@@ -1,3 +1,4 @@
+import { CONTEST_FEE_TIER } from "@/utils/contestPools";
 import type { ZcashRoundId } from "@/utils/zcashRounds";
 import type { Address } from "viem";
 
@@ -17,7 +18,7 @@ export interface AgentContest {
   pool: string;
   /**
    * The fee tier its pools were made in, in millionths. Uniswap allows one pool per pair and tier, so
-   * this names each market's own pools; a pool anyone else makes in another tier sets no price here.
+   * this names each market's own pools; a pool in another tier sets no price here.
    */
   poolFee: number;
   /** How the markets are built. Only "yes-no" is known today: independent Yes/No markets. */
@@ -44,7 +45,7 @@ export const CONTESTS: readonly AgentContest[] = [
       decimals: 18,
     },
     pool: "uniswap-v3",
-    poolFee: 100,
+    poolFee: CONTEST_FEE_TIER,
     shape: "yes-no",
     round: "zcash-q4",
     closes: "2026-12-29T20:00:00Z",

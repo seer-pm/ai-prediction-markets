@@ -4,6 +4,7 @@ import { OldTradeExecutorBytecode, TradeExecutorBytecode } from "@/abis/TradeExe
 import { generateSalt, predictFactoryAddress } from "@/lib/on-chain/tradeWalletAddress";
 import type { ZcashLegQuoter } from "@/lib/trade/planZcashQuotes";
 import type { PoolInfo, UniswapQuoteTradeResult } from "@/types";
+import { numberLimit, OutOfBoundsError } from "@/lib/trade/ownNumber";
 import { formatBytecode, isTwoStringsEqual, tickToTokenPrices } from "@/utils/common";
 import { NO_INDEX, YES_INDEX } from "@/utils/zcashMarkets";
 import { ZCASH_ROUNDS } from "@/utils/zcashRounds";
@@ -333,31 +334,51 @@ export const quoteDetails = new WeakMap<UniswapQuoteTradeResult, QuoteDetail>();
 
 /**
  * Prices one exact swap. With `fee`, only in the pool of that tier; without, in every open pool of the
- * token, keeping the best: for getting out, any pool that really pays more is welcome.
+ * token, keeping the best: for getting out, any pool that really pays more is welcome. With `ownPrice`,
+ * the person's number for this outcome, a trade that goes past it (`numberLimit`) throws.
  */
 export function quoterAt(chain: Chain, contest: AgentContest, pools: Pools, block: Block, fee?: number): ZcashLegQuoter {
   const collateral = contest.collateral.address.toLowerCase();
-  return async (amount, outcomeToken, _collateralToken, action) => {
+  return async (amount, outcomeToken, _collateralToken, action, ownPrice) => {
     const token = outcomeToken.address.toLowerCase() as Address;
     const amountIn = parseUnits(amount, contest.collateral.decimals);
     const [tokenIn, tokenOut] = action === "buy" ? [contest.collateral.address, token] : [token, contest.collateral.address];
+    const limit = ownPrice === undefined ? undefined : numberLimit(action, ownPrice, token < collateral);
+    let isPast = false;
     const open = (pools.open[token] ?? []).filter((pool) => fee === undefined || pool.fee === fee);
     const quotes = await Promise.all(
       open.map(async (pool) => {
-        try {
-          const [out, sqrtAfter] = await chain.client.readContract({
+        const price = (sqrtPriceLimitX96: bigint) =>
+          chain.client.readContract({
             address: chain.info.uniswapQuoter,
             abi: QuoterV2Abi,
             functionName: "quoteExactInputSingle",
-            args: [{ tokenIn, tokenOut, amountIn, fee: pool.fee, sqrtPriceLimitX96: 0n }],
+            args: [{ tokenIn, tokenOut, amountIn, fee: pool.fee, sqrtPriceLimitX96 }],
             blockNumber: block.number,
-          } as never) as readonly [bigint, bigint, number, bigint];
+          } as never) as Promise<readonly [bigint, bigint, number, bigint]>;
+        let isAtLimit = false;
+        try {
+          let [out, sqrtAfter] = await price(0n);
+          if (limit?.isPast(sqrtAfter)) {
+            // A pool's price runs on once its money is used up. What counts is whether anything is
+            // traded past the limit. A pool that is past it already refuses, below.
+            isAtLimit = true;
+            const all = out;
+            [out, sqrtAfter] = await price(limit.sqrtPriceX96);
+            if (out < all) {
+              isPast = true;
+              return undefined;
+            }
+          }
           const ratio = Number(sqrtAfter) / 2 ** 96;
           const price0 = ratio * ratio;
           return { pool, out, priceAfter: token < collateral ? price0 : 1 / price0 };
         } catch (error) {
           // The pool said no. Anything else is the network: it must not pass for "no price here".
-          if (error instanceof BaseError && error.walk((e) => e instanceof ContractFunctionRevertedError)) return undefined;
+          if (error instanceof BaseError && error.walk((e) => e instanceof ContractFunctionRevertedError)) {
+            isPast ||= isAtLimit;
+            return undefined;
+          }
           throw error;
         }
       }),
@@ -367,6 +388,7 @@ export function quoterAt(chain: Chain, contest: AgentContest, pools: Pools, bloc
       // A pool emptied by the trade takes only part of it and still says yes
       .filter((quote) => quote!.priceAfter > 1e-9 && quote!.priceAfter < 1e9)
       .reduce((a, b) => (a && a.out >= b!.out ? a : b), undefined);
+    if (!best && isPast) throw new OutOfBoundsError();
     if (!best) throw new Error("No pool can take this amount");
     const result: UniswapQuoteTradeResult = {
       value: best.out,

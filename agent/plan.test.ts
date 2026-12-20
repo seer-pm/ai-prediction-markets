@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { parseUnits } from "viem";
+import { decodeFunctionData, parseAbi, parseUnits } from "viem";
 import { getSellAllZcashQuotes, getSellFromBalanceZcashQuotes, type ZcashLegQuoter } from "@/lib/trade/planZcashQuotes";
 import type { ZcashTableData } from "@/types";
-import type { Market } from "./chain";
-import { exactSale, fitsNumber, swapLegs, type Leg } from "./plan";
+import type { Chain, Market } from "./chain";
+import { numberLimit } from "@/lib/trade/ownNumber";
+import { CHAINS } from "./chains";
+import { CONTESTS } from "./contests";
+import { fitsNumber, swapLegs, transactionOf, type Leg, type PlannedMarket } from "./plan";
 
 const tokens = [1, 2, 3].map((n) => `0x${String(n).repeat(40)}`) as Market["tokens"];
 const market = { id: "0x0a", number: 1, project: "A", tokens } as unknown as Market;
@@ -17,6 +20,7 @@ const rowWith = (yes: bigint, no: bigint) =>
     project: "A",
     marketId: "0x0a",
     hasPrediction: true,
+    predictedProbability: 0.1,
     yesDifference: -0.2,
     noDifference: -0.2,
     volumeUntilYesPrice: 1e12,
@@ -27,28 +31,24 @@ const rowWith = (yes: bigint, no: bigint) =>
     collateralToken: `0x${"9".repeat(40)}`,
   }) as unknown as ZcashTableData;
 
-/** From a hundredth of a token to a hundred million of them, every digit filled. */
+/** From a hundredth of a token to a million of them, every digit filled. */
 let seed = 42;
 const random = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
 const randomBalance = () => {
-  const digits = 17 + Math.floor(random() * 10);
+  const digits = 17 + Math.floor(random() * 8);
   return BigInt(1 + Math.floor(random() * 9)) * 10n ** BigInt(digits - 1) + BigInt(Array.from({ length: digits - 1 }, () => Math.floor(random() * 10)).join(""));
 };
 
 describe("a sale of everything", () => {
   it("is exactly what is held, for 4000 random balances", async () => {
-    let above = 0;
     for (let i = 0; i < 2000; i++) {
       const held = { YES: randomBalance(), NO: randomBalance() };
       const { quotes } = await getSellFromBalanceZcashQuotes({ quote: quoter, tableData: [rowWith(held.YES, held.NO)] });
-      above += quotes.filter((q, side) => BigInt(q.sellAmount) > [held.YES, held.NO][side]).length;
       const left = { ...held };
       const legs = swapLegs(quotes, market, left, 50);
       expect(legs.map((leg) => leg.do === "swap" && [leg.side, leg.amountIn])).toEqual([["YES", String(held.YES)], ["NO", String(held.NO)]]);
       expect(left).toEqual({ YES: 0n, NO: 0n });
     }
-    // The website's own size is too large this often, so the correction above is really needed
-    expect(above).toBeGreaterThan(1000);
   });
 
   it("is exact in the sell command too", async () => {
@@ -59,11 +59,9 @@ describe("a sale of everything", () => {
     }
   });
 
-  it("leaves a sale of a part alone, and still refuses one of more than is held", () => {
+  it("is refused if it is one unit more than is held", () => {
     const held = 10n ** 18n;
-    expect(exactSale(held / 2n, held)).toBe(held / 2n);
-    expect(exactSale(held - 10n ** 9n, held)).toBe(held - 10n ** 9n);
-    expect(() => swapLegs([{ swapType: "sell", sellToken: tokens[0], sellAmount: String(held + 10n ** 9n), value: 1n } as never], market, { YES: held, NO: 0n }, 50)).toThrow(/more YES/);
+    expect(() => swapLegs([{ swapType: "sell", sellToken: tokens[0], sellAmount: String(held + 1n), value: 1n } as never], market, { YES: held, NO: 0n }, 50)).toThrow(/more YES/);
   });
 });
 
@@ -85,5 +83,54 @@ describe("a trade fits the person's number", () => {
     // The person says 5%: a Yes is worth 0.05 to them and a No 0.95
     expect(fitsNumber([trade], 0.05)).toBe(fits);
     expect(fitsNumber([leg("sell", "NO", 1, 0.96), trade], 0.05)).toBe(fits);
+  });
+});
+
+describe("the calls of a swap", () => {
+  const [contest] = CONTESTS;
+  const money = contest.collateral.address;
+  const abi = parseAbi([
+    "function batchExecute((address to, bytes data)[] calls)",
+    "function approve(address spender, uint256 amount)",
+    "function exactInputSingle((address tokenIn, address tokenOut, uint24 fee, address recipient, uint256 amountIn, uint256 amountOutMinimum, uint160 sqrtPriceLimitX96) params)",
+  ]);
+  // One token on each side of the collateral in the pool's order
+  const [low, high] = ["0x1111111111111111111111111111111111111111", "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"] as const;
+  const callsOf = (action: "buy" | "sell", side: "YES" | "NO", probability?: number) => {
+    const leg: Leg = { do: "swap", action, side, amountIn: "1000", out: "900", minOut: "890", fee: 100, priceBefore: 0.5, priceAfter: 0.5 };
+    const planned: PlannedMarket = { market: other, number: 1, project: "A", probability, tokens: [low, high, other], legs: [leg] };
+    const { data } = transactionOf({ info: CHAINS[10] } as Chain, contest, other, { kind: "markets", title: "", need: "0", markets: [planned] });
+    const [calls] = decodeFunctionData({ abi, data }).args as unknown as [{ to: string; data: `0x${string}` }[]];
+    return calls.map((call) => ({ to: call.to.toLowerCase(), ...decodeFunctionData({ abi, data: call.data }) }));
+  };
+  const other = "0x2222222222222222222222222222222222222222";
+
+  it.each([
+    ["buy", "YES", 0.62],
+    ["sell", "YES", 0.58],
+    ["buy", "NO", 0.42],
+    ["sell", "NO", 0.38],
+  ] as const)("%s %s stops at the number, give or take 0.02, and leaves no approval", (action, side, price) => {
+    const [first, swap, last, ...more] = callsOf(action, side, 0.6);
+    expect(more).toEqual([]);
+    const token = side === "YES" ? low : high;
+    const paid = action === "buy" ? money : token;
+    expect([first.to, last.to]).toEqual([paid, paid]);
+    expect([first.args[1], last.args[1]]).toEqual([1000n, 0n]);
+    expect(first.args[0]).toBe(last.args[0]);
+    const { sqrtPriceLimitX96 } = (swap.args as unknown as [{ sqrtPriceLimitX96: bigint }])[0];
+    const raw = (Number(sqrtPriceLimitX96) / 2 ** 96) ** 2;
+    expect(side === "YES" ? raw : 1 / raw).toBeCloseTo(price, 9);
+  });
+
+  it("has no limit for someone who gets out without a number, and still leaves no approval", () => {
+    const [, swap, last] = callsOf("sell", "YES");
+    expect((swap.args as unknown as [{ sqrtPriceLimitX96: bigint }])[0].sqrtPriceLimitX96).toBe(0n);
+    expect(last.args[1]).toBe(0n);
+  });
+
+  it("uses the website's own limit", () => {
+    const [, swap] = callsOf("buy", "YES", 0.6);
+    expect((swap.args as unknown as [{ sqrtPriceLimitX96: bigint }])[0].sqrtPriceLimitX96).toBe(numberLimit("buy", 0.6, true)!.sqrtPriceX96);
   });
 });

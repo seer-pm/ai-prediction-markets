@@ -10,6 +10,7 @@ import {
   getZcashQuotes,
   type ZcashLegQuoter,
 } from "@/lib/trade/planZcashQuotes";
+import { numberLimit, OutOfBoundsError } from "@/lib/trade/ownNumber";
 import { settleZcashPresale, zcashRows, type ZcashPredictions } from "@/lib/trade/zcashRows";
 import type { UniswapQuoteTradeResult, ZcashRow, ZcashTableData } from "@/types";
 import { planZcashSetMerges } from "@/utils/completeSets";
@@ -140,7 +141,20 @@ export const costOf = ({ legs }: PlannedMarket) =>
     }),
   );
 
-/** One market's calls, in order. Every approval is for exactly the amount the next call takes. */
+/**
+ * The pool price a trade may not go past, from the person's number: the swap itself stops there,
+ * whatever happens to the pool before it goes through. Worked out from the number again every time, so
+ * a plan file can't say another one. None for someone who is getting out and gave no number.
+ */
+const priceLimit = (leg: Extract<Leg, { do: "swap" }>, { probability }: PlannedMarket, token: Address, money: Address) =>
+  probability === undefined
+    ? undefined
+    : numberLimit(leg.action, ownValue(leg.side, probability), token.toLowerCase() < money.toLowerCase())?.sqrtPriceX96;
+
+/**
+ * One market's calls, in order. Every approval is for exactly the amount the next call takes. A swap
+ * that stops early leaves part of its approval unused, so that one is taken back.
+ */
 function marketCalls(chain: Chain, contest: AgentContest, wallet: Address, market: PlannedMarket): Execution[] {
   const { router, uniswapRouter } = chain.info;
   const money = contest.collateral.address;
@@ -165,9 +179,18 @@ function marketCalls(chain: Chain, contest: AgentContest, wallet: Address, marke
         return [
           approve(tokenIn, uniswapRouter, BigInt(leg.amountIn)),
           getUniswapSwapExecution(
-            { tokenIn, tokenOut, fee: leg.fee, recipient: wallet, amountIn: BigInt(leg.amountIn), amountOutMinimum: BigInt(leg.minOut) },
+            {
+              tokenIn,
+              tokenOut,
+              fee: leg.fee,
+              recipient: wallet,
+              amountIn: BigInt(leg.amountIn),
+              amountOutMinimum: BigInt(leg.minOut),
+              sqrtPriceLimitX96: priceLimit(leg, market, token, money),
+            },
             uniswapRouter,
           ),
+          approve(tokenIn, uniswapRouter, 0n),
         ];
       }
     }
@@ -322,11 +345,11 @@ async function rowsOf(at: Situation, predictions: ZcashPredictions) {
 /** After a first sale from balance the pool has moved: price the next sale of that token from there. */
 function afterSales(quote: ZcashLegQuoter, sold: UniswapQuoteTradeResult[]): ZcashLegQuoter {
   const first = new Map(sold.map((q) => [q.sellToken.toLowerCase(), q]));
-  return async (amount, outcome, collateral, action) => {
+  return async (amount, outcome, collateral, action, ownPrice) => {
     const before = action === "sell" ? first.get(outcome.address.toLowerCase()) : undefined;
-    if (!before) return quote(amount, outcome, collateral, action);
+    if (!before) return quote(amount, outcome, collateral, action, ownPrice);
     const amountIn = parseUnits(amount, 18);
-    const both = await quote(formatUnits(amountIn + BigInt(before.sellAmount), 18), outcome, collateral, action);
+    const both = await quote(formatUnits(amountIn + BigInt(before.sellAmount), 18), outcome, collateral, action, ownPrice);
     const rest = { ...both, value: both.value - before.value, sellAmount: String(amountIn) };
     quoteDetails.set(rest, { priceBefore: quoteDetails.get(before)!.priceAfter, priceAfter: quoteDetails.get(both)!.priceAfter });
     return rest;
@@ -334,15 +357,6 @@ function afterSales(quote: ZcashLegQuoter, sold: UniswapQuoteTradeResult[]): Zca
 }
 
 const keepSlippage = (value: bigint, bps: number) => (value * BigInt(10_000 - bps)) / 10_000n;
-
-/**
- * The website's maths works a size out in ordinary numbers, which keep about 16 digits. So a sale of
- * everything can come out a hair above or below what is held: that one becomes exactly what is held.
- */
-export function exactSale(wanted: bigint, held: bigint) {
-  const off = wanted > held ? wanted - held : held - wanted;
-  return off <= held / 10n ** 12n + 1_000n ? held : wanted;
-}
 
 /** A price may miss the person's number by the pool's fee, and by what rounding a size can do. */
 const ROUNDING = 1e-4;
@@ -381,9 +395,8 @@ export function swapLegs(quotes: UniswapQuoteTradeResult[], market: Market, avai
     const token = (quote.swapType === "buy" ? quote.buyToken : quote.sellToken).toLowerCase();
     const side: Side = token === market.tokens[YES_INDEX] ? "YES" : "NO";
     if (token !== market.tokens[tokenIndex(side)]) throw new Stop(`A quote for ${clean(market.project)} is for another market's token. Nothing was planned.`);
-    let amountIn = BigInt(quote.sellAmount);
+    const amountIn = BigInt(quote.sellAmount);
     if (quote.swapType === "sell") {
-      amountIn = exactSale(amountIn, available[side]);
       if (amountIn > available[side]) throw new Stop(`The plan would sell more ${side} of ${clean(market.project)} than there is. Nothing was planned.`);
       available[side] -= amountIn;
     }
@@ -405,17 +418,19 @@ const mint = (text: string | undefined) => parseUnits((text ?? "0") as `${number
 /** The website's run for `amount`, as legs per market. */
 async function tradesFor(at: Situation, rows: ZcashTableData[], quote: ZcashLegQuoter, amount: bigint, bps: number) {
   const presale = await getSellFromBalanceZcashQuotes({ quote, tableData: rows });
-  const { settledTableData, proceedsByMarket } = settleZcashPresale(rows, presale.quotes);
+  const { settledTableData, proceedsByMarket } = settleZcashPresale(rows, presale.quotes, presale.failed);
   const { results, failed } = await getZcashQuotes({
     quote: afterSales(quote, presale.quotes),
     tableData: allocateZcashBudget({ tableData: settledTableData, amount: formatUnits(amount, 18), proceedsByMarket }),
   });
   // A market one of whose quotes failed is left out whole: never one side of two
-  const unpriced = new Set([...presale.failed, ...failed].map(({ row }) => row.marketId));
-  const unfair = new Set<string>();
+  const missing = [...presale.failed, ...failed];
+  const isUnfair = ({ error }: { error: unknown }) => error instanceof OutOfBoundsError;
+  const unfair = new Set(missing.filter(isUnfair).map(({ row }) => row.marketId));
+  const unpriced = new Set(missing.map(({ row }) => row.marketId).filter((id) => !unfair.has(id)));
   const planned = at.markets.flatMap((market): PlannedMarket[] => {
     const row = rows.find((r) => r.marketId === market.id);
-    if (!row || unpriced.has(row.marketId)) return [];
+    if (!row || unpriced.has(row.marketId) || unfair.has(row.marketId)) return [];
     const result = results.find((r) => r.row.marketId === row.marketId);
     const sold = presale.quotes.filter((q) => market.tokens.includes(q.sellToken.toLowerCase() as Address));
     const available = { YES: at.holdings[market.tokens[YES_INDEX]] ?? 0n, NO: at.holdings[market.tokens[NO_INDEX]] ?? 0n };
@@ -449,8 +464,9 @@ export async function planTrade(
   const room = given.limit > given.used ? given.limit - given.used : 0n;
   const predictions = Object.fromEntries(given.predictions.map((row) => [row.project.toLowerCase(), row]));
   const { rows: all, pools } = await rowsOf(at, predictions);
-  // No number, no trade. And only trades that the numbers ask for: the website also sells both sides
-  // where they cost more than 1 together, whatever the person thinks either of them is worth.
+  // No number, no trade. And only trades that the numbers ask for: the website also makes whole sets and
+  // sells both sides where they cost more than 1 together. That gains a little, but may sell one side
+  // below the person's number, and here no swap does.
   const rows = all.filter((row) => row.hasPrediction).map((row) => ({ ...row, volumeUntilYesEqual: 0, volumeUntilNoEqual: 0 }));
   const quote = quoterAt(at.chain, at.contest, pools, at.block, at.contest.poolFee);
 
@@ -590,8 +606,8 @@ export async function whatGotWorse(at: Situation, markets: PlannedMarket[]): Pro
           const token = { address: market.tokens[tokenIndex(leg.side)], symbol: leg.side, decimals: 18 };
           // The very pool the trade goes to, not the best one there is
           const quote = quoterAt(at.chain, at.contest, pools, at.block, leg.fee);
-          const now = await afterSales(quote, sold)(formatUnits(BigInt(leg.amountIn), 18), token, at.contest.collateral, leg.action).catch((error: Error) => {
-            if (error.message === "No pool can take this amount") return undefined;
+          const now = await afterSales(quote, sold)(formatUnits(BigInt(leg.amountIn), 18), token, at.contest.collateral, leg.action, market.probability === undefined ? undefined : ownValue(leg.side, market.probability)).catch((error: Error) => {
+            if (error instanceof OutOfBoundsError || error.message === "No pool can take this amount") return undefined;
             throw error;
           });
           // Far better is out of date as well: the minimum would no longer protect much

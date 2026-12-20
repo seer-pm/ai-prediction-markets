@@ -6,7 +6,7 @@ For each market the plan shows the person's number and the trades, in order. The
 - "buy" and "sell": the amount, what it costs or gives, and the price before and after.
 - A number above the market's price gives Yes tokens, one below it gives No tokens. So 60% where the market says 75% is a bet that the answer is No.
 - Yes and No are priced apart and need not add up to 1. If both cost less than the person's number makes them worth, the plan buys both. If both cost more, it sells both.
-- Nothing is sold for less, or bought for more, than the person's number makes it worth (give or take the pool's fee of 0.01%). If a pool can't offer that, the market is under "Left out".
+- Nothing is sold for less, or bought for more, than the person's number makes it worth (give or take the pool's fee of 0.01%). If a pool can't offer that, the market is under "Left out". Each swap also carries a price limit: if the pool moves at the last moment, the swap stops at most 0.02 past the person's number, and what it did not use stays in the trade wallet.
 - A market without a number in the file is never touched, also if the person holds tokens there.
 
 Then the totals:
@@ -29,7 +29,7 @@ The limit is split into equal shares over the markets where the person's number 
 
 JSON. Once it was run or is too old it can be deleted. `steps[].tx` holds each unsigned transaction: `{chainId, from, to, value, data}`. They can be read or simulated with any tool. `run` builds them again from the rest of the file and refuses if one differs.
 
-Approvals inside are always for the exact amount of the next call, never unlimited. Every step that trades is all or nothing: if one price in it is worse than allowed, the whole step does not happen.
+Approvals inside are always for the exact amount of the next call, never unlimited, and after every swap the approval is set back to 0. Every step that trades is all or nothing: if one price in it is worse than allowed, the whole step does not happen.
 
 ## Checking the script itself
 
