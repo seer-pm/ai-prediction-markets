@@ -46,6 +46,13 @@ describe("SkippedMarketsNotice", () => {
     expect(screen.queryByText(/could not be fetched/)).toBeNull();
   });
 
+  it("says that only sales were made, with nothing to retry", () => {
+    render(<SkippedMarketsNotice markets={[]} salesOnly retry={RETRY} />);
+    expect(screen.getByText("Only sales were made")).toBeTruthy();
+    expect(screen.getByText(/that went through/)).toBeTruthy();
+    expect(screen.queryByText(RETRY)).toBeNull();
+  });
+
   it("reports calls taken out of a batch", () => {
     render(<SkippedMarketsNotice markets={[]} prunedCalls={2} retry={RETRY} />);
     expect(screen.getByText("2 calls were left out")).toBeTruthy();

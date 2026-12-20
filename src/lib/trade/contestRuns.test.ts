@@ -448,6 +448,25 @@ describe.each(Object.entries(contests))("a run on %s", (_, contest) => {
       expect(tradesOn(1).length).toBeGreaterThan(0);
     });
 
+    it("ends as done when only the sale from balance had something to do", async () => {
+      pools = [seeded(yes(0), 0.5), seeded(no(0), 0.7)];
+      const ran = await run({ numbers: { 0: 0.3 }, held: { 0: { yes: 500 } }, amount: 0 });
+      expect(trades.map(({ outcome, action }) => [action, outcome])).toEqual([["sell", yes(0)]]);
+      expect(ran).toMatchObject({ status: true, salesOnly: true, heldBackMarkets: [], skippedMarkets: [] });
+      expect("stopped" in ran).toBe(false);
+    });
+
+    it("does not speak of a sale that did not go through", async () => {
+      pools = [seeded(yes(0), 0.5), seeded(no(0), 0.7)];
+      outside.send = async (batches: unknown) => ({
+        status: true, executedCalls: 0, prunedCalls: 1, completedBatches: 1,
+        notSold: (batches as { calls: { sale?: string }[] }[]).flatMap(({ calls }) => calls.flatMap(({ sale }) => sale ?? [])),
+      });
+      const ran = await run({ numbers: { 0: 0.3 }, held: { 0: { yes: 500 } }, amount: 0 });
+      expect(ran).not.toMatchObject({ salesOnly: true });
+      expect((ran as { notSold?: string[] }).notSold ?? []).toContain(`${contest.nameOf(0)} (${contest === contests["Yes/No markets"] ? "YES" : "UP"})`);
+    });
+
     it("says so when that leaves nothing to trade", async () => {
       const ran = await run({ numbers: { 0: 0.4 }, held: { 0: { yes: 500 } }, amount: 20, ...deepThenNot() });
       expect(ran).toMatchObject({ stopped: expect.stringMatching(/^1 (market|repository) was held back/) });
@@ -489,6 +508,32 @@ describe.each(Object.entries(contests))("a run on %s", (_, contest) => {
       expect(trades).toEqual(alone);
       expect(priceOf(no(0))).toBeLessThan(0.995 + 0.021);
       expect([...allowed.values()]).toContain(0n);
+      expect([...allowed.values()].filter((left) => left > 0n)).toEqual([]);
+    });
+
+    it("stops a sale with a number near 0 too, when the pool has changed since the quote", async () => {
+      const start = [seeded(yes(0), 0.5), seeded(no(0), 0.5)];
+      const plan: Plan = {
+        numbers: { 0: 0.01 },
+        held: { 0: { yes: 5000 } },
+        amount: 0,
+        meanwhile: () => (pools = [seeded(yes(0), 0.49), pools[1]]), // so more is sold than the pool takes
+      };
+      pools = start;
+      await run(plan);
+      const alone = trades;
+      expect(alone[0]).toMatchObject({ outcome: yes(0), action: "sell" });
+      expect(alone[0].size).toBeGreaterThan(500);
+
+      pools = start;
+      outside.send = ((batches: CallBatchesInput) => {
+        const more = { from: tickOf(0.0001), to: tickOf(0.0009), liquidity: 5_000n * ONE };
+        pools = pools.map((p) => (p.token === yes(0) ? { ...p, positions: [...p.positions.slice(0, 1), more] } : p));
+        return playBatches(batches);
+      }) as never;
+      await run(plan);
+      expect(trades[0]).toEqual(alone[0]);
+      expect(priceOf(yes(0))).toBeGreaterThan(0.00099);
       expect([...allowed.values()].filter((left) => left > 0n)).toEqual([]);
     });
 

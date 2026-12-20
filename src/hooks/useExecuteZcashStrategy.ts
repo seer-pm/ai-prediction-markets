@@ -5,7 +5,6 @@ import { getSellFromBalanceZcashQuotes, getZcashQuotes } from "@/lib/trade/getZc
 import { leftOut, nothingPricedError, wasHeldBack } from "@/lib/trade/settleWithRetry";
 import { allocateZcashBudget, getZcashMinMint } from "@/utils/zcashBudget";
 import {
-  BatchTxResult,
   CallBatchesInput,
   TxStateChange,
   ZcashQuoteResult,
@@ -15,7 +14,7 @@ import { CHAIN_ID, collateral, DECIMALS, ROUTER_ADDRESSES, VOLUME_MIN } from "@/
 import { noTradeError } from "@/utils/errors";
 import { safeParseUnits } from "@/utils/format";
 import { refreshAfterOwnTrade } from "@/utils/freshData";
-import { getQuoteTradeCalls, getQuoteTrades, inBatches, NOT_SOLD_SEE_DIALOG, saleNames, ZCASH_SIDES } from "@/utils/trade";
+import { getQuoteTradeCalls, getQuoteTrades, inBatches, NOT_SOLD_SEE_DIALOG, saleNames, SALES_ONLY_SEE_DIALOG, type RunReceipt, ZCASH_SIDES } from "@/utils/trade";
 import { NO_INDEX, YES_INDEX } from "@/utils/zcashMarkets";
 import { useMutation } from "@tanstack/react-query";
 import { Address, formatUnits } from "viem";
@@ -77,6 +76,8 @@ export const executeZcashStrategy = async ({
     });
   let prunedCalls = 0;
   const notSold: string[] = [];
+  /** The sale from balance, once at least one position of it was sold */
+  let sale: RunReceipt | undefined;
 
   const sellTokenMapping = sellFromBalanceQuotes.reduce(
     (acc, result) => {
@@ -113,6 +114,7 @@ export const executeZcashStrategy = async ({
     }
     prunedCalls += sellResult.prunedCalls;
     notSold.push(...(sellResult.notSold ?? []));
+    if (notSold.length < sellFromBalanceQuotes.length) sale = sellResult;
   }
 
   // 2. Fold the pre-sale into each row: the tokens are gone and the pools have already moved, so
@@ -153,6 +155,21 @@ export const executeZcashStrategy = async ({
   });
   const { skippedMarkets, heldBackMarkets } = leftOut([...presaleFailed, ...failed], (row) => row.project);
   const notTraded = skippedMarkets.length + heldBackMarkets.length;
+  const finish = async (result: RunReceipt, salesOnly = false) => {
+    onStateChange({ phase: "settle", label: "Returning unused gas" });
+    await withdrawFundSessionKey();
+    toastSuccess({
+      title: "Strategy executed",
+      subtitle: salesOnly
+        ? SALES_ONLY_SEE_DIALOG
+        : notTraded
+          ? `${notTraded} market${notTraded === 1 ? " was" : "s were"} not traded. See the dialog.`
+          : notSold.length
+            ? NOT_SOLD_SEE_DIALOG
+            : "",
+    });
+    return { ...result, prunedCalls, notSold, skippedMarkets, heldBackMarkets, salesOnly } satisfies ZcashRunResult;
+  };
   // Nothing to trade: say whether the amount was too small to split, rather than "No quote found".
   const nothingToTrade = () =>
     noTradeError({
@@ -162,6 +179,7 @@ export const executeZcashStrategy = async ({
       symbol: collateral.symbol,
     });
   if (!zcashQuoteResults.length) {
+    if (sale) return finish(sale, true);
     if (failed.length) {
       throw nothingPricedError(failed, ["market", "markets"], "Nothing was traded in this step");
     }
@@ -191,25 +209,17 @@ export const executeZcashStrategy = async ({
   prunedCalls += result.prunedCalls;
   notSold.push(...(result.notSold ?? []));
 
-  onStateChange({ phase: "settle", label: "Returning unused gas" });
-  await withdrawFundSessionKey();
-  toastSuccess({
-    title: "Strategy executed",
-    subtitle: notTraded
-      ? `${notTraded} market${notTraded === 1 ? " was" : "s were"} not traded. See the dialog.`
-      : notSold.length
-        ? NOT_SOLD_SEE_DIALOG
-        : "",
-  });
-  return { ...result, prunedCalls, notSold, skippedMarkets, heldBackMarkets } satisfies ZcashRunResult;
+  return finish(result);
 };
 
 /** What the dialog reports after a run that went through. */
-export type ZcashRunResult = Extract<BatchTxResult, { status: true }> & {
+export type ZcashRunResult = RunReceipt & {
   /** Markets whose quotes failed every attempt, by proposal title, so were left out. */
   skippedMarkets: string[];
   /** Markets where no trade could be sized that stays within the person's number. */
   heldBackMarkets: string[];
+  /** Positions were sold from the balance, and nothing after that had a trade to make. */
+  salesOnly: boolean;
 };
 
 const refreshAfterRun = (error?: unknown) => {

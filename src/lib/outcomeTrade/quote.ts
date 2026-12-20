@@ -7,6 +7,7 @@ import { readPools } from "./market";
 import {
   isToken0,
   isWithinLimit,
+  mainPool,
   minimumOut,
   priceImpact,
   priceLimit,
@@ -17,6 +18,10 @@ import {
 
 // Read as views: simulateContract goes through the wallet and fails while it is on another network
 const quoterV3 = [{ ...QuoterV2Abi[0], stateMutability: "view" }] as const;
+const quoterV3Back = parseAbi([
+  "struct BackParams { address tokenIn; address tokenOut; uint256 amount; uint24 fee; uint160 sqrtPriceLimitX96; }",
+  "function quoteExactOutputSingle(BackParams) view returns (uint256 amountIn, uint160 sqrtPriceX96After, uint32 ticksCrossed, uint256 gasEstimate)",
+]);
 const quoterV4 = parseAbi([
   "struct PoolKey { address currency0; address currency1; uint24 fee; int24 tickSpacing; address hooks; }",
   "struct QuoteParams { PoolKey poolKey; bool zeroForOne; uint128 exactAmount; bytes hookData; }",
@@ -36,17 +41,19 @@ export interface Quote extends Order {
   pool: Pool;
   out: bigint;
   minOut: bigint;
-  /** Collateral per share in that pool before this trade */
+  /** Collateral per share before this trade, in the main pool (see `mainPool`), whichever pool takes it */
   price: number;
   /** Collateral per share, on average over this trade */
   average: number;
-  /** Against the pool's price before the trade, fee included: 0.01 is 1% */
+  /** Against that price, fee included: 0.01 is 1% */
   impact: number;
 }
 
-/** No pool with money in it, or none that takes all of this amount */
+/** The main pool has no money for this, or not enough for all of it */
 export interface Refusal {
   refused: "empty" | "tooLarge";
+  /** The most it takes at this moment, where that can be told */
+  largest?: bigint;
 }
 export type QuoteAnswer = Quote | Refusal;
 
@@ -93,19 +100,53 @@ async function askPool(order: Order, pool: Pool): Promise<bigint | null> {
   }
 }
 
-/** The best price any pool gives for the whole amount, read now */
+/** More than any pool holds */
+const EVERYTHING = 2n ** 120n;
+
+/** The most a v3 pool takes: what it pays out when asked for everything, then what that costs. */
+async function largestOrder(order: Order, pool: Pool & { kind: "v3" }): Promise<bigint> {
+  const { chain, side } = order;
+  const outcomeIsToken0 = isToken0(order.token, order.collateral);
+  if (!isWithinLimit(side, outcomeIsToken0, pool.sqrtPriceX96)) return 0n;
+  const params = { ...tokensOf(order), fee: pool.fee, sqrtPriceLimitX96: priceLimit(side, outcomeIsToken0) };
+  const [out] = await readContract(config, {
+    address: chain.v3.quoter,
+    chainId: chain.id as never,
+    abi: quoterV3,
+    functionName: "quoteExactInputSingle",
+    args: [{ ...params, amountIn: EVERYTHING }],
+  });
+  if (!out) return 0n;
+  const [amountIn] = await readContract(config, {
+    address: chain.v3.quoter,
+    chainId: chain.id as never,
+    abi: quoterV3Back,
+    functionName: "quoteExactOutputSingle",
+    args: [{ ...params, amount: out }],
+  });
+  return amountIn;
+}
+
+/**
+ * What an order would do, read now. The main pool has to take the whole amount; Seer's v4 pool, which
+ * anyone can open at any price, is only gone to when it pays more than that.
+ */
 export async function quoteOrder(order: Order): Promise<QuoteAnswer> {
   const pools = await readPools(order.chain, order.token, order.collateral);
+  const main = mainPool(pools);
+  if (!main) return { refused: "empty" };
   const answers = await Promise.all(pools.map(async (pool) => ({ pool, out: await askPool(order, pool) })));
-  let best: { pool: Pool; out: bigint } | undefined;
-  for (const { pool, out } of answers) if (out && (!best || out > best.out)) best = { pool, out };
   const tooLarge: Refusal = { refused: "tooLarge" };
-  if (!best) return pools.some((pool) => pool.liquidity > 0n) ? tooLarge : { refused: "empty" };
-  const { pool, out } = best;
+  if (!answers.find(({ pool }) => pool === main)!.out) {
+    if (main.kind === "v4") return main.liquidity > 0n ? tooLarge : { refused: "empty" };
+    const largest = await largestOrder(order, main);
+    return largest > 0n ? { ...tooLarge, largest } : { refused: "empty" };
+  }
+  const { pool, out } = answers.reduce((best, next) => ((next.out ?? 0n) > best.out! ? next : best)) as { pool: Pool; out: bigint };
   const average = order.side === "buy" ? Number(order.amountIn) / Number(out) : Number(out) / Number(order.amountIn);
   // A share never pays out more than one collateral
   if (order.side === "buy" && average > 1) return tooLarge;
-  const price = sharePrice(pool.sqrtPriceX96, isToken0(order.token, order.collateral));
+  const price = sharePrice(main.sqrtPriceX96, isToken0(order.token, order.collateral));
   const impact = priceImpact(order.side, price, order.amountIn, out);
   return { ...order, pool, out, minOut: minimumOut(out), price, average, impact };
 }

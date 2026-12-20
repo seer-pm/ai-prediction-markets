@@ -83,23 +83,32 @@ describe("the best pool for an order", () => {
   const half = BigInt(Math.round(Math.sqrt(2) * 2 ** 48)) << 48n;
   const V3 = "0x2222222222222222222222222222222222222222";
   const zero = "0x0000000000000000000000000000000000000000";
-  let v3: boolean, v4: boolean, v3Out: bigint | Error, v4Out: bigint | Error;
+  let v3: boolean, v4: boolean, v3Out: bigint | Error, v4Out: bigint | Error, v4Price: bigint, most: [bigint, bigint];
+  /** A pool's root price for shares at `price` */
+  const root = (price: number) => BigInt(Math.round(Math.sqrt(1 / price) * 2 ** 48)) << 48n;
   const refusal = () =>
     new ContractFunctionExecutionError(new ContractFunctionRevertedError({ abi: [], functionName: "quote" }), { abi: [], functionName: "quote" });
 
   beforeEach(() => {
+    chainReads.readContracts.mockClear();
     v3 = v4 = true;
     v3Out = e18("19");
     v4Out = e18("18");
+    v4Price = half;
+    most = [0n, 0n];
     chainReads.readContracts.mockImplementation(async (_: unknown, { contracts }: { contracts: { functionName: string; args?: unknown[] }[] }) =>
       contracts.map(({ functionName, args }) => {
         if (functionName === "getPool") return v3 && args![2] === 100 ? V3 : zero;
         if (functionName === "slot0") return [half];
-        if (functionName === "getSlot0") return [v4 ? half : 0n];
+        if (functionName === "getSlot0") return [v4 ? v4Price : 0n];
         return 1n;
       }),
     );
-    chainReads.readContract.mockImplementation(async (_: unknown, { address }: { address: string }) => {
+    chainReads.readContract.mockImplementation(async (_: unknown, { address, functionName, args }: { address: string; functionName: string; args: [{ amountIn?: bigint; sqrtPriceLimitX96: bigint }] }) => {
+      const [asked] = args;
+      // What the pool pays out in all, and what that costs
+      if (functionName === "quoteExactOutputSingle") return [most[1], asked.sqrtPriceLimitX96];
+      if (address === chain.v3.quoter && asked.amountIn! > e18("1000000")) return [most[0], asked.sqrtPriceLimitX96];
       const out = address === chain.v3.quoter ? v3Out : v4Out;
       if (out instanceof Error) throw out;
       return address === chain.v3.quoter ? [out, half] : [out, 0n];
@@ -121,17 +130,41 @@ describe("the best pool for an order", () => {
     expect(await quoteOrder(order)).toMatchObject({ pool: { kind: "v3" } });
   });
 
-  it("a pool that cannot take it all is left out, and none at all is said apart from too little", async () => {
+  it("says how much the contest's pool takes when that is less than the amount, whatever the other one offers", async () => {
     v3Out = refusal();
-    expect(await quoteOrder(order)).toMatchObject({ pool: { kind: "v4" } });
-    v4Out = refusal();
-    expect(await quoteOrder(order)).toEqual({ refused: "tooLarge" });
-    [v3, v4] = [false, false];
+    most = [e18("14"), e18("7.5")];
+    expect(await quoteOrder(order)).toEqual({ refused: "tooLarge", largest: e18("7.5") });
+    most = [0n, 0n];
     expect(await quoteOrder(order)).toEqual({ refused: "empty" });
   });
 
+  it("with only the v4 pool, an amount it cannot take is refused, and no pool at all is said apart", async () => {
+    v3 = false;
+    v4Out = refusal();
+    expect(await quoteOrder(order)).toEqual({ refused: "tooLarge" });
+    v4 = false;
+    expect(await quoteOrder(order)).toEqual({ refused: "empty" });
+  });
+
+  it.each(["buy", "sell"] as const)("%s: the price and the impact are the contest pool's, whichever pool takes it", async (side) => {
+    // The v4 pool pays a little more, at a price of its own that is far from the contest's
+    [v3Out, v4Out] = side === "buy" ? [e18("12"), e18("12.5")] : [e18("3"), e18("3.1")];
+    v4Price = root(side === "buy" ? 0.8 : 0.31);
+    const quote = await quoteOrder({ ...order, side });
+    expect(quote).toMatchObject({ pool: { kind: "v4" }, out: v4Out });
+    expect(isQuote(quote) && quote.price).toBeCloseTo(0.5, 6);
+    expect(isQuote(quote) && quote.impact).toBeCloseTo(side === "buy" ? 0.375 : 0.38, 6);
+  });
+
+  it("looks in the contest's own v3 pool only", async () => {
+    await quoteOrder(order);
+    const asked = chainReads.readContracts.mock.calls.flatMap(([, { contracts }]) => contracts).filter((c) => c.functionName === "getPool");
+    expect(asked.map((c) => c.args[2])).toEqual([100]);
+  });
+
   it("never pays more than 1 collateral for a share", async () => {
-    v3Out = v4Out = e18("9.9");
+    v3 = false;
+    v4Out = e18("9.9");
     expect(await quoteOrder(order)).toEqual({ refused: "tooLarge" });
   });
 

@@ -24,6 +24,11 @@ export const ZCASH_SIDES = ["YES", "NO"] as const;
 export const ORIGINALITY_SIDES = ["DOWN", "UP"] as const;
 /** Under "Strategy executed", when a sale was left out: the dialog names it */
 export const NOT_SOLD_SEE_DIALOG = "Not everything was sold. See the dialog.";
+/** Under "Strategy executed", when the run only sold what was already held */
+export const SALES_ONLY_SEE_DIALOG = "Only your own positions were sold. See the dialog.";
+
+/** What the chain said of a run, or a step of it, that went through */
+export type RunReceipt = Extract<BatchTxResult, { status: true }>;
 
 /** The calls of each trade, which belong together: the approval, the swap, and the end of the approval. */
 export const getQuoteTrades = (
@@ -36,7 +41,7 @@ export const getQuoteTrades = (
       ...getTradeApprovals7702(tradeExecutor, quote),
       { ...getUniswapTradeExecution(quote, tradeExecutor), sale: saleName?.(quote) },
       // A swap that stops at its limit, or where the pool's money ends, leaves part of the approval unused
-      ...(quote.sqrtPriceLimitX96 !== undefined ? getTradeApprovals7702(tradeExecutor, quote, 0n) : []),
+      ...(quote.sqrtPriceLimitX96 ? getTradeApprovals7702(tradeExecutor, quote, 0n) : []),
     ];
   });
 

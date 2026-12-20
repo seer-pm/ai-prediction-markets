@@ -11,7 +11,7 @@ import { refreshAfterOwnTrade } from "@/utils/freshData";
 import { getUnwindMintCalls } from "./useExecuteL2Strategy";
 import { CHAIN_ID, COLLATERAL_TOKENS, DECIMALS, ROUTER_ADDRESSES, VOLUME_MIN } from "@/utils/constants";
 import { safeParseUnits } from "@/utils/format";
-import { getQuoteTradeCalls, getQuoteTrades, inBatches, NOT_SOLD_SEE_DIALOG, ORIGINALITY_SIDES, saleNames } from "@/utils/trade";
+import { getQuoteTradeCalls, getQuoteTrades, inBatches, NOT_SOLD_SEE_DIALOG, ORIGINALITY_SIDES, saleNames, SALES_ONLY_SEE_DIALOG, type RunReceipt } from "@/utils/trade";
 import { useMutation } from "@tanstack/react-query";
 import { useTxProgress } from "./useTxProgress";
 import { Address, encodeFunctionData, formatUnits, parseUnits } from "viem";
@@ -167,6 +167,8 @@ export const executeOriginalityStrategy = async ({
   });
   let prunedCalls = 0;
   const notSold: string[] = [];
+  /** The sale from balance, once at least one position of it was sold */
+  let sale: RunReceipt | undefined;
 
   const sellTokenMapping = sellFromBalanceQuotes.reduce(
     (acc, result) => {
@@ -202,6 +204,7 @@ export const executeOriginalityStrategy = async ({
     }
     prunedCalls += sellResult.prunedCalls;
     notSold.push(...(sellResult.notSold ?? []));
+    if (notSold.length < sellFromBalanceQuotes.length) sale = sellResult;
   }
   const didMint = Number(amount) > 0;
   const mintValue = safeParseUnits(amount, DECIMALS);
@@ -271,10 +274,26 @@ export const executeOriginalityStrategy = async ({
   });
   const { skippedMarkets, heldBackMarkets } = leftOut([...presaleFailed, ...failed], (row) => row.repo);
   const notTraded = skippedMarkets.length + heldBackMarkets.length;
+  const finish = async (result: RunReceipt, salesOnly = false) => {
+    onStateChange({ phase: "settle", label: "Returning unused gas" });
+    await withdrawFundSessionKey();
+    toastSuccess({
+      title: "Strategy executed",
+      subtitle: salesOnly
+        ? SALES_ONLY_SEE_DIALOG
+        : notTraded
+          ? `${notTraded} repositor${notTraded === 1 ? "y was" : "ies were"} not traded. See the dialog.`
+          : notSold.length
+            ? NOT_SOLD_SEE_DIALOG
+            : "",
+    });
+    return { ...result, prunedCalls, notSold, skippedMarkets, heldBackMarkets, salesOnly };
+  };
   // A dual sell whose sides both came back unquoted still carries a result, and on its own would
   // only split the row's budget into pairs it never sells.
   const tradeableQuoteResults = originalityQuoteResults.filter(({ quotes }) => quotes.length > 0);
   if (!tradeableQuoteResults.length) {
+    if (sale) return finish(sale, true);
     if (failed.length) {
       throw nothingPricedError(failed, ["repository", "repositories"], "Nothing was minted");
     }
@@ -403,17 +422,7 @@ export const executeOriginalityStrategy = async ({
   prunedCalls += result.prunedCalls;
   notSold.push(...(result.notSold ?? []));
 
-  onStateChange({ phase: "settle", label: "Returning unused gas" });
-  await withdrawFundSessionKey();
-  toastSuccess({
-    title: "Strategy executed",
-    subtitle: notTraded
-      ? `${notTraded} repositor${notTraded === 1 ? "y was" : "ies were"} not traded. See the dialog.`
-      : notSold.length
-        ? NOT_SOLD_SEE_DIALOG
-        : "",
-  });
-  return { ...result, prunedCalls, notSold, skippedMarkets, heldBackMarkets };
+  return finish(result);
 };
 
 export const useExecuteOriginalityStrategy = (onSuccess?: () => unknown) => {

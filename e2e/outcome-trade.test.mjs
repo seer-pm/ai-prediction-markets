@@ -211,9 +211,9 @@ for (const view of VIEWS) {
         const isToken0 = tokens[NO].toLowerCase() < SUSDS.toLowerCase();
         await chain.openV4Pool(other, tokens[NO], SUSDS, isToken0 ? (no * 12n) / 10n : (no * 10n) / 12n, shares(20_000));
         await openBox();
-        await trade('Buy', YES, '20', V4_ROUTER, '4-v4-buy');
+        await trade('Buy', YES, '10', V4_ROUTER, '4-v4-buy');
         await pick('Sell');
-        await trade('Sell', YES, '10', V4_ROUTER);
+        await trade('Sell', YES, '5', V4_ROUTER);
         await pick('Buy');
         await pick('No');
         await trade('Buy', NO, '1', V3_ROUTER);
@@ -348,23 +348,71 @@ for (const view of VIEWS) {
         await amount.fill('0.005');
         await form.getByText('The smallest trade is 0.01 sUSDS.').waitFor();
         await amount.fill('501');
-        await form.getByText('Your trade wallet holds 500').waitFor();
+        const tooMuch = form.getByText('Your trade wallet holds 500');
+        await tooMuch.waitFor();
         assert.ok(await submit.isDisabled());
+        // Picking something else empties the field, and what was said about the old amount goes with it
+        for (const other of ['Sell', 'Buy', 'No', 'Yes']) {
+          await pick(other);
+          assert.equal(await amount.inputValue(), '');
+          assert.equal(await tooMuch.count(), 0, `${other}: the message is gone`);
+          assert.ok(await submit.isDisabled());
+          await amount.fill(other === 'Sell' ? '0.5' : '501');
+          await form.getByText(/Your trade wallet holds/).waitFor();
+        }
         await trade('Buy', YES, '0.01', V3_ROUTER);
         await chain.deal(holder, SUSDS, shares(50_000));
         await reload();
         await openBox();
         await amount.fill('50000');
-        await form.getByText('There is not enough liquidity for this amount.').waitFor();
+        const refused = form.getByText(/^There is not enough liquidity for this amount\. The most you can pay now is [\d,.]+ sUSDS\.$/);
+        await refused.waitFor();
         await ui.shot('14-too-large');
         assert.ok(await submit.isDisabled());
+        // The amount it names works, and one sUSDS more does not
+        const most = (await refused.innerText()).match(/is ([\d,.]+) sUSDS/)[1].replaceAll(',', '');
+        await amount.fill(String(Number(most) + 1));
+        await refused.waitFor();
+        await trade('Buy', YES, most, V3_ROUTER);
+      });
+
+      await step("a v4 pool at a price of its own: the contest's pool decides what is offered and what is said", async () => {
+        await chain.mint(other, market, shares(50_000));
+        await chain.deal(holder, tokens[NO], shares(5_000));
+        const isToken0 = tokens[NO].toLowerCase() < SUSDS.toLowerCase();
+        const at = (price) => BigInt(Math.floor(Math.sqrt(isToken0 ? price : 1 / price) * 2 ** 48)) * 2n ** 48n;
+        const now = Number(await poolPrice(tokens[NO])) / 2 ** 96;
+        const real = isToken0 ? now ** 2 : 1 / now ** 2;
+        // A little under half the price: for a middling sale it still pays more than the contest's pool
+        await chain.openV4Pool(other, tokens[NO], SUSDS, at(real * 0.45), shares(20_000));
+        await reload();
+        await openBox();
+        await pick('No');
+        await pick('Sell');
+        // More than the contest's pool takes is not sold elsewhere
+        await amount.fill('5000');
+        const refused = form.getByText(/^There is not enough liquidity for this amount\. The most you can sell now is [\d,.]+ shares\.$/);
+        await refused.waitFor({ timeout: 120_000 }); // the copy fetches the pools' far ends once
+        assert.ok(await submit.isDisabled());
+        await ui.shot('14b-too-large-to-sell');
+        const most = number((await refused.innerText()).match(/is ([\d,.]+) shares/)[1]);
+        // Most of what it takes: the other pool pays more, and the price and the impact are still the contest pool's
+        await amount.fill(String(Math.floor(most * 0.9)));
+        await form.getByText('This amount moves the price a lot.').waitFor();
+        assert.ok(Math.abs(number(await figure(form, 'Price now')) - real) < 0.001, "the contest pool's price");
+        const impact = number(await figure(form, 'Price impact, fee included'));
+        assert.ok(impact > 50 && impact < 60, `impact ${impact}%`);
+        assert.ok(await submit.isEnabled());
+        await ui.shot('14c-own-price');
+        await trade('Sell', NO, String(Math.floor(most * 0.9)), V4_ROUTER);
+        assert.equal(await kit.sidewaysOverflow(page), 0);
       });
 
       await step('no pool at all: says so', async () => {
         await chain.removeV3Pool(tokens[YES], SUSDS);
         await openBox();
         await amount.fill('5');
-        await form.getByText("Yes has no liquidity right now, so it can't be traded.").waitFor();
+        await form.getByText("Yes has no liquidity right now, so it can't be bought.").waitFor();
         await ui.shot('15-no-liquidity');
         assert.ok(await submit.isDisabled());
       });
