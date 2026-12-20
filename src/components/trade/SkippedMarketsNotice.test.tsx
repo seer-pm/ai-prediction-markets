@@ -31,6 +31,21 @@ describe("SkippedMarketsNotice", () => {
     expect(screen.getByText(RETRY)).toBeTruthy();
   });
 
+  it("names the markets held back apart from those whose prices failed, and counts both", () => {
+    render(<SkippedMarketsNotice markets={["VIZOR"]} heldBack={["NOZY"]} retry={RETRY} />);
+    expect(screen.getByText("2 markets were not traded")).toBeTruthy();
+    const [failed, held] = screen.getAllByRole("list");
+    expect(failed.textContent).toBe("VIZOR");
+    expect(held.textContent).toBe("NOZY");
+    expect(held.previousElementSibling?.textContent).toMatch(/stays within your number/);
+  });
+
+  it("does not blame the network for a market held back", () => {
+    render(<SkippedMarketsNotice markets={[]} heldBack={["NOZY"]} retry={RETRY} />);
+    expect(screen.getByText("1 market was not traded")).toBeTruthy();
+    expect(screen.queryByText(/could not be fetched/)).toBeNull();
+  });
+
   it("reports calls taken out of a batch", () => {
     render(<SkippedMarketsNotice markets={[]} prunedCalls={2} retry={RETRY} />);
     expect(screen.getByText("2 calls were left out")).toBeTruthy();

@@ -4,14 +4,14 @@ import { queryClient, TRADE_RUN_MUTATION_KEY } from "@/config/queryClient";
 import { withdrawFundSessionKey, withRunLock } from "@/lib/on-chain/sessionKey";
 import { toastifyBatchTxSessionKey, toastSuccess, UNWIND_MIN_PERMISSION_SECONDS } from "@/lib/toastify";
 import { getOriginalityQuotes, getSellFromBalanceQuotes } from "@/lib/trade/getQuote";
-import { QUOTE_ATTEMPTS, skippedNames } from "@/lib/trade/settleWithRetry";
+import { leftOut, nothingPricedError, wasHeldBack } from "@/lib/trade/settleWithRetry";
 import { BatchTxError, CallBatchesInput, OriginalityQuoteResult, OriginalityTableData, OriginalityTradeProps, TxStateChange } from "@/types";
 import { TradeError } from "@/utils/errors";
 import { refreshAfterOwnTrade } from "@/utils/freshData";
 import { getUnwindMintCalls } from "./useExecuteL2Strategy";
 import { CHAIN_ID, COLLATERAL_TOKENS, DECIMALS, ROUTER_ADDRESSES, VOLUME_MIN } from "@/utils/constants";
 import { safeParseUnits } from "@/utils/format";
-import { getQuoteTradeCalls, NOT_SOLD_SEE_DIALOG, ORIGINALITY_SIDES, saleNames } from "@/utils/trade";
+import { getQuoteTradeCalls, getQuoteTrades, inBatches, NOT_SOLD_SEE_DIALOG, ORIGINALITY_SIDES, saleNames } from "@/utils/trade";
 import { useMutation } from "@tanstack/react-query";
 import { useTxProgress } from "./useTxProgress";
 import { Address, encodeFunctionData, formatUnits, parseUnits } from "viem";
@@ -60,49 +60,40 @@ const getTradeExecutorCalls = ({
   tradeExecutor: Address;
   quoteResults: OriginalityQuoteResult[];
 }) => {
-  const calls = quoteResults!
-    .map(({ quotes, quoteType, row, mintAmount }) => {
-      const tradeCalls = getQuoteTradeCalls(tradeExecutor, quotes, saleNames([row], ORIGINALITY_SIDES, ({ repo }) => repo));
-      if (quoteType === "simple" || quoteType === "dual-buy") {
-        return tradeCalls;
-      }
-      // The arb mints exactly what it sells; skip the split when nothing to mint
-      // (pure balance-sell) so we don't emit a wasted splitPosition(0).
-      const splitAmount = quoteType === "arb-sell" ? mintAmount! : row.amount!;
-      if (Number(splitAmount) <= 0) {
-        return tradeCalls;
-      }
-      const splitCalls = getSplitCalls({
-        amount: splitAmount,
-        collateral: row.collateralToken,
-        mainCollateral,
-        market: row.marketId as Address,
-      });
-      return [...splitCalls, ...tradeCalls];
-    })
-    .flat();
-
-  return [...calls];
+  return quoteResults.map(({ quotes, quoteType, row, mintAmount }) => {
+    const tradeCalls = getQuoteTradeCalls(tradeExecutor, quotes, saleNames([row], ORIGINALITY_SIDES, ({ repo }) => repo));
+    if (quoteType === "simple" || quoteType === "dual-buy") {
+      return tradeCalls;
+    }
+    // The arb mints exactly what it sells; skip the split when nothing to mint
+    // (pure balance-sell) so we don't emit a wasted splitPosition(0).
+    const splitAmount = quoteType === "arb-sell" ? mintAmount! : row.amount!;
+    if (Number(splitAmount) <= 0) {
+      return tradeCalls;
+    }
+    const splitCalls = getSplitCalls({
+      amount: splitAmount,
+      collateral: row.collateralToken,
+      mainCollateral,
+      market: row.marketId as Address,
+    });
+    return [...splitCalls, ...tradeCalls];
+  });
 };
 
 type TableRow = OriginalityTableData;
 
 /**
  * How much of its collateral token this row can put to work — what `compareOriginalityQuotes` would
- * spend given an unlimited budget, mirroring its branches. The UP+DOWN>1 arbitrage mints only the
- * headroom left after selling tokens already owned. Every prediction path is bounded by the larger
- * side's volume-until-price, which is collateral for a buy and tokens (so collateral to split) for a
- * sell; a dual buy gives each side half its budget, so it needs twice that.
+ * spend given an unlimited budget, mirroring its branches. A row without a number spends nothing. The
+ * UP+DOWN>1 arbitrage sells the same number of tokens on both sides. Every other path is bounded by
+ * the larger side's volume-until-price, which is collateral for a buy and tokens (so collateral to
+ * split) for a sell; a dual buy gives each side half its budget, so it needs twice that.
  */
 const spendCapacity = (row: TableRow): number => {
-  if (row.volumeUntilUpEqual >= VOLUME_MIN || row.volumeUntilDownEqual >= VOLUME_MIN) {
-    const upBalance = Number(formatUnits(row.upBalance ?? 0n, DECIMALS));
-    const downBalance = Number(formatUnits(row.downBalance ?? 0n, DECIMALS));
-    return Math.max(
-      0,
-      Math.min(row.volumeUntilUpEqual - upBalance, row.volumeUntilDownEqual - downBalance),
-    );
-  }
+  if (!row.hasPrediction || row.heldBack) return 0;
+  const setsToSell = Math.min(row.volumeUntilUpEqual, row.volumeUntilDownEqual);
+  if (setsToSell >= VOLUME_MIN) return setsToSell;
   if (!row.upDifference || !row.downDifference) return 0;
   const largest = Math.max(row.volumeUntilUpPrice, row.volumeUntilDownPrice);
   if (largest < VOLUME_MIN) return 0;
@@ -154,7 +145,7 @@ const allocateBudget = (budget: bigint, capacities: bigint[]): bigint[] => {
   return shares.map((share) => share + surplus);
 };
 
-const executeOriginalityStrategy = async ({
+export const executeOriginalityStrategy = async ({
   amount,
   readRows,
   tradeExecutor,
@@ -189,19 +180,16 @@ const executeOriginalityStrategy = async ({
   );
   // we execute sellFromBalance trades first to update main quotes
   if (sellFromBalanceQuotes.length) {
-    const sellFromBalanceCalls = getQuoteTradeCalls(
+    const sells = getQuoteTrades(
       tradeExecutor,
       sellFromBalanceQuotes,
       saleNames(tableData, ORIGINALITY_SIDES, ({ repo }) => repo),
     );
-    const sellInput: CallBatchesInput = [];
-    for (let i = 0; i < sellFromBalanceCalls.length; i += 100) {
-      sellInput.push({
-        calls: sellFromBalanceCalls.slice(i, i + 100),
-        message: `Selling overvalued tokens from balance batch ${i / 100 + 1}/${Math.ceil(sellFromBalanceCalls.length / 100)}`,
-        skipFailCalls: true,
-      });
-    }
+    const sellInput: CallBatchesInput = inBatches(sells).map((calls, i, all) => ({
+      calls,
+      message: `Selling overvalued tokens from balance batch ${i + 1}/${all.length}`,
+      skipFailCalls: true,
+    }));
     const sellResult = await toastifyBatchTxSessionKey(
       tradeExecutor,
       sellInput,
@@ -228,6 +216,7 @@ const executeOriginalityStrategy = async ({
   const sellProceedsPerRow: bigint[] = [];
   const adjustedRows = tableData.map((initialRow) => {
     const row = { ...initialRow };
+    if (wasHeldBack(initialRow, presaleFailed)) row.heldBack = true;
     let sellProceeds = 0n;
     //update volumeUntilPrice
     for (let i = 0; i < row.wrappedTokens.length; i++) {
@@ -280,18 +269,14 @@ const executeOriginalityStrategy = async ({
     account: tradeExecutor,
     tableData: newTableData,
   });
-  const skippedMarkets = skippedNames([...presaleFailed, ...failed], (row) => row.repo);
+  const { skippedMarkets, heldBackMarkets } = leftOut([...presaleFailed, ...failed], (row) => row.repo);
+  const notTraded = skippedMarkets.length + heldBackMarkets.length;
   // A dual sell whose sides both came back unquoted still carries a result, and on its own would
   // only split the row's budget into pairs it never sells.
   const tradeableQuoteResults = originalityQuoteResults.filter(({ quotes }) => quotes.length > 0);
   if (!tradeableQuoteResults.length) {
-    // Every repository that had something to do failed to price: that, not the amount, is the
-    // cause. Nothing has been minted yet.
     if (failed.length) {
-      throw new TradeError(
-        `${failed.length} repositor${failed.length === 1 ? "y" : "ies"} could not be priced, and nothing else had a trade to make.`,
-        `Their quotes failed ${QUOTE_ATTEMPTS} times each, usually a network problem rather than the pools. Nothing was minted; try again in a minute.`,
-      );
+      throw nothingPricedError(failed, ["repository", "repositories"], "Nothing was minted");
     }
     throw new Error(NO_TRADE_MESSAGE);
   }
@@ -391,13 +376,9 @@ const executeOriginalityStrategy = async ({
       });
     });
   }
-  for (let i = 0; i < tradeExecutorCalls.length; i += 100) {
-    input.push({
-      calls: tradeExecutorCalls.slice(i, i + 100),
-      message: `Executing trade batch ${i / 100 + 1}/${Math.ceil(tradeExecutorCalls.length / 100)}`,
-      skipFailCalls: true,
-    });
-  }
+  inBatches(tradeExecutorCalls).forEach((calls, i, all) => {
+    input.push({ calls, message: `Executing trade batch ${i + 1}/${all.length}`, skipFailCalls: true });
+  });
   // One submission for mint and trades, so the session key is funded once — a second funding is a
   // second wallet prompt. The mint batches lead and are all-or-nothing, so `completedBatches` says
   // whether any of the mint landed.
@@ -426,13 +407,13 @@ const executeOriginalityStrategy = async ({
   await withdrawFundSessionKey();
   toastSuccess({
     title: "Strategy executed",
-    subtitle: skippedMarkets.length
-      ? `${skippedMarkets.length} repositor${skippedMarkets.length === 1 ? "y was" : "ies were"} not traded. See the dialog.`
+    subtitle: notTraded
+      ? `${notTraded} repositor${notTraded === 1 ? "y was" : "ies were"} not traded. See the dialog.`
       : notSold.length
         ? NOT_SOLD_SEE_DIALOG
         : "",
   });
-  return { ...result, prunedCalls, notSold, skippedMarkets };
+  return { ...result, prunedCalls, notSold, skippedMarkets, heldBackMarkets };
 };
 
 export const useExecuteOriginalityStrategy = (onSuccess?: () => unknown) => {

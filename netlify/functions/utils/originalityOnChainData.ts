@@ -1,13 +1,11 @@
-import { UniswapGraphQLClient } from "@/config/apollo";
-import { GetPoolsDocument, GetPoolsQuery, GetPoolsQueryVariables } from "@/gql/graphql";
 import { PoolInfo } from "@/types";
-import { getToken0Token1, isTwoStringsEqual, tickToTokenPrices } from "@/utils/common";
+import { isTwoStringsEqual } from "@/utils/common";
 import { Address } from "viem";
 import { livePriceHeaders } from "./cacheHeaders";
+import { readContestPools } from "./contestPools";
 import { getCorsHeaders, handleCorsPreflight } from "./cors";
 import type { MarketOnChain } from "./marketView";
 import type { MiddleMarketOnChain } from "./originalityR3OnChain";
-import { pricesBehindMs } from "./pricesBehind";
 
 interface OriginalityOnChainSet {
   /** Repo and address of each market, in the order `fetchMarkets` returns them. */
@@ -45,54 +43,9 @@ export async function serveOriginalityOnChainData(
       fetchMiddleMarkets?.(),
     ]);
 
-    const queryResult = await UniswapGraphQLClient.query<GetPoolsQuery, GetPoolsQueryVariables>({
-      query: GetPoolsDocument,
-      // The shared client caches cache-first for the life of a warm instance, which would keep
-      // serving the pre-seed "no pools" answer after the pools exist. Prices must be live.
-      fetchPolicy: "no-cache",
-      variables: {
-        first: 1000,
-        where: {
-          // Each pool pairs DOWN or UP with the market's own collateral: its bundle token in the
-          // first set, its repo token in the corrected one.
-          or: markets.flatMap(({ wrappedTokens, collateralToken }) =>
-            wrappedTokens.slice(0, -1).map((token) => getToken0Token1(token, collateralToken)),
-          ),
-        },
-      },
-    });
-    // A transport failure, not an empty result: an unseeded set must fall through to null prices.
-    if (!queryResult.data) {
-      throw new Error("Pool query failed");
-    }
-
-    // we only use the pool with highest liquidity for each pair
-    const tokenPairToPoolMapping = queryResult.data.pools.reduce(
-      (acc, pool) => {
-        const mappingKey = `${pool.token0.id}-${pool.token1.id}`;
-        if (!acc[mappingKey] || Number(pool.liquidity) > Number(acc[mappingKey].liquidity)) {
-          acc[mappingKey] = pool;
-        }
-        return acc;
-      },
-      {} as { [key: string]: GetPoolsQuery["pools"][0] },
-    );
-
-    const getPoolByTokenPair = (outcome: Address, collateral: Address): (PoolInfo & { price: number }) | null => {
-      const { token0, token1 } = getToken0Token1(outcome, collateral);
-      const pool = tokenPairToPoolMapping[`${token0}-${token1}`];
-      if (!pool) return null;
-      const [price0, price1] = tickToTokenPrices(Number(pool.tick));
-      return {
-        liquidity: pool.liquidity,
-        tick: pool.tick,
-        token0: pool.token0.id,
-        token1: pool.token1.id,
-        ticks: pool.ticks,
-        feeTier: pool.feeTier,
-        price: isTwoStringsEqual(outcome, token0) ? price0 : price1,
-      };
-    };
+    // Each pool pairs DOWN or UP with the market's own collateral: its bundle token in the first
+    // set, its repo token in the corrected one.
+    const pools = await readContestPools(markets);
 
     const repoToPriceMapping: {
       [repo: string]: {
@@ -110,8 +63,8 @@ export async function serveOriginalityOnChainData(
         throw new Error(`market ${market.id} does not match the market list at ${index}`);
       }
       // wrappedTokens order is [DOWN, UP, Invalid].
-      const downPool = getPoolByTokenPair(market.wrappedTokens[0], market.collateralToken);
-      const upPool = getPoolByTokenPair(market.wrappedTokens[1], market.collateralToken);
+      const downPool = pools.poolOf(market.wrappedTokens[0], market.collateralToken);
+      const upPool = pools.poolOf(market.wrappedTokens[1], market.collateralToken);
       repoToPriceMapping[entry.repo] = {
         id: market.id,
         upPrice: upPool?.price ?? null,
@@ -135,7 +88,7 @@ export async function serveOriginalityOnChainData(
         parentMarketStatus: parent.marketStatus,
         // Tokens are static in the round's market list; only whether each has settled is live.
         middleMarkets: middleMarkets?.map(({ id, payoutReported }) => ({ id, payoutReported })),
-        pricesBehindMs: pricesBehindMs(queryResult.data),
+        pricesBehindMs: pools.pricesBehindMs,
       }),
       {
         status: 200,

@@ -22,7 +22,7 @@ const pricesOf = (data: GetOriginalityMarketsDataApiResult | undefined) =>
   data && Object.keys(data.marketsData ?? {}).length ? data : undefined;
 
 /** One row per repository, with how much it takes to move each of its pools to the user's number. */
-const toRows = (
+export const toRows = (
   data: GetOriginalityMarketsDataApiResult,
   repoToPredictionMapping: Predictions,
   balanceMapping: Balances,
@@ -45,6 +45,7 @@ const toRows = (
       isArb && downPool && downPrice && market
         ? getVolumeUntilPrice(downPool, downPrice / sumPrice, market.wrappedTokens[0], "sell")
         : 0;
+    const heldBack = !!(upPool?.partial || downPool?.partial);
 
     if (!prediction) {
       return {
@@ -59,6 +60,7 @@ const toRows = (
         volumeUntilDownPrice: 0,
         volumeUntilUpEqual,
         volumeUntilDownEqual,
+        heldBack,
         downBalance: balanceMapping?.[market?.wrappedTokens?.[0] ?? ""],
         upBalance: balanceMapping?.[market?.wrappedTokens?.[1] ?? ""],
         predictedOriginality: null,
@@ -118,6 +120,7 @@ const toRows = (
       volumeUntilDownPrice,
       volumeUntilUpEqual,
       volumeUntilDownEqual,
+      heldBack,
       downBalance: balanceMapping?.[market?.wrappedTokens?.[0] ?? ""],
       upBalance: balanceMapping?.[market?.wrappedTokens?.[1] ?? ""],
       predictedOriginality: prediction.originality,
