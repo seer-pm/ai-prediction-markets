@@ -158,6 +158,8 @@
   padding: 10px 12px;
   min-height: 0;
   font-family: var(--font-sans);
+  /* Its link and close button, also while an open dialog takes the presses everywhere else */
+  pointer-events: auto;
 }
 .Toastify__toast--success {
   border-left-color: var(--pos);
@@ -196,7 +198,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
+  /* Not a toast's progress bar: the toast closes when that animation ends, so cut short it closed every
+     toast the moment it appeared */
+  *:not(.Toastify__progress-bar--animated),
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
@@ -204,21 +208,29 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
 
-  /*
-   * Exempt the loading indicators. Reduced motion is about suppressing
-   * decoration, not feedback — a frozen spinner on a button that is mid-run
-   * reads as a hung app. Slowed down, but still turning.
-   */
-  .animate-spin {
-    animation: var(--animate-spin, spin 1s linear infinite) !important;
-    animation-duration: 1.6s !important;
-    animation-iteration-count: infinite !important;
-  }
-  .animate-pulse {
-    animation: var(--animate-pulse, pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite) !important;
-    animation-duration: 2.4s !important;
-    animation-iteration-count: infinite !important;
+/*
+ * Except the loading indicators. Reduced motion is about suppressing decoration, not feedback: a frozen
+ * spinner on a button that is mid-run reads as a hung app. Slowed down, but still turning.
+ *
+ * In the base layer, because the kit's "one turn only" rule is there (ef/base.css): an !important in an
+ * earlier layer beats any in a later one or outside the layers. e2e/spinners.test.mjs checks every loop.
+ */
+@layer base {
+  @media (prefers-reduced-motion: reduce) {
+    .animate-spin {
+      animation: spin 1.6s linear infinite !important;
+    }
+    .Toastify__spinner {
+      animation: Toastify__spin 1.6s linear infinite !important;
+    }
+    .ef-btn.is-loading::before {
+      animation: ef-spin 1.6s linear infinite !important;
+    }
+    .animate-pulse {
+      animation: pulse 2.4s cubic-bezier(0.4, 0, 0.6, 1) infinite !important;
+    }
   }
 }
 

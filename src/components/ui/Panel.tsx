@@ -1,8 +1,9 @@
 import { cn } from "@/utils/cn";
-import { describeError } from "@/utils/errors";
+import { describeError, UnconfirmedError } from "@/utils/errors";
 import { useState, type ReactNode } from "react";
 import { AlertIcon, CheckIcon, CopyIcon, InfoIcon } from "./icons";
 import { Spinner } from "./Spinner";
+import { TxLink } from "./TxLink";
 
 type Tone = "info" | "working" | "success" | "error";
 
@@ -69,10 +70,12 @@ interface ErrorPanelProps {
  * about it, then the untouched provider text behind a disclosure. The raw
  * viem dump used to be the whole message.
  */
-export function ErrorPanel({ title, error, onDismiss, className }: ErrorPanelProps) {
+export function ErrorPanel({ title: failure, error, onDismiss, className }: ErrorPanelProps) {
+  // "Deposit failed" would be wrong over one that can still go through
+  const title = error instanceof UnconfirmedError ? undefined : failure;
   const [showRaw, setShowRaw] = useState(false);
   const [copied, setCopied] = useState(false);
-  const { headline, recovery, raw } = describeError(error);
+  const { headline, recovery, raw, hash } = describeError(error);
 
   const copyRaw = async () => {
     if (!raw) return;
@@ -112,6 +115,11 @@ export function ErrorPanel({ title, error, onDismiss, className }: ErrorPanelPro
     >
       {title && <p>{headline}</p>}
       {recovery && <p className={title ? "mt-1" : ""}>{recovery}</p>}
+      {hash && (
+        <p className="mt-1">
+          <TxLink hash={hash} />
+        </p>
+      )}
 
       {raw && raw !== headline && (
         <div className="mt-2">

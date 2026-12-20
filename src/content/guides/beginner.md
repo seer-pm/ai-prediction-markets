@@ -77,9 +77,9 @@ Your trade wallet trades with sUSDS on OP Mainnet. Open the wallet menu and clic
 If you don't hold sUSDS yet:
 
 - **Swap USDC:** in the Deposit dialog, click **Convert USDC**. The **Buy sUSDS** tab swaps USDC for sUSDS on OP Mainnet, through a Uniswap pool.
-- **Larger amounts:** bridge sUSDS in from Ethereum with Sky's native bridge. The Deposit dialog links to it. Bridging in usually takes a few minutes.
+- **Larger amounts:** bridge sUSDS in from Ethereum with Sky's native bridge. The Convert dialog links to it when your amount is too large for a direct swap. Bridging in usually takes a few minutes.
 
-> The pool behind direct swaps is small. When a swap is too large for a fair price, the dialog says so and shows the largest amount that works right now. If it says direct swaps are not available yet, use the bridge.
+> The pool behind direct swaps is small. When a swap is too large for a fair price, the dialog says so, shows the largest amount that works right now and links to the bridge. If it says direct swaps are not available yet, use the bridge.
 
 <!-- TODO(screenshot): the Deposit and Convert sUSDS dialogs. Need a connected wallet with a trade wallet; not taken headless. -->
 

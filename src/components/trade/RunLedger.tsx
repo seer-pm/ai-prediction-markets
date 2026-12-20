@@ -1,6 +1,8 @@
 import { Spinner } from "@/components/ui";
 import { CheckIcon, XIcon } from "@/components/ui/icons";
 import type { TxProgress, TxPhase } from "@/types";
+import type { TransactionReceipt } from "viem";
+import { RunReceipt } from "./RunReceipt";
 import { cn } from "@/utils/cn";
 import { TX_PHASE_LABELS, type RunStatus } from "@/utils/txPhases";
 
@@ -12,6 +14,8 @@ interface RunLedgerProps {
   completed: TxPhase[];
   /** Stages the run reported as having nothing to do, each with the reason it gave. */
   skipped?: TxProgress[];
+  /** Its transactions that landed: what was paid and received, with links, once the run is over. */
+  receipts?: TransactionReceipt[];
   status: RunStatus;
   className?: string;
 }
@@ -60,6 +64,7 @@ export function RunLedger({
   current,
   completed,
   skipped = [],
+  receipts = [],
   status,
   className,
 }: RunLedgerProps) {
@@ -153,6 +158,8 @@ export function RunLedger({
           );
         })}
       </ol>
+
+      {status !== "running" && receipts.length > 0 && <RunReceipt receipts={receipts} />}
     </div>
   );
 }

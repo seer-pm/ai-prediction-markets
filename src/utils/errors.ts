@@ -16,11 +16,25 @@ import { WalletStopError } from "./walletGuard";
 export class TradeError extends Error {
   /** Optional follow-up: what to do about it. */
   readonly recovery?: string;
+  /** The transaction it is about, when one was sent: shown as a link. */
+  readonly hash?: string;
 
-  constructor(message: string, recovery?: string) {
+  constructor(message: string, recovery?: string, hash?: string) {
     super(message);
     this.name = "TradeError";
     this.recovery = recovery;
+    this.hash = hash;
+  }
+}
+
+/** Sent, but the network never said what became of it. It can still go through. */
+export class UnconfirmedError extends TradeError {
+  constructor(hash: string) {
+    super(
+      "Sent, but not confirmed yet.",
+      "It can still go through. Look the transaction up before you try again, or you may do it twice.",
+      hash,
+    );
   }
 }
 
@@ -67,6 +81,8 @@ export interface DescribedError {
   recovery?: string;
   /** Untouched original text, for the "Show technical details" disclosure. */
   raw?: string;
+  /** The transaction it is about, when one was sent. */
+  hash?: string;
 }
 
 interface ErrorLike {
@@ -113,19 +129,18 @@ const PATTERNS: Array<{ test: RegExp; headline: string; recovery?: string }> = [
     headline: "Connect your wallet to continue.",
   },
   {
-    test: /timed out|timeout/i,
+    test: /timed out|timeout|took too long/i,
     headline: "The network took too long to respond.",
     recovery: "Check the block explorer before retrying — the transaction may still have landed.",
   },
   {
     // A cross-origin request the browser blocked, or a host it could not reach, surfaces only as
-    // `TypeError: Failed to fetch` with no detail at all. The usual cause here is one of our own
-    // Netlify functions not being deployed yet: the SPA catch-all in `netlify.toml` answers the
+    // `TypeError: Failed to fetch` with no detail at all. In development the usual cause is one of our
+    // own Netlify functions not being deployed yet: the SPA catch-all in `netlify.toml` answers the
     // preflight with `index.html` and no CORS headers, so the browser refuses the real request.
-    test: /failed to fetch|networkerror when attempting|load failed/i,
-    headline: "Could not reach the server.",
-    recovery:
-      "Check your connection. If this is a new feature, its Netlify function may not be deployed yet.",
+    test: /failed to fetch|fetch failed|networkerror when attempting|load failed|http request failed/i,
+    headline: "Could not reach the network.",
+    recovery: "Check your connection and try again in a moment.",
   },
   {
     test: /too many requests|rate limit|429/i,
@@ -146,6 +161,12 @@ const PATTERNS: Array<{ test: RegExp; headline: string; recovery?: string }> = [
     test: /execution reverted/i,
     headline: "The contract rejected the transaction.",
     recovery: "Balances or quotes were probably stale. Reopen the dialog and try again.",
+  },
+  {
+    // What wallets answer when their own network connection fails
+    test: /internal (json-?rpc )?error|unknown rpc error/i,
+    headline: "Your wallet could not send it.",
+    recovery: "Try again in a moment. If it happens again, check the network connection in your wallet.",
   },
 ];
 
@@ -179,7 +200,7 @@ export function describeError(error: unknown): DescribedError {
   if (!error) return { headline: "Something went wrong." };
 
   if (error instanceof TradeError) {
-    return { headline: error.message, recovery: error.recovery };
+    return { headline: error.message, recovery: error.recovery, hash: error.hash };
   }
 
   if (error instanceof WalletStopError) {
