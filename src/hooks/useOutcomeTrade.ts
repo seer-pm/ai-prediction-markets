@@ -1,18 +1,14 @@
-import { TradeExecutorAbi } from "@/abis/TradeExecutorAbi";
 import { erc20Abi } from "@/abis/erc20Abi";
 import { queryClient, TRADE_RUN_MUTATION_KEY } from "@/config/queryClient";
 import { config } from "@/config/wagmi";
 import { withRunLock } from "@/lib/on-chain/sessionKey";
 import { swapCalls } from "@/lib/outcomeTrade/pools";
 import { isQuote, quoteOrder, tokensOf, type Order, type Quote, type QuoteAnswer } from "@/lib/outcomeTrade/quote";
-import { toastifyTx } from "@/lib/toastify";
-import { useOwnTradeStore } from "@/stores/ownTradeStore";
-import { TradeError, UnconfirmedError } from "@/utils/errors";
+import { readable, readBalances, sendBatch } from "@/lib/outcomeTrade/send";
+import { TradeError } from "@/utils/errors";
 import { refreshAfterOwnTrade } from "@/utils/freshData";
-import { writeContract } from "@/utils/onOptimism";
 import { formatCut } from "@/utils/susdsPool";
 import { netMoves } from "@/utils/txReceipt";
-import { withNote } from "@/utils/walletGuard";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { readContract } from "@wagmi/core";
 import type { Address, TransactionReceipt } from "viem";
@@ -28,15 +24,6 @@ export const useOutcomeQuote = (order: Order | undefined) =>
     staleTime: 0,
     refetchInterval: REFRESH,
     retry: 1,
-  });
-
-/** Nothing was sent yet, and the reader should know that. */
-const readable = <T,>(read: Promise<T>) =>
-  read.catch(() => {
-    throw new TradeError(
-      "The network did not answer, so nothing was traded.",
-      "Check your connection and try again in a moment.",
-    );
   });
 
 export interface TradeReceipt {
@@ -60,6 +47,7 @@ async function tradeOutcome({ account, tradeExecutor, quote: shown, name }: Trad
   const { tokenIn, tokenOut } = tokensOf(shown);
 
   const [now, held] = await readable(
+    "traded",
     Promise.all([
       quoteOrder(shown),
       readContract(config, {
@@ -89,54 +77,26 @@ async function tradeOutcome({ account, tradeExecutor, quote: shown, name }: Trad
     const net = netMoves([receipt], tradeExecutor);
     return { paid: -(net.get(tokenIn.toLowerCase()) ?? 0n), got: net.get(tokenOut.toLowerCase()) ?? 0n };
   };
-  const result = await toastifyTx(
-    async () => {
-      const hash = await writeContract(config, {
-        account,
-        address: tradeExecutor,
-        abi: TradeExecutorAbi,
-        functionName: "batchExecute",
-        // In whichever pool pays most at this moment, for no less than was shown
-        args: [swapCalls({ chain, pool: now.pool, tokenIn, tokenOut, amountIn, minOut, holder: tradeExecutor })],
-      });
-      useOwnTradeStore.getState().noteSent();
-      return hash;
+  const receipt = await sendBatch({
+    account,
+    tradeExecutor,
+    // In whichever pool pays most at this moment, for no less than was shown
+    calls: swapCalls({ chain, pool: now.pool, tokenIn, tokenOut, amountIn, minOut, holder: tradeExecutor }),
+    sending: side === "buy" ? `Buying ${name}...` : `Selling ${name}...`,
+    done: side === "buy" ? `${name} bought!` : `${name} sold!`,
+    subtitle: (receipt) => {
+      const { paid, got } = moved(receipt);
+      return `${formatCut(paid, 18)} ${symbols[0]} → ${formatCut(got, 18)} ${symbols[1]}`;
     },
-    {
-      isInDialog: true,
-      txSent: { title: side === "buy" ? `Buying ${name}...` : `Selling ${name}...` },
-      txSuccess: {
-        title: side === "buy" ? `${name} bought!` : `${name} sold!`,
-        subtitle: (receipt) => {
-          const { paid, got } = moved(receipt);
-          return `${formatCut(paid, 18)} ${symbols[0]} → ${formatCut(got, 18)} ${symbols[1]}`;
-        },
-      },
-      txError: { title: "Nothing was traded" },
-    },
-  );
-  if (!result.status) {
-    if (result.error instanceof UnconfirmedError) throw result.error;
-    // Refused before it was sent or after: most likely for the minimum, and the reason is often lost
-    if (/revert|too little received/i.test(result.error.message)) {
-      throw new TradeError(
-        "The trade was refused, so nothing was traded.",
-        "The price probably moved. Check the new amounts below and try again.",
-        result.hash,
-      );
-    }
-    throw withNote(
-      result.error,
-      account,
-      (owner) => `Nothing was traded: everything is still in the trade wallet of ${owner}.`,
-    );
-  }
-  return { hash: result.receipt.transactionHash, ...moved(result.receipt) };
+    nothing: "Nothing was traded",
+    // Most likely for the minimum, and the reason is often lost
+    refused: [
+      "The trade was refused, so nothing was traded.",
+      "The price probably moved. Check the new amounts below and try again.",
+    ],
+  });
+  return { hash: receipt.transactionHash, ...moved(receipt) };
 }
-
-const readBalances = () => {
-  for (const queryKey of [["useTokenBalance"], ["useTokensBalances"]]) void queryClient.invalidateQueries({ queryKey });
-};
 
 export const useTradeOutcome = () =>
   useMutation<TradeReceipt, Error, TradeProps>({
@@ -148,7 +108,5 @@ export const useTradeOutcome = () =>
       refreshAfterOwnTrade(undefined, error);
       void queryClient.invalidateQueries({ queryKey: ["outcomeTrade", "quote"] });
       readBalances();
-      // Once more: the node that answers now can be a block behind the one that gave the receipt
-      setTimeout(readBalances, 3000);
     },
   });

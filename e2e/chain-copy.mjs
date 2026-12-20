@@ -30,6 +30,7 @@ export const abi = parseAbi([
   'function balanceOf(address) view returns (uint256)',
   'function allowance(address, address) view returns (uint256)',
   'function approve(address, uint256) returns (bool)',
+  'function transfer(address, uint256) returns (bool)',
   'function wrappedOutcome(uint256) view returns (address, bytes)',
   'function getPool(address, address, uint24) view returns (address)',
   'function slot0() view returns (uint160, int24, uint16, uint16, uint16, uint8, bool)',
@@ -40,6 +41,9 @@ export const abi = parseAbi([
   'function splitPosition(address, address, uint256)',
   'function initialize(PoolKey, uint160) returns (int24)',
   'function modifyLiquidities(bytes, uint256) payable',
+  'function placeOrder(PoolKey key, int24 tick, bool zeroForOne, uint128 liquidity)',
+  'function cancelOrder(PoolKey key, int24 tickLower, bool zeroForOne, address to)',
+  'function withdraw(uint232 orderId, address to) returns (uint256, uint256)',
 ]);
 const permit2Abi = parseAbi(['function approve(address, address, uint160, uint48)']);
 
@@ -107,6 +111,11 @@ export async function startChain(anvilPath, block) {
       await send(account, V3_ROUTER, 'exactInputSingle', [{
         tokenIn, tokenOut, fee: 100, recipient: account, amountIn, amountOutMinimum: 0n, sqrtPriceLimitX96: 0n,
       }]);
+    },
+    /** Someone else's trade in the limit-order pool, which fills the orders its price passes */
+    tradeV4: async (account, key, tokenIn, amountIn) => {
+      await send(account, tokenIn, 'approve', [V4_ROUTER, maxUint256]);
+      await send(account, V4_ROUTER, 'swapExactTokensForTokens', [amountIn, 0n, same(tokenIn, key.currency0), key, '0x', account, 2n ** 40n]);
     },
     /** Takes the pair's v3 pool out of the factory: getPool[token0][token1][100], at slot 5 */
     removeV3Pool: async (a, b) => {

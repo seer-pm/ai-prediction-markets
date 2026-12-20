@@ -10,7 +10,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { decodeFunctionData, formatUnits, parseUnits } from 'viem';
-import { abi, openSite, same, shares, SITE, startChain, SUSDS, V3_FACTORY, V3_ROUTER, V4_ROUTER } from './chain-copy.mjs';
+import { abi, HOOK, openSite, same, shares, SITE, startChain, SUSDS, V3_FACTORY, V3_ROUTER, V4_ROUTER } from './chain-copy.mjs';
 
 const { ANVIL, SHOTS, ONLY, VIEW, DIST = 'dist', CONTEST = 'zcash-q4' } = process.env;
 
@@ -25,7 +25,8 @@ const callsOf = ({ data }) => decode(data).args[0].map((call) => ({ to: call.to,
 const nameOf = ({ data }) => {
   const calls = decode(data)?.args?.[0];
   const isBox = Array.isArray(calls) && calls.some((call) => /^(exactInputSingle|swapExact)/.test(decode(call.data)?.functionName ?? ''));
-  return isBox ? 'trade' : (decode(data)?.functionName ?? 'other');
+  const order = Array.isArray(calls) && calls.map((call) => decode(call.data)?.functionName).find((name) => /^(placeOrder|cancelOrder|withdraw)$/.test(name));
+  return isBox ? 'trade' : order || (decode(data)?.functionName ?? 'other');
 };
 const number = (text) => Number(text.replace(/[^0-9.]/g, ''));
 const YES = 0, NO = 1;
@@ -48,12 +49,12 @@ for (const view of VIEWS) {
       const ui = await openSite(browser, kit, chain, { view, user, dist: DIST, shots: SHOTS, nameOf });
       const { page } = ui;
       const phone = view.name === 'phone';
-      const box = page.locator('.dp-one');
+      const box = page.locator('.dp-one:not(.dp-orders)');
       const form = page.locator('.dp-one-form');
       const amount = form.locator('input');
       const submit = form.locator('button[type=submit]');
-      const dialog = page.getByRole('dialog', { name: /^(Buy|Sell) (Yes|No)$/ });
-      const confirm = dialog.getByRole('button', { name: /^(Buy|Sell) (Yes|No)$/ });
+      const dialog = page.getByRole('dialog', { name: /^(Buy|Sell) (Yes|No)( at a limit)?$|order$/ });
+      const confirm = dialog.getByRole('button', { name: /^((Buy|Sell) (Yes|No)|Place limit order|Cancel order|Withdraw)$/ });
       const done = dialog.locator('[role=status]', { hasText: 'You received' });
       const row = page.locator('#dp-tree .dp-br');
       const figure = async (where, label) => (await where.locator('dl > div', { hasText: label }).locator('dd').innerText()).trim();
@@ -99,7 +100,7 @@ for (const view of VIEWS) {
         const { width, height } = page.viewportSize();
         await page.setViewportSize({ width, height: 650 });
         await page.waitForTimeout(300);
-        const [said, cancel] = [await alert.boundingBox(), await dialog.getByRole('button', { name: /^(Cancel|Close)$/ }).last().boundingBox()];
+        const [said, cancel] = [await alert.boundingBox(), await dialog.getByRole('button', { name: /^(Cancel|Keep it|Close)$/ }).last().boundingBox()];
         await page.setViewportSize({ width, height });
         assert.ok(said.y >= 0 && said.y + said.height <= cancel.y && cancel.y + cancel.height <= 650, `${JSON.stringify([said, cancel])}`);
         return alert.innerText();
@@ -178,6 +179,10 @@ for (const view of VIEWS) {
         await box.locator('.dp-one-toggle').click();
         await amount.waitFor();
         assert.equal(await loaded(), true);
+        // No limit-order pool here: no control for one, and the reason
+        await form.getByText("Limit orders aren't available for this contest yet.").waitFor();
+        assert.equal(await form.getByRole('tab', { name: 'Limit', exact: true }).count(), 0);
+        assert.equal(await page.locator('.dp-orders').count(), 0);
         await box.scrollIntoViewIfNeeded();
         await ui.shot('1-open');
       });
@@ -449,6 +454,191 @@ for (const view of VIEWS) {
         assert.equal(end[SUSDS], 0n);
         assert.equal(await chain.read(SUSDS, 'balanceOf', [user]) - owned, after[SUSDS], 'all of it came to the owner');
         assert.equal(end[tokens[YES]], after[tokens[YES]], 'the shares stay');
+      });
+
+      // Limit orders: the pool is opened on the copy, at the price the contest has
+      const orders = page.locator('.dp-orders');
+      const limit = async (side, outcome, price, text, shot) => {
+        await pick(side);
+        await pick(outcome === YES ? 'Yes' : 'No');
+        await pick('Limit');
+        await form.getByLabel('Limit price').fill(price);
+        await form.getByLabel('Shares').fill(text);
+        await form.locator('dl').waitFor();
+        if (shot) await ui.shot(`${shot}-form`);
+        await form.getByRole('button', { name: 'Place limit order' }).click();
+        await dialog.locator('dl').waitFor();
+        if (shot) await ui.shot(`${shot}-review`);
+      };
+      const closeDone = async () => {
+        await dialog.getByRole('button', { name: 'Close', exact: true }).last().click();
+        await dialog.waitFor({ state: 'detached' });
+      };
+      const place = async (...args) => {
+        await limit(...args);
+        ui.sent.length = 0;
+        await confirm.click();
+        await dialog.getByText('Order placed').waitFor();
+        assert.deepEqual(ui.sent.map((s) => s.name), ['placeOrder'], 'one transaction');
+        assert.ok(same(ui.sent[0].to, holder), 'the trade wallet places it, so it is its own');
+        await closeDone();
+      };
+      const takeBack = async (verb, shot) => {
+        await orders.getByRole('button', { name: verb, exact: true }).click();
+        await dialog.locator('dl').waitFor();
+        if (shot) await ui.shot(`${shot}-${verb.toLowerCase()}`);
+        ui.sent.length = 0;
+        await confirm.click();
+        await dialog.locator('[role=status]', { hasText: 'Back in your trade wallet' }).waitFor();
+        if (shot) await ui.shot(`${shot}-${verb.toLowerCase()}-done`);
+        assert.deepEqual(ui.sent.map((s) => s.name), [verb === 'Cancel' ? 'cancelOrder' : 'withdraw']);
+        await closeDone();
+        await orders.waitFor({ state: 'detached' });
+      };
+      const openPool = async () => {
+        await chain.mint(other, market, shares(50_000));
+        return chain.openV4Pool(other, tokens[YES], SUSDS, await poolPrice(tokens[YES]), shares(5_000));
+      };
+      const near = (a, b, off, what) => assert.ok(Math.abs(Number(formatUnits(a, 18)) - b) <= off, `${what}: ${formatUnits(a, 18)} / ${b}`);
+      const shareNow = () => row.first().locator('.dp-val').first().innerText().then((text) => number(text) / 100);
+
+      await step('limit buy: placed, cancelled, placed again, filled by someone else, withdrawn', async () => {
+        const pool = await openPool();
+        const price = ((await shareNow()) - 0.04).toFixed(3);
+        await openBox();
+        const start = await balances();
+        await place('Buy', YES, price, '10', '21-limit-buy');
+        const placed = await balances();
+        near(start[SUSDS] - placed[SUSDS], Number(price) * 10, 0.06, 'paid the limit price or just under');
+        assert.ok(start[SUSDS] - placed[SUSDS] <= parseUnits(price, 18) * 10n, 'and never over it');
+        assert.equal(await chain.read(SUSDS, 'allowance', [holder, HOOK]), 0n, 'no approval is left');
+        await orders.getByText('Waiting').waitFor();
+        await ui.shot('22-order-waiting');
+        await takeBack('Cancel', '23');
+        near((await balances())[SUSDS], Number(formatUnits(start[SUSDS], 18)), 1e-9, 'all of it is back');
+        await place('Buy', YES, price, '10');
+        await chain.tradeV4(other, pool, tokens[YES], shares(300));
+        await reload(); // the list looks again by itself every half minute
+        if (phone) { await drawn(); await page.locator('#dp-tradebar button').tap(); }
+        await orders.getByText('Filled').waitFor();
+        await ui.shot('24-order-filled');
+        await takeBack('Withdraw', '25');
+        const end = await balances();
+        assert.ok(end[tokens[YES]] >= shares(10) - 1000n, `the shares asked for: ${end[tokens[YES]]}`);
+        near(end[SUSDS], Number(formatUnits(placed[SUSDS], 18)), 1e-9, 'and nothing more was paid');
+      });
+
+      await step('limit sell: placed with Max, filled by someone else, withdrawn', async () => {
+        const pool = await openPool();
+        const price = ((await shareNow()) + 0.04).toFixed(3);
+        await chain.send(other, tokens[YES], 'transfer', [holder, 5_925_823_273_770_238_598n]);
+        await openBox();
+        const start = await balances();
+        await pick('Sell');
+        await pick('Limit');
+        await form.getByLabel('Limit price').fill(price);
+        await form.getByRole('button', { name: 'Max' }).click();
+        const most = await form.getByLabel('Shares').inputValue();
+        assert.equal(most, '5.925823273770238598', 'the whole balance, to the last unit');
+        await form.getByRole('button', { name: 'Place limit order' }).click();
+        await confirm.click();
+        await dialog.getByText('Order placed').waitFor();
+        await closeDone();
+        assert.ok((await balances())[tokens[YES]] < 1000n, 'all of it waits in the order');
+        await chain.tradeV4(other, pool, SUSDS, shares(400));
+        await reload();
+        if (phone) { await drawn(); await page.locator('#dp-tradebar button').tap(); }
+        await orders.getByText('Filled').waitFor();
+        await takeBack('Withdraw');
+        const got = (await balances())[SUSDS] - start[SUSDS];
+        assert.ok(Number(formatUnits(got, 18)) >= Number(price) * 5.9258 - 1e-6, `at the limit price or better: ${formatUnits(got, 18)}`);
+      });
+
+      await step('limit orders: prices and amounts that cannot work are refused in the form', async () => {
+        await openPool();
+        const now = await shareNow();
+        await openBox();
+        await pick('Limit');
+        const price = form.getByLabel('Limit price'), amountOf = form.getByLabel('Shares');
+        const button = form.getByRole('button', { name: 'Place limit order' });
+        for (const [side, typed, says] of [
+          ['Buy', (now + 0.03).toFixed(3), /go down to 0\.\d+ or less/], ['Buy', '1.2', /at most, so the price has to be below 1/], ['Buy', '0', /greater than zero/],
+          ['Sell', (now - 0.03).toFixed(3), /go up to 0\.\d+ or more/],
+        ]) {
+          await pick(side);
+          await price.fill(typed);
+          const error = form.getByText(says);
+          await error.waitFor();
+          assert.equal(await button.isEnabled(), false);
+          if (typed === '1.2') continue;
+          // The price it names is one it takes
+          const named = (await error.innerText()).match(/0\.\d+/)?.[0];
+          if (named) { await price.fill(named); await error.waitFor({ state: 'detached' }); }
+        }
+        await pick('Buy');
+        await price.fill('0.5');
+        await amountOf.fill('1001');
+        await form.getByText(/^That costs 50\d\.\d+ sUSDS\. Your trade wallet holds 500\.00\.$/).waitFor();
+        await ui.shot('26-limit-too-much');
+        await form.getByRole('button', { name: 'Max' }).click();
+        await form.getByText(/That costs/).waitFor({ state: 'detached' });
+        assert.equal(await button.isEnabled(), true, 'Max can be paid');
+        assert.equal(await kit.sidewaysOverflow(page), 0);
+      });
+
+      await step('limit orders fail: rejected, price reached before the press, reached while the wallet asks, filled before the cancel', async () => {
+        const pool = await openPool();
+        const price = ((await shareNow()) - 0.02).toFixed(3);
+        await openBox();
+        const start = await balances();
+        const fill = () => chain.tradeV4(other, pool, tokens[YES], shares(300));
+        const asItWas = async (snapshot) => { await chain.rpcCall('evm_revert', [snapshot]); return chain.rpcCall('evm_snapshot'); };
+        let snapshot = await chain.rpcCall('evm_snapshot');
+        await limit('Buy', YES, price, '10');
+        ui.steps.before = () => { throw kit.rpcError(4001, 'User rejected the request.'); };
+        await confirm.click();
+        await failed('You cancelled the request in your wallet.', '27-limit-rejected');
+        ui.steps.before = async () => { ui.steps.before = undefined; await fill(); };
+        await confirm.click();
+        await failed('The order was refused, so nothing was placed.', '28-limit-refused');
+        await confirm.click(); // the price is past it now
+        await failed('The price has reached your limit already, so no order was placed.', '29-limit-reached');
+        assert.deepEqual(await balances(), start, 'nothing left the trade wallet');
+        snapshot = await asItWas(snapshot);
+        await confirm.click();
+        await dialog.getByText('Order placed').waitFor();
+        await closeDone();
+        await orders.getByRole('button', { name: 'Cancel', exact: true }).click();
+        await fill();
+        await confirm.click();
+        await failed('This order has filled, so it was not cancelled.', '30-cancel-too-late');
+      });
+
+      await step('a limit order is not lost sight of: Sell all and Withdraw name it, and so does another contest', async () => {
+        await openPool();
+        const price = ((await shareNow()) - 0.04).toFixed(3);
+        await openBox();
+        await trade('Buy', YES, '5', V3_ROUTER);
+        await place('Buy', YES, price, '10');
+        await page.getByRole('button', { name: 'Sell all positions' }).click();
+        await page.getByRole('dialog').getByText('1 limit order not included').waitFor();
+        await ui.shot('31-sell-all-notice');
+        await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).last().click();
+        if (phone) {
+          await page.locator('#dp-sheet').getByRole('button', { name: /close/i }).first().tap();
+          await page.getByRole('button', { name: /menu/i }).filter({ visible: true }).first().tap();
+        }
+        await page.getByRole('button', { name: /sUSDS/ }).filter({ visible: true }).first().click();
+        await page.locator('.dp-wallet-menu').getByRole('button', { name: /^Withdraw/ }).click();
+        await page.getByRole('dialog', { name: 'Withdraw sUSDS' }).getByText('1 limit order not included').waitFor();
+        await ui.shot('32-withdraw-notice');
+        // An ended contest has no box, but an order is named there too
+        await page.goto(`${SITE}/contests/zcash`, { waitUntil: 'domcontentloaded' });
+        await drawn();
+        if (phone) await page.locator('#dp-tradebar button').tap();
+        await orders.getByText('1 more in other contests').waitFor();
+        assert.equal(await box.locator('.dp-one-toggle').count(), 0);
+        await ui.shot('33-other-contest');
       });
     } finally {
       await browser?.close();

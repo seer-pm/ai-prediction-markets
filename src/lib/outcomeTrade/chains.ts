@@ -30,6 +30,8 @@ export interface TradeChain {
     router: Address;
     /** Seer's limit-order pools: one shape per pair (seer-pm-order-book/src/order-book-config.ts) */
     pool: { fee: number; tickSpacing: number; hooks: Address };
+    /** The block that put the limit-order hook on the chain: no order is older */
+    ordersFrom: bigint;
   };
 }
 
@@ -49,9 +51,12 @@ const CHAINS: Record<number, TradeChain> = {
       quoter: "0x1f3131a13296fb91c90870043742c3cdbff1a8d7",
       router: "0x00000000000044a361ae3cac094c9d1b14eece97",
       pool: { fee: 100, tickSpacing: 60, hooks: "0x1f78e79c20d1e77526ac21e3651fabfc22035040" },
+      ordersFrom: 154_924_498n,
     },
   },
 };
 
 /** Undefined for a chain the box cannot trade on yet */
 export const tradeChain = (chainId: number): TradeChain | undefined => CHAINS[chainId];
+
+export const tradeChains = () => Object.values(CHAINS);
