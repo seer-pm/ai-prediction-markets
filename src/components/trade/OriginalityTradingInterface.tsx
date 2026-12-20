@@ -97,7 +97,11 @@ export const OriginalityTradingInterface: React.FC<TradingInterfaceProps> = ({
             prunedCalls={executeTradeMutation.data.prunedCalls}
             notSold={executeTradeMutation.data.notSold}
             salesOnly={executeTradeMutation.data.salesOnly}
-            retry="Their share of the amount is still in your wallet as their tokens. Run the strategy again to retry them."
+            retry={
+              executeTradeMutation.data.salesOnly
+                ? "Run the strategy again to retry them."
+                : "Their share of the amount is still in your wallet as their tokens. Run the strategy again to retry them."
+            }
           />
         )
       }

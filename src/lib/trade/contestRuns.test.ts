@@ -15,6 +15,7 @@ const outside = vi.hoisted(() => ({
   read: null as unknown as (call: unknown) => Promise<unknown>,
   zcash: [] as unknown[],
   send: null as unknown as (batches: unknown) => Promise<unknown>,
+  toasts: [] as string[],
 }));
 vi.mock("@/config/apollo", () => ({ UniswapGraphQLClient: { query: (q: unknown) => outside.query(q) } }));
 vi.mock("@/config/wagmi", () => ({ config: {} }));
@@ -24,7 +25,7 @@ vi.mock("@wagmi/core", async (real) => ({
 }));
 vi.mock("@/lib/toastify", () => ({
   toastifyBatchTxSessionKey: (_: unknown, batches: unknown) => outside.send(batches),
-  toastSuccess: () => {},
+  toastSuccess: ({ subtitle }: { subtitle: string }) => void outside.toasts.push(subtitle),
 }));
 vi.mock("@/lib/on-chain/sessionKey", () => ({ withdrawFundSessionKey: async () => {}, withRunLock: (f: unknown) => f }));
 vi.mock("../../../netlify/functions/utils/zcashOnChain", () => ({
@@ -223,6 +224,7 @@ beforeEach(() => {
   minted = new Map();
   allowed.clear();
   sent = [];
+  outside.toasts = [];
   outside.send = playBatches as never;
   outside.query = answerQuery as never;
   outside.read = answerQuote as never;
@@ -454,6 +456,37 @@ describe.each(Object.entries(contests))("a run on %s", (_, contest) => {
       expect(trades.map(({ outcome, action }) => [action, outcome])).toEqual([["sell", yes(0)]]);
       expect(ran).toMatchObject({ status: true, salesOnly: true, heldBackMarkets: [], skippedMarkets: [] });
       expect("stopped" in ran).toBe(false);
+      expect(outside.toasts).toEqual(["Only your own positions were sold. See the dialog."]);
+    });
+
+    it.each(["could not be priced", "was held back"])("names the market that %s after such a sale", async (what) => {
+      const isHeldBack = what === "was held back";
+      // Market 1 only has something to sell, and market 0 only something to buy
+      const { meanwhile } = deepThenNot();
+      pools = [...pools.slice(0, 2), seeded(yes(1), 0.5), seeded(no(1), 0.52)];
+      const after = pools.slice(2);
+      if (!isHeldBack)
+        outside.read = async (call: unknown) => {
+          const [{ tokenIn, tokenOut }] = (call as { args: [{ tokenIn: Address; tokenOut: Address }] }).args;
+          if ([tokenIn, tokenOut].some((t) => [yes(0), no(0)].includes(t.toLowerCase() as Address))) throw new Error("HTTP request failed");
+          return answerQuote(call as never);
+        };
+      const ran = await run({
+        numbers: { 0: 0.6, 1: 0.48 },
+        held: { 1: { yes: 500 } },
+        amount: 120,
+        meanwhile: isHeldBack ? () => (meanwhile(), (pools = [...pools.slice(0, 2), ...after])) : undefined,
+      });
+      expect(trades.map(({ outcome, action }) => [action, outcome])).toEqual([["sell", yes(1)]]);
+      expect(ran).toMatchObject({
+        status: true,
+        salesOnly: true,
+        skippedMarkets: isHeldBack ? [] : [contest.nameOf(0)],
+        heldBackMarkets: isHeldBack ? [contest.nameOf(0)] : [],
+      });
+      expect(outside.toasts).toEqual([
+        expect.stringMatching(/^Only your own positions were sold\. 1 (market|repository) was not traded\. See the dialog\.$/),
+      ]);
     });
 
     it("does not speak of a sale that did not go through", async () => {
