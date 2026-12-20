@@ -2,6 +2,7 @@ import { createDeep } from "./vendor/deep.js";
 import { standalone } from "./vendor/standalone.js";
 import "./vendor/chartkit.js";
 import type { DeepLive } from "./live";
+import { seerMarketUrl, type SeerRef } from "@/utils/seerLinks";
 import { SETTLEMENT_GUIDE_PATH } from "@/utils/views";
 
 /** deep.js's `guideUrl`: its "How Deep settles →" link (see `SETTLEMENT_GUIDE_PATH`) */
@@ -17,7 +18,12 @@ export function readLabel(data: DeepLive): string {
 }
 
 /** The model and options deep.js passes to K.trade (winner shapes) */
-export interface TradeModel { id?: string; chainId?: string | number }
+export interface TradeModel {
+  id?: string;
+  chainId?: string | number;
+  /** `seer`: the outcome on Seer; `on`: what its link calls it, where not by `name` */
+  outcomes?: { name: string; on?: string; seer?: SeerRef }[];
+}
 export type TradeHook = (el: HTMLElement, model: TradeModel | null, o: { outcome?: string } | undefined) => { el?: HTMLElement; select: (name: string) => void; focus: () => void };
 
 /**
@@ -52,11 +58,11 @@ export function makeDeep(root: HTMLElement, page: DeepPageName, data: DeepLive, 
   const { I, K } = standalone({
     root,
     snapshotLabel: readLabel(data),
-    marketHref: (chainId: string, id: string) => `https://app.seer.pm/markets/${chainId}/${id}`,
+    marketHref: (chainId: string, id: string) => seerMarketUrl({ chainId: Number(chainId), id }),
     trade: trade ?? (() => ({ select() {}, focus() {} })),
   });
   return createDeep({
-    page, D: data.D, DT: data.DT, juror: data.juror, I, K, guideUrl: GUIDE_URL,
+    page, D: data.D, DT: data.DT, juror: data.juror, I, K, guideUrl: GUIDE_URL, seerHref: seerMarketUrl,
     setTitle: () => {}, tradebar: () => {}, ...env,
   });
 }

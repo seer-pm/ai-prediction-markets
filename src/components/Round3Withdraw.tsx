@@ -3,9 +3,10 @@ import ErrorBoundary from "@/components/ErrorBoundary";
 import { OriginalityR3IncorrectMarkets } from "@/components/tabs/OriginalityMarkets";
 import { Button, Card, EmptyState, Panel } from "@/components/ui";
 import { ExternalIcon } from "@/components/ui/icons";
+import { contestChainId } from "@/utils/contests";
 import { ORIGINALITY_ROUND_3_INCORRECT } from "@/utils/originalityRounds";
+import { seerMarketUrl } from "@/utils/seerLinks";
 
-const seerMarketUrl = (marketId: string) => `https://app.seer.pm/markets/10/${marketId}`;
 
 /**
  * What the people who traded the first Round 3 set need to know: how to get out, what happens to
@@ -39,7 +40,10 @@ export function Round3WithdrawNotice({ onOpenRound3 }: { onOpenRound3: () => voi
           Go to the corrected Round 3
         </Button>
         <a
-          href={seerMarketUrl(ORIGINALITY_ROUND_3_INCORRECT.parentMarketId)}
+          href={seerMarketUrl({
+            chainId: contestChainId("round3-incorrect"),
+            id: ORIGINALITY_ROUND_3_INCORRECT.parentMarketId,
+          })}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1.5 font-semibold text-ink underline underline-offset-2"
