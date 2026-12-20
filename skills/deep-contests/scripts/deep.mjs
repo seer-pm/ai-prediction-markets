@@ -36956,11 +36956,15 @@ function verifyPlan(chain, contest2, plan, owner) {
   for (const step of plan.steps) {
     if (typeof step.title !== "string" || !TITLE.test(step.title)) throw refuse("a step in it has a title this script does not write");
     if (!allowed[plan.kind]?.includes(step.kind)) throw refuse("it has a step that does not belong in it");
+    for (const { probability } of step.markets ?? []) {
+      if (plan.kind !== "trade" ? probability !== void 0 : typeof probability !== "number" || !(probability >= 0 && probability <= 1)) {
+        throw refuse(plan.kind === "trade" ? "it trades in a market without a number of yours" : "it has a number where none belongs");
+      }
+    }
     if (JSON.stringify(transactionOf(chain, contest2, owner, step)) !== JSON.stringify(step.tx)) throw refuse("a transaction does not match what the plan says");
     const need = (step.markets ?? []).reduce((sum2, market) => sum2 + needOf(market), 0n);
     if (String(need) !== step.need) throw refuse("its amounts do not add up");
     for (const { legs, probability } of plan.kind === "trade" ? step.markets ?? [] : []) {
-      if (typeof probability !== "number" || !(probability >= 0 && probability <= 1)) throw refuse("it trades in a market without a number of yours");
       if (legs.some((leg) => leg.do === "swap" && leg.fee !== contest2.poolFee)) throw refuse("it trades in a pool that is not the contest's own");
       if (!fitsNumber(legs, probability)) throw refuse("it trades at a worse price than your number");
     }

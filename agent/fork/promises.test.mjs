@@ -725,6 +725,12 @@ test('13: an error that repeats the key in the RPC address does not show it', op
   assert.ok(!out.includes(secret), 'it shows the key in the RPC address');
 });
 
+/** The price limit of a swap as it stands in a transaction: the number give or take 0.02, as a square root. */
+const limitOf = (action, number, token) => {
+  const price = action === 'buy' ? number + 0.02 : number - 0.02;
+  const value = price <= 0 ? 0n : BigInt(Math.floor(Math.sqrt(token.toLowerCase() < SUSDS.toLowerCase() ? price : 1 / price) * 2 ** 96));
+  return value.toString(16).padStart(64, '0');
+};
 test('14: nothing written into a plan file is shown, and it can not smuggle in a trade', opts, async () => {
   numbers({ 0: 0.9, 1: 0.2 });
   const { plan } = await buy(5);
@@ -748,5 +754,19 @@ test('14: nothing written into a plan file is shown, and it can not smuggle in a
   await bend((p) => (p.steps[1].amount = PLANTED), /not a number/);
   await bend((p) => (p.slippageBps = PLANTED), /not a number/);
   await bend((p) => delete marketsOf(p)[0].probability, /without a number of yours/);
-  await bend((p) => (marketsOf(p)[0].probability = 0.01), /worse price than your number/);
+  for (const number of [PLANTED, null, -1, 1e300]) await bend((p) => (marketsOf(p)[0].probability = number), /without a number of yours/);
+  await bend((p) => Object.assign(p, { kind: 'sell', steps: p.steps.slice(-1) }), /a number where none belongs/);
+  // Another number gives other price limits; with those in the transaction too, the prices still don't fit it
+  await bend((p) => (marketsOf(p)[0].probability = 0.01), /does not match what the plan says/);
+  await bend((p) => {
+    const [market] = marketsOf(p);
+    const tx = p.steps.at(-1).tx;
+    for (const leg of market.legs.filter(({ do: what }) => what === 'swap')) {
+      const token = market.tokens[leg.side === 'YES' ? 0 : 1];
+      const [was, now] = [0.9, 0.01].map((number) => limitOf(leg.action, leg.side === 'YES' ? number : 1 - number, token));
+      assert.ok(tx.data.includes(was), 'the price limit in the transaction is the one expected');
+      tx.data = tx.data.replace(was, now);
+    }
+    market.probability = 0.01;
+  }, /worse price than your number/);
 });
