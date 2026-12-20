@@ -7,6 +7,7 @@ vi.mock("@/config/wagmi", () => ({ config: {} }));
 
 import { tradeChain } from "./chains";
 import { readMarket } from "./market";
+import { readLimitPool } from "./orderBook";
 import { isWithinLimit, minimumOut, priceImpact, priceLimit, sharePrice, swapCalls, v4PoolId, v4PoolKey, type Pool } from "./pools";
 import { isQuote, quoteOrder, type Order } from "./quote";
 import { ContractFunctionExecutionError, ContractFunctionRevertedError } from "viem";
@@ -209,6 +210,15 @@ describe("the best pool for an order", () => {
     expect(quote).toMatchObject({ pool: { kind: "v4" }, out: v4Out });
     expect(isQuote(quote) && quote.price).toBeCloseTo(0.5, 6);
     expect(isQuote(quote) && quote.impact).toBeCloseTo(side === "buy" ? 0.375 : 0.38, 6);
+  });
+
+  it("a limit order goes by the contest's price too, and by the v4 pool's where the contest has none", async () => {
+    v4Price = root(0.7);
+    expect((await readLimitPool(chain, HIGH, collateral))!.price).toBeCloseTo(0.5, 6);
+    v3 = false;
+    expect((await readLimitPool(chain, HIGH, collateral))!.price).toBeCloseTo(0.7, 6);
+    v4 = false;
+    expect(await readLimitPool(chain, HIGH, collateral)).toBeNull();
   });
 
   it("looks in the contest's own v3 pool only", async () => {
