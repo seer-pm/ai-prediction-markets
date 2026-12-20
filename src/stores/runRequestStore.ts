@@ -1,10 +1,19 @@
 import { create } from "zustand";
 
+export interface RunFile {
+  contestId: string;
+  name: string;
+  text: string;
+}
+
 type RunRequestStore = {
   /** A contest whose upload dialog should open as soon as its workspace is on screen. */
   uploadFor: string | null;
-  requestUpload: (contestId: string) => void;
+  /** The predictions read on the Run page, for that dialog to load by the same path as a file. */
+  file: RunFile | null;
+  requestUpload: (contestId: string, file?: { name: string; text: string } | null) => void;
   clearUpload: () => void;
+  clearFile: () => void;
 };
 
 /**
@@ -14,6 +23,9 @@ type RunRequestStore = {
  */
 export const useRunRequestStore = create<RunRequestStore>()((set) => ({
   uploadFor: null,
-  requestUpload: (contestId) => set({ uploadFor: contestId }),
+  file: null,
+  requestUpload: (contestId, file) =>
+    set({ uploadFor: contestId, file: file ? { contestId, name: file.name, text: file.text } : null }),
   clearUpload: () => set({ uploadFor: null }),
+  clearFile: () => set({ file: null }),
 }));

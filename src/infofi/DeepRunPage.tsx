@@ -1,6 +1,9 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ReadinessRail } from "@/components/ReadinessRail";
+import { promptContest } from "@/utils/contestPrompt";
+import { AskAnAi } from "./AskAnAi";
+import { PasteRows } from "./PasteRows";
 import { dataVersion, initUI, listeners, makeDeep } from "./deepRuntime";
 import { useDeepEnvData } from "./useDeepEnv";
 import type { DeepLive, Settlement } from "./live/types";
@@ -18,14 +21,26 @@ function settlementOf(data: DeepLive | null, id: string): Settlement | undefined
 interface Props {
   active: boolean;
   navigate: (path: string) => void;
-  /** Opens a contest; `upload` also opens its upload dialog there */
-  onOpenContest: (contestId: string, options?: { upload?: boolean }) => void;
+  /** Opens a contest; `upload` also opens its upload dialog there, with `file` already in it */
+  onOpenContest: (contestId: string, options?: { upload?: boolean; file?: { name: string; text: string } | null }) => void;
+}
+
+/** The file being looked at, kept so that newer prices redraw the page around it */
+interface KeptFile {
+  id: string;
+  name: string;
+  text: string;
+  sample: boolean;
+  step?: number;
 }
 
 /**
  * The winner's Run page (designs/infofi/deep/run.html), drawn by the ported deep.js pageRun().
  * Steps 1 and 2 read the file in this browser and draw it against the market. Steps 3 and 4 hand
- * over to the contest, whose run panel is where Deep trades and redeems.
+ * over to the contest, whose run panel is where Deep trades and redeems; the file goes along.
+ *
+ * Step 1 also takes an AI's answer, for someone without an agent: AskAnAi opens the question in
+ * Claude or ChatGPT, and PasteRows reads the answer into the same file the steps take.
  *
  * A contest that has ended gets none of the steps, only the redeem part (RunEndedView): whether its
  * result is in, what the connected wallet holds, and the way to its Redeem.
@@ -55,6 +70,19 @@ export function DeepRunPage({ active, navigate, onOpenContest }: Props) {
   }
   const key = `${searchRef.current}|${dataVersion(shown)}|${redraws.current}`;
   const [readyHost] = useState(() => document.createElement("div"));
+  // In hosts of their own, like the readiness rail: what is pasted must outlive a redraw
+  const [askHost] = useState(() => document.createElement("div"));
+  const [pasteHost] = useState(() => document.createElement("div"));
+  const kept = useRef<KeptFile | null>(null);
+  const deepRun = useRef<{ useFile: (name: string, text: string) => void } | null>(null);
+  // Moving the box to the redrawn page takes the cursor out of it: note it, to put it back
+  const drawnKey = useRef(key);
+  const typingIn = useRef<HTMLElement | null>(null);
+  if (drawnKey.current !== key) {
+    drawnKey.current = key;
+    const at = document.activeElement;
+    typingIn.current = at instanceof HTMLElement && pasteHost.contains(at) ? at : null;
+  }
   const root = useRef<HTMLElement>(null);
 
   // The contest picked in the select. One that has ended gets the redeem view instead of the steps,
@@ -63,20 +91,34 @@ export function DeepRunPage({ active, navigate, onOpenContest }: Props) {
   const endedContests = (shown?.D.deep.contests ?? []).filter((c) => c.status === "ended" && !c.hiddenFromSwitcher);
   const ended = endedContests.find((c) => c.id === pickedId);
   const settlement = ended && settlementOf(shown, ended.id);
+  const rows = pickedId ? shown?.fileOutcomes?.[pickedId] : undefined;
+  const readAt = shown?.readAt;
+  const asked = useMemo(() => (pickedId && rows && readAt ? promptContest(pickedId, rows, readAt) : null), [pickedId, rows, readAt]);
 
   useLayoutEffect(() => {
     const el = root.current;
     if (!el || !shown) return;
     if (!activeRef.current) drawnHidden.current = true;
     const ls = listeners();
-    makeDeep(el, "run", shown, undefined, {
+    deepRun.current = makeDeep(el, "run", shown, undefined, {
       navigate,
       listen: ls.listen,
-      runIn: (id: string) => onOpenContest(id, { upload: true }),
+      runIn: (id: string, file: { name: string; text: string } | null) => onOpenContest(id, { upload: true, file }),
       openContest: (id: string) => onOpenContest(id),
+      file: kept.current,
+      onFile: (file: KeptFile | null) => {
+        kept.current = file;
+      },
+      onStep: (step: number) => {
+        if (kept.current) kept.current.step = step;
+      },
     } as never).pageRun();
     initUI(el);
     el.querySelector("#rn-ready-slot")?.appendChild(readyHost);
+    el.querySelector("#rn-ask-slot")?.appendChild(askHost);
+    el.querySelector("#rn-paste-slot")?.appendChild(pasteHost);
+    typingIn.current?.focus({ preventScroll: true });
+    typingIn.current = null;
 
     const sel = el.querySelector<HTMLSelectElement>("#rn-contest");
     const pick = el.querySelector<HTMLElement>(".rn-pick");
@@ -180,6 +222,8 @@ export function DeepRunPage({ active, navigate, onOpenContest }: Props) {
               <span className="rn-n">1</span>Upload your predictions
             </h2>
             <p id="rn-desc"></p>
+            {/* Deep: Claude, ChatGPT or any other AI, for someone without an agent (AskAnAi) */}
+            <div id="rn-ask-slot"></div>
             <div className="rn-grid">
               <div>
                 <label className="rn-drop" id="rn-drop">
@@ -195,6 +239,8 @@ export function DeepRunPage({ active, navigate, onOpenContest }: Props) {
                 <button type="button" className="ef-btn ef-btn--neutral ef-btn--pill ef-btn--sm rn-sample" id="rn-sample">
                   Use the example rows
                 </button>
+                {/* Deep: the same rows as text (PasteRows) */}
+                <div id="rn-paste-slot"></div>
                 <p className="ef-error rn-err" id="rn-err" role="alert" hidden></p>
                 <p className="rn-result" id="rn-result" aria-live="polite"></p>
               </div>
@@ -256,6 +302,12 @@ export function DeepRunPage({ active, navigate, onOpenContest }: Props) {
         </div>
       </main>
       {createPortal(<ReadinessRail />, readyHost)}
+      {asked && createPortal(<AskAnAi contest={asked} />, askHost)}
+      {asked &&
+        createPortal(
+          <PasteRows key={asked.id} contest={asked} onRows={(name, csv) => deepRun.current?.useFile(name, csv)} />,
+          pasteHost,
+        )}
     </>
   );
 }

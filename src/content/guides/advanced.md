@@ -81,7 +81,7 @@ On the [contests page](/), **Who gets the funding** shows Round 2 · L1's jury w
 
 ## CSV formats
 
-Every file is plain CSV with a header row, one row per outcome. Rows that match no outcome are ignored, and the Run page tells you how many matched. A file must be under 1 MB; a prediction file is a few kilobytes. Each contest's **Download CSV template** gives a file with every outcome already listed.
+Every file is plain CSV with a header row, one row per outcome. Rows that match no outcome are ignored, and the Run page tells you how many matched. A file must be under 1 MB; a prediction file is a few kilobytes. Each contest's **Download CSV template** gives a file with every outcome already listed. An agent can read the same as plain text: [llms.txt](https://deep.seer.pm/llms.txt) lists the open contests, each with its question, columns, outcomes and prices.
 
 | Contest | Columns | Value |
 |---|---|---|

@@ -1447,13 +1447,13 @@ export function createDeep(env) {
     if (id && c.id !== id) { var nt = $('#rn-notice'); nt.hidden = false; nt.innerHTML = U.icon('info', { size: 16 }) + '<span>' + esc((contest(id) ? contest(id).label + ' takes no prediction file.' : 'No contest called "' + id + '".') + ' Showing ' + c.label + '.') + '</span>'; }
     sel.innerHTML = withCsv.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x === c ? ' selected' : '') + '>' + esc(x.label + (x.status === 'live' ? ' · live' : ' · ended')) + '</option>'; }).join('');
     sel.addEventListener('change', function () {
-      c = contest(sel.value); state.you = null;
+      c = contest(sel.value); state.you = null; state.file = null; if (env.onFile) env.onFile(null);
       try { var u = new URL(window.location.href); u.searchParams.set('id', c.id); history.replaceState(null, '', u); } catch (e) { /* file:// may refuse */ }
       render();
     });
     var tr = null;
     function setStep(n) {
-      state.step = Math.max(state.step, n);
+      state.step = Math.max(state.step, n); if (env.onStep) env.onStep(state.step);
       $$('.rn-step').forEach(function (li) {
         var k = Number(li.getAttribute('data-step'));
         li.classList.toggle('is-done', k < state.step); li.classList.toggle('is-current', k === state.step);
@@ -1476,11 +1476,14 @@ export function createDeep(env) {
       $('#rn-gaps').innerHTML = '';
       setStep(1);
     }
-    function useFile(name, text) {
+    // Deep: `o.sample` is never carried into the contest; `o.quiet` puts a file back after a redraw, without scrolling
+    function useFile(name, text, o) {
+      o = o || {};
       var res = parseCSV(text, c), err = $('#rn-err');
       if (res.error) { err.hidden = false; err.innerHTML = U.icon('alert', { size: 14 }) + '<span>' + esc(res.error) + '</span>'; $('#rn-result').innerHTML = ''; return; }
       err.hidden = true;
-      state.you = res;
+      state.you = res; state.file = o.sample ? null : { name: name, text: text };
+      if (env.onFile && !o.quiet) env.onFile({ id: c.id, name: name, text: text, sample: !!o.sample });
       $('#rn-result').innerHTML = U.icon('check', { size: 16 }) + '<span><b>' + esc(name) + '</b>: ' + n0(res.n) + ' rows read, ' + n0(res.m) + ' match the ' + esc(unitWord(c)) + ' on the tree' + (res.miss ? ', ' + n0(res.miss) + ' match none of them' : '') + '.</span>';
       tr.setYou(res.map);
       $('#rn-legend').innerHTML = legend(c, true);
@@ -1489,7 +1492,7 @@ export function createDeep(env) {
         gaps.map(function (x) { return '<tr><td>' + esc(shortName(x.r.name)) + '</td><td class="num">' + esc(pct(x.r.value)) + '</td><td class="num">' + esc(pct(res.map[x.r.key])) + '</td><td>' + (x.g > 0 ? '<span class="rn-buy">buy</span>' : '<span class="rn-sell">sell</span>') + '</td></tr>'; }).join('') + '</tbody></table></div>'
         : '<p class="sa-notice">' + U.icon('info', { size: 16 }) + '<span>No row matches a priced ' + esc(unitWord(c).replace(/ies$/, 'y').replace(/s$/, '')) + ', so there is nothing to compare.</span></p>';
       setStep(2);
-      $('#rn-panel-2').scrollIntoView({ block: 'start', behavior: K.rm() ? 'auto' : 'smooth' });
+      if (!o.quiet) $('#rn-panel-2').scrollIntoView({ block: 'start', behavior: K.rm() ? 'auto' : 'smooth' });
     }
     var input = $('#rn-file'), zone = $('#rn-drop');
     function read(f) {
@@ -1502,8 +1505,8 @@ export function createDeep(env) {
     ['dragleave', 'drop'].forEach(function (ev) { zone.addEventListener(ev, function (e) { e.preventDefault(); zone.classList.remove('is-over'); }); });
     zone.addEventListener('drop', function (e) { read(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]); });
     $('#rn-sample').addEventListener('click', function () {
-      if (c.id === 'octant') { var rows = DP.featuredContest && DP.featuredContest.rows || []; useFile('Octant sample (deep.seer.pm)', c.csv.headers + '\n' + rows.map(function (r) { return r.project + ',' + r.samplePredictionPct; }).join('\n')); }
-      else useFile('Example rows', exampleText(c));
+      if (c.id === 'octant') { var rows = DP.featuredContest && DP.featuredContest.rows || []; useFile('Octant sample (deep.seer.pm)', c.csv.headers + '\n' + rows.map(function (r) { return r.project + ',' + r.samplePredictionPct; }).join('\n'), { sample: true }); }
+      else useFile('Example rows', exampleText(c), { sample: true });
     });
     $('#rn-to-3').addEventListener('click', function () { setStep(3); $('#rn-panel-3').scrollIntoView({ block: 'start', behavior: K.rm() ? 'auto' : 'smooth' }); });
     // Step 3: the run, as a Concept
@@ -1513,13 +1516,16 @@ export function createDeep(env) {
     $('#rn-wallet').textContent = strat.tradeWallet || '';
     $('#rn-states').innerHTML = (strat.runStates || []).slice(0, 4).map(function (s, i) { return '<li data-k="' + i + '"><span class="rn-dot" aria-hidden="true"></span>' + esc(s) + '</li>'; }).join('');
     $('#rn-errors').innerHTML = (strat.errors || []).map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('');
-    $('#rn-go').addEventListener('click', function () { env.runIn(c.id, state.you && state.you.text); });
+    $('#rn-go').addEventListener('click', function () { env.runIn(c.id, state.file); });
     var rd = strat.redeem || {};
     $('#rn-redeem-h').textContent = rd.title || 'Redeem';
     $('#rn-redeem-p').textContent = rd.body || '';
     $('#rn-redeem').textContent = rd.action || 'Redeem';
     $('#rn-redeem').addEventListener('click', function () { env.openContest(c.id); });
+    var kept = env.file && env.file.id === c.id ? env.file : null, keptStep = kept && kept.step;
     render();
+    if (kept) { useFile(kept.name, kept.text, { quiet: true, sample: kept.sample }); if (state.you) setStep(keptStep || 2); }
+    return { useFile: useFile };
   }
 
   /* ---------- Leaderboard ---------- */

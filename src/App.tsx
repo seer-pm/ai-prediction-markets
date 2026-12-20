@@ -216,7 +216,7 @@ const AppContent: React.FC = () => {
                     active={route.view === "run"}
                     navigate={navigate}
                     onOpenContest={(id, options) => {
-                      if (options?.upload) requestUpload(id);
+                      if (options?.upload) requestUpload(id, options.file);
                       openContest(id);
                     }}
                   />

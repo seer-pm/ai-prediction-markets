@@ -897,6 +897,23 @@ body.sa-app-body[data-scroll-locked] {
 .rn-endview .rn-end-held { margin-top: 4px; max-width: 70ch; }
 .rn-endview .rn-end-hint { margin-top: var(--space-3); }
 
+/* Run page, step 1: the question for Claude or ChatGPT (AskAnAi) and the box for its answer (PasteRows) */
+.rn-ask { display: grid; gap: var(--space-2); justify-items: start; margin-top: var(--space-4); padding: var(--space-4); border-radius: var(--radius-row); background: var(--surface-2); }
+.rn-ask-h { font-weight: var(--fw-medium); }
+.rn-ask-acts { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-1, 4px); }
+.rn-ask .rn-sub { max-width: 75ch; }
+.rn-ask-said { font-size: var(--fs-sm); color: var(--pos); }
+.rn-ask-said:empty { display: none; }
+.rn-ask-manual { width: 100%; }
+.rn-paste { display: grid; gap: var(--space-2); justify-items: start; margin-top: var(--space-6); }
+.rn-text { width: 100%; height: auto; min-height: 112px; padding: var(--space-3); resize: vertical; font-family: var(--font-mono); font-size: var(--fs-xs); line-height: 1.6; }
+.rn-paste .ef-btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.rn-paste-ok { font-size: var(--fs-sm); color: var(--pos); }
+.rn-paste-report { display: grid; gap: var(--space-3); justify-items: start; margin-top: var(--space-2); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.rn-paste-report ul { display: grid; gap: var(--space-2); margin: 0; padding-left: 1.25em; }
+.rn-paste-report summary { cursor: pointer; color: var(--text-2); }
+@media (max-width: 767px) { .rn-text { font-size: 16px; } } /* iOS zooms into a smaller one */
+
 /* ---------- User guides (/guide/beginner, /guide/advanced): Markdown drawn as InfoFi prose ----------
    Own class prefix (dp-guide), so nothing here is a class the ported deep.js looks for. */
 .dp-guide-tabs {

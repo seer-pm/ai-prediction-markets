@@ -12,6 +12,12 @@ export interface ContestCopy {
   predicts: string;
   /** Short noun for the outcomes, used in counts and copy: "repositories", "proposals". */
   outcomes: string;
+  /**
+   * What decides the result, and when: only what its organisers have published, "no date announced"
+   * otherwise. It goes into the question the Run page hands to Claude or ChatGPT
+   * (`contestPrompt.ts`); a test asks for it on every live contest.
+   */
+  settles?: string;
 }
 
 export const CONTEST_COPY: Record<string, ContestCopy> = {
@@ -20,11 +26,16 @@ export const CONTEST_COPY: Record<string, ContestCopy> = {
       "How much of each repository is its own original work, and how much do its dependencies carry?",
     predicts: "One row per repository: the share of it that is original work, from 0 to 1.",
     outcomes: "repositories",
+    settles:
+      "On the average originality score the Deep Funding jury gives each repository in Round 3. No date announced.",
   },
   "zcash-q4": {
     question: "Which proposals on Zcash's Q4 2026 grants ballot will be approved?",
     predicts: "One row per proposal: the probability it is approved, from 0 to 1.",
     outcomes: "proposals",
+    // forum.zcashcommunity.com/t/58598 and /t/59298 (read 2026-12-20)
+    settles:
+      "On the coinholder vote of 17 to 29 December 2026 (ends 20:00 UTC). A proposal passes with at least 420,000 ZEC taking part and more Yes than No. Proposals: https://forum.zcashcommunity.com/t/59298",
   },
   "zcash-nu7": {
     question: "How will Zcash coinholders answer the five questions on the NU7 ballot?",
