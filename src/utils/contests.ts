@@ -7,6 +7,7 @@
 // this only surfaced here.
 import {
   AI_PREDICTION_MARKET_ID,
+  CHAIN_ID,
   L1_MARKET_ID,
   L2_PARENT_MARKET_ID,
   OCTANT_MARKET_ID,
@@ -46,6 +47,8 @@ export interface Contest {
   marketId?: string;
   /** Every market in the contest, for contests with no single parent to expand. */
   marketIds?: readonly string[];
+  /** The chain its markets are on; left out: OP Mainnet (`CHAIN_ID`). See `contestChainId`. */
+  chainId?: number;
   /** The contest has ended: trading is closed, only redeeming remains. */
   finished: boolean;
   /**
@@ -120,6 +123,10 @@ export const DEEP_CONTESTS = [
 ] as const satisfies readonly Contest[];
 
 export type ContestId = (typeof DEEP_CONTESTS)[number]["id"];
+
+/** The chain a contest's markets are on */
+export const contestChainId = (id: string): number =>
+  (DEEP_CONTESTS as readonly Contest[]).find((contest) => contest.id === id)?.chainId ?? CHAIN_ID;
 
 /**
  * The contests the app itself offers: the tab bar, and the unclaimed-payouts board that opens a

@@ -15,6 +15,7 @@ import { ContestProvider } from "@/components/contest/ContestContext";
 import type { MineRows } from "@/components/contest/contestMine";
 import { ReadinessRail } from "@/components/ReadinessRail";
 import { collateral, SEER_MARKETS_URL } from "@/utils/constants";
+import { seerMarketUrl } from "@/utils/seerLinks";
 import {
   closeSheetIn,
   dataVersion,
@@ -144,17 +145,20 @@ export function DeepContestPage({
       seer.className = "ef-btn ef-btn--ghost ef-btn--block dp-trade-seer";
       seer.target = "_blank";
       seer.rel = "noopener noreferrer";
-      const href =
-        model && model.id
-          ? `https://app.seer.pm/markets/${model.chainId || 10}/${model.id}`
-          : SEER_MARKETS_URL;
-      seer.href = href;
+      // The picked outcome's own market on Seer. Seer's list only while there is no row to point to:
+      // the data is still loading, or the contest has no prices
       const label = (name?: string) => {
-        seer.textContent = model?.id
-          ? (finished ? "Open " : "Trade ") +
-            (name ? name + " " : "") +
-            "on Seer ↗"
-          : "Find these markets on Seer ↗";
+        const outcome = model?.outcomes?.find((x) => x.name === name) ?? model?.outcomes?.[0];
+        if (!outcome?.seer) {
+          seer.href = SEER_MARKETS_URL;
+          seer.textContent = "Find these markets on Seer ↗";
+          return;
+        }
+        seer.href = seerMarketUrl(outcome.seer);
+        const what = document.createElement("span");
+        what.className = "dp-trade-seer-name";
+        what.textContent = what.title = outcome.on ?? outcome.name;
+        seer.replaceChildren(finished ? "Open" : "Trade", what, "on Seer ↗");
       };
       label(o?.outcome);
       card.appendChild(seer);

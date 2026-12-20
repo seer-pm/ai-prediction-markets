@@ -27,3 +27,6 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
   the base layer, so the exception goes in that same layer (`src/index.css`). Run `e2e/spinners.test.mjs` after a kit
   update or a new spinner.
 - Never shorten a toast's progress bar animation: react-toastify closes the toast when it ends.
+- A new contest: give every row a `seer` (market, and the outcome's place in the market's on-chain list) in
+  `src/infofi/live/build.ts`. That makes its direct Seer links; `src/infofi/seerLinks.test.tsx` fails for a contest in
+  `DEEP_CONTESTS` without them. On another chain, also set the contest's `chainId`.
