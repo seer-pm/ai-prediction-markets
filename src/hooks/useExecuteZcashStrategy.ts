@@ -19,7 +19,7 @@ import { CHAIN_ID, collateral, DECIMALS, ROUTER_ADDRESSES, VOLUME_MIN } from "@/
 import { noTradeError, TradeError } from "@/utils/errors";
 import { safeParseUnits } from "@/utils/format";
 import { refreshAfterOwnTrade } from "@/utils/freshData";
-import { getQuoteTradeCalls } from "@/utils/trade";
+import { getQuoteTradeCalls, NOT_SOLD_SEE_DIALOG, saleNames, ZCASH_SIDES } from "@/utils/trade";
 import { NO_INDEX, YES_INDEX } from "@/utils/zcashMarkets";
 import { useMutation } from "@tanstack/react-query";
 import { Address, formatUnits } from "viem";
@@ -47,7 +47,7 @@ const getTradeExecutorCalls = ({
 
   return quoteResults
     .map(({ quotes, row, mintAmount }) => {
-      const tradeCalls = getQuoteTradeCalls(tradeExecutor, quotes);
+      const tradeCalls = getQuoteTradeCalls(tradeExecutor, quotes, saleNames([row], ZCASH_SIDES, ({ project }) => project));
       const mintValue = safeParseUnits(mintAmount ?? "0", DECIMALS);
       // Skip a wasted splitPosition(0) on branches that only buy, or that sell purely from balance.
       if (mintValue <= 0n) {
@@ -83,6 +83,7 @@ const executeZcashStrategy = async ({
       tableData,
     });
   let prunedCalls = 0;
+  const notSold: string[] = [];
 
   const sellTokenMapping = sellFromBalanceQuotes.reduce(
     (acc, result) => {
@@ -96,7 +97,11 @@ const executeZcashStrategy = async ({
   );
 
   if (sellFromBalanceQuotes.length) {
-    const sellFromBalanceCalls = getQuoteTradeCalls(tradeExecutor, sellFromBalanceQuotes);
+    const sellFromBalanceCalls = getQuoteTradeCalls(
+      tradeExecutor,
+      sellFromBalanceQuotes,
+      saleNames(tableData, ZCASH_SIDES, ({ project }) => project),
+    );
     const sellInput: CallBatchesInput = [];
     for (let i = 0; i < sellFromBalanceCalls.length; i += BATCH_SIZE) {
       sellInput.push({
@@ -117,6 +122,7 @@ const executeZcashStrategy = async ({
       throw sellResult.error;
     }
     prunedCalls += sellResult.prunedCalls;
+    notSold.push(...(sellResult.notSold ?? []));
   }
 
   // 2. Fold the pre-sale into each row: the tokens are gone and the pools have already moved, so
@@ -198,6 +204,7 @@ const executeZcashStrategy = async ({
   }
 
   prunedCalls += result.prunedCalls;
+  notSold.push(...(result.notSold ?? []));
 
   onStateChange({ phase: "settle", label: "Returning unused gas" });
   await withdrawFundSessionKey();
@@ -205,9 +212,11 @@ const executeZcashStrategy = async ({
     title: "Strategy executed",
     subtitle: skippedMarkets.length
       ? `${skippedMarkets.length} market${skippedMarkets.length === 1 ? " was" : "s were"} not traded. See the dialog.`
-      : "",
+      : notSold.length
+        ? NOT_SOLD_SEE_DIALOG
+        : "",
   });
-  return { ...result, prunedCalls, skippedMarkets } satisfies ZcashRunResult;
+  return { ...result, prunedCalls, notSold, skippedMarkets } satisfies ZcashRunResult;
 };
 
 /** What the dialog reports after a run that went through. */

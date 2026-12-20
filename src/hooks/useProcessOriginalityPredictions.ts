@@ -13,7 +13,7 @@ import {
   useOriginalityMarketsData,
   type GetOriginalityMarketsDataApiResult,
 } from "./useOriginalityMarketsData";
-import { useTokensBalances } from "./useTokensBalances";
+import { readBalancesForRun, useTokensBalances } from "./useTokensBalances";
 
 type Balances = { [token: string]: bigint } | undefined;
 type Predictions = { [repo: string]: OriginalityRow };
@@ -185,10 +185,14 @@ export const useProcessOriginalityPredictions = (
     [data, repoToPredictionMapping, balanceMapping],
   );
 
-  // For a run: the same rows, from prices read when it is called
+  // For a run: the same rows, from prices and balances read when it is called
+  const holder = checkResult?.predictedAddress;
   const readRows = useCallback(
-    async () => toRows(await readOriginalityPricesForRun(round), repoToPredictionMapping, balanceMapping),
-    [round, repoToPredictionMapping, balanceMapping],
+    async () => {
+      const now = await readOriginalityPricesForRun(round);
+      return toRows(now, repoToPredictionMapping, await readBalancesForRun(holder, now.markets));
+    },
+    [round, repoToPredictionMapping, holder],
   );
   const prices: PricesState = {
     asOf: data?.asOf,

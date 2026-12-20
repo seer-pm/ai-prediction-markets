@@ -286,6 +286,8 @@ export type CallBatchesInput = {
     to: `0x${string}`;
     value?: bigint;
     data: `0x${string}`;
+    /** The position this call sells. Left out of its batch, it is named in the result. */
+    sale?: string;
   }[];
   message: string;
   /** Which stage of the run this batch belongs to. Defaults to "work". */
@@ -310,6 +312,8 @@ export type BatchTxResult =
       executedCalls: number;
       prunedCalls: number;
       skippedBatches: number;
+      /** Positions whose sale was among the pruned calls, by name. */
+      notSold?: string[];
     }
   | {
       status: false;

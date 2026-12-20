@@ -4,7 +4,7 @@ import { toastifyBatchTxSessionKey } from "@/lib/toastify";
 import { getSellAllZcashQuotes } from "@/lib/trade/getZcashQuote";
 import { CallBatchesInput, TxStateChange, ZcashTableData } from "@/types";
 import { planZcashSetMerges } from "@/utils/completeSets";
-import { getQuoteTradeCalls } from "@/utils/trade";
+import { getQuoteTradeCalls, saleNames, ZCASH_SIDES } from "@/utils/trade";
 import { refreshAfterOwnTrade } from "@/utils/freshData";
 import { useMutation } from "@tanstack/react-query";
 import { Address } from "viem";
@@ -55,7 +55,11 @@ async function sellToCollateral({
     tableData: rows,
   });
   const skippedMarkets = [...new Set(failed.map(({ row }) => row.project))];
-  const swapCalls = getQuoteTradeCalls(tradeExecutor, sellAllQuotes);
+  const swapCalls = getQuoteTradeCalls(
+    tradeExecutor,
+    sellAllQuotes,
+    saleNames(rows, ZCASH_SIDES, ({ project }) => project),
+  );
   const BATCH_SIZE = 100;
   const sellInput: CallBatchesInput = [];
   for (let i = 0; i < swapCalls.length; i += BATCH_SIZE) {
