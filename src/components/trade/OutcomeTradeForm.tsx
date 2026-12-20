@@ -7,7 +7,7 @@ import { useTradeWalletStatus } from "@/hooks/useTradeWalletStatus";
 import { tradeChain } from "@/lib/outcomeTrade/chains";
 import type { TradeMarket } from "@/lib/outcomeTrade/market";
 import type { Side } from "@/lib/outcomeTrade/pools";
-import { isQuote, type Order } from "@/lib/outcomeTrade/quote";
+import { isQuote, type Order, type Refusal } from "@/lib/outcomeTrade/quote";
 import { safeParseUnits } from "@/utils/format";
 import { formatCut } from "@/utils/susdsPool";
 import { useId, useState } from "react";
@@ -38,6 +38,15 @@ const stillNeeds = ({ isConnected, isCreated, isUseOldWallet, isCheckingExecutor
           ? "Your old trade wallet can't buy or sell here."
           : undefined;
 
+const refusalText = ({ refused, largest }: Refusal, side: Side, name: string, unit: string) => {
+  const [verb, done] = side === "buy" ? ["pay", "bought"] : ["sell", "sold"];
+  if (refused === "empty" || (largest !== undefined && largest < parseUnits(SMALLEST, DECIMALS)))
+    return `${name} has no liquidity right now, so it can't be ${done}.`;
+  return `There is not enough liquidity for this amount. ${
+    largest === undefined ? "Try a smaller one." : `The most you can ${verb} now is ${formatCut(largest, DECIMALS)} ${unit}.`
+  }`;
+};
+
 export default function OutcomeTradeForm({ picked, market }: { picked: PickedOutcome; market: TradeMarket }) {
   const chain = tradeChain(picked.seer.chainId)!;
   const wallet = useTradeWalletStatus();
@@ -57,6 +66,7 @@ export default function OutcomeTradeForm({ picked, market }: { picked: PickedOut
     formState: { errors, isValid },
     watch,
     setValue,
+    reset,
     trigger,
     getValues,
   } = useForm<{ amount: string }>({ mode: "onChange", defaultValues: { amount: "" } });
@@ -77,7 +87,7 @@ export default function OutcomeTradeForm({ picked, market }: { picked: PickedOut
 
   const pick = (change: () => void) => {
     change();
-    setValue("amount", "", { shouldValidate: false });
+    reset(); // with what was said about the old amount
   };
 
   return (
@@ -141,9 +151,7 @@ export default function OutcomeTradeForm({ picked, market }: { picked: PickedOut
           <QuoteFigures quote={answer.data} name={outcome.name} />
         ) : answer.data && settled === amountIn ? (
           <p className="dp-one-note" role="status">
-            {"refused" in answer.data && answer.data.refused === "empty"
-              ? `${outcome.name} has no liquidity right now, so it can't be traded.`
-              : "There is not enough liquidity for this amount. Try a smaller one."}
+            {refusalText(answer.data as Refusal, side, outcome.name, unit)}
           </p>
         ) : (
           <p className="dp-one-note" role="status">
@@ -170,7 +178,7 @@ export default function OutcomeTradeForm({ picked, market }: { picked: PickedOut
           about={picked.name}
           account={account}
           tradeExecutor={tradeExecutor}
-          onDone={() => setValue("amount", "")}
+          onDone={() => reset()}
           onClose={() => setConfirming(undefined)}
         />
       )}

@@ -74,7 +74,7 @@ export const getUniswapQuoteFast: QuoteTradeFn = async (
     sellAmount: sellAmount.toString(),
     swapType,
     fee: CONTEST_FEE_TIER,
-    sqrtPriceLimitX96: ownPrice === undefined ? undefined : (limit?.sqrtPriceX96 ?? 0n),
+    sqrtPriceLimitX96: limit?.sqrtPriceX96,
     gasEstimate,
   };
 };

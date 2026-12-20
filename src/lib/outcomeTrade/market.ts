@@ -1,9 +1,10 @@
 import { config } from "@/config/wagmi";
+import { CONTEST_FEE_TIER } from "@/utils/contestPools";
 import type { SeerRef } from "@/utils/seerLinks";
 import { readContracts } from "@wagmi/core";
 import { parseAbi, zeroAddress, type Address } from "viem";
 import { tradeChain, type TradeChain } from "./chains";
-import { V3_FEES, v4PoolId, v4PoolKey, type Pool } from "./pools";
+import { v4PoolId, v4PoolKey, type Pool } from "./pools";
 
 const marketAbi = parseAbi([
   "function numOutcomes() view returns (uint256)",
@@ -87,21 +88,23 @@ export async function readMarket({ chainId: on, id, outcome = 0 }: SeerRef): Pro
   };
 }
 
-/** Every pool of this pair that has a price, v3 and v4, as it is now */
+/** The contest's own v3 pool of this pair and Seer's v4 one, as they are now: those that have a price */
 export async function readPools(chain: TradeChain, token: Address, collateral: Address): Promise<Pool[]> {
   const chainId = chain.id as never;
   const key = v4PoolKey(chain, token, collateral);
   const id = v4PoolId(key);
-  const [addresses, slot, liquidity] = await Promise.all([
+  const [[address], slot, liquidity] = await Promise.all([
     readContracts(config, {
       allowFailure: false,
-      contracts: V3_FEES.map((fee) => ({
-        address: chain.v3.factory,
-        abi: factoryAbi,
-        chainId,
-        functionName: "getPool" as const,
-        args: [token, collateral, fee] as const,
-      })),
+      contracts: [
+        {
+          address: chain.v3.factory,
+          abi: factoryAbi,
+          chainId,
+          functionName: "getPool",
+          args: [token, collateral, CONTEST_FEE_TIER],
+        },
+      ],
     }),
     readContracts(config, {
       allowFailure: false,
@@ -112,18 +115,14 @@ export async function readPools(chain: TradeChain, token: Address, collateral: A
       contracts: [{ address: chain.v4.stateView, abi: stateViewAbi, chainId, functionName: "getLiquidity", args: [id] }],
     }),
   ]);
-  const found = V3_FEES.map((fee, i) => ({ fee, address: addresses[i] as Address })).filter((p) => p.address !== zeroAddress);
-  const [slots, liquidities] = await Promise.all([
-    readContracts(config, {
-      allowFailure: false,
-      contracts: found.map(({ address }) => ({ address, abi: poolAbi, chainId, functionName: "slot0" as const })),
-    }),
-    readContracts(config, {
-      allowFailure: false,
-      contracts: found.map(({ address }) => ({ address, abi: poolAbi, chainId, functionName: "liquidity" as const })),
-    }),
-  ]);
-  const pools: Pool[] = found.map(({ fee }, i) => ({ kind: "v3", fee, sqrtPriceX96: slots[i][0], liquidity: liquidities[i] }));
+  const pools: Pool[] = [];
+  if (address !== zeroAddress) {
+    const [[v3Slot], [v3Liquidity]] = await Promise.all([
+      readContracts(config, { allowFailure: false, contracts: [{ address, abi: poolAbi, chainId, functionName: "slot0" }] }),
+      readContracts(config, { allowFailure: false, contracts: [{ address, abi: poolAbi, chainId, functionName: "liquidity" }] }),
+    ]);
+    pools.push({ kind: "v3", fee: CONTEST_FEE_TIER, sqrtPriceX96: v3Slot[0], liquidity: v3Liquidity });
+  }
   // The manager answers zero for a pool nobody has opened
   pools.push({ kind: "v4", key, sqrtPriceX96: slot[0][0], liquidity: liquidity[0] });
   return pools.filter((pool) => pool.sqrtPriceX96 > 0n);

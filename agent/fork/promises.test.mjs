@@ -735,10 +735,10 @@ test('13: an error that repeats the key in the RPC address does not show it', op
   assert.ok(!out.includes(secret), 'it shows the key in the RPC address');
 });
 
-/** The price limit of a swap as it stands in a transaction: the number give or take 0.02, as a square root. */
+/** The price limit of a swap as it stands in a transaction: the number give or take 0.02, and no sale below 0.001, as a square root. */
 const limitOf = (action, number, token) => {
-  const price = action === 'buy' ? number + 0.02 : number - 0.02;
-  const value = price <= 0 ? 0n : BigInt(Math.floor(Math.sqrt(token.toLowerCase() < SUSDS.toLowerCase() ? price : 1 / price) * 2 ** 96));
+  const price = action === 'buy' ? number + 0.02 : Math.max(number - 0.02, 0.001);
+  const value = BigInt(Math.floor(Math.sqrt(token.toLowerCase() < SUSDS.toLowerCase() ? price : 1 / price) * 2 ** 96));
   return value.toString(16).padStart(64, '0');
 };
 test('14: nothing written into a plan file is shown, and it can not smuggle in a trade', opts, async () => {

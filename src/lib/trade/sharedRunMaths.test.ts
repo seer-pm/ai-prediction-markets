@@ -19,7 +19,7 @@ import { runCases } from "./sharedRunMaths.cases";
 
 /**
  * The maths of a Zcash run was moved out of the hooks so the command-line script can import it.
- * `sharedRunMaths.golden.json` is what the code gives on main, where nothing was moved (17b854d), for
+ * `sharedRunMaths.golden.json` is what the code gives on main, where nothing was moved (5402d81), for
  * the same 240 made-up runs: prices on both sides of the number, held tokens, missing pools, markets
  * held back, whole sets, amounts from nothing to large. One changed digit anywhere changes a hash.
  */

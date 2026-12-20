@@ -149,7 +149,7 @@ export const costOf = ({ legs }: PlannedMarket) =>
 const priceLimit = (leg: Extract<Leg, { do: "swap" }>, { probability }: PlannedMarket, token: Address, money: Address) =>
   probability === undefined
     ? undefined
-    : numberLimit(leg.action, ownValue(leg.side, probability), token.toLowerCase() < money.toLowerCase())?.sqrtPriceX96;
+    : numberLimit(leg.action, ownValue(leg.side, probability), token.toLowerCase() < money.toLowerCase()).sqrtPriceX96;
 
 /**
  * One market's calls, in order. Every approval is for exactly the amount the next call takes. A swap

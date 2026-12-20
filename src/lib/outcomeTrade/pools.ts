@@ -7,6 +7,7 @@ import {
   type Hex,
 } from "viem";
 import { getUniswapSwapExecution } from "@/lib/trade/executeUniswapTrade";
+import { isContestPool } from "@/utils/contestPools";
 import type { TradeChain } from "./chains";
 
 /**
@@ -29,8 +30,13 @@ export type Pool = { sqrtPriceX96: bigint; liquidity: bigint } & (
   | { kind: "v4"; key: PoolKey }
 );
 
-/** The tiers the app's runs look in as well (getQuoteFast) */
-export const V3_FEES = [100, 500, 3000, 10000] as const;
+/**
+ * The pool an order is measured by: the contest's own, or Seer's v4 one where the contest has none.
+ * Its price is the price shown, and it has to be able to take the whole amount. The other one is only
+ * gone to when it pays more.
+ */
+export const mainPool = (pools: Pool[]) =>
+  pools.find((pool) => pool.kind === "v3" && isContestPool({ feeTier: pool.fee })) ?? pools.find((pool) => pool.kind === "v4");
 
 const Q96 = 2n ** 96n;
 
@@ -74,7 +80,7 @@ export const isWithinLimit = (side: Side, outcomeIsToken0: boolean, sqrtPriceX96
 export const MAX_SLIPPAGE_BPS = 100n;
 export const minimumOut = (out: bigint) => (out * (10_000n - MAX_SLIPPAGE_BPS)) / 10_000n;
 
-/** How much worse than the pool's price before the trade, fee included: 0.01 is 1% */
+/** How much worse than `price`, the main pool's before the trade, fee included: 0.01 is 1% */
 export const priceImpact = (side: Side, price: number, amountIn: bigint, out: bigint) => {
   const fair = side === "buy" ? Number(amountIn) / price : Number(amountIn) * price;
   return fair > 0 ? Math.max(0, 1 - Number(out) / fair) : 1;

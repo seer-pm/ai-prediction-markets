@@ -22618,14 +22618,14 @@ function predictFactoryAddress({
 
 // src/lib/trade/ownNumber.ts
 var MAX_PAST_NUMBER = 0.02;
+var LOWEST_SALE = 1e-3;
 var OutOfBoundsError = class extends Error {
   constructor() {
     super("No trade here stays within the number given");
   }
 };
 var numberLimit = (swapType, ownPrice, outcomeIsToken0) => {
-  const price2 = swapType === "buy" ? ownPrice + MAX_PAST_NUMBER : ownPrice - MAX_PAST_NUMBER;
-  if (price2 <= 0) return void 0;
+  const price2 = swapType === "buy" ? ownPrice + MAX_PAST_NUMBER : Math.max(ownPrice - MAX_PAST_NUMBER, LOWEST_SALE);
   const sqrtPriceX96 = BigInt(Math.floor(Math.sqrt(outcomeIsToken0 ? price2 : 1 / price2) * 2 ** 96));
   const isRising = swapType === "buy" === outcomeIsToken0;
   return {
@@ -36099,7 +36099,7 @@ var costOf = ({ legs }) => sum(
     return leg.action === "buy" ? BigInt(leg.amountIn) : -BigInt(leg.out);
   })
 );
-var priceLimit = (leg, { probability }, token, money) => probability === void 0 ? void 0 : numberLimit(leg.action, ownValue(leg.side, probability), token.toLowerCase() < money.toLowerCase())?.sqrtPriceX96;
+var priceLimit = (leg, { probability }, token, money) => probability === void 0 ? void 0 : numberLimit(leg.action, ownValue(leg.side, probability), token.toLowerCase() < money.toLowerCase()).sqrtPriceX96;
 function marketCalls(chain, contest2, wallet2, market) {
   const { router, uniswapRouter } = chain.info;
   const money = contest2.collateral.address;
