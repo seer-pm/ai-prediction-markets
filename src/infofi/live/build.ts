@@ -10,9 +10,10 @@
  *   [derived]     computed here from the fields above.
  */
 import { CONTEST_COPY } from "@/utils/contestCopy";
-import { DEEP_CONTESTS, LEADERBOARD_CONTESTS, type Contest } from "@/utils/contests";
+import { contestChainId, DEEP_CONTESTS, LEADERBOARD_CONTESTS, type Contest } from "@/utils/contests";
 import { ORIGINALITY_CSV_FORMAT, csvFormatOf } from "@/utils/csvFormats";
-import { collateral, L1_MARKET_ID, getSeerMarketUrl } from "@/utils/constants";
+import { collateral, L1_MARKET_ID, OCTANT_MARKET_ID, AI_PREDICTION_MARKET_ID } from "@/utils/constants";
+import { seerMarketUrl, type SeerRef } from "@/utils/seerLinks";
 import { ORIGINALITY_ROUND_3_INCORRECT } from "@/utils/originalityRounds";
 import { sampleOctantPredictions } from "@/utils/sampleOctantPredictions";
 import { TX_PHASE_LABELS } from "@/utils/txPhases";
@@ -63,6 +64,17 @@ function shares(nums: readonly string[] | undefined): number[] | null {
 
 /** Index of each wrapped token, lowercased, so names join to payouts by token, never by key order */
 const tokenIndex = (tokens: readonly string[]) => new Map(tokens.map((t, i) => [lc(t), i]));
+
+/** Where a contest's market is on Seer, at the outcome's on-chain position (-1 / undefined: the market itself) */
+const seerRef = (contestId: string, marketId: string, outcome?: number): SeerRef => ({
+  chainId: contestChainId(contestId),
+  id: lc(marketId),
+  ...(outcome !== undefined && outcome >= 0 && { outcome }),
+});
+
+/** An originality market's outcomes on chain: [DOWN, UP, Invalid] ([fn:get-originality-markets-data]) */
+const DOWN_INDEX = 0;
+const UP_INDEX = 1;
 
 /* ---------- CSV formats ---------- */
 
@@ -183,11 +195,17 @@ export function applyFigures(
 
 /* ---------- sections ---------- */
 
-function originalityRows(r: OriginalityResponse | undefined): OriginalityTreeRow[] {
+function originalityRows(contestId: string, r: OriginalityResponse | undefined): OriginalityTreeRow[] {
   if (!r) return [];
   return Object.entries(r.marketsData)
     .filter(([, m]) => typeof m.upPrice === "number" && typeof m.downPrice === "number")
-    .map(([repo, m]) => ({ repo, up: m.upPrice as number, down: m.downPrice as number, market: m.id }));
+    .map(([repo, m]) => ({
+      repo,
+      up: m.upPrice as number,
+      down: m.downPrice as number,
+      market: m.id,
+      seer: { up: seerRef(contestId, m.id, UP_INDEX), down: seerRef(contestId, m.id, DOWN_INDEX) },
+    }));
 }
 
 function dependencies(raw: DeepRaw): DeepTree["dependencies"] {
@@ -199,8 +217,8 @@ function dependencies(raw: DeepRaw): DeepTree["dependencies"] {
     if (!market) continue;
     // [fn:get-l2-markets-data] prices[i] is outcomes[i]'s pool; the last outcome (Invalid) has none
     const deps = market.outcomes
-      .map((name, i) => [name, m.prices[i]] as [string, number | null | undefined])
-      .filter((d): d is [string, number] => !isInvalid(d[0]) && typeof d[1] === "number")
+      .map((name, i) => [name, m.prices[i], seerRef("round2-l2", m.id, i)] as [string, number | null | undefined, SeerRef])
+      .filter((d): d is [string, number, SeerRef] => !isInvalid(d[0]) && typeof d[1] === "number")
       .sort((a, b) => b[1] - a[1]);
     out[repo] = { market: m.id, deps };
   }
@@ -228,6 +246,7 @@ function juror(raw: DeepRaw): JurorModel | null {
       isInvalid: isInvalid(name),
       isWinner: !!sh && sh[i] > 0,
       payout: sh ? sh[i] : null,
+      seer: seerRef("round2-l1", parent.id, i),
     };
   });
   return {
@@ -246,7 +265,7 @@ function juror(raw: DeepRaw): JurorModel | null {
     liquidityUSD: null, // filled by applyFigures
     volumeUSD: null,
     collateral: collateral.symbol,
-    url: getSeerMarketUrl(L1_MARKET_ID),
+    url: seerMarketUrl(seerRef("round2-l1", L1_MARKET_ID)),
   };
 }
 
@@ -262,6 +281,7 @@ function grants(contestId: "zcash" | "zcash-q4", r: ZcashResponse | undefined): 
     const noPct = pct(m.noPrice);
     return {
       proposal,
+      seer: seerRef(contestId, m.id, YES_INDEX),
       yesPct,
       noPct,
       yesPlusNoPct: yesPct !== null && noPct !== null ? yesPct + noPct : null,
@@ -288,7 +308,12 @@ function nu7(raw: DeepRaw): Nu7Question[] {
   return raw.nu7.markets.map((m) => {
     const sh = m.payoutReported ? shares(m.payoutNumerators) : null;
     const outs = m.outcomes
-      .map((outcome, i) => ({ outcome, pricePct: pct(m.prices[i]), won: sh ? sh[i] > 0 : null }))
+      .map((outcome, i) => ({
+        outcome,
+        pricePct: pct(m.prices[i]),
+        won: sh ? sh[i] > 0 : null,
+        seer: seerRef("zcash-nu7", m.id, i),
+      }))
       .filter((o) => !isInvalid(o.outcome));
     const priced = outs.filter((o) => o.pricePct !== null);
     const fav = priced.length ? priced.reduce((a, b) => ((b.pricePct as number) > (a.pricePct as number) ? b : a)) : null;
@@ -298,6 +323,7 @@ function nu7(raw: DeepRaw): Nu7Question[] {
       q: m.shortName, // [app:utils/zcashNu7Markets.ts] via the function
       topic: m.topic,
       question: m.marketName,
+      seer: seerRef("zcash-nu7", m.id),
       outcomes: outs,
       favourite: fav?.outcome ?? null,
       winner,
@@ -322,6 +348,7 @@ function featured(raw: DeepRaw): FeaturedContest | null {
       const gap = samplePredictionPct !== null && marketPct !== null ? samplePredictionPct - marketPct : null;
       return {
         project,
+        seer: seerRef("octant", OCTANT_MARKET_ID, i),
         marketPct,
         samplePredictionPct,
         predictionMinusMarketPp: gap,
@@ -354,7 +381,12 @@ function round1(raw: DeepRaw): MarketWasWrong["round1"] {
     .filter(([repo]) => !isInvalid(repo))
     .map(([repo, m]) => {
       const i = idx.get(lc(m.id));
-      return { repo, marketPct: pct(m.price), resolvedPct: sh && i !== undefined ? sh[i] * 100 : null };
+      return {
+        repo,
+        marketPct: pct(m.price),
+        resolvedPct: sh && i !== undefined ? sh[i] * 100 : null,
+        seer: seerRef("round1", AI_PREDICTION_MARKET_ID, i),
+      };
     })
     .sort((a, b) => (b.resolvedPct ?? -1) - (a.resolvedPct ?? -1));
   return {
@@ -379,7 +411,7 @@ function lbRow(r: BoardResponse["rows"][number], profiles: DeepRaw["profiles"]):
 }
 
 function originalitySample(raw: DeepRaw): OriginalitySample | null {
-  const rows = originalityRows(raw.round3).map((r) => ({ repo: r.repo, up: r.up, down: r.down, upPlusDown: r.up + r.down }));
+  const rows = originalityRows("round3", raw.round3).map((r) => ({ repo: r.repo, up: r.up, down: r.down, upPlusDown: r.up + r.down }));
   if (!rows.length) return null;
   const sums = rows.map((r) => r.upPlusDown);
   return {
@@ -606,8 +638,8 @@ export function buildDeepLive(raw: DeepRaw): DeepLive {
       `${FN}get-l2-markets-data`,
     ],
     chain: "OP Mainnet",
-    originality: originalityRows(raw.round3), // [fn:get-originality-r3-v3-markets-data] upPrice/downPrice
-    originalityR2: originalityRows(raw.round2), // [fn:get-originality-markets-data]
+    originality: originalityRows("round3", raw.round3), // [fn:get-originality-r3-v3-markets-data] upPrice/downPrice
+    originalityR2: originalityRows("round2", raw.round2), // [fn:get-originality-markets-data]
     dependencies: dependencies(raw), // [fn:get-l2-markets-data]
   };
 

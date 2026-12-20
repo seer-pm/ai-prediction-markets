@@ -10,6 +10,8 @@
  * Fields that are not in the winner's fixtures are marked "added".
  */
 
+import type { SeerRef } from "@/utils/seerLinks";
+
 export type ContestStatus = "live" | "ended" | "incorrect";
 
 export interface CsvFormat {
@@ -53,6 +55,8 @@ export interface DeepContest {
 
 export interface OctantRow {
   project: string;
+  /** Added, on every row that names a market or an outcome: where it is on Seer */
+  seer: SeerRef;
   marketPct: number | null;
   samplePredictionPct: number | null;
   predictionMinusMarketPp: number | null;
@@ -71,6 +75,8 @@ export interface FeaturedContest {
 
 export interface GrantRow {
   proposal: string;
+  /** Added: the proposal's market, at YES */
+  seer: SeerRef;
   yesPct: number | null;
   noPct: number | null;
   yesPlusNoPct: number | null;
@@ -93,7 +99,9 @@ export interface Nu7Question {
   q: string;
   topic: string;
   question: string;
-  outcomes: { outcome: string; pricePct: number | null; won: boolean | null }[];
+  /** Added: the question's market; each outcome has its own, at that outcome */
+  seer: SeerRef;
+  outcomes: { outcome: string; pricePct: number | null; won: boolean | null; seer: SeerRef }[];
   favourite: string | null;
   winner: string | null;
   favouriteWon: boolean | null;
@@ -104,7 +112,7 @@ export interface MarketWasWrong {
   zcashGrants: GrantsSummary | null;
   /** Added: the same summary per Zcash grants contest, so zcash-q4 has rows too. */
   zcashGrantsByContest: Record<string, GrantsSummary>;
-  round1: { note: string; headline: { repo: string; marketPct: number | null; resolvedPct: number | null } | null; rows: { repo: string; marketPct: number | null; resolvedPct: number | null }[] } | null;
+  round1: { note: string; headline: { repo: string; marketPct: number | null; resolvedPct: number | null } | null; rows: { repo: string; marketPct: number | null; resolvedPct: number | null; seer: SeerRef }[] } | null;
   zcashNu7: Nu7Question[];
 }
 
@@ -188,6 +196,8 @@ export interface OriginalityTreeRow {
   up: number;
   down: number;
   market: string;
+  /** Added: UP and DOWN on Seer */
+  seer: { up: SeerRef; down: SeerRef };
 }
 
 /** window.DEEP_TREE */
@@ -197,8 +207,8 @@ export interface DeepTree {
   chain: "OP Mainnet";
   originality: OriginalityTreeRow[];
   originalityR2: OriginalityTreeRow[];
-  /** repo -> its dependencies as [name, price 0–1], largest first; unpriced ones left out. */
-  dependencies: Record<string, { market: string; deps: [string, number][] }>;
+  /** repo -> its dependencies as [name, price 0–1, where it is on Seer (added)], largest first; unpriced ones left out. */
+  dependencies: Record<string, { market: string; deps: [string, number, SeerRef][] }>;
 }
 
 /** Infofi.model.fromSnapshot() for the juror-weight market */
@@ -219,6 +229,8 @@ export interface JurorModel {
     isWinner: boolean;
     /** payoutNumerators as shares summing to 1; null before the payout is reported. */
     payout: number | null;
+    /** Added */
+    seer: SeerRef;
   }[];
   liquidityUSD: number | null;
   volumeUSD: number | null;

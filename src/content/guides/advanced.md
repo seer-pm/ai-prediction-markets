@@ -198,7 +198,7 @@ The main markets on Seer:
 | Round 2 · L2 | [Which repositories will have their dependencies evaluated (parent)](https://app.seer.pm/markets/10/0x2d05454c1b4387b5d8be84bee20d58390a01ca64) |
 | Octant | [Funding share in epoch 12](https://app.seer.pm/markets/10/0xe85ada7cd6d33cb41ac596fb4749e3f94d836ece) |
 
-The Zcash contests have one market per proposal or question; on a contest page, pick an outcome and the trade card links to its market on Seer.
+Most contests have many markets: one per repository, proposal or question. On a contest page, the arrow at the end of each ranking row opens that row's own market on Seer, and so does the link at the bottom of the trade card for the row you picked.
 
 More:
 

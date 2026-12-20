@@ -637,6 +637,55 @@ body.sa-app-body[data-scroll-locked] {
 .dp-rows--slim .dp-li--mine {
   height: 56px;
 }
+/* Deep: the row's own market on Seer, beside the row's button (a link cannot sit inside it) */
+.dp-rows--slim .dp-li {
+  display: flex;
+}
+.dp-rows--slim .dp-br {
+  flex: 1;
+  min-width: 0;
+}
+.dp-seer {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 36px;
+  border-radius: var(--radius-row);
+  color: var(--text-2);
+}
+.dp-seer--q {
+  display: inline-grid;
+  height: 24px;
+  vertical-align: middle;
+}
+.dp-seer:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  .dp-seer:hover {
+    background: var(--surface-2);
+    color: var(--accent);
+  }
+}
+/* The funding tree's markets of the open repository */
+.ft-seer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--space-3);
+  margin: var(--space-3) 0 0;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.ft-seer:empty {
+  display: none;
+}
+.dv-sheet-seer {
+  width: 100%;
+  margin-top: var(--space-2);
+}
 .dp-rows--slim .dp-br {
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: 36px;
@@ -794,6 +843,14 @@ body.sa-app-body[data-scroll-locked] {
 }
 .dp-trade-seer {
   border-radius: var(--radius-row);
+}
+/* A long outcome name gives way; "Trade … on Seer" stays whole */
+.dp-trade-seer-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  line-height: 1.5;
+  text-overflow: ellipsis;
 }
 /* Phone trade bar: a long outcome name ends in an ellipsis */
 .sa-tradebar .ef-btn {

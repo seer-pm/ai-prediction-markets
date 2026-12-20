@@ -61,7 +61,7 @@ export function createDeep(env) {
           var p = pts[i];
           if (!K.narrow() || !o.sheet) { o.act(p); return; }
           var sh = $('#' + o.sheet), body = $('[data-dv-body]', sh);
-          body.innerHTML = '<div class="dv-sheet-body">' + p.tip + '</div><button type="button" class="ef-btn ef-btn--primary ef-btn--pill dv-sheet-act">' + esc(o.actLabel(p)) + '</button>';
+          body.innerHTML = '<div class="dv-sheet-body">' + p.tip + '</div><button type="button" class="ef-btn ef-btn--primary ef-btn--pill dv-sheet-act">' + esc(o.actLabel(p)) + '</button>' + seerLink(p.row && p.row.r && p.row.r.seer, 'ef-btn ef-btn--ghost ef-btn--pill dv-sheet-seer', 'Open on Seer ↗');
           $('.dv-sheet-act', body).addEventListener('click', function () { U.sheet.close(); o.act(p); });
           U.sheet.open($('#' + o.sheet));
         });
@@ -103,6 +103,10 @@ export function createDeep(env) {
   function pct(v, d) { return isNum(v) ? fmt.pct(v, d != null ? { digits: d } : undefined) : '-'; }
   function usd(v, approx) { return isNum(v) ? (approx ? '≈' : '') + fmt.usd(v) : 'not published'; }
   function n0(v) { return fmt.num(v, 0); }
+  // Deep: ref is a row's `seer` (src/utils/seerLinks.ts): its market on Seer, at its outcome
+  function seerLink(ref, cls, inner, label) {
+    return ref && env.seerHref ? '<a class="' + cls + '" href="' + esc(env.seerHref(ref)) + '" target="_blank" rel="noopener noreferrer"' + (label ? ' aria-label="' + esc(label + ' (opens in a new tab)') + '" title="Open on Seer"' : '') + '>' + inner + '</a>' : '';
+  }
 
   /* ---------- Contests ---------- */
   var ALL = (DP.contests || []).filter(function (c) { return !c.hiddenFromSwitcher; });
@@ -115,7 +119,7 @@ export function createDeep(env) {
   /* Originality and dependency prices from tree-data.js (window.DEEP_TREE), loaded on the pages that draw them */
   var DT = env.DT || null;
   function treeDate() { return DT && DT.snapshot ? fmt.date(DT.snapshot) : ''; }
-  function origRow(r) { return { name: r.repo, key: keyOf(r.repo), value: r.up * 100, down: r.down * 100 }; }
+  function origRow(r) { return { name: r.repo, key: keyOf(r.repo), value: r.up * 100, down: r.down * 100, seer: r.seer && r.seer.up, seerDown: r.seer && r.seer.down }; }
 
   /* data(c) -> {rows:[{name,key,value,jury,flag}], kind, valueWord, juryWord, model, source, count} */
   var CACHE = {};
@@ -139,34 +143,34 @@ export function createDeep(env) {
       o.kind = 'deps'; o.valueWord = 'largest dependency';
       o.rows = Object.keys(DT.dependencies).filter(function (k) { return DT.dependencies[k].deps.length; }).map(function (k) {
         var e = DT.dependencies[k], top = e.deps[0];
-        return { name: tix().by[keyOf(k)] ? tix().by[keyOf(k)].name : k, key: keyOf(k), value: top[1] * 100, flag: shortName(top[0]), deps: e.deps };
+        return { name: tix().by[keyOf(k)] ? tix().by[keyOf(k)].name : k, key: keyOf(k), value: top[1] * 100, flag: shortName(top[0]), deps: e.deps, seer: top[2] };
       });
       o.count = o.rows.length;
       o.source = 'Last price of each repository\'s largest dependency on OP Mainnet, read ' + treeDate();
     } else if (c.id === 'round2-l1' && juror) {
       o.kind = 'weight'; o.juryWord = 'jury'; o.model = juror;
-      o.rows = juror.outcomes.filter(function (x) { return !x.isInvalid; }).map(function (x) { return { name: x.name, key: keyOf(x.name), value: x.price, jury: isNum(x.payout) ? x.payout * 100 : null }; });
+      o.rows = juror.outcomes.filter(function (x) { return !x.isInvalid; }).map(function (x) { return { name: x.name, key: keyOf(x.name), value: x.price, jury: isNum(x.payout) ? x.payout * 100 : null, seer: x.seer }; });
       o.count = o.rows.length;
       o.source = 'Pool prices and resolved payouts of the juror-weight market on OP Mainnet';
     } else if (c.id === 'round1') {
       o.kind = 'weight'; o.juryWord = 'jury';
-      o.rows = (mw.round1 && mw.round1.rows || []).map(function (r) { return { name: r.repo, key: keyOf(r.repo), value: r.marketPct, jury: r.resolvedPct }; });
+      o.rows = (mw.round1 && mw.round1.rows || []).map(function (r) { return { name: r.repo, key: keyOf(r.repo), value: r.marketPct, jury: r.resolvedPct, seer: r.seer }; });
       o.source = 'Last pool prices and jury weights for the projects in Round 1';
     } else if (c.id === 'octant') {
       o.kind = 'weight'; o.juryWord = 'jury';
-      o.rows = (DP.featuredContest && DP.featuredContest.rows || []).map(function (r) { return { name: r.project, key: keyOf(r.project), value: r.marketPct, jury: r.resolvedPct, sample: r.samplePredictionPct }; });
+      o.rows = (DP.featuredContest && DP.featuredContest.rows || []).map(function (r) { return { name: r.project, key: keyOf(r.project), value: r.marketPct, jury: r.resolvedPct, sample: r.samplePredictionPct, seer: r.seer }; });
       o.source = 'Last pool prices and the jury\'s final shares';
     } else if (c.id === 'zcash') {
       o.kind = 'odds'; o.valueWord = 'yes';
-      o.rows = (mw.zcashGrants && mw.zcashGrants.rows || []).map(function (r) { return { name: r.proposal, key: keyOf(r.proposal), value: r.yesPct, flag: r.result === 'Yes' ? 'funded' : 'not funded', hit: r.marketCalledIt }; });
+      o.rows = (mw.zcashGrants && mw.zcashGrants.rows || []).map(function (r) { return { name: r.proposal, key: keyOf(r.proposal), value: r.yesPct, flag: r.result === 'Yes' ? 'funded' : 'not funded', hit: r.marketCalledIt, seer: r.seer }; });
       o.source = 'Final YES prices per proposal and the coinholder result';
     } else if (mw.zcashGrantsByContest && mw.zcashGrantsByContest[c.id]) {
       o.kind = 'odds'; o.valueWord = 'yes';
-      o.rows = (mw.zcashGrantsByContest[c.id].rows || []).map(function (r) { return { name: r.proposal, key: keyOf(r.proposal), value: r.yesPct, flag: r.result == null ? null : r.result === 'Yes' ? 'funded' : 'not funded', hit: r.marketCalledIt }; });
+      o.rows = (mw.zcashGrantsByContest[c.id].rows || []).map(function (r) { return { name: r.proposal, key: keyOf(r.proposal), value: r.yesPct, flag: r.result == null ? null : r.result === 'Yes' ? 'funded' : 'not funded', hit: r.marketCalledIt, seer: r.seer }; });
       o.source = 'YES prices per proposal on OP Mainnet';
     } else if (c.id === 'zcash-nu7') {
       o.kind = 'ballot'; o.valueWord = 'favourite';
-      o.rows = (mw.zcashNu7 || []).map(function (q) { var f = q.outcomes.filter(function (x) { return x.outcome === q.favourite; })[0] || {}; return { name: q.topic + ': ' + q.favourite, key: keyOf(q.q), value: f.pricePct, flag: q.favouriteWon ? 'favourite won' : 'favourite lost', hit: q.favouriteWon }; });
+      o.rows = (mw.zcashNu7 || []).map(function (q) { var f = q.outcomes.filter(function (x) { return x.outcome === q.favourite; })[0] || {}; return { name: q.topic + ': ' + q.favourite, key: keyOf(q.q), value: f.pricePct, flag: q.favouriteWon ? 'favourite won' : 'favourite lost', hit: q.favouriteWon, seer: f.seer || q.seer }; });
       o.source = 'The favourite outcome per ballot question at the close';
     }
     o.rows.sort(function (a, b) { return (b.value || 0) - (a.value || 0); });
@@ -239,7 +243,8 @@ export function createDeep(env) {
         '<span class="dp-bars' + (orig ? ' dp-bars--2' : '') + '"><span class="dp-track">' + bar +
         (isNum(r.jury) ? '<span class="dp-bar dp-bar--jury" style="width:' + Math.max(0.6, 100 * r.jury / max).toFixed(2) + '%"></span>' : '') +
         (yv != null ? '<span class="dp-bar dp-bar--you" style="width:' + Math.max(0.6, 100 * yv / max).toFixed(2) + '%"></span>' : '') +
-        '</span><span class="dp-val">' + (orig ? esc(pct(r.value, 0)) + '<span class="dp-val-d">' + esc(pct(r.down, 0)) + '</span>' : esc(pct(r.value))) + '</span></span>' + (mine ? mine.html : '') + '</button></li>';
+        '</span><span class="dp-val">' + (orig ? esc(pct(r.value, 0)) + '<span class="dp-val-d">' + esc(pct(r.down, 0)) + '</span>' : esc(pct(r.value))) + '</span></span>' + (mine ? mine.html : '') + '</button>' +
+        seerLink(r.seer, 'dp-seer', U.icon('arrow-up-right', { size: 14 }), 'Open ' + r.name + ' on Seer') + '</li>';
     }
     // Deep: one line per row (SLIM px, deep-app.css .dp-rows--slim); a row with the reader's own
     // figures (env.mine) grows by MINE px for them, so the branches are placed row by row
@@ -336,12 +341,12 @@ export function createDeep(env) {
     }
     if (c1) data(c1).rows.forEach(function (r) {
       if (/^other repositories/i.test(r.name)) { other = isNum(r.jury) ? r.jury : null; return; }
-      var n = node(r.name); n.l1j = isNum(r.jury) ? r.jury : null; n.l1 = isNum(r.value) ? r.value : null; l1.push(n);
+      var n = node(r.name); n.l1s = r.seer; n.l1j = isNum(r.jury) ? r.jury : null; n.l1 = isNum(r.value) ? r.value : null; l1.push(n);
     });
     if (DT) {
-      (DT.originality || []).forEach(function (x) { node(x.repo).r3 = { up: x.up * 100, down: x.down * 100 }; });
-      (DT.originalityR2 || []).forEach(function (x) { node(x.repo).r2 = { up: x.up * 100, down: x.down * 100 }; });
-      Object.keys(DT.dependencies || {}).forEach(function (k) { node(k).deps = DT.dependencies[k].deps.map(function (d) { return { key: keyOf(d[0]), name: d[0], v: d[1] * 100 }; }); });
+      (DT.originality || []).forEach(function (x) { node(x.repo).r3 = { up: x.up * 100, down: x.down * 100, seer: x.seer && x.seer.up }; });
+      (DT.originalityR2 || []).forEach(function (x) { node(x.repo).r2 = { up: x.up * 100, down: x.down * 100, seer: x.seer && x.seer.up }; });
+      Object.keys(DT.dependencies || {}).forEach(function (k) { node(k).deps = DT.dependencies[k].deps.map(function (d) { return { key: keyOf(d[0]), name: d[0], v: d[1] * 100, seer: d[2] }; }); });
     }
     l1.sort(function (a, b) { return (b.l1j || 0) - (a.l1j || 0); });
     var names = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; });
@@ -375,9 +380,10 @@ export function createDeep(env) {
       '<label class="ft-find"><span class="ef-sr-only">Find a repository</span><input class="ef-input" type="search" list="' + uid + '-names" placeholder="Find a repository" autocomplete="off" spellcheck="false"></label></div>' +
       '<p class="ft-msg" role="status"></p>' +
       '<div class="ft-canvas" role="group" aria-label="Funding tree. Arrow keys move between nodes, Enter opens one, Escape goes up."><div class="ft-heads" aria-hidden="true"></div><svg class="ft-links" aria-hidden="true" focusable="false"></svg><div class="ft-nodes"></div></div>' +
+      '<p class="ft-seer"></p>' +
       '<p class="ft-key"><span class="ft-k"><span class="ft-k-sw" aria-hidden="true"></span>line width: share</span><span class="ft-k"><span class="ft-k-sw is-orig" aria-hidden="true"></span>original</span><span class="ft-k"><span class="ft-k-sw is-deps" aria-hidden="true"></span>dependencies</span>' + (DT ? '<span>prices read ' + esc(treeDate()) + '</span>' : '') + '</p>' +
       '<datalist id="' + uid + '-names">' + X.names.map(function (n) { return '<option value="' + esc(n.name) + '"></option>'; }).join('') + '</datalist></div>';
-    var canvas = $('.ft-canvas', host), svg = $('.ft-links', host), box = $('.ft-nodes', host), heads = $('.ft-heads', host), crumbs = $('.ft-crumbs ol', host), q = $('.ft-find input', host), msg = $('.ft-msg', host);
+    var canvas = $('.ft-canvas', host), svg = $('.ft-links', host), box = $('.ft-nodes', host), heads = $('.ft-heads', host), crumbs = $('.ft-crumbs ol', host), seerLine = $('.ft-seer', host), q = $('.ft-find input', host), msg = $('.ft-msg', host);
     var tip = window.ChartKit ? window.ChartKit.tip(canvas) : null;
 
     function cur() { return path[path.length - 1]; }
@@ -562,7 +568,15 @@ export function createDeep(env) {
         svg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, delay: 160, easing: 'ease-out', fill: 'backwards' });
       }
       drawCrumbs();
+      drawSeer();
       if (hadFocus && els[focusId]) els[focusId].focus({ preventScroll: true });
+    }
+    // Deep: the open repository's markets on Seer, one per question the tree draws of it
+    function drawSeer() {
+      var n = X.by[cur()], deps = n.deps && n.deps[0] && n.deps[0].seer;
+      var links = [[n.l1s, 'weight'], [n[ok] && n[ok].seer, 'originality'], [deps && { chainId: deps.chainId, id: deps.id }, 'dependencies']]
+        .map(function (l) { return seerLink(l[0], 'sa-link', esc(l[1]) + ' ↗'); }).filter(Boolean);
+      seerLine.innerHTML = links.length ? '<span>' + esc(shortName(n.name)) + ' on Seer:</span> ' + links.join(' ') : '';
     }
     function drawCrumbs() {
       crumbs.innerHTML = '<li><span class="ft-crumb">Ethereum</span></li>' + path.map(function (k, i) {
@@ -655,9 +669,10 @@ export function createDeep(env) {
     if (d.model) return d.model;
     var base = { source: 'deep', id: null, chainId: '10', chain: 'OP Mainnet', collateral: (DP.app && DP.app.collateral) || 'sUSDS', liquidityUSD: null, resolved: c.status !== 'live', status: c.status };
     var r = row || d.rows[0];
-    if (d.kind === 'orig') return Object.assign(base, { title: r.name + ': share of original work', outcomes: [{ name: 'More original', price: r.value }, { name: 'Less original', price: r.down }] });
-    if (d.kind === 'deps') return Object.assign(base, { title: r.name + ': weight of each dependency', outcomes: r.deps.map(function (x) { return { name: x[0], price: x[1] * 100 }; }) });
-    return Object.assign(base, { title: c.label, outcomes: d.rows.map(function (r) { return { name: r.name, price: r.value }; }) });
+    // Deep: every outcome says where it is on Seer (`seer`), and `on` what its link calls it
+    if (d.kind === 'orig') return Object.assign(base, { title: r.name + ': share of original work', outcomes: [{ name: 'More original', price: r.value, seer: r.seer, on: shortName(r.name) }, { name: 'Less original', price: r.down, seer: r.seerDown, on: shortName(r.name) }] });
+    if (d.kind === 'deps') return Object.assign(base, { title: r.name + ': weight of each dependency', outcomes: r.deps.map(function (x) { return { name: x[0], price: x[1] * 100, seer: x[2] }; }) });
+    return Object.assign(base, { title: c.label, outcomes: d.rows.map(function (r) { return { name: r.name, price: r.value, seer: r.seer }; }) });
   }
 
 
@@ -936,10 +951,6 @@ export function createDeep(env) {
     var TREE_LVL = { 'round2-l1': 1, round3: 2, round2: 2, 'round2-l2': 3 }, withTree = !!DT && !!TREE_LVL[c.id];
     var row0 = withTree && d.rows.filter(function (r) { return r.key === 'ethereum/go-ethereum'; })[0] || d.rows[0] || null;
     var current = row0, perRepo = d.kind === 'orig' || d.kind === 'deps';
-    function noteHTML() {
-      if (d.model) return '<a class="sa-link" href="' + esc(K.marketHref(d.model.chainId, d.model.id)) + '">Full market page →</a>';
-      return '';
-    }
     function mount() {
       var target = K.narrow() ? sheetBody : side, other = target === side ? sheetBody : side;
       other.innerHTML = '';
@@ -952,7 +963,6 @@ export function createDeep(env) {
           d.rows.map(function (r, i) { return '<option value="' + i + '"' + (r === current ? ' selected' : '') + '>' + esc(r.name) + '</option>'; }).join('') + '</select></span></label>');
         $('.dp-pick select', target).addEventListener('change', function (e) { var i = Number(e.target.value); t.select(i); onPick(d.rows[i], true); });
       }
-      if (noteHTML()) target.insertAdjacentHTML('beforeend', '<p class="sa-panel-note">' + noteHTML() + '</p>');
     }
     // quiet: no trade sheet on phones; from: the view that asked, which is already in step
     function onPick(r, quiet, from) {
@@ -1195,7 +1205,7 @@ export function createDeep(env) {
     sec.innerHTML = secHead('How each question split.', [n0(qs.length) + ' questions', 'final price per option'].join(' · ')) +
       '<p class="dp-map-sum"><span class="dp-key"><span class="dp-key-sw is-won" aria-hidden="true"></span>won</span><span class="dp-key"><span class="dp-key-sw is-lost" aria-hidden="true"></span>lost</span></p>' +
       '<ol class="dp-bal">' + qs.map(function (q) {
-        return '<li><p class="dp-bal-q"><span class="dp-bal-k">' + esc(q.q) + '</span> ' + esc(q.topic) + '</p><div class="dp-bal-bar">' + q.outcomes.map(function (o, j) {
+        return '<li><p class="dp-bal-q"><span class="dp-bal-k">' + esc(q.q) + '</span> ' + esc(q.topic) + seerLink(q.seer, 'dp-seer dp-seer--q', U.icon('arrow-up-right', { size: 14 }), 'Open ' + q.topic + ' on Seer') + '</p><div class="dp-bal-bar">' + q.outcomes.map(function (o, j) {
           var w = isNum(o.pricePct) ? o.pricePct : 0, txt = w >= 30 ? o.outcome + ' ' + pct(w, 0) : w >= 9 ? pct(w, 0) : '';
           return '<span class="dp-bal-seg' + (o.won ? ' is-won' : '') + '" style="width:' + w.toFixed(2) + '%;--i:' + j + '" tabindex="0" role="img" data-ck="' + esc('<span class="dv-tip-h">' + esc(o.outcome) + '</span><span><b>' + esc(pct(w)) + '</b> · ' + (o.won ? 'won' : 'lost') + (o.outcome === q.favourite ? ' · favourite' : '') + '</span>') + '" aria-label="' + esc(q.topic + ': ' + o.outcome + ', ' + pct(w) + ', ' + (o.won ? 'won' : 'lost')) + '">' +
             (o.won ? U.icon('check', { size: 12 }) : '') + (txt ? '<span class="dp-bal-t">' + esc(txt) + '</span>' : '') + '</span>';
