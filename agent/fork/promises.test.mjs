@@ -916,6 +916,34 @@ test('19: a node gives too high a number twice, keeps the deposit, and lets it o
   within(await left(), 20, 'left the wallet');
 });
 
+test('19: a deposit with a later number waits, and the node gives a wrong number at the start of the next run only', opts, async () => {
+  numbers({ 0: 0.95, 1: 0.9 });
+  await withTradeWallet();
+  const { file } = await buy(20);
+  let kept, run;
+  relay.on.eth_getTransactionCount = higher(1);
+  relay.on.eth_sendRawTransaction = async ([raw], _, { id }) => {
+    kept ??= raw;
+    setTimeout(() => run.child.kill('SIGKILL'), 500);
+    return { jsonrpc: '2.0', id, result: `0x${'0'.repeat(64)}` };
+  };
+  run = me.startRun(file, 20);
+  await run.done;
+  relay.reset();
+  assert.ok(kept, 'it signed a deposit');
+  await bringOut(kept); // it waits in the node for the number before it
+  await chain.rpc('evm_mine');
+  assert.equal(await left(), 0);
+  const next = await buy(20);
+  relay.on.eth_getTransactionCount = async (params, forward) => (relay.seen.includes('eth_estimateGas') ? forward() : higher(1)(params, forward));
+  const result = await me.run(next.file, 20);
+  relay.reset();
+  await chain.as(me.address, me.address, '0x');
+  await bringOut(kept);
+  within(await left(), 20, 'left the wallet');
+  assert.match(result.out, /can still go out later/);
+});
+
 for (const again of ['the same command', 'a new plan']) {
   test(`20: one wrong number from the node does not keep anyone from selling (${again})`, opts, async () => {
     numbers({ 0: 0.95, 1: 0.9 });

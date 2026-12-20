@@ -37091,6 +37091,12 @@ Net ${symbol} in this contest now: ${show(usedOf(book, contest2.id))}${limit ===
       throw new Stop(`The trade wallet holds ${show(money)} ${symbol} now, more than when the plan was made (${show(BigInt(plan.money))}), so moving more there could pass your limit. ${so} Make a new plan: it uses what is there first.`);
     }
   }
+  function checkLate(entries, sent, so) {
+    const late = entries.find((e) => e.state === "open" && e.nonce > sent);
+    if (late) {
+      throw new Stop(`An earlier transaction of this script can still go out later, and is not counted yet: "${late.title}", number ${late.nonce} of this wallet, which is now at ${sent}. A node gave a wrong number then. ${so} Selling and withdrawing still work. To trade, use another node, or wait until this wallet has sent that many transactions.`);
+    }
+  }
   async function execute(book) {
     if (leaving) await settleQuickly(book);
     else await settle(chain, book, contest2, owner, () => keep(book));
@@ -37112,10 +37118,7 @@ Net ${symbol} in this contest now: ${show(usedOf(book, contest2.id))}${limit ===
       if (hasUnprovenTrade(book, contest2)) {
         throw new Stop(`An earlier trade of this script was cut off, and this wallet used its transaction number for something else, as far as the node can tell. ${so} Make a new plan; it will say what to do.`);
       }
-      const late = book.entries.find((e) => e.state === "open" && e.plan !== plan.id && e.nonce > at.sent);
-      if (late) {
-        throw new Stop(`An earlier transaction of this script can still go out later, and is not counted yet: "${late.title}", number ${late.nonce} of this wallet, which is now at ${at.sent}. A node gave a wrong number then. ${so} Selling and withdrawing still work. To trade, use another node, or wait until this wallet has sent that many transactions.`);
-      }
+      checkLate(book.entries.filter((e) => e.plan !== plan.id), at.sent, so);
     }
     const left = plan.steps.map((step, index2) => ({ step, index: index2 })).filter(({ index: index2 }) => !done.has(index2));
     const marketsLeft = left.flatMap(({ step }) => step.markets ?? []);
@@ -37201,6 +37204,7 @@ ${so} Make a new plan.`);
     ]);
     if (!leaving) {
       const so = `"${step.title}" was not sent.`;
+      checkLate(book.entries, nonce, so);
       const closed = closedReason(contest2, markets, block.timestamp);
       if (closed) throw new Stop(`${contest2.title} takes no new trades: ${closed}. ${so}`);
       if (step.kind === "deposit") checkMoney(money, so);

@@ -410,6 +410,14 @@ export async function run({
     }
   }
 
+  /** Nothing new goes out before one that is signed already, with a number this wallet has not reached. */
+  function checkLate(entries: Entry[], sent: number, so: string) {
+    const late = entries.find((e) => e.state === "open" && e.nonce > sent);
+    if (late) {
+      throw new Stop(`An earlier transaction of this script can still go out later, and is not counted yet: "${late.title}", number ${late.nonce} of this wallet, which is now at ${sent}. A node gave a wrong number then. ${so} Selling and withdrawing still work. To trade, use another node, or wait until this wallet has sent that many transactions.`);
+    }
+  }
+
   async function execute(book: Book) {
     if (leaving) await settleQuickly(book);
     else await settle(chain, book, contest, owner, () => keep(book));
@@ -431,10 +439,7 @@ export async function run({
       if (hasUnprovenTrade(book, contest)) {
         throw new Stop(`An earlier trade of this script was cut off, and this wallet used its transaction number for something else, as far as the node can tell. ${so} Make a new plan; it will say what to do.`);
       }
-      const late = book.entries.find((e) => e.state === "open" && e.plan !== plan.id && e.nonce > at.sent);
-      if (late) {
-        throw new Stop(`An earlier transaction of this script can still go out later, and is not counted yet: "${late.title}", number ${late.nonce} of this wallet, which is now at ${at.sent}. A node gave a wrong number then. ${so} Selling and withdrawing still work. To trade, use another node, or wait until this wallet has sent that many transactions.`);
-      }
+      checkLate(book.entries.filter((e) => e.plan !== plan.id), at.sent, so);
     }
     const left = plan.steps.map((step, index) => ({ step, index })).filter(({ index }) => !done.has(index));
     const marketsLeft = left.flatMap(({ step }) => step.markets ?? []);
@@ -528,6 +533,8 @@ export async function run({
     // after that block uses the number up, so ours can only happen if all of it is still true.
     if (!leaving) {
       const so = `"${step.title}" was not sent.`;
+      // Again with the number that is used: the one from the start of the run may have been wrong
+      checkLate(book.entries, nonce, so);
       const closed = closedReason(contest, markets, block.timestamp);
       if (closed) throw new Stop(`${contest.title} takes no new trades: ${closed}. ${so}`);
       if (step.kind === "deposit") checkMoney(money, so);
