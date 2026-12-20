@@ -43,9 +43,16 @@ export const isWaiting = (tick: number, spacing: number, zeroForOne: boolean, cu
 const nearestWaitingTick = (spacing: number, zeroForOne: boolean, currentTick: number) =>
   zeroForOne ? (Math.floor(currentTick / spacing) + 1) * spacing : (Math.floor(currentTick / spacing) - 1) * spacing;
 
-/** The highest price a buy can wait at now, or the lowest a sale can */
-export function priceBound(side: Side, spacing: number, outcomeIsToken0: boolean, currentTick: number) {
-  return stepPrice(nearestWaitingTick(spacing, paysToken0(side, outcomeIsToken0), currentTick), spacing, outcomeIsToken0);
+/** Whether an order at this price waits for something better than trading now gives */
+export const isBetter = (side: Side, price: number, now: number) => (side === "buy" ? price <= now : price >= now);
+
+/**
+ * The highest price a buy can wait at now, or the lowest a sale can: it has to wait in the pool it is
+ * placed in, and be no worse than `now`, the price to trade at without waiting.
+ */
+export function priceBound(side: Side, spacing: number, outcomeIsToken0: boolean, currentTick: number, now: number) {
+  const inPool = stepPrice(nearestWaitingTick(spacing, paysToken0(side, outcomeIsToken0), currentTick), spacing, outcomeIsToken0);
+  return side === "buy" ? Math.min(inPool, now) : Math.max(inPool, now);
 }
 
 /** Pools take orders in price steps. The one picked never pays more than asked for, nor sells for less. */

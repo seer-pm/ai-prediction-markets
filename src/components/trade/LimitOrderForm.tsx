@@ -3,10 +3,10 @@ import { usePlaceOrder } from "@/hooks/useLimitOrders";
 import { useRecheckAmount } from "@/hooks/useRecheckAmount";
 import { useTokenBalance } from "@/hooks/useTokenBalance";
 import type { TradeChain } from "@/lib/outcomeTrade/chains";
-import { isWaiting, planOrder, priceBound, type LimitPlan } from "@/lib/outcomeTrade/limitOrders";
+import { isBetter, isWaiting, planOrder, priceBound, type LimitPlan } from "@/lib/outcomeTrade/limitOrders";
 import type { Outcome } from "@/lib/outcomeTrade/market";
 import type { LimitPool } from "@/lib/outcomeTrade/orderBook";
-import { isToken0, sharePrice, type Side } from "@/lib/outcomeTrade/pools";
+import { isToken0, type Side } from "@/lib/outcomeTrade/pools";
 import { formatWeight, safeParseUnits } from "@/utils/format";
 import { formatCut } from "@/utils/susdsPool";
 import { useEffect, useId, useState, type ReactNode } from "react";
@@ -40,8 +40,8 @@ export default function LimitOrderForm({ chain, side, outcome, about, account, t
   const { symbol, address: collateral } = chain.collateral;
   const outcomeIsToken0 = isToken0(outcome.token, collateral);
   const { tickSpacing } = pool.key;
-  const now = sharePrice(pool.sqrtPriceX96, outcomeIsToken0);
-  const bound = priceBound(side, tickSpacing, outcomeIsToken0, pool.tick);
+  const now = pool.price;
+  const bound = priceBound(side, tickSpacing, outcomeIsToken0, pool.tick, now);
 
   const {
     register, handleSubmit, formState: { errors, isValid }, watch, setValue, trigger, getValues,
@@ -55,14 +55,14 @@ export default function LimitOrderForm({ chain, side, outcome, about, account, t
   const shares = safeParseUnits(watch("amount"), 18);
   const plan = (amount: bigint, at = price) =>
     at > 0 && at < 1 && amount > 0n ? planOrder({ side, key: pool.key, token: outcome.token, price: at, shares: amount }) : undefined;
-  const waits = (p: LimitPlan) => isWaiting(p.tick, tickSpacing, p.zeroForOne, pool.tick);
+  const waits = (p: LimitPlan) => isWaiting(p.tick, tickSpacing, p.zeroForOne, pool.tick) && isBetter(side, p.price, now);
   const typed = plan(shares);
   const shown = typed && waits(typed) && shares >= parseUnits(SMALLEST, 18) ? typed : undefined;
 
   // The price in the pool moves on its own, and what is typed may not be waiting any more
   useEffect(() => {
     if (getValues("price")) void trigger("price");
-  }, [pool.tick, getValues, trigger]);
+  }, [pool.tick, now, getValues, trigger]);
 
   const priceError = (value: string) => {
     const asked = Number(value);

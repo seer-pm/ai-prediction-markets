@@ -2,7 +2,7 @@ import { decodeFunctionData, erc20Abi, parseUnits, type Address } from "viem";
 import { describe, expect, it } from "vitest";
 import { tradeChain } from "./chains";
 import {
-  describeOrder, holdsShares, hookAbi, isWaiting, orderAmounts, placeCalls, planOrder, priceBound, stepPrice, takeBackCalls, tickFor,
+  describeOrder, holdsShares, hookAbi, isBetter, isWaiting, orderAmounts, placeCalls, planOrder, priceBound, stepPrice, takeBackCalls, tickFor,
 } from "./limitOrders";
 import { v4PoolKey, type Side } from "./pools";
 
@@ -46,7 +46,7 @@ describe.each(CASES)("a $side with the outcome as token0: $isToken0", ({ token, 
   it("waits on the far side of the price, up to the bound and no closer", () => {
     for (const now of [0.5, 0.0421, 0.93]) {
       const currentTick = tickAt(now, isToken0);
-      const bound = priceBound(side, key.tickSpacing, isToken0, currentTick);
+      const bound = priceBound(side, key.tickSpacing, isToken0, currentTick, now);
       expect(side === "buy" ? bound < now : bound > now).toBe(true);
       const at = (price: number) => {
         const plan = planOrder({ side, key, token, price, shares: e18("1") })!;
@@ -56,6 +56,17 @@ describe.each(CASES)("a $side with the outcome as token0: $isToken0", ({ token, 
       expect(at(side === "buy" ? bound * 0.8 : Math.min(bound * 1.05, 0.999))).toBe(true);
       expect(at(side === "buy" ? bound * 1.0065 : bound / 1.0065)).toBe(false);
     }
+  });
+
+  it("is never worse than trading now, when the pool it waits in has a price of its own", () => {
+    const bought = side === "buy";
+    const currentTick = tickAt(bought ? 0.7 : 0.3, isToken0);
+    expect(priceBound(side, key.tickSpacing, isToken0, currentTick, 0.5)).toBe(0.5);
+    expect(isBetter(side, bought ? 0.49 : 0.51, 0.5)).toBe(true);
+    expect(isBetter(side, bought ? 0.51 : 0.49, 0.5)).toBe(false);
+    // A pool on the other side of that price sets the bound itself
+    const own = priceBound(side, key.tickSpacing, isToken0, tickAt(bought ? 0.4 : 0.6, isToken0), 0.5);
+    expect(bought ? own < 0.4 : own > 0.6).toBe(true);
   });
 
   it("gives back the step of a price shown on screen", () => {

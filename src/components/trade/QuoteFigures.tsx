@@ -1,10 +1,8 @@
+import { HIGH_IMPACT } from "@/lib/outcomeTrade/pools";
 import type { Quote } from "@/lib/outcomeTrade/quote";
 import { formatWeight } from "@/utils/format";
 import { formatCut, formatGap } from "@/utils/susdsPool";
 import type { ReactNode } from "react";
-
-/** From here on the cost of a thin pool is said in words too */
-const HIGH_IMPACT = 0.05;
 
 export const Figure = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className="flex items-baseline justify-between gap-3">

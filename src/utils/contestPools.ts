@@ -7,6 +7,9 @@
  * fee and spacing), never by how much money is in it.
  *
  * The Buy/Sell box goes by it too (`mainPool` in lib/outcomeTrade/pools).
+ *
+ * To do with the first contest funded on v4: its entry says which kind of pool is its own, and this rule
+ * and `mainPool` go by that. Today both take the 0.01% v3 pool wherever there is one.
  */
 export const CONTEST_FEE_TIER = 100; // 0.01%
 

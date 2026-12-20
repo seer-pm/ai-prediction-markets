@@ -2,7 +2,7 @@ import { config } from "@/config/wagmi";
 import { queryClient } from "@/config/queryClient";
 import { withRunLock } from "@/lib/on-chain/sessionKey";
 import type { TradeChain } from "@/lib/outcomeTrade/chains";
-import { holdsShares, isWaiting, placeCalls, takeBackCalls, type LimitOrder, type LimitPlan } from "@/lib/outcomeTrade/limitOrders";
+import { holdsShares, isBetter, isWaiting, placeCalls, takeBackCalls, type LimitOrder, type LimitPlan } from "@/lib/outcomeTrade/limitOrders";
 import { readLimitPool, readOrder } from "@/lib/outcomeTrade/orderBook";
 import { readable, readBalances, sendBatch } from "@/lib/outcomeTrade/send";
 import { TradeError } from "@/utils/errors";
@@ -26,13 +26,16 @@ interface PlaceProps extends Owner {
   name: string;
 }
 
+const pairOf = ({ key }: LimitPlan, { collateral: { address } }: TradeChain) =>
+  [key.currency0.toLowerCase() === address.toLowerCase() ? key.currency1 : key.currency0, address] as const;
+
 async function placeOrder({ account, tradeExecutor, chain, plan, name }: PlaceProps) {
   const { key, side, zeroForOne } = plan;
   const payToken = zeroForOne ? key.currency0 : key.currency1;
   const [pool, held] = await readable(
     "placed",
     Promise.all([
-      readLimitPool(chain, key.currency0, key.currency1),
+      readLimitPool(chain, ...pairOf(plan, chain)),
       readContract(config, {
         address: payToken,
         chainId: chain.id as never,
@@ -48,7 +51,7 @@ async function placeOrder({ account, tradeExecutor, chain, plan, name }: PlacePr
       "Another run or trade probably moved it. Go back and enter a new amount.",
     );
   }
-  if (!pool || !isWaiting(plan.tick, key.tickSpacing, zeroForOne, pool.tick)) {
+  if (!pool || !isWaiting(plan.tick, key.tickSpacing, zeroForOne, pool.tick) || !isBetter(side, plan.price, pool.price)) {
     throw new TradeError("The price has reached your limit already, so no order was placed.", "Go back and set a new price.");
   }
   const shares = side === "buy" ? plan.get : plan.pay;

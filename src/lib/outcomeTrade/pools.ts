@@ -33,8 +33,8 @@ export type Pool = { sqrtPriceX96: bigint; liquidity: bigint } & (
 
 /**
  * The pool an order is measured by: the contest's own, or Seer's v4 one where the contest has none.
- * Its price is the price shown, and it has to be able to take the whole amount. The other one is only
- * gone to when it pays more.
+ * Its price is the price shown, and the impact is against it. The other one is gone to when it pays
+ * more, or for an amount this one cannot take, as long as the impact stays below `HIGH_IMPACT`.
  */
 export const mainPool = (pools: Pool[]) =>
   pools.find((pool) => pool.kind === "v3" && isContestPool({ feeTier: pool.fee })) ?? pools.find((pool) => pool.kind === "v4");
@@ -80,6 +80,9 @@ export const isWithinLimit = (side: Side, outcomeIsToken0: boolean, sqrtPriceX96
 /** Seer's own default for a market order */
 export const MAX_SLIPPAGE_BPS = 100n;
 export const minimumOut = (out: bigint) => (out * (10_000n - MAX_SLIPPAGE_BPS)) / 10_000n;
+
+/** From here on the cost of a thin pool is said in words too */
+export const HIGH_IMPACT = 0.05;
 
 /** How much worse than `price`, the main pool's before the trade, fee included: 0.01 is 1% */
 export const priceImpact = (side: Side, price: number, amountIn: bigint, out: bigint) => {

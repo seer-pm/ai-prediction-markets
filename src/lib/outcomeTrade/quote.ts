@@ -5,6 +5,7 @@ import { BaseError, ContractFunctionRevertedError, parseAbi, type Address } from
 import type { TradeChain } from "./chains";
 import { readPools } from "./market";
 import {
+  HIGH_IMPACT,
   isToken0,
   isWithinLimit,
   mainPool,
@@ -49,10 +50,10 @@ export interface Quote extends Order {
   impact: number;
 }
 
-/** The main pool has no money for this, or not enough for all of it */
+/** There is no money for this, or not enough for all of it at a fair price */
 export interface Refusal {
   refused: "empty" | "tooLarge";
-  /** The most it takes at this moment, where that can be told */
+  /** The most that works at this moment, where that can be told */
   largest?: bigint;
 }
 export type QuoteAnswer = Quote | Refusal;
@@ -129,9 +130,23 @@ async function largestOrder(order: Order, pool: Pool & { kind: "v3" }): Promise<
   return amountIn;
 }
 
+/** How many times the span between an amount that works and one that does not is halved: to about 0.4% of it */
+const HALVINGS = 8;
+
+/** The most that gets a fair answer, between `fits` and an amount that does not */
+async function largestFair(isFair: (amountIn: bigint) => Promise<boolean>, fits: bigint, tooMuch: bigint): Promise<bigint> {
+  for (let i = 0; i < HALVINGS; i++) {
+    const middle = (fits + tooMuch) / 2n;
+    if (await isFair(middle)) fits = middle;
+    else tooMuch = middle;
+  }
+  return fits;
+}
+
 /**
- * What an order would do, read now. The main pool has to take the whole amount; Seer's v4 pool, which
- * anyone can open at any price, is only gone to when it pays more than that.
+ * What an order would do, read now. Seer's v4 pool, which anyone can open at any price, is gone to when
+ * it pays more than the main pool. An amount the main pool cannot take goes there only when its average
+ * price is close to the main pool's price: less than `HIGH_IMPACT` worse.
  */
 export async function quoteOrder(order: Order): Promise<QuoteAnswer> {
   const pools = await readPools(order.chain, order.token, order.collateral);
@@ -139,16 +154,24 @@ export async function quoteOrder(order: Order): Promise<QuoteAnswer> {
   if (!main) return { refused: "empty" };
   const answers = await Promise.all(pools.map(async (pool) => ({ pool, out: await askPool(order, pool) })));
   const tooLarge: Refusal = { refused: "tooLarge" };
+  const price = sharePrice(main.sqrtPriceX96, isToken0(order.token, order.collateral));
   if (!answers.find(({ pool }) => pool === main)!.out) {
     if (main.kind === "v4") return main.liquidity > 0n ? tooLarge : { refused: "empty" };
     const largest = await largestOrder(order, main);
-    return largest > 0n ? { ...tooLarge, largest } : { refused: "empty" };
+    // A pool with nothing left on this side can be moved to any price for free: it says nothing of a fair one
+    if (largest <= 0n) return { refused: "empty" };
+    const other = answers.find(({ pool }) => pool !== main);
+    if (!other) return { ...tooLarge, largest };
+    const isFair = (amountIn: bigint, out: bigint | null) => !!out && priceImpact(order.side, price, amountIn, out) < HIGH_IMPACT;
+    if (!isFair(order.amountIn, other.out)) {
+      const isFairThere = async (amountIn: bigint) => isFair(amountIn, await askPool({ ...order, amountIn }, other.pool));
+      return { ...tooLarge, largest: (await isFairThere(largest)) ? await largestFair(isFairThere, largest, order.amountIn) : largest };
+    }
   }
   const { pool, out } = answers.reduce((best, next) => ((next.out ?? 0n) > best.out! ? next : best)) as { pool: Pool; out: bigint };
   const average = order.side === "buy" ? Number(order.amountIn) / Number(out) : Number(out) / Number(order.amountIn);
   // A share never pays out more than one collateral
   if (order.side === "buy" && average > 1) return tooLarge;
-  const price = sharePrice(main.sqrtPriceX96, isToken0(order.token, order.collateral));
   const impact = priceImpact(order.side, price, order.amountIn, out);
   return { ...order, pool, out, minOut: minimumOut(out), price, average, impact };
 }

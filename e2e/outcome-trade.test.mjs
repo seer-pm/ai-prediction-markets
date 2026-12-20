@@ -218,7 +218,7 @@ for (const view of VIEWS) {
         const isToken0 = tokens[NO].toLowerCase() < SUSDS.toLowerCase();
         await chain.openV4Pool(other, tokens[NO], SUSDS, isToken0 ? (no * 12n) / 10n : (no * 10n) / 12n, shares(20_000));
         await openBox();
-        await trade('Buy', YES, '10', V4_ROUTER, '4-v4-buy');
+        await trade('Buy', YES, '20', V4_ROUTER, '4-v4-buy'); // more than the contest's pool takes
         await pick('Sell');
         await trade('Sell', YES, '5', V4_ROUTER);
         await pick('Buy');

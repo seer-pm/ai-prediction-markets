@@ -104,7 +104,7 @@ describe("the best pool for an order", () => {
   const half = BigInt(Math.round(Math.sqrt(2) * 2 ** 48)) << 48n;
   const V3 = "0x2222222222222222222222222222222222222222";
   const zero = "0x0000000000000000000000000000000000000000";
-  let v3: boolean, v4: boolean, v3Out: bigint | Error, v4Out: bigint | Error, v4Price: bigint, most: [bigint, bigint];
+  let v3: boolean, v4: boolean, v3Out: bigint | Error, v4Out: bigint | Error | ((amountIn: bigint) => bigint | Error), v4Price: bigint, most: [bigint, bigint];
   /** A pool's root price for shares at `price` */
   const root = (price: number) => BigInt(Math.round(Math.sqrt(1 / price) * 2 ** 48)) << 48n;
   const refusal = () =>
@@ -125,12 +125,12 @@ describe("the best pool for an order", () => {
         return 1n;
       }),
     );
-    chainReads.readContract.mockImplementation(async (_: unknown, { address, functionName, args }: { address: string; functionName: string; args: [{ amountIn?: bigint; sqrtPriceLimitX96: bigint }] }) => {
+    chainReads.readContract.mockImplementation(async (_: unknown, { address, functionName, args }: { address: string; functionName: string; args: [{ amountIn?: bigint; exactAmount?: bigint; sqrtPriceLimitX96: bigint }] }) => {
       const [asked] = args;
       // What the pool pays out in all, and what that costs
       if (functionName === "quoteExactOutputSingle") return [most[1], asked.sqrtPriceLimitX96];
       if (address === chain.v3.quoter && asked.amountIn! > e18("1000000")) return [most[0], asked.sqrtPriceLimitX96];
-      const out = address === chain.v3.quoter ? v3Out : v4Out;
+      const out = address === chain.v3.quoter ? v3Out : typeof v4Out === "function" ? v4Out(asked.exactAmount!) : v4Out;
       if (out instanceof Error) throw out;
       return address === chain.v3.quoter ? [out, half] : [out, 0n];
     });
@@ -151,11 +151,45 @@ describe("the best pool for an order", () => {
     expect(await quoteOrder(order)).toMatchObject({ pool: { kind: "v3" } });
   });
 
-  it("says how much the contest's pool takes when that is less than the amount, whatever the other one offers", async () => {
+  it("says how much the contest's pool takes when that is less than the amount and the other one is too dear", async () => {
     v3Out = refusal();
     most = [e18("14"), e18("7.5")];
+    v4Out = (amountIn) => (amountIn * 18n) / 10n; // 10% worse than the contest's price, at any size
     expect(await quoteOrder(order)).toEqual({ refused: "tooLarge", largest: e18("7.5") });
     most = [0n, 0n];
+    expect(await quoteOrder(order)).toEqual({ refused: "empty" });
+  });
+
+  it.each(["buy", "sell"] as const)("%s: what the contest's pool cannot take goes to the other one, at less than 5%% from its price", async (side) => {
+    v3Out = refusal();
+    most = [e18("1"), e18("1")];
+    const fair = side === "buy" ? e18("20") : e18("5");
+    v4Price = root(side === "buy" ? 0.6 : 0.4); // its own price does not count
+    v4Out = (fair * 951n) / 1000n;
+    const quote = await quoteOrder({ ...order, side });
+    expect(quote).toMatchObject({ pool: { kind: "v4" }, out: v4Out });
+    expect(isQuote(quote) && quote.price).toBeCloseTo(0.5, 6);
+    expect(isQuote(quote) && quote.impact).toBeCloseTo(0.049, 6);
+    v4Out = (amountIn) => (side === "buy" ? (amountIn * 2n * 94n) / 100n : (amountIn * 94n) / 200n);
+    expect(await quoteOrder({ ...order, side })).toEqual({ refused: "tooLarge", largest: e18("1") });
+  });
+
+  it("names the most that works in either pool", async () => {
+    v3Out = refusal();
+    most = [e18("1.9"), e18("1")];
+    // The contest's price up to 6, and nothing above it
+    v4Out = (amountIn) => (amountIn <= e18("6") ? amountIn * 2n : refusal());
+    const answer = await quoteOrder(order);
+    const { largest } = answer as { largest: bigint };
+    expect(answer).toMatchObject({ refused: "tooLarge" });
+    expect(largest).toBeLessThanOrEqual(e18("6"));
+    expect(largest).toBeGreaterThan(e18("5.9"));
+    expect(await quoteOrder({ ...order, amountIn: largest })).toMatchObject({ pool: { kind: "v4" } });
+  });
+
+  it("goes by no price of a contest pool with nothing left to sell", async () => {
+    v3Out = refusal();
+    v4Out = e18("20");
     expect(await quoteOrder(order)).toEqual({ refused: "empty" });
   });
 

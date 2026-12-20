@@ -3,7 +3,8 @@ import type { SeerRef } from "@/utils/seerLinks";
 import { getPublicClient, readContracts } from "@wagmi/core";
 import { parseAbi, parseAbiItem, type Address } from "viem";
 import { tradeChain, tradeChains, type TradeChain } from "./chains";
-import { v4PoolId, v4PoolKey, type PoolKey } from "./pools";
+import { readPools } from "./market";
+import { isToken0, mainPool, sharePrice, v4PoolId, v4PoolKey, type PoolKey } from "./pools";
 
 const hookReadAbi = parseAbi([
   "function getOrderLiquidity(uint232 orderId, address owner) view returns (uint256)",
@@ -26,21 +27,27 @@ const marketAbi = parseAbi([
 export interface LimitPool {
   key: PoolKey;
   tick: number;
-  sqrtPriceX96: bigint;
+  /** Collateral per share now, in the main pool (see `mainPool`): an order waits for a better one than this */
+  price: number;
 }
 
 /** The pair's limit-order pool, or null while nobody has opened it or it holds no liquidity */
 export async function readLimitPool(chain: TradeChain, token: Address, collateral: Address): Promise<LimitPool | null> {
   const key = v4PoolKey(chain, token, collateral);
   const pool = { address: chain.v4.stateView, abi: stateViewAbi, args: [v4PoolId(key)] } as const;
-  const [[sqrtPriceX96, tick], liquidity] = await readContracts(config, {
-    allowFailure: false,
-    contracts: [
-      { ...pool, chainId: chain.id as never, functionName: "getSlot0" },
-      { ...pool, chainId: chain.id as never, functionName: "getLiquidity" },
-    ],
-  });
-  return sqrtPriceX96 > 0n && liquidity > 0n ? { key, tick, sqrtPriceX96 } : null;
+  const [[[sqrtPriceX96, tick], liquidity], pools] = await Promise.all([
+    readContracts(config, {
+      allowFailure: false,
+      contracts: [
+        { ...pool, chainId: chain.id as never, functionName: "getSlot0" },
+        { ...pool, chainId: chain.id as never, functionName: "getLiquidity" },
+      ],
+    }),
+    readPools(chain, token, collateral),
+  ]);
+  const main = mainPool(pools);
+  if (!main || sqrtPriceX96 === 0n || liquidity === 0n) return null;
+  return { key, tick, price: sharePrice(main.sqrtPriceX96, isToken0(token, collateral)) };
 }
 
 /** An order the trade wallet still has tokens in: waiting, or filled and not withdrawn */
