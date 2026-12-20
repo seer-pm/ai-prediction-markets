@@ -46,6 +46,26 @@ describe("SkippedMarketsNotice", () => {
     expect(screen.queryByText(/could not be fetched/)).toBeNull();
   });
 
+  it("says that only sales were made, with nothing to retry", () => {
+    render(<SkippedMarketsNotice markets={[]} salesOnly retry={RETRY} />);
+    expect(screen.getByText("Only sales were made")).toBeTruthy();
+    expect(screen.getByText(/that went through/)).toBeTruthy();
+    expect(screen.queryByText(RETRY)).toBeNull();
+  });
+
+  it.each([
+    ["whose prices failed", { markets: ["VIZOR"] }, /could not be fetched/],
+    ["held back", { markets: [], heldBack: ["VIZOR"] }, /stays within your number/],
+  ])("says that only sales were made, beside a market %s, without calling it done", (_, left, why) => {
+    const { container } = render(<SkippedMarketsNotice {...left} salesOnly retry={RETRY} />);
+    expect(screen.getByText("1 market was not traded")).toBeTruthy();
+    expect(container.textContent).toMatch(/that went through\. Nothing was traded after it, so the amount you entered was not used\./);
+    expect(screen.getByText(why)).toBeTruthy();
+    expect(screen.getByText("VIZOR")).toBeTruthy();
+    expect(screen.getByText(RETRY)).toBeTruthy();
+    expect(screen.queryByText(/no market had a trade left/)).toBeNull();
+  });
+
   it("reports calls taken out of a batch", () => {
     render(<SkippedMarketsNotice markets={[]} prunedCalls={2} retry={RETRY} />);
     expect(screen.getByText("2 calls were left out")).toBeTruthy();
