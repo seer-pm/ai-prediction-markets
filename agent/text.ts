@@ -9,6 +9,12 @@ export const hide = (secret: string) => {
   if (secret) secrets.add(secret);
 };
 
+/**
+ * Whether this holds something like a private key, also one with a typing mistake, quotes or spaces
+ * around it or in it. Wallet addresses are 40 characters, so they and everything shorter pass.
+ */
+export const looksLikeKey = (text: string) => /[0-9a-f]{41}/i.test(text.replace(/[\s"'`“”‘’]/g, ""));
+
 /** The two addresses the script itself sends people to; any other address could hold a key. */
 const SHOWN = /^https:\/\/(deep\.seer\.pm|optimistic\.etherscan\.io|forum\.zcashcommunity\.com)(\/|$)/;
 

@@ -34443,6 +34443,7 @@ var secrets = /* @__PURE__ */ new Set();
 var hide = (secret) => {
   if (secret) secrets.add(secret);
 };
+var looksLikeKey = (text) => /[0-9a-f]{41}/i.test(text.replace(/[\s"'`“”‘’]/g, ""));
 var SHOWN = /^https:\/\/(deep\.seer\.pm|optimistic\.etherscan\.io|forum\.zcashcommunity\.com)(\/|$)/;
 function redact(text) {
   let out = text;
@@ -34498,10 +34499,16 @@ async function connect(chainId, rpcUrl) {
   const info = CHAINS[chainId];
   if (!info) throw new Stop(`This script does not know chain ${chainId} yet, so it cannot trade there.`);
   const rpc = rpcUrl || info.rpc;
-  if (rpcUrl) hide(rpcUrl);
+  if (rpcUrl) {
+    hide(rpcUrl);
+    for (const part of rpcUrl.split(/[/?&=#:@]+/)) if (part.length >= 16) hide(part);
+  }
   const client = createPublicClient({
     chain: viemChain(info),
-    transport: http(rpc, { timeout: 2e4, retryCount: 6, retryDelay: 400 }),
+    // Nothing the node answers may send this script to another address: no redirects, and no "ask
+    // there instead" (EIP-3668), which viem follows unless told not to
+    transport: http(rpc, { timeout: 2e4, retryCount: 6, retryDelay: 400, fetchOptions: { redirect: "error" } }),
+    ccipRead: false,
     batch: { multicall: { batchSize: 4096, wait: 10 } }
   });
   const actual = await ask(`connect to ${info.name}`, () => client.getChainId());
@@ -34626,14 +34633,16 @@ async function readOpenPools(chain, contest2, tokens, block) {
   );
   const open = {};
   for (const pool of states) if (pool.liquidity > 0n) (open[pool.token] ??= []).push(pool);
-  for (const pools of Object.values(open)) pools.sort((a, b) => b.liquidity > a.liquidity ? 1 : b.liquidity < a.liquidity ? -1 : 0);
+  const own = (pool) => Number(pool.fee === contest2.poolFee);
+  for (const pools of Object.values(open)) pools.sort((a, b) => own(b) - own(a));
   return open;
 }
 async function readPools(chain, contest2, markets, block, targetsOf = () => []) {
   const collateral2 = contest2.collateral.address.toLowerCase();
   const open = await readOpenPools(chain, contest2, markets.flatMap(({ tokens }) => [tokens[YES_INDEX], tokens[NO_INDEX]]), block);
+  const ownPool = (token) => open[token]?.find((pool) => pool.fee === contest2.poolFee);
   const priceOf = (token) => {
-    const pool = open[token]?.[0];
+    const pool = ownPool(token);
     return pool && tickToTokenPrices(pool.tick)[token < collateral2 ? 0 : 1];
   };
   const site = {};
@@ -34643,7 +34652,7 @@ async function readPools(chain, contest2, markets, block, targetsOf = () => []) 
       markets.flatMap(
         (market) => [YES_INDEX, NO_INDEX].map(async (side) => {
           const token = market.tokens[side];
-          const pool = open[token]?.[0];
+          const pool = ownPool(token);
           if (!pool) return;
           const prices = [priceOf(market.tokens[YES_INDEX]), priceOf(market.tokens[NO_INDEX])];
           const ends = targetsOf(market, side, prices).map((price2) => token < collateral2 ? tickOf(price2) : -tickOf(price2));
@@ -34684,14 +34693,15 @@ async function readPools(chain, contest2, markets, block, targetsOf = () => []) 
   return { open, site };
 }
 var quoteDetails = /* @__PURE__ */ new WeakMap();
-function quoterAt(chain, contest2, pools, block) {
+function quoterAt(chain, contest2, pools, block, fee) {
   const collateral2 = contest2.collateral.address.toLowerCase();
   return async (amount, outcomeToken, _collateralToken, action) => {
     const token = outcomeToken.address.toLowerCase();
     const amountIn = parseUnits(amount, contest2.collateral.decimals);
     const [tokenIn, tokenOut] = action === "buy" ? [contest2.collateral.address, token] : [token, contest2.collateral.address];
+    const open = (pools.open[token] ?? []).filter((pool) => fee === void 0 || pool.fee === fee);
     const quotes = await Promise.all(
-      (pools.open[token] ?? []).map(async (pool) => {
+      open.map(async (pool) => {
         try {
           const [out, sqrtAfter] = await chain.client.readContract({
             address: chain.info.uniswapQuoter,
@@ -34720,8 +34730,9 @@ function quoterAt(chain, contest2, pools, block) {
       swapType: action,
       fee: best.pool.fee
     };
+    const usual = open.find((pool) => pool.fee === contest2.poolFee) ?? best.pool;
     quoteDetails.set(result, {
-      priceBefore: tickToTokenPrices(best.pool.tick)[token < collateral2 ? 0 : 1],
+      priceBefore: tickToTokenPrices(usual.tick)[token < collateral2 ? 0 : 1],
       priceAfter: best.priceAfter
     });
     return result;
@@ -34832,6 +34843,7 @@ var CONTESTS = [
       decimals: 18
     },
     pool: "uniswap-v3",
+    poolFee: 100,
     shape: "yes-no",
     round: "zcash-q4",
     closes: "2026-12-29T20:00:00Z",
@@ -34848,49 +34860,6 @@ var CONTESTS = [
 var NOT_SUPPORTED = {
   round3: "Round 3 · Originality is not supported by this script yet. Its markets are nested (sUSDS is split through three levels and each repository trades in its own token). Use https://deep.seer.pm for it."
 };
-
-// agent/history.ts
-async function usedOnChain(chain, contest2, markets, tradeWallet, block) {
-  const transfer = erc20.find((item) => item.type === "event");
-  const tokens = new Set(markets.flatMap((market) => market.tokens));
-  const ranges = [];
-  for (let from14 = BigInt(contest2.fromBlock); from14 <= block.number; from14 += BigInt(chain.info.logsRange)) {
-    const to = from14 + BigInt(chain.info.logsRange) - 1n;
-    ranges.push({ fromBlock: from14, toBlock: to < block.number ? to : block.number });
-  }
-  const questions = ranges.flatMap((range) => [
-    { ...range, args: { from: tradeWallet } },
-    { ...range, args: { to: tradeWallet } }
-  ]);
-  const hashes = /* @__PURE__ */ new Set();
-  try {
-    const ask2 = async () => {
-      for (let question = questions.pop(); question; question = questions.pop()) {
-        const logs = await chain.client.getLogs({ address: contest2.collateral.address, event: transfer, ...question });
-        for (const log of logs) if (log.transactionHash) hashes.add(log.transactionHash);
-      }
-    };
-    await Promise.all([ask2(), ask2(), ask2()]);
-    let used = 0n;
-    const wallet2 = tradeWallet.toLowerCase();
-    for (const hash3 of hashes) {
-      const receipt = await chain.client.getTransactionReceipt({ hash: hash3 });
-      if (!receipt.logs.some((log) => tokens.has(log.address.toLowerCase()))) continue;
-      for (const log of receipt.logs) {
-        if (log.address.toLowerCase() !== contest2.collateral.address.toLowerCase()) continue;
-        try {
-          const { args } = decodeEventLog({ abi: erc20, eventName: "Transfer", data: log.data, topics: log.topics });
-          if (args.from.toLowerCase() === wallet2) used += args.value;
-          if (args.to.toLowerCase() === wallet2) used -= args.value;
-        } catch {
-        }
-      }
-    }
-    return used;
-  } catch {
-    return void 0;
-  }
-}
 
 // agent/plan.ts
 import { createHash } from "node:crypto";
@@ -36240,6 +36209,21 @@ function exactSale(wanted, held) {
   const off = wanted > held ? wanted - held : held - wanted;
   return off <= held / 10n ** 12n + 1000n ? held : wanted;
 }
+var ROUNDING = 1e-4;
+var ownValue = (side, probability) => side === "YES" ? probability : 1 - probability;
+var ownFloor = (amountIn, side, probability, fee) => parseUnits((Number(formatUnits(amountIn, 18)) * ownValue(side, probability) * (1 - fee / 1e6 - ROUNDING)).toFixed(18), 18);
+var fitsNumber = (legs, probability) => legs.every((leg) => {
+  if (leg.do !== "swap") return true;
+  if (leg.action === "sell") return BigInt(leg.minOut) >= ownFloor(BigInt(leg.amountIn), leg.side, probability, leg.fee);
+  return Number(leg.amountIn) <= Number(leg.out) * ownValue(leg.side, probability) * (1 + leg.fee / 1e6 + ROUNDING);
+});
+function protect(legs, probability) {
+  return legs.map((leg) => {
+    if (leg.do !== "swap" || leg.action !== "sell") return leg;
+    const floor = ownFloor(BigInt(leg.amountIn), leg.side, probability, leg.fee);
+    return floor > BigInt(leg.minOut) && floor <= BigInt(leg.out) ? { ...leg, minOut: String(floor) } : leg;
+  });
+}
 function swapLegs(quotes, market, available, bps) {
   return quotes.map((quote) => {
     const token = (quote.swapType === "buy" ? quote.buyToken : quote.sellToken).toLowerCase();
@@ -36272,9 +36256,10 @@ async function tradesFor(at, rows, quote, amount, bps) {
     tableData: allocateZcashBudget({ tableData: settledTableData, amount: formatUnits(amount, 18), proceedsByMarket })
   });
   const unpriced = new Set([...presale.failed, ...failed].map(({ row }) => row.marketId));
-  const planned = at.markets.flatMap((market, i) => {
-    const row = rows[i];
-    if (unpriced.has(row.marketId)) return [];
+  const unfair = /* @__PURE__ */ new Set();
+  const planned = at.markets.flatMap((market) => {
+    const row = rows.find((r) => r.marketId === market.id);
+    if (!row || unpriced.has(row.marketId)) return [];
     const result = results.find((r) => r.row.marketId === row.marketId);
     const sold = presale.quotes.filter((q) => market.tokens.includes(q.sellToken.toLowerCase()));
     const available = { YES: at.holdings[market.tokens[YES_INDEX]] ?? 0n, NO: at.holdings[market.tokens[NO_INDEX]] ?? 0n };
@@ -36287,16 +36272,24 @@ async function tradesFor(at, rows, quote, amount, bps) {
     }
     if (result) legs.push(...swapLegs(result.quotes, market, available, bps));
     if (!legs.length) return [];
-    return [{ market: market.id, number: market.number, project: market.project, probability: row.predictedProbability ?? void 0, tokens: market.tokens, legs }];
+    const probability = row.predictedProbability;
+    const safe = protect(legs, probability);
+    if (!fitsNumber(safe, probability)) {
+      unfair.add(market.id);
+      return [];
+    }
+    return [{ market: market.id, number: market.number, project: market.project, probability, tokens: market.tokens, legs: safe }];
   });
-  return { planned, unpriced: at.markets.filter((market) => unpriced.has(market.id)) };
+  const named = (ids) => at.markets.filter((market) => ids.has(market.id));
+  return { planned, unpriced: named(unpriced), unfair: named(unfair) };
 }
 async function planTrade(at, given) {
   const { symbol } = at.contest.collateral;
   const room = given.limit > given.used ? given.limit - given.used : 0n;
   const predictions = Object.fromEntries(given.predictions.map((row) => [row.project.toLowerCase(), row]));
-  const { rows, pools } = await rowsOf(at, predictions);
-  const quote = quoterAt(at.chain, at.contest, pools, at.block);
+  const { rows: all, pools } = await rowsOf(at, predictions);
+  const rows = all.filter((row) => row.hasPrediction).map((row) => ({ ...row, volumeUntilYesEqual: 0, volumeUntilNoEqual: 0 }));
+  const quote = quoterAt(at.chain, at.contest, pools, at.block, at.contest.poolFee);
   let amount = room;
   let trades = await tradesFor(at, rows, quote, amount, given.slippageBps);
   let need = sum(trades.planned.map(needOf));
@@ -36308,7 +36301,10 @@ async function planTrade(at, given) {
   if (need > room) throw new Stop("The trades could not be made to fit the limit. Nothing was planned.");
   const fundable = rows.filter(isZcashRowFundable);
   const least = getZcashMinMint(rows);
+  const unfair = trades.unfair.map((market) => `${market.project}: its pool would trade at a worse price than your number`);
   if (!trades.planned.length) {
+    if (unfair.length) throw new Stop(`Nothing to trade at a price your numbers agree with.
+  - ${unfair.map((line) => clean2(line, 240)).join("\n  - ")}`);
     if (trades.unpriced.length) throw new Stop(`${plural(trades.unpriced.length, "market")} could not be priced, and nothing else had a trade to make. Try again in a minute.`);
     if (!fundable.length) throw new Stop("Your numbers already match the market to within half a point, so there is nothing to trade.");
     if (room === 0n) throw new Stop(`The limit of ${show(given.limit)} ${symbol} for this contest is used up (${show(given.used)} ${symbol} is in), and nothing you hold needs selling. A higher --limit raises the total.`);
@@ -36316,7 +36312,7 @@ async function planTrade(at, given) {
   }
   const notes = [];
   const traded = new Set(trades.planned.map((m) => m.market));
-  const tooSmall = fundable.filter((row) => !traded.has(row.marketId) && !trades.unpriced.some((m) => m.id === row.marketId));
+  const tooSmall = fundable.filter((row) => !traded.has(row.marketId) && ![...trades.unpriced, ...trades.unfair].some((m) => m.id === row.marketId));
   if (tooSmall.length) notes.push(`${plural(tooSmall.length, "market")} get no trade because their share of the money is too small. About ${least ?? "?"} ${symbol} reaches them all.`);
   if (at.money > given.limit) notes.push(`The trade wallet already holds ${show(at.money)} ${symbol}, more than the limit. This plan still stays within the limit.`);
   const deposit = need > at.money ? need - at.money : 0n;
@@ -36331,7 +36327,7 @@ async function planTrade(at, given) {
     slippageBps: given.slippageBps,
     maxFee: given.maxFee,
     predictions: given.predictions,
-    leftOut: trades.unpriced.map((market) => `${market.project}: its price could not be read after several tries`),
+    leftOut: [...trades.unpriced.map((market) => `${market.project}: its price could not be read after several tries`), ...unfair],
     notes
   });
 }
@@ -36406,7 +36402,7 @@ async function planWithdraw(at, given) {
 async function whatGotWorse(at, markets) {
   const chosen = at.markets.filter((market) => markets.some((m) => m.market === market.id && m.legs.some((leg) => leg.do === "swap")));
   if (!chosen.length) return [];
-  const quote = quoterAt(at.chain, at.contest, await readPools(at.chain, at.contest, chosen, at.block), at.block);
+  const pools = await readPools(at.chain, at.contest, chosen, at.block);
   const worse = await ask(
     "the current prices",
     () => Promise.all(
@@ -36415,6 +36411,7 @@ async function whatGotWorse(at, markets) {
         for (const leg of market.legs) {
           if (leg.do !== "swap") continue;
           const token = { address: market.tokens[tokenIndex(leg.side)], symbol: leg.side, decimals: 18 };
+          const quote = quoterAt(at.chain, at.contest, pools, at.block, leg.fee);
           const now = await afterSales(quote, sold)(formatUnits(BigInt(leg.amountIn), 18), token, at.contest.collateral, leg.action).catch((error) => {
             if (error.message === "No pool can take this amount") return void 0;
             throw error;
@@ -36438,9 +36435,10 @@ import { join } from "node:path";
 var stateDir = () => process.env.DEEP_STATE_DIR || join(homedir(), ".deep-contests");
 var nameOf = (chainId, owner) => `${chainId}-${owner.toLowerCase()}`;
 var bookPath = (chainId, owner) => join(stateDir(), `${nameOf(chainId, owner)}.json`);
+var emptyBook = (chainId, owner) => ({ format: 1, chainId, owner, contests: {}, entries: [] });
 function loadBook(chainId, owner) {
   const path = bookPath(chainId, owner);
-  if (!existsSync(path)) return { format: 1, chainId, owner, contests: {}, entries: [] };
+  if (!existsSync(path)) return emptyBook(chainId, owner);
   try {
     const book = JSON.parse(readFileSync(path, "utf8"));
     if (book.format !== 1 || book.chainId !== chainId || book.owner.toLowerCase() !== owner.toLowerCase() || !Array.isArray(book.entries)) throw new Error();
@@ -36451,19 +36449,28 @@ Nothing was sent. Put back a copy, or move it away; the script will then ask how
   }
 }
 var pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-function saveBook(book) {
+function writeAll(file, text) {
+  const bytes = Buffer.from(text);
+  for (let at = 0; at < bytes.length; ) {
+    const written = writeSync(file, bytes, at);
+    if (!(written > 0)) throw Object.assign(new Error("nothing written"), { code: "ENOSPC" });
+    at += written;
+  }
+}
+function saveBook(book, mine) {
   const path = bookPath(book.chainId, book.owner);
   const draft = `${path}.${process.pid}.tmp`;
   try {
     mkdirSync(stateDir(), { recursive: true });
     const file = openSync(draft, "w", 384);
     try {
-      writeSync(file, JSON.stringify(book, null, 1));
+      writeAll(file, JSON.stringify(book, null, 1));
       fsyncSync(file);
     } finally {
       closeSync(file);
     }
     for (let attempt = 0; ; attempt++) {
+      mine();
       try {
         renameSync(draft, path);
         break;
@@ -36473,6 +36480,11 @@ function saveBook(book) {
       }
     }
   } catch (error) {
+    try {
+      unlinkSync(draft);
+    } catch {
+    }
+    if (error instanceof Stop) throw error;
     throw new Stop(`The record of this run could not be saved (${error.code ?? "error"}): ${path}`);
   }
 }
@@ -36486,12 +36498,18 @@ var alive = (pid) => {
   }
 };
 var LOCK_DEAD_MS = 6e4;
-function lock(chainId, owner) {
+function lock(chainId, owner, optional = false) {
   const path = join(stateDir(), `${nameOf(chainId, owner)}.lock`);
   const me = `${process.pid} ${randomUUID()}`;
   const take = (file) => {
     const handle = openSync(file, "wx");
-    writeSync(handle, me);
+    try {
+      writeAll(handle, me);
+    } catch (error) {
+      closeSync(handle);
+      unlinkSync(file);
+      throw error;
+    }
     closeSync(handle);
   };
   const busy = () => new Stop(`Another run for this wallet is going on right now. Wait for it to finish. Nothing was sent by this one.
@@ -36501,6 +36519,9 @@ function lock(chainId, owner) {
     mkdirSync(stateDir(), { recursive: true });
     take(path);
   } catch (error) {
+    if (error.code !== "EEXIST" && optional) return { check: () => {
+    }, release: () => {
+    } };
     if (error.code !== "EEXIST") throw new Stop(`Cannot write to ${stateDir()}: ${error.code}`);
     const deciding = `${path}.takeover`;
     try {
@@ -36544,10 +36565,16 @@ function lock(chainId, owner) {
   };
 }
 var holdingsText = (holdings) => Object.fromEntries(Object.entries(holdings).filter(([, v]) => v !== 0n).map(([k, v]) => [k, String(v)]));
-function usedOf(book, contest2) {
-  const total = book.entries.filter((entry) => entry.contest === contest2 && entry.state === "done").reduce((sum2, entry) => sum2 + BigInt(entry.cost ?? 0), BigInt(book.contests[contest2]?.base ?? 0));
-  return total > 0n ? total : 0n;
-}
+var runningTotal = (start, amounts) => amounts.reduce((sum2, amount) => sum2 + amount > 0n ? sum2 + amount : 0n, start);
+var counted = (entry) => entry.state === "done" || entry.state === "replaced" && entry.unproven;
+var usedOf = (book, contest2) => runningTotal(
+  BigInt(book.contests[contest2]?.base ?? 0),
+  book.entries.filter((entry) => entry.contest === contest2 && entry.kind === "markets" && counted(entry)).map((entry) => BigInt((entry.unproven ? entry.amount : entry.cost) ?? 0))
+);
+var leftWallet = (book, contest2) => runningTotal(
+  BigInt(book.contests[contest2]?.base ?? 0),
+  book.entries.filter((entry) => entry.contest === contest2 && counted(entry)).map((entry) => entry.kind === "deposit" ? BigInt(entry.amount ?? 0) : entry.kind === "withdraw" && !entry.unproven ? -BigInt(entry.amount ?? 0) : 0n)
+);
 var SPECK = 10n ** 16n;
 function sameHoldings(a, b) {
   return [.../* @__PURE__ */ new Set([...Object.keys(a), ...Object.keys(b)])].every((token) => {
@@ -36556,9 +36583,9 @@ function sameHoldings(a, b) {
   });
 }
 var isExplained = (book, contest2, holdings) => sameHoldings(book.contests[contest2]?.holdings ?? {}, holdings);
-function restate(book, contest2, used, holdings) {
-  book.entries = book.entries.filter((entry) => entry.contest !== contest2);
-  book.contests[contest2] = { base: String(used), holdings: holdingsText(holdings) };
+function restate(book, contest2, used, at) {
+  book.entries = book.entries.filter((entry) => entry.contest !== contest2 || entry.state === "open" && entry.nonce >= at.sent);
+  book.contests[contest2] = { base: String(used), holdings: holdingsText(at.holdings), seen: { nonce: at.sent, block: String(at.block.number) } };
 }
 
 // src/utils/predictionSubmission.ts
@@ -36608,6 +36635,7 @@ var legsOf = (contest2, rows) => canonicalLegs(
   }))
 );
 async function submitScore(contest2, rows, signer) {
+  const site = siteUrl();
   if (!isSubmissionContest(contest2.id)) throw new Stop(`${contest2.title} takes no predictions for a score.`);
   const legs = legsOf(contest2, rows);
   const issuedAt = (/* @__PURE__ */ new Date()).toISOString();
@@ -36616,7 +36644,7 @@ async function submitScore(contest2, rows, signer) {
   });
   let response;
   try {
-    response = await fetch(`${siteUrl()}/.netlify/functions/submit-predictions`, {
+    response = await fetch(`${site}/.netlify/functions/submit-predictions`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ address: signer.address, contest: contest2.id, legs, issuedAt, signature }),
@@ -36624,12 +36652,65 @@ async function submitScore(contest2, rows, signer) {
       redirect: "error"
     });
   } catch {
-    throw new Stop("deep.seer.pm did not answer. It is not known whether the numbers were saved; sending them again is safe, the last ones count.");
+    throw new Stop(`${site === SITE ? "deep.seer.pm" : "The address in DEEP_SITE_URL"} did not answer. It is not known whether the numbers were saved; sending them again is safe, the last ones count.`);
   }
   const body = await response.json().catch(() => ({}));
   if (!response.ok) throw new Stop(`deep.seer.pm did not take the numbers (${response.status}): ${clean2(String(body.error ?? "no reason given"), 200)}`);
   return { accepted: Number(body.accepted ?? 0), ignored: Number(body.ignored ?? 0) };
 }
+
+// agent/history.ts
+async function movesOnChain(chain, contest2, markets, { tradeWallet, owner }, fromBlock, block) {
+  const transfer = erc20.find((item) => item.type === "event");
+  const tokens = new Set(markets.flatMap((market) => market.tokens));
+  const ranges = [];
+  for (let from14 = fromBlock; from14 <= block.number; from14 += BigInt(chain.info.logsRange)) {
+    const to = from14 + BigInt(chain.info.logsRange) - 1n;
+    ranges.push({ fromBlock: from14, toBlock: to < block.number ? to : block.number });
+  }
+  const questions = ranges.flatMap((range) => [
+    { ...range, args: { from: tradeWallet } },
+    { ...range, args: { to: tradeWallet } }
+  ]);
+  const hashes = /* @__PURE__ */ new Set();
+  const wallet2 = tradeWallet.toLowerCase();
+  const person = owner.toLowerCase();
+  try {
+    const ask2 = async () => {
+      for (let question = questions.pop(); question; question = questions.pop()) {
+        const logs = await chain.client.getLogs({ address: contest2.collateral.address, event: transfer, ...question });
+        for (const log of logs) if (log.transactionHash) hashes.add(log.transactionHash);
+      }
+    };
+    await Promise.all([ask2(), ask2(), ask2()]);
+    const receipts = [];
+    for (const hash3 of hashes) receipts.push(await chain.client.getTransactionReceipt({ hash: hash3 }));
+    receipts.sort((a, b) => Number(a.blockNumber - b.blockNumber) || a.transactionIndex - b.transactionIndex);
+    const moves = { trades: [], returned: 0n, hashes };
+    for (const receipt of receipts) {
+      let cost = 0n;
+      let returned = 0n;
+      for (const log of receipt.logs) {
+        if (log.address.toLowerCase() !== contest2.collateral.address.toLowerCase()) continue;
+        try {
+          const { args } = decodeEventLog({ abi: erc20, eventName: "Transfer", data: log.data, topics: log.topics });
+          const [from14, to] = [args.from.toLowerCase(), args.to.toLowerCase()];
+          if (from14 === wallet2) cost += args.value;
+          if (to === wallet2) cost -= args.value;
+          if (from14 === wallet2 && to === person) returned += args.value;
+          if (from14 === person && to === wallet2) returned -= args.value;
+        } catch {
+        }
+      }
+      if (receipt.logs.some((log) => tokens.has(log.address.toLowerCase()))) moves.trades.push({ hash: receipt.transactionHash, cost });
+      else moves.returned += returned;
+    }
+    return moves;
+  } catch {
+    return void 0;
+  }
+}
+var usedBy = (moves) => runningTotal(0n, moves.trades.map(({ cost }) => cost));
 
 // agent/send.ts
 var moneyOf = (chain, contest2, who, block) => ask(
@@ -36646,14 +36727,16 @@ async function look(chain, contest2, owner) {
   const block = await latestBlock(chain);
   const markets = await readMarkets(chain, contest2, block);
   const tradeWallet = tradeWalletOf(chain, owner).address;
-  const [holdings, money, ownMoney, tradeWalletExists] = await Promise.all([
+  const [holdings, money, ownMoney, tradeWalletExists, sent] = await Promise.all([
     readHoldings(chain, tradeWallet, markets.flatMap((market) => market.tokens), block),
     moneyOf(chain, contest2, tradeWallet, block),
     moneyOf(chain, contest2, owner, block),
-    hasCode(chain, tradeWallet, block)
+    hasCode(chain, tradeWallet, block),
+    sentAt(chain, owner, block)
   ]);
-  return { chain, contest: contest2, block, owner, tradeWallet, tradeWalletExists, holdings, money, ownMoney, markets };
+  return { chain, contest: contest2, block, owner, tradeWallet, tradeWalletExists, holdings, money, ownMoney, markets, sent };
 }
+var sentAt = (chain, owner, block) => ask("the wallet's transaction count", () => chain.client.getTransactionCount({ address: owner, blockNumber: block.number }));
 var min = (a, b) => a < b ? a : b;
 var maxOf = (a, b) => a > b ? a : b;
 var wait2 = (ms) => new Promise((resolve2) => setTimeout(resolve2, ms));
@@ -36664,6 +36747,7 @@ function enter(book, entry, receipt, contest2, tradeWallet) {
   entry.fee = String(receipt.gasUsed * receipt.effectiveGasPrice + BigInt(l1));
   entry.state = receipt.status === "success" ? "done" : "failed";
   delete entry.tx;
+  delete entry.unproven;
   if (entry.state === "done" && entry.kind === "markets") {
     const contestBook = book.contests[contest2.id] ??= { base: "0", holdings: {} };
     const held = Object.fromEntries(Object.entries(contestBook.holdings).map(([k, v]) => [k, BigInt(v)]));
@@ -36685,18 +36769,23 @@ function enter(book, entry, receipt, contest2, tradeWallet) {
     contestBook.holdings = holdingsText(held);
   }
   for (const other of book.entries) {
-    if (other !== entry && other.nonce === entry.nonce && other.state === "open") {
+    if (other !== entry && other.nonce === entry.nonce && (other.state === "open" || other.unproven)) {
       other.state = "replaced";
+      delete other.unproven;
       delete other.tx;
     }
   }
 }
 var RECEIPT_WAIT_MS = 9e4;
-async function settle(chain, book, contest2, owner) {
+async function settle(chain, book, contest2, owner, save) {
   const tradeWallet = tradeWalletOf(chain, owner).address;
   const open = () => book.entries.filter((entry) => entry.state === "open" && entry.contest === contest2.id);
   if (book.entries.some((entry) => entry.state === "open" && entry.contest !== contest2.id)) {
     throw new Stop("A run in another contest was interrupted and is not finished. Finish that one first. Nothing was sent.");
+  }
+  for (const entry of book.entries.filter((e) => e.unproven && e.contest === contest2.id)) {
+    const receipt = await receiptOf(chain, entry.hash);
+    if (receipt) enter(book, entry, receipt, contest2, tradeWallet);
   }
   const until = Date.now() + RECEIPT_WAIT_MS;
   for (let told = false; open().length; ) {
@@ -36704,14 +36793,11 @@ async function settle(chain, book, contest2, owner) {
       const receipt = await receiptOf(chain, entry.hash);
       if (receipt) {
         enter(book, entry, receipt, contest2, tradeWallet);
-        saveBook(book);
+        save();
       }
     }
     const block = await latestBlock(chain);
-    const count = await ask(
-      "the wallet's transaction count",
-      () => chain.client.getTransactionCount({ address: owner, blockNumber: block.number })
-    );
+    const count = await sentAt(chain, owner, block);
     const gone = open().filter((entry) => entry.nonce < count);
     if (!gone.length) return;
     if (Date.now() < until) {
@@ -36721,6 +36807,7 @@ async function settle(chain, book, contest2, owner) {
       continue;
     }
     const now = await look(chain, contest2, owner);
+    if (now.block.number < block.number) throw new Stop("The node answers from different moments, so it can't be said what became of an earlier transaction. Nothing new was sent. Try again in a minute.");
     for (const entry of gone) {
       const { before } = entry;
       const unchanged = String(now.money) === before.money && now.tradeWalletExists === before.exists && sameHoldings(before.holdings, now.holdings);
@@ -36733,14 +36820,74 @@ Nothing new was sent. Try again in a few minutes. If it stays like this, look th
         );
       }
       entry.state = "replaced";
+      entry.unproven = true;
       delete entry.tx;
     }
-    saveBook(book);
+    save();
   }
 }
+async function accountedFor(book, at) {
+  const { chain, contest: contest2 } = at;
+  const wallets = { tradeWallet: at.tradeWallet, owner: at.owner };
+  const record = book.contests[contest2.id];
+  const seen = { nonce: at.sent, block: String(at.block.number) };
+  const all = async () => {
+    const moves = await movesOnChain(chain, contest2, at.markets, wallets, BigInt(contest2.fromBlock), at.block);
+    return moves ? { ok: false, used: usedBy(moves) } : { ok: false, unread: true };
+  };
+  const history = () => say("This wallet did things this script has no record of. Reading the chain's history, about a minute...");
+  if (!isExplained(book, contest2.id, at.holdings)) {
+    history();
+    return all();
+  }
+  if (!record?.seen) {
+    if (at.tradeWalletExists) {
+      history();
+      const found = await all();
+      if (found.unread || found.used) return found;
+    }
+    book.contests[contest2.id] = { base: record?.base ?? "0", holdings: record?.holdings ?? holdingsText(at.holdings), seen };
+    return { ok: true };
+  }
+  const known = new Set(book.entries.filter((e) => e.state === "done" || e.state === "failed").map((e) => e.nonce));
+  if (!Array.from({ length: Math.max(0, at.sent - record.seen.nonce) }, (_, i) => record.seen.nonce + i).every((n) => known.has(n))) {
+    history();
+    const moves = await movesOnChain(chain, contest2, at.markets, wallets, BigInt(record.seen.block) + 1n, at.block);
+    if (!moves) return { ok: false, unread: true };
+    const ours = new Set(book.entries.map((entry) => entry.hash));
+    if (moves.trades.some(({ hash: hash3 }) => !ours.has(hash3))) return all();
+    const back = moves.returned + book.entries.filter((e) => e.state === "done" && moves.hashes.has(e.hash)).reduce((sum2, e) => sum2 + (e.kind === "deposit" ? BigInt(e.amount ?? 0) : e.kind === "withdraw" ? -BigInt(e.amount ?? 0) : 0n), 0n);
+    if (back > 0n) book.entries.push(takenBack(contest2, back));
+    record.seen = seen;
+  }
+  return { ok: true };
+}
+var takenBack = (contest2, amount) => ({
+  hash: "0x",
+  nonce: -1,
+  plan: "",
+  step: 0,
+  kind: "withdraw",
+  title: "Moved back to your own wallet outside this script",
+  contest: contest2.id,
+  state: "done",
+  amount: String(amount),
+  gas: "0",
+  maxFeePerGas: "0",
+  maxPriorityFeePerGas: "0",
+  before: { money: "0", holdings: {}, exists: true }
+});
+var WHOLE = /^\d{1,78}$/;
+var TITLE = /^(Create your Deep trade wallet \(once\)|Move <?[\d.,]+ \w{1,12} (into your trade wallet|from the trade wallet to your own wallet)|(Trade|Sell in|Redeem) \d+ markets?(, part \d+ of \d+)?)$/;
 function verifyPlan(chain, contest2, plan, owner) {
   const refuse = (why) => new Stop(`This plan file cannot be used: ${why}. Nothing was sent. Make a new plan.`);
   if (plan.format !== 1) throw refuse("it is from another version of the script");
+  if (![plan.owner, plan.tradeWallet].every((who) => typeof who === "string" && isAddress(who))) throw refuse("a wallet in it is not an address");
+  const markets = plan.steps.flatMap((step) => step.markets ?? []);
+  const numbers = [plan.block, plan.time, plan.money, plan.expectedFee, plan.maxFee, ...Object.values(plan.holdings ?? {})];
+  for (const step of plan.steps) numbers.push(step.need, step.gas, step.amount ?? "0");
+  for (const leg of markets.flatMap(({ legs }) => legs)) numbers.push(...leg.do === "swap" ? [leg.amountIn, leg.out, leg.minOut] : leg.do === "redeem" ? [leg.pays, ...leg.amounts] : [leg.amount]);
+  if (!numbers.every((n) => typeof n === "string" && WHOLE.test(n)) || typeof plan.slippageBps !== "number") throw refuse("an amount in it is not a number");
   if (planId(plan) !== plan.id) throw refuse("it was changed after it was made");
   if (plan.chainId !== chain.info.id || contest2.chainId !== chain.info.id) throw refuse("it is for another chain");
   if (plan.owner.toLowerCase() !== owner.toLowerCase()) throw refuse(`it was made for the wallet ${plan.owner}, and the key is for ${owner}`);
@@ -36753,11 +36900,16 @@ function verifyPlan(chain, contest2, plan, owner) {
     withdraw: ["withdraw"]
   };
   for (const step of plan.steps) {
-    if (clean2(step.title, 200) !== step.title) throw refuse("it has odd characters in it");
+    if (typeof step.title !== "string" || !TITLE.test(step.title)) throw refuse("a step in it has a title this script does not write");
     if (!allowed[plan.kind]?.includes(step.kind)) throw refuse("it has a step that does not belong in it");
     if (JSON.stringify(transactionOf(chain, contest2, owner, step)) !== JSON.stringify(step.tx)) throw refuse("a transaction does not match what the plan says");
     const need = (step.markets ?? []).reduce((sum2, market) => sum2 + needOf(market), 0n);
     if (String(need) !== step.need) throw refuse("its amounts do not add up");
+    for (const { legs, probability } of plan.kind === "trade" ? step.markets ?? [] : []) {
+      if (typeof probability !== "number" || !(probability >= 0 && probability <= 1)) throw refuse("it trades in a market without a number of yours");
+      if (legs.some((leg) => leg.do === "swap" && leg.fee !== contest2.poolFee)) throw refuse("it trades in a pool that is not the contest's own");
+      if (!fitsNumber(legs, probability)) throw refuse("it trades at a worse price than your number");
+    }
     for (const leg of (step.markets ?? []).flatMap(({ legs }) => legs)) {
       if (plan.kind !== "trade" && (leg.do === "mint" || leg.do === "swap" && leg.action === "buy")) throw refuse("it buys, and it should not");
       if (leg.do === "swap" && BigInt(leg.minOut) < BigInt(leg.out) * BigInt(1e4 - plan.slippageBps) / 10000n) throw refuse("a trade may lose more than the slippage it names");
@@ -36787,17 +36939,40 @@ async function run({
   const owner = signer.address;
   const { symbol } = contest2.collateral;
   verifyPlan(chain, contest2, plan, owner);
-  const held = lock(chain.info.id, owner);
+  const leaving = plan.kind !== "trade";
+  const held = lock(chain.info.id, owner, leaving);
+  let kept = true;
+  const keep = (book) => {
+    if (!kept) return;
+    try {
+      saveBook(book, held.check);
+    } catch (error) {
+      held.check();
+      if (!leaving) throw error;
+      kept = false;
+      say(`${error.message}
+This is not a trade, so it goes on without it. The next trade asks how much of the limit is used.`);
+    }
+  };
   try {
-    const book = loadBook(chain.info.id, owner);
+    let book;
+    try {
+      book = loadBook(chain.info.id, owner);
+    } catch (error) {
+      if (!leaving) throw error;
+      kept = false;
+      book = emptyBook(chain.info.id, owner);
+      say("The record of earlier runs cannot be read. This is not a trade, so it goes on without it.");
+    }
     try {
       await execute(book);
     } finally {
       account(plan, book, chain, symbol);
-      if (plan.kind !== "withdraw") {
+      if (plan.kind === "trade" || kept && plan.kind !== "withdraw") {
         say(`
 Net ${symbol} in this contest now: ${show(usedOf(book, contest2.id))}${limit === void 0 ? "" : ` of your limit of ${show(limit)}`}.`);
       }
+      if (plan.kind === "trade") say(`Net ${symbol} moved out of your own wallet for it: ${show(leftWallet(book, contest2.id))}.`);
       say(`Network fees paid for this plan: ${showEth(feesOf(book))}.`);
       const idle = await latestBlock(chain).then((block) => moneyOf(chain, contest2, plan.tradeWallet, block)).catch(() => 0n);
       if (idle > 0n) say(`Not in use in the trade wallet: ${show(idle)} ${symbol}. A later plan uses it first; withdraw moves it to your own wallet.`);
@@ -36817,16 +36992,26 @@ Net ${symbol} in this contest now: ${show(usedOf(book, contest2.id))}${limit ===
       throw new Stop(`${contest2.title} takes no new trades: it closed on ${contest2.closes}. Nothing more was sent.`);
     }
   }
-  function checkLimit(book, need) {
-    if (plan.kind !== "trade") return;
+  function checkLimit(book, need, deposit) {
+    if (leaving) return;
     if (limit === void 0) throw new Stop("A run that trades needs --limit.");
     const used = usedOf(book, contest2.id);
     if (used + need > limit) {
       throw new Stop(`This would go over the limit: ${show(used)} ${symbol} is in this contest already, the plan can take ${show(need)} more, and the limit is ${show(limit)}. Nothing more was sent.`);
     }
+    const out = leftWallet(book, contest2.id);
+    if (deposit > 0n && out + deposit > limit) {
+      throw new Stop(`This would go over the limit: ${show(out)} ${symbol} has left your own wallet for this contest already, the plan moves ${show(deposit)} more, and the limit is ${show(limit)}. Nothing more was sent. Make a new plan; it will say what to do.`);
+    }
+  }
+  function checkMoney(money, so) {
+    if (money > BigInt(plan.money)) {
+      throw new Stop(`The trade wallet holds ${show(money)} ${symbol} now, more than when the plan was made (${show(BigInt(plan.money))}), so moving more there could pass your limit. ${so} Make a new plan: it uses what is there first.`);
+    }
   }
   async function execute(book) {
-    await settle(chain, book, contest2, owner);
+    if (leaving) await settleQuickly(book);
+    else await settle(chain, book, contest2, owner, () => keep(book));
     const done = new Set(book.entries.filter((e) => e.plan === plan.id && e.state === "done").map((e) => e.step));
     if (done.size === plan.steps.length) {
       say("This plan was already carried out. Nothing was sent.");
@@ -36835,11 +37020,17 @@ Net ${symbol} in this contest now: ${show(usedOf(book, contest2.id))}${limit ===
     const so = done.size ? "Nothing more was sent." : "Nothing was sent.";
     const at = await look(chain, contest2, owner);
     checkAge(at.block);
-    const closed = plan.kind === "trade" && closedReason(contest2, at.markets, at.block.timestamp);
+    const closed = !leaving && closedReason(contest2, at.markets, at.block.timestamp);
     if (closed) throw new Stop(`${contest2.title} takes no new trades: ${closed}. ${so}`);
-    const explained = isExplained(book, contest2.id, at.holdings);
-    if (plan.kind === "trade" && !explained) {
-      throw new Stop(`The trade wallet's tokens in this contest are not what the script's record says: they were traded somewhere else. ${so} Make a new plan; it will say what to do.`);
+    if (!leaving) {
+      if (!(await accountedFor(book, at)).ok) {
+        throw new Stop(`This wallet traded in this contest in a way the script's record does not know: on the website, on another computer, or before the record was lost. ${so} Make a new plan; it will say what to do.`);
+      }
+      keep(book);
+      const late = book.entries.find((e) => e.state === "open" && e.plan !== plan.id && e.nonce > at.sent);
+      if (late) {
+        throw new Stop(`An earlier transaction of this script can still go out later, and is not counted yet: "${late.title}", number ${late.nonce} of this wallet, which is now at ${at.sent}. A node gave a wrong number then. ${so} Selling and withdrawing still work. To trade, use another node, or wait until this wallet has sent that many transactions.`);
+      }
     }
     const left = plan.steps.map((step, index2) => ({ step, index: index2 })).filter(({ index: index2 }) => !done.has(index2));
     const marketsLeft = left.flatMap(({ step }) => step.markets ?? []);
@@ -36852,8 +37043,10 @@ Net ${symbol} in this contest now: ${show(usedOf(book, contest2.id))}${limit ===
     const inThese = (holdings) => Object.fromEntries(marketsLeft.flatMap((m) => m.tokens).map((token) => [token, holdings[token] ?? 0n]));
     if (!sameHoldings(inThese(plan.holdings), inThese(at.holdings))) throw new Stop(`What you hold changed since this plan was made. ${so} Make a new plan.`);
     const toCome = left.reduce((sum2, { step }) => sum2 + BigInt(step.need), 0n);
-    checkLimit(book, toCome);
     const deposit = left.reduce((sum2, { step }) => sum2 + (step.kind === "deposit" ? BigInt(step.amount) : 0n), 0n);
+    checkLimit(book, toCome, deposit);
+    const signed = (index2) => book.entries.some((e) => e.plan === plan.id && e.step === index2 && e.state === "open");
+    if (left.some(({ step, index: index2 }) => step.kind === "deposit" && !signed(index2))) checkMoney(at.money, so);
     if (deposit > at.ownMoney) {
       throw new Stop(`Your wallet holds ${show(at.ownMoney)} ${symbol}, and this plan needs ${show(deposit)}. ${so} Send ${symbol} on ${chain.info.name} to ${owner}, or plan with a lower limit.`);
     }
@@ -36875,7 +37068,6 @@ Net ${symbol} in this contest now: ${show(usedOf(book, contest2.id))}${limit ===
   - and ${worse.length - 10} more` : ""}
 ${so} Make a new plan.`);
     }
-    if (explained) book.contests[contest2.id] ??= { base: "0", holdings: holdingsText(at.holdings) };
     const tokens = at.markets.flatMap((market) => market.tokens);
     for (const { step, index: index2 } of left) await send(book, step, index2, tokens);
   }
@@ -36888,7 +37080,7 @@ ${so} Make a new plan.`);
       entry = await prepare(book, step, index2, tag, tokens);
       book.entries.push(entry);
       try {
-        saveBook(book);
+        keep(book);
       } catch (error) {
         book.entries.pop();
         throw error;
@@ -36906,20 +37098,25 @@ ${so} Make a new plan.`);
   }
   async function prepare(book, step, index2, tag, tokens) {
     const gas = await estimate(step, tag);
-    const block = await latestBlock(chain);
-    checkAge(block);
-    checkLimit(book, step.kind === "deposit" ? BigInt(step.amount) : BigInt(step.need));
     const gasLimit = min(gas * 125n / 100n, chain.info.maxTxGas);
-    const count = (blockTag) => ask("the wallet's transaction count", () => chain.client.getTransactionCount({ address: owner, blockTag }));
-    const [next, pending, money, holdings, exists] = await Promise.all([
-      count("latest"),
-      count("pending"),
+    const { block, nonce } = await numberFor(book);
+    checkAge(block);
+    const toCome = plan.steps.filter((_, i) => i >= index2).reduce((sum2, { need }) => sum2 + BigInt(need), 0n);
+    checkLimit(book, toCome, step.kind === "deposit" ? BigInt(step.amount) : 0n);
+    const [pending, money, holdings, exists, markets] = await Promise.all([
+      ask("the wallet's transaction count", () => chain.client.getTransactionCount({ address: owner, blockTag: "pending" })),
       moneyOf(chain, contest2, plan.tradeWallet, block),
       readHoldings(chain, plan.tradeWallet, tokens, block),
-      hasCode(chain, plan.tradeWallet, block)
+      hasCode(chain, plan.tradeWallet, block),
+      leaving ? [] : readMarkets(chain, contest2, block)
     ]);
-    const last = Math.max(-1, ...book.entries.filter((e) => e.state === "done" || e.state === "failed").map((e) => e.nonce));
-    const nonce = Math.max(next, last + 1);
+    if (!leaving) {
+      const so = `"${step.title}" was not sent.`;
+      const closed = closedReason(contest2, markets, block.timestamp);
+      if (closed) throw new Stop(`${contest2.title} takes no new trades: ${closed}. ${so}`);
+      if (step.kind === "deposit") checkMoney(money, so);
+      if (!isExplained(book, contest2.id, holdings)) throw new Stop(`The trade wallet's tokens changed while this was running: something else trades with it. ${so} Make a new plan; it will say what to do.`);
+    }
     const rivals = book.entries.filter((e) => e.state === "open" && e.nonce === nonce);
     if (pending > nonce && !rivals.length) {
       throw new Stop("Another transaction from this wallet is on its way, sent by something else. Wait for it, then run again.");
@@ -36935,9 +37132,37 @@ ${so} Make a new plan.`);
       title: step.title,
       contest: contest2.id,
       state: "open",
+      amount: step.amount ?? step.need,
       before: { money: String(money), holdings: holdingsText(holdings), exists },
       ...bare
     };
+  }
+  async function numberFor(book) {
+    const known = new Set(book.entries.filter((e) => e.state === "done" || e.state === "failed").map((e) => e.nonce));
+    const last = Math.max(-1, ...known);
+    for (let attempt = 0; ; attempt++) {
+      const block = await latestBlock(chain);
+      const next = await sentAt(chain, owner, block);
+      if (next > last) {
+        const from14 = book.contests[contest2.id]?.seen?.nonce;
+        for (let n = from14 ?? next; !leaving && n < next; n++) {
+          if (!known.has(n)) throw new Stop("This wallet sent a transaction that is not from this run while it was going on. Nothing more was sent. Make a new plan; it will say what to do.");
+        }
+        return { block, nonce: next };
+      }
+      if (attempt >= 20) {
+        if (leaving) return { block, nonce: last + 1 };
+        throw new Stop("The node is behind: it does not know the last transaction of this wallet yet. Nothing more was sent. Try again in a minute.");
+      }
+      await wait2(1500);
+    }
+  }
+  async function settleQuickly(book) {
+    for (const entry of book.entries.filter((e) => e.state === "open" && e.contest === contest2.id)) {
+      const receipt = await receiptOf(chain, entry.hash);
+      if (receipt) enter(book, entry, receipt, contest2, plan.tradeWallet);
+    }
+    keep(book);
   }
   async function estimate(step, tag) {
     for (let attempt = 0; ; attempt++) {
@@ -37012,7 +37237,7 @@ Make a new plan for the rest.`);
         const receipt = await receiptOf(chain, candidate.hash);
         if (!receipt) continue;
         enter(book, candidate, receipt, contest2, plan.tradeWallet);
-        saveBook(book);
+        keep(book);
         if (candidate !== entry) throw new Stop("An earlier transaction of this wallet went through instead of this one. Make a new plan: it will start from what you hold now.");
         for (let i = 0; i < 10 && (await latestBlock(chain)).number < receipt.blockNumber; i++) await wait2(1e3);
         return;
@@ -37058,8 +37283,18 @@ Other options
   version                    the version, and the hash of this file`;
 var WITH_VALUE = ["template", "limit", "address", "key-env", "key-file", "new-key-file", "project", "amount", "slippage", "max-fee", "already-spent", "out", "rpc-env"];
 var ALONE = ["confirm"];
+function keyTyped(argv) {
+  let run2 = "";
+  for (const arg of argv) {
+    if (looksLikeKey(arg)) return true;
+    const bare = arg.replace(/[\s"'`]/g, "").replace(/^0x/i, "");
+    run2 = /^[0-9a-f]+$/i.test(bare) && !isAddress(arg) ? run2 + bare : "";
+    if (run2.length > 40) return true;
+  }
+  return false;
+}
 function readArgs(argv) {
-  if (argv.some((arg) => /(^|=)(0x)?[0-9a-f]{64}$/i.test(arg))) {
+  if (keyTyped(argv)) {
     throw new Stop("That looks like a private key on the command line. Other programs can see it there and it stays in the history. Put it in an environment variable or a file and give its name with --key-env or --key-file. If it is a real key, treat it as known to others.");
   }
   const [command = "help", ...rest] = argv;
@@ -37139,6 +37374,7 @@ function readNumbers(contest2, path) {
     throw new Stop(`The numbers file cannot be read: ${clean2(path, 200)}`);
   }
   if (text.length > 1e6) throw new Stop("The numbers file is larger than 1 MB, so it is not one.");
+  if (looksLikeKey(text.replace(/\n/g, ","))) throw new Stop("There is something like a private key in that file, so it is not read. A numbers file holds only titles and numbers.");
   return checkFile(text, contest2.round);
 }
 var percent = (value) => value === void 0 ? "-" : `${(value * 100).toFixed(1)}%`;
@@ -37318,6 +37554,34 @@ Transactions: ${plan.steps.length}`);
   plan.notes.forEach((note) => say(`Note:          ${note}`));
   if (plan.kind === "trade") say("All of this money can be lost. The numbers are yours; this script gives no advice.");
 }
+async function planWithRecord(at, held, given) {
+  const { chain, contest: what, owner } = at;
+  const book = loadBook(chain.info.id, owner);
+  const save = () => saveBook(book, held.check);
+  const spent = given.spent === void 0 ? void 0 : readAmount(given.spent, "--already-spent");
+  let lost;
+  try {
+    await settle(chain, book, what, owner, save);
+  } catch (error) {
+    if (spent === void 0) throw error;
+    lost = { ok: false };
+  }
+  Object.assign(at, await look(chain, what, owner));
+  if (!lost) {
+    const account2 = await accountedFor(book, at);
+    if (!account2.ok) lost = account2;
+    else if (leftWallet(book, what.id) > usedOf(book, what.id) + at.money) lost = { ok: false, used: usedOf(book, what.id), elsewhere: leftWallet(book, what.id) - usedOf(book, what.id) - at.money };
+  }
+  if (spent !== void 0) {
+    if (!lost) throw new Stop(`--already-spent is only for when the script has lost track. It has not: ${show(usedOf(book, what.id))} ${what.collateral.symbol} of the limit is used.`);
+    restate(book, what.id, spent, at);
+  } else if (lost && !lost.elsewhere) refuseUnexplained(what, lost);
+  save();
+  const made = await planTrade(at, { ...given, predictions: given.rows, used: usedOf(book, what.id) });
+  const deposit = made.steps.reduce((sum2, step) => sum2 + (step.kind === "deposit" ? BigInt(step.amount) : 0n), 0n);
+  if (deposit > 0n && leftWallet(book, what.id) + deposit > given.limit) refuseUnexplained(what, lost ?? { ok: false, used: usedOf(book, what.id) });
+  return made;
+}
 async function makePlan(args) {
   const what = contestOf(args.words[0]);
   const { options, command } = args;
@@ -37332,42 +37596,23 @@ async function makePlan(args) {
     throw new Stop("Nothing was planned.");
   }
   const chain = await connect(what.chainId, rpcOf(args));
-  const held = lock(chain.info.id, owner);
+  const at = await look(chain, what, owner);
   let plan;
-  let at;
-  try {
-    const book = loadBook(chain.info.id, owner);
-    const spent = options["already-spent"] === void 0 ? void 0 : readAmount(options["already-spent"], "--already-spent");
-    let lostTrack = false;
+  if (limit !== void 0 && report) {
+    const closed = closedReason(what, at.markets, at.block.timestamp);
+    if (closed) throw new Stop(`${what.title} takes no new trades: ${closed}. Nothing was planned.`);
+    const held = lock(chain.info.id, owner);
     try {
-      await settle(chain, book, what, owner);
-    } catch (error) {
-      if (spent === void 0) throw error;
-      lostTrack = true;
+      plan = await planWithRecord(at, held, { rows: report.rows, limit, spent: options["already-spent"], slippageBps, maxFee });
+    } finally {
+      held.release();
     }
-    at = await look(chain, what, owner);
-    if (limit !== void 0 && report) {
-      const closed = closedReason(what, at.markets, at.block.timestamp);
-      if (closed) throw new Stop(`${what.title} takes no new trades: ${closed}. Nothing was planned.`);
-      const explained = !lostTrack && isExplained(book, what.id, at.holdings);
-      if (explained && spent !== void 0) {
-        throw new Stop(`--already-spent is only for when the script has lost track. It has not: ${show(usedOf(book, what.id))} ${what.collateral.symbol} of the limit is used.`);
-      }
-      if (!explained && spent === void 0) await refuseUnexplained(chain, what, at);
-      if (!explained && spent !== void 0) {
-        restate(book, what.id, spent, at.holdings);
-        saveBook(book);
-      }
-      plan = await planTrade(at, { predictions: report.rows, limit, used: usedOf(book, what.id), slippageBps, maxFee });
-    } else if (command === "sell") {
-      const only = options.project === void 0 ? void 0 : at.markets.filter((m) => m.project.toLowerCase() === options.project.trim().toLowerCase());
-      if (only && !only.length) throw new Stop(`No market is called "${clean2(options.project)}".`);
-      plan = await planSell(at, { only, slippageBps, maxFee });
-    } else if (command === "redeem") plan = await planRedeem(at, { maxFee });
-    else plan = await planWithdraw(at, { amount: options.amount === void 0 ? void 0 : readAmount(options.amount, "--amount"), maxFee });
-  } finally {
-    held.release();
-  }
+  } else if (command === "sell") {
+    const only = options.project === void 0 ? void 0 : at.markets.filter((m) => m.project.toLowerCase() === options.project.trim().toLowerCase());
+    if (only && !only.length) throw new Stop(`No market is called "${clean2(options.project)}".`);
+    plan = await planSell(at, { only, slippageBps, maxFee });
+  } else if (command === "redeem") plan = await planRedeem(at, { maxFee });
+  else plan = await planWithdraw(at, { amount: options.amount === void 0 ? void 0 : readAmount(options.amount, "--amount"), maxFee });
   printPlan(plan, what, at.tradeWalletExists);
   if (report?.missing.length) say(`No view:       ${plural(report.missing.length, "proposal")} without a number in your file.`);
   const path = options.out ?? `deep-${command}-${plan.id.slice(0, 8)}.json`;
@@ -37380,13 +37625,12 @@ Wrote ${resolve(path)} (good for ${PLAN_LIFETIME_SECONDS / 60} minutes; the unsi
   say(`To carry it out, after the person said yes:
   node ${word(process.argv[1])} run ${word(path)} --confirm${limit === void 0 ? "" : ` --limit ${options.limit}`} ${key}`);
 }
-async function refuseUnexplained(chain, what, at) {
-  say("What the trade wallet holds in this contest is not what this script's record says. Reading the chain's history, about a minute...");
-  const used = await usedOnChain(chain, what, at.markets, at.tradeWallet, at.block);
+function refuseUnexplained(what, { used, elsewhere }) {
   const { symbol } = what.collateral;
-  const found = used === void 0 ? "The chain's history could not be read, so there is no figure to suggest." : `From the chain's history, ${used > 0n ? show(used, 6) : "0"} ${symbol} net went from the trade wallet into this contest so far. That is a suggestion, not a certainty.`;
+  const why = elsewhere ? `${show(elsewhere, 6)} ${symbol} that left your own wallet for this contest is not in the trade wallet or in the contest any more: it was used for something else, or an earlier deposit can't be confirmed.` : "Part of the limit may be used already: there were trades from the website or another computer, or the record was lost.";
+  const found = used === void 0 ? "The chain's history could not be read, so there is no figure to suggest. Trying again in a minute, or with another node, may give one." : `From ${elsewhere ? "the record" : "the chain's history"}, ${used > 0n ? show(used, 6) : "0"} ${symbol} net went from the trade wallet into this contest so far. That is a suggestion, not a certainty.`;
   throw new Stop(
-    `Part of the limit may be used already: there were trades from the website or another computer, or the record was lost.
+    `${why}
 ${found}
 Ask the person how much of the limit to count as used, then plan again with --already-spent <amount>. With 0, the whole limit comes on top of what is there. Nothing was planned.`
   );
@@ -37418,9 +37662,15 @@ A Yes or No token pays 1 ${symbol} if it is right and nothing if it is wrong.`);
   if (resolved) say(`${plural(resolved, "market")} resolved: use redeem.`);
   say(`
 In the trade wallet: ${show(at.money)} ${symbol}. In your own wallet: ${show(at.ownMoney)} ${symbol}.`);
-  const book = loadBook(chain.info.id, owner);
+  let book;
+  try {
+    book = loadBook(chain.info.id, owner);
+  } catch (error) {
+    say(error.message);
+    return;
+  }
   if (!isExplained(book, what.id, at.holdings)) say("The script's record does not explain these positions: there were trades outside it, or a run that was cut off. The next plan sorts that out or asks.");
-  else if (book.contests[what.id]) say(`Net ${symbol} put into this contest, by the script's record: ${show(usedOf(book, what.id))}.`);
+  else if (book.contests[what.id]) say(`Net ${symbol} put into this contest, by the script's record: ${show(usedOf(book, what.id))}. Moved out of your own wallet for it, net: ${show(leftWallet(book, what.id))}.`);
   const open = book.entries.filter((entry) => entry.state === "open");
   for (const entry of open) say(`UNFINISHED: "${entry.title}" was prepared and perhaps sent, but not confirmed. ${chain.info.explorer}/tx/${entry.hash}
   Run the same plan again to finish it, or make a new plan, which takes its place.`);

@@ -5,13 +5,17 @@ For each market the plan shows the person's number and the trades, in order. The
 - "turn 1 sUSDS into 1 Yes + No + Invalid": a full set always costs 1. The side they think is too expensive is then sold.
 - "buy" and "sell": the amount, what it costs or gives, and the price before and after.
 - A number above the market's price gives Yes tokens, one below it gives No tokens. So 60% where the market says 75% is a bet that the answer is No.
-- Yes and No are priced apart and need not add up to 1. If both cost less than the person's number makes them worth, the plan buys both. If they cost more than 1 together, it sells both.
+- Yes and No are priced apart and need not add up to 1. If both cost less than the person's number makes them worth, the plan buys both. If both cost more, it sells both.
+- Nothing is sold for less, or bought for more, than the person's number makes it worth (give or take the pool's fee of 0.01%). If a pool can't offer that, the market is under "Left out".
+- A market without a number in the file is never touched, also if the person holds tokens there.
 
 Then the totals:
 
-- **Goes in**: sUSDS that stays in the contest, and the most that can be in use on the way, because a full set is paid before its unwanted side is sold. The second figure is what the limit is held against.
+- **Goes in**: sUSDS that stays in the contest, and the most that can be in use on the way, because a full set is paid before its unwanted side is sold. The second figure is what the limit is held against. What leaves the person's own wallet for the contest, less what came back, is held against the same limit.
 - **Trading cost**: pool fees and the price the trades themselves move, measured from the price just before each trade. It is part of "Goes in" or "Comes back".
 - **Network fees**: paid in ETH, outside the limit, with their own cap: three times what is expected, unless `--max-fee` says otherwise. The cap is fixed when the plan is made.
+
+A sale makes room under the limit again, up to what went in. A profit does not add to it.
 
 The limit is split into equal shares over the markets where the person's number differs from the market by at least half a point, as on deep.seer.pm. A share is the most a market can take. Usually less goes in: selling the unwanted side gives money back, and buying stops once the price reaches the person's number. If the limit is small, some shares are too small to trade; the plan says how many.
 
@@ -31,4 +35,4 @@ Approvals inside are always for the exact amount of the next call, never unlimit
 
 `deep version` prints the version and the SHA-256 of the file. The file is built from `agent/` in github.com/seer-pm/ai-prediction-markets, is not minified, and comes out the same on every computer: `npm ci`, then `npm run build:skill`.
 
-Its only connections are to the RPC address, and to deep.seer.pm for `submit-score`.
+Its only connections are to the RPC address, and to deep.seer.pm for `submit-score`. It follows no redirects, and no request of a node to look something up elsewhere.

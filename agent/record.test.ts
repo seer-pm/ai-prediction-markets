@@ -3,7 +3,8 @@ import { mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
-import { bookPath, isExplained, loadBook, lock, restate, saveBook, usedOf, type Entry } from "./record";
+import { usedBy } from "./history";
+import { bookPath, isExplained, leftWallet, loadBook, lock, restate, saveBook, usedOf, type Entry } from "./record";
 
 const OWNER = "0x00000000000000000000000000000000000A11cE";
 const E = 10n ** 18n;
@@ -12,7 +13,9 @@ afterEach(() => {
   rmSync(process.env.DEEP_STATE_DIR!, { recursive: true });
   delete process.env.DEEP_STATE_DIR;
 });
-const entry = (more: Partial<Entry>) => ({ contest: "c", state: "done", nonce: 0, ...more }) as Entry;
+const entry = (more: Partial<Entry>) => ({ contest: "c", kind: "markets", state: "done", nonce: 0, ...more }) as Entry;
+const at = (holdings: Record<string, bigint>, sent = 0) => ({ holdings, sent, block: { number: 5n } });
+const free = () => {};
 
 it("counts what is in, and lets no profit raise the limit", () => {
   const book = loadBook(10, OWNER);
@@ -24,10 +27,54 @@ it("counts what is in, and lets no profit raise the limit", () => {
   expect(usedOf(book, "c")).toBe(0n);
 });
 
+it("lets no profit raise the limit later either, in the record and in the chain's history", () => {
+  const book = loadBook(10, OWNER);
+  const costs = [5n, -12n, 8n].map((n) => n * E);
+  for (const cost of costs) book.entries.push(entry({ cost: String(cost) }));
+  expect(usedOf(book, "c")).toBe(8n * E);
+  expect(usedBy({ trades: costs.map((cost) => ({ hash: "0x", cost })), returned: 0n, hashes: new Set() })).toBe(8n * E);
+});
+
+it("counts what left the person's own wallet, apart from what the markets took", () => {
+  const book = loadBook(10, OWNER);
+  const move = (kind: Entry["kind"], amount: bigint, more: Partial<Entry> = {}) => book.entries.push(entry({ kind, amount: String(amount * E), ...more }));
+  move("deposit", 20n);
+  move("markets", 18n, { cost: String(15n * E) });
+  expect([leftWallet(book, "c"), usedOf(book, "c")]).toEqual([20n * E, 15n * E]);
+  move("withdraw", 5n);
+  move("deposit", 99n, { state: "open" });
+  move("deposit", 99n, { state: "failed" });
+  move("deposit", 99n, { state: "replaced" });
+  expect(leftWallet(book, "c")).toBe(15n * E);
+  // More than ever went in is a profit, and makes no room for a second deposit of it
+  move("withdraw", 50n);
+  move("deposit", 4n);
+  expect(leftWallet(book, "c")).toBe(4n * E);
+});
+
+it("counts what a node only says was replaced, and no more once something else is seen in its place", () => {
+  const book = loadBook(10, OWNER);
+  const deposit = entry({ kind: "deposit", amount: String(20n * E), state: "replaced", unproven: true });
+  const trade = entry({ amount: String(7n * E), state: "replaced", unproven: true });
+  book.entries.push(deposit, trade);
+  expect([leftWallet(book, "c"), usedOf(book, "c")]).toEqual([20n * E, 7n * E]);
+  delete deposit.unproven;
+  delete trade.unproven;
+  expect([leftWallet(book, "c"), usedOf(book, "c")]).toEqual([0n, 0n]);
+});
+
+it("starts again from the person's figure, but keeps what can still go out", () => {
+  const book = loadBook(10, OWNER);
+  book.entries.push(entry({ nonce: 1, cost: String(9n * E) }), entry({ nonce: 2, state: "open" }), entry({ nonce: 7, state: "open" }), entry({ nonce: 1, contest: "other" }));
+  restate(book, "c", 3n * E, at({}, 5));
+  expect(book.entries.map(({ nonce, contest }) => [nonce, contest])).toEqual([[7, "c"], [1, "other"]]);
+  expect([leftWallet(book, "c"), usedOf(book, "c")]).toEqual([3n * E, 3n * E]);
+});
+
 it("comes back as it was saved, and a file that is not whole is an error", () => {
   const book = loadBook(10, OWNER);
-  restate(book, "c", 7n * E, { "0xt": 5n * E });
-  saveBook(book);
+  restate(book, "c", 7n * E, at({ "0xt": 5n * E }));
+  saveBook(book, free);
   expect(loadBook(10, OWNER)).toEqual(book);
   expect(usedOf(loadBook(10, OWNER), "c")).toBe(7n * E);
   expect(readdirSync(process.env.DEEP_STATE_DIR!)).toHaveLength(1);
@@ -42,7 +89,7 @@ it("notices tokens it has no record of, and overlooks a speck", () => {
   expect(isExplained(book, "c", {})).toBe(true);
   expect(isExplained(book, "c", { "0xt": 10n ** 15n })).toBe(true);
   expect(isExplained(book, "c", { "0xt": E })).toBe(false);
-  restate(book, "c", 0n, { "0xt": E });
+  restate(book, "c", 0n, at({ "0xt": E }));
   expect(isExplained(book, "c", { "0xt": E })).toBe(true);
   expect(isExplained(book, "c", {})).toBe(false);
 });
@@ -58,10 +105,16 @@ it("lets one run in at a time", () => {
 it("takes over from a run that is gone, also when its process number is in use again", () => {
   const first = lock(10, OWNER); // this very process: alive
   const path = join(process.env.DEEP_STATE_DIR!, readdirSync(process.env.DEEP_STATE_DIR!)[0]);
+  const loadBookAsBefore = loadBook(10, OWNER);
   const longAgo = new Date(Date.now() - 61_000);
   utimesSync(path, longAgo, longAgo);
   const second = lock(10, OWNER);
-  // The first was only asleep: it must not send any more, nor remove the other's lock
+  const newer = loadBook(10, OWNER);
+  newer.entries.push(entry({ cost: String(30n * E) }));
+  saveBook(newer, second.check);
+  // The first was only asleep: it must not send any more, overwrite the record, nor remove the other's lock
+  expect(() => saveBook(loadBookAsBefore, first.check)).toThrow(/took over/);
+  expect(usedOf(loadBook(10, OWNER), "c")).toBe(30n * E);
   expect(first.check).toThrow(/took over/);
   first.release();
   second.check();

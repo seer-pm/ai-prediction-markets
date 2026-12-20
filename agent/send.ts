@@ -1,6 +1,7 @@
 import {
   BaseError,
   decodeEventLog,
+  isAddress,
   keccak256,
   type Address,
   type Hex,
@@ -21,7 +22,9 @@ import {
   type Chain,
 } from "./chain";
 import type { AgentContest } from "./contests";
+import { movesOnChain, usedBy } from "./history";
 import {
+  fitsNumber,
   l1Fee,
   MAX_SLIPPAGE_BPS,
   needOf,
@@ -33,7 +36,7 @@ import {
   type Situation,
   type Step,
 } from "./plan";
-import { holdingsText, isExplained, loadBook, lock, sameHoldings, saveBook, usedOf, type Book, type Entry } from "./record";
+import { emptyBook, holdingsText, isExplained, leftWallet, loadBook, lock, sameHoldings, saveBook, usedOf, type Book, type Entry } from "./record";
 import { clean, plural, say, show, showEth, Stop } from "./text";
 
 const moneyOf = (chain: Chain, contest: AgentContest, who: Address, block: Block) =>
@@ -52,14 +55,18 @@ export async function look(chain: Chain, contest: AgentContest, owner: Address):
   const block = await latestBlock(chain);
   const markets = await readMarkets(chain, contest, block);
   const tradeWallet = tradeWalletOf(chain, owner).address;
-  const [holdings, money, ownMoney, tradeWalletExists] = await Promise.all([
+  const [holdings, money, ownMoney, tradeWalletExists, sent] = await Promise.all([
     readHoldings(chain, tradeWallet, markets.flatMap((market) => market.tokens), block),
     moneyOf(chain, contest, tradeWallet, block),
     moneyOf(chain, contest, owner, block),
     hasCode(chain, tradeWallet, block),
+    sentAt(chain, owner, block),
   ]);
-  return { chain, contest, block, owner, tradeWallet, tradeWalletExists, holdings, money, ownMoney, markets };
+  return { chain, contest, block, owner, tradeWallet, tradeWalletExists, holdings, money, ownMoney, markets, sent };
 }
+
+const sentAt = (chain: Chain, owner: Address, block: Block) =>
+  ask("the wallet's transaction count", () => chain.client.getTransactionCount({ address: owner, blockNumber: block.number }));
 
 const min = (a: bigint, b: bigint) => (a < b ? a : b);
 const maxOf = (a: bigint, b: bigint) => (a > b ? a : b);
@@ -77,6 +84,7 @@ function enter(book: Book, entry: Entry, receipt: TransactionReceipt, contest: A
   entry.fee = String(receipt.gasUsed * receipt.effectiveGasPrice + BigInt(l1));
   entry.state = receipt.status === "success" ? "done" : "failed";
   delete entry.tx;
+  delete entry.unproven;
   if (entry.state === "done" && entry.kind === "markets") {
     const contestBook = (book.contests[contest.id] ??= { base: "0", holdings: {} });
     const held = Object.fromEntries(Object.entries(contestBook.holdings).map(([k, v]) => [k, BigInt(v)]));
@@ -100,8 +108,9 @@ function enter(book: Book, entry: Entry, receipt: TransactionReceipt, contest: A
   }
   // Another transaction with the same number can never happen now
   for (const other of book.entries) {
-    if (other !== entry && other.nonce === entry.nonce && other.state === "open") {
+    if (other !== entry && other.nonce === entry.nonce && (other.state === "open" || other.unproven)) {
       other.state = "replaced";
+      delete other.unproven;
       delete other.tx;
     }
   }
@@ -113,11 +122,16 @@ const RECEIPT_WAIT_MS = 90_000;
  * Finds out what became of the transactions an earlier run left open. One whose number is not used
  * yet stays open: it can still happen, until another one takes its number.
  */
-export async function settle(chain: Chain, book: Book, contest: AgentContest, owner: Address) {
+export async function settle(chain: Chain, book: Book, contest: AgentContest, owner: Address, save: () => void) {
   const tradeWallet = tradeWalletOf(chain, owner).address;
   const open = () => book.entries.filter((entry) => entry.state === "open" && entry.contest === contest.id);
   if (book.entries.some((entry) => entry.state === "open" && entry.contest !== contest.id)) {
     throw new Stop("A run in another contest was interrupted and is not finished. Finish that one first. Nothing was sent.");
+  }
+  // One that nobody saw go through may have done so after all
+  for (const entry of book.entries.filter((e) => e.unproven && e.contest === contest.id)) {
+    const receipt = await receiptOf(chain, entry.hash);
+    if (receipt) enter(book, entry, receipt, contest, tradeWallet);
   }
   const until = Date.now() + RECEIPT_WAIT_MS;
   for (let told = false; open().length; ) {
@@ -125,13 +139,11 @@ export async function settle(chain: Chain, book: Book, contest: AgentContest, ow
       const receipt = await receiptOf(chain, entry.hash);
       if (receipt) {
         enter(book, entry, receipt, contest, tradeWallet);
-        saveBook(book);
+        save();
       }
     }
     const block = await latestBlock(chain);
-    const count = await ask("the wallet's transaction count", () =>
-      chain.client.getTransactionCount({ address: owner, blockNumber: block.number }),
-    );
+    const count = await sentAt(chain, owner, block);
     const gone = open().filter((entry) => entry.nonce < count);
     if (!gone.length) return;
     if (Date.now() < until) {
@@ -142,6 +154,8 @@ export async function settle(chain: Chain, book: Book, contest: AgentContest, ow
     }
     // No receipt, but its number is used. If the trade wallet is as it was before, it did nothing.
     const now = await look(chain, contest, owner);
+    // Another node behind the same address can still be before it
+    if (now.block.number < block.number) throw new Stop("The node answers from different moments, so it can't be said what became of an earlier transaction. Nothing new was sent. Try again in a minute.");
     for (const entry of gone) {
       const { before } = entry;
       const unchanged =
@@ -154,16 +168,90 @@ export async function settle(chain: Chain, book: Book, contest: AgentContest, ow
         );
       }
       entry.state = "replaced";
+      entry.unproven = true;
       delete entry.tx;
     }
-    saveBook(book);
+    save();
   }
 }
+
+/**
+ * Whether the record knows everything this wallet did in the contest. The holdings alone don't tell:
+ * whoever bought and sold everything again, on the website or another computer, holds what they held
+ * before and is down money. So it also goes by the number of transactions the wallet ever sent, and
+ * reads the chain's history for those it has no record of. `save` keeps what it found out.
+ */
+export async function accountedFor(book: Book, at: Situation): Promise<{ ok: true } | { ok: false; used?: bigint; unread?: boolean }> {
+  const { chain, contest } = at;
+  const wallets = { tradeWallet: at.tradeWallet, owner: at.owner };
+  const record = book.contests[contest.id];
+  const seen = { nonce: at.sent, block: String(at.block.number) };
+  const all = async (): Promise<{ ok: false; used?: bigint; unread?: boolean }> => {
+    const moves = await movesOnChain(chain, contest, at.markets, wallets, BigInt(contest.fromBlock), at.block);
+    return moves ? { ok: false, used: usedBy(moves) } : { ok: false, unread: true };
+  };
+  const history = () => say("This wallet did things this script has no record of. Reading the chain's history, about a minute...");
+  if (!isExplained(book, contest.id, at.holdings)) {
+    history();
+    return all();
+  }
+  if (!record?.seen) {
+    if (at.tradeWalletExists) {
+      history();
+      const found = await all();
+      if (found.unread || found.used) return found;
+    }
+    book.contests[contest.id] = { base: record?.base ?? "0", holdings: record?.holdings ?? holdingsText(at.holdings), seen };
+    return { ok: true };
+  }
+  const known = new Set(book.entries.filter((e) => e.state === "done" || e.state === "failed").map((e) => e.nonce));
+  if (!Array.from({ length: Math.max(0, at.sent - record.seen.nonce) }, (_, i) => record.seen!.nonce + i).every((n) => known.has(n))) {
+    history();
+    const moves = await movesOnChain(chain, contest, at.markets, wallets, BigInt(record.seen.block) + 1n, at.block);
+    if (!moves) return { ok: false, unread: true };
+    const ours = new Set(book.entries.map((entry) => entry.hash));
+    if (moves.trades.some(({ hash }) => !ours.has(hash))) return all();
+    const back = moves.returned + book.entries
+      .filter((e) => e.state === "done" && moves.hashes.has(e.hash))
+      .reduce((sum, e) => sum + (e.kind === "deposit" ? BigInt(e.amount ?? 0) : e.kind === "withdraw" ? -BigInt(e.amount ?? 0) : 0n), 0n);
+    // Money the person took back on the website is back in their own wallet
+    if (back > 0n) book.entries.push(takenBack(contest, back));
+    record.seen = seen;
+  }
+  return { ok: true };
+}
+
+const takenBack = (contest: AgentContest, amount: bigint): Entry => ({
+  hash: "0x",
+  nonce: -1,
+  plan: "",
+  step: 0,
+  kind: "withdraw",
+  title: "Moved back to your own wallet outside this script",
+  contest: contest.id,
+  state: "done",
+  amount: String(amount),
+  gas: "0",
+  maxFeePerGas: "0",
+  maxPriorityFeePerGas: "0",
+  before: { money: "0", holdings: {}, exists: true },
+});
+
+const WHOLE = /^\d{1,78}$/;
+/** The only titles this script writes. A title is shown to a person or an agent, so it may say nothing else. */
+const TITLE = /^(Create your Deep trade wallet \(once\)|Move <?[\d.,]+ \w{1,12} (into your trade wallet|from the trade wallet to your own wallet)|(Trade|Sell in|Redeem) \d+ markets?(, part \d+ of \d+)?)$/;
 
 /** Refuses a plan file that is not exactly what this script would have written for this wallet. */
 export function verifyPlan(chain: Chain, contest: AgentContest, plan: Plan, owner: Address) {
   const refuse = (why: string) => new Stop(`This plan file cannot be used: ${why}. Nothing was sent. Make a new plan.`);
   if (plan.format !== 1) throw refuse("it is from another version of the script");
+  // Before any of it is shown: whoever changed the file could put a message into it
+  if (![plan.owner, plan.tradeWallet].every((who) => typeof who === "string" && isAddress(who))) throw refuse("a wallet in it is not an address");
+  const markets = plan.steps.flatMap((step) => step.markets ?? []);
+  const numbers: unknown[] = [plan.block, plan.time, plan.money, plan.expectedFee, plan.maxFee, ...Object.values(plan.holdings ?? {})];
+  for (const step of plan.steps) numbers.push(step.need, step.gas, step.amount ?? "0");
+  for (const leg of markets.flatMap(({ legs }) => legs)) numbers.push(...(leg.do === "swap" ? [leg.amountIn, leg.out, leg.minOut] : leg.do === "redeem" ? [leg.pays, ...leg.amounts] : [leg.amount]));
+  if (!numbers.every((n) => typeof n === "string" && WHOLE.test(n)) || typeof plan.slippageBps !== "number") throw refuse("an amount in it is not a number");
   if (planId(plan) !== plan.id) throw refuse("it was changed after it was made");
   if (plan.chainId !== chain.info.id || contest.chainId !== chain.info.id) throw refuse("it is for another chain");
   if (plan.owner.toLowerCase() !== owner.toLowerCase()) throw refuse(`it was made for the wallet ${plan.owner}, and the key is for ${owner}`);
@@ -176,11 +264,16 @@ export function verifyPlan(chain: Chain, contest: AgentContest, plan: Plan, owne
     withdraw: ["withdraw"],
   };
   for (const step of plan.steps) {
-    if (clean(step.title, 200) !== step.title) throw refuse("it has odd characters in it");
+    if (typeof step.title !== "string" || !TITLE.test(step.title)) throw refuse("a step in it has a title this script does not write");
     if (!allowed[plan.kind]?.includes(step.kind)) throw refuse("it has a step that does not belong in it");
     if (JSON.stringify(transactionOf(chain, contest, owner, step)) !== JSON.stringify(step.tx)) throw refuse("a transaction does not match what the plan says");
     const need = (step.markets ?? []).reduce((sum, market) => sum + needOf(market), 0n);
     if (String(need) !== step.need) throw refuse("its amounts do not add up");
+    for (const { legs, probability } of plan.kind === "trade" ? (step.markets ?? []) : []) {
+      if (typeof probability !== "number" || !(probability >= 0 && probability <= 1)) throw refuse("it trades in a market without a number of yours");
+      if (legs.some((leg) => leg.do === "swap" && leg.fee !== contest.poolFee)) throw refuse("it trades in a pool that is not the contest's own");
+      if (!fitsNumber(legs, probability)) throw refuse("it trades at a worse price than your number");
+    }
     for (const leg of (step.markets ?? []).flatMap(({ legs }) => legs)) {
       if (plan.kind !== "trade" && (leg.do === "mint" || (leg.do === "swap" && leg.action === "buy"))) throw refuse("it buys, and it should not");
       if (leg.do === "swap" && BigInt(leg.minOut) < (BigInt(leg.out) * BigInt(10_000 - plan.slippageBps)) / 10_000n) throw refuse("a trade may lose more than the slippage it names");
@@ -219,16 +312,39 @@ export async function run({
   const owner = signer.address;
   const { symbol } = contest.collateral;
   verifyPlan(chain, contest, plan, owner);
-  const held = lock(chain.info.id, owner);
+  // Only putting money in depends on the record. Whatever happened to it, a person can always get out.
+  const leaving = plan.kind !== "trade";
+  const held = lock(chain.info.id, owner, leaving);
+  let kept = true;
+  const keep = (book: Book) => {
+    if (!kept) return;
+    try {
+      saveBook(book, held.check);
+    } catch (error) {
+      held.check();
+      if (!leaving) throw error;
+      kept = false;
+      say(`${(error as Error).message}\nThis is not a trade, so it goes on without it. The next trade asks how much of the limit is used.`);
+    }
+  };
   try {
-    const book = loadBook(chain.info.id, owner);
+    let book: Book;
+    try {
+      book = loadBook(chain.info.id, owner);
+    } catch (error) {
+      if (!leaving) throw error;
+      kept = false; // and the file is left as it is
+      book = emptyBook(chain.info.id, owner);
+      say("The record of earlier runs cannot be read. This is not a trade, so it goes on without it.");
+    }
     try {
       await execute(book);
     } finally {
       account(plan, book, chain, symbol);
-      if (plan.kind !== "withdraw") {
+      if (plan.kind === "trade" || (kept && plan.kind !== "withdraw")) {
         say(`\nNet ${symbol} in this contest now: ${show(usedOf(book, contest.id))}${limit === undefined ? "" : ` of your limit of ${show(limit)}`}.`);
       }
+      if (plan.kind === "trade") say(`Net ${symbol} moved out of your own wallet for it: ${show(leftWallet(book, contest.id))}.`);
       say(`Network fees paid for this plan: ${showEth(feesOf(book))}.`);
       const idle = await latestBlock(chain).then((block) => moneyOf(chain, contest, plan.tradeWallet, block)).catch(() => 0n);
       if (idle > 0n) say(`Not in use in the trade wallet: ${show(idle)} ${symbol}. A later plan uses it first; withdraw moves it to your own wallet.`);
@@ -251,17 +367,30 @@ export async function run({
     }
   }
 
-  function checkLimit(book: Book, need: bigint) {
-    if (plan.kind !== "trade") return;
+  /** `need`: what the trades can still take. `deposit`: what is still to leave the person's own wallet. */
+  function checkLimit(book: Book, need: bigint, deposit: bigint) {
+    if (leaving) return;
     if (limit === undefined) throw new Stop("A run that trades needs --limit.");
     const used = usedOf(book, contest.id);
     if (used + need > limit) {
       throw new Stop(`This would go over the limit: ${show(used)} ${symbol} is in this contest already, the plan can take ${show(need)} more, and the limit is ${show(limit)}. Nothing more was sent.`);
     }
+    const out = leftWallet(book, contest.id);
+    if (deposit > 0n && out + deposit > limit) {
+      throw new Stop(`This would go over the limit: ${show(out)} ${symbol} has left your own wallet for this contest already, the plan moves ${show(deposit)} more, and the limit is ${show(limit)}. Nothing more was sent. Make a new plan; it will say what to do.`);
+    }
+  }
+
+  /** Between the two wallets only what the plan counted on: more there means an earlier deposit arrived after all. */
+  function checkMoney(money: bigint, so: string) {
+    if (money > BigInt(plan.money)) {
+      throw new Stop(`The trade wallet holds ${show(money)} ${symbol} now, more than when the plan was made (${show(BigInt(plan.money))}), so moving more there could pass your limit. ${so} Make a new plan: it uses what is there first.`);
+    }
   }
 
   async function execute(book: Book) {
-    await settle(chain, book, contest, owner);
+    if (leaving) await settleQuickly(book);
+    else await settle(chain, book, contest, owner, () => keep(book));
     const done = new Set(book.entries.filter((e) => e.plan === plan.id && e.state === "done").map((e) => e.step));
     if (done.size === plan.steps.length) {
       say("This plan was already carried out. Nothing was sent.");
@@ -270,12 +399,17 @@ export async function run({
     const so = done.size ? "Nothing more was sent." : "Nothing was sent.";
     const at = await look(chain, contest, owner);
     checkAge(at.block);
-    const closed = plan.kind === "trade" && closedReason(contest, at.markets, at.block.timestamp);
+    const closed = !leaving && closedReason(contest, at.markets, at.block.timestamp);
     if (closed) throw new Stop(`${contest.title} takes no new trades: ${closed}. ${so}`);
-    // Only putting money in needs this: whatever the record says, a person can always sell and leave
-    const explained = isExplained(book, contest.id, at.holdings);
-    if (plan.kind === "trade" && !explained) {
-      throw new Stop(`The trade wallet's tokens in this contest are not what the script's record says: they were traded somewhere else. ${so} Make a new plan; it will say what to do.`);
+    if (!leaving) {
+      if (!(await accountedFor(book, at)).ok) {
+        throw new Stop(`This wallet traded in this contest in a way the script's record does not know: on the website, on another computer, or before the record was lost. ${so} Make a new plan; it will say what to do.`);
+      }
+      keep(book);
+      const late = book.entries.find((e) => e.state === "open" && e.plan !== plan.id && e.nonce > at.sent);
+      if (late) {
+        throw new Stop(`An earlier transaction of this script can still go out later, and is not counted yet: "${late.title}", number ${late.nonce} of this wallet, which is now at ${at.sent}. A node gave a wrong number then. ${so} Selling and withdrawing still work. To trade, use another node, or wait until this wallet has sent that many transactions.`);
+      }
     }
     const left = plan.steps.map((step, index) => ({ step, index })).filter(({ index }) => !done.has(index));
     const marketsLeft = left.flatMap(({ step }) => step.markets ?? []);
@@ -291,8 +425,11 @@ export async function run({
 
     // The whole rest of the plan against the limit and the balances, before anything goes out
     const toCome = left.reduce((sum, { step }) => sum + BigInt(step.need), 0n);
-    checkLimit(book, toCome);
     const deposit = left.reduce((sum, { step }) => sum + (step.kind === "deposit" ? BigInt(step.amount!) : 0n), 0n);
+    checkLimit(book, toCome, deposit);
+    // One that is signed already is sent as it is, or finds its number used
+    const signed = (index: number) => book.entries.some((e) => e.plan === plan.id && e.step === index && e.state === "open");
+    if (left.some(({ step, index }) => step.kind === "deposit" && !signed(index))) checkMoney(at.money, so);
     if (deposit > at.ownMoney) {
       throw new Stop(`Your wallet holds ${show(at.ownMoney)} ${symbol}, and this plan needs ${show(deposit)}. ${so} Send ${symbol} on ${chain.info.name} to ${owner}, or plan with a lower limit.`);
     }
@@ -312,8 +449,6 @@ export async function run({
       throw new Stop(`Prices moved since the plan was made, beyond the ${plan.slippageBps / 100}% it allows, in ${plural(worse.length, "market")}:\n  - ${list}${worse.length > 10 ? `\n  - and ${worse.length - 10} more` : ""}\n${so} Make a new plan.`);
     }
 
-    // Tokens the record can't explain stay unexplained, so a later plan still asks about them
-    if (explained) book.contests[contest.id] ??= { base: "0", holdings: holdingsText(at.holdings) };
     const tokens = at.markets.flatMap((market) => market.tokens);
     for (const { step, index } of left) await send(book, step, index, tokens);
   }
@@ -328,7 +463,7 @@ export async function run({
       // On disk before it is on the network. If this fails, nothing goes out.
       book.entries.push(entry);
       try {
-        saveBook(book);
+        keep(book);
       } catch (error) {
         book.entries.pop();
         throw error;
@@ -347,22 +482,27 @@ export async function run({
 
   async function prepare(book: Book, step: Step, index: number, tag: string, tokens: Address[]): Promise<Entry> {
     const gas = await estimate(step, tag);
-    const block = await latestBlock(chain);
-    checkAge(block);
-    checkLimit(book, step.kind === "deposit" ? BigInt(step.amount!) : BigInt(step.need));
     const gasLimit = min((gas * 125n) / 100n, chain.info.maxTxGas);
-    const count = (blockTag: "latest" | "pending") =>
-      ask("the wallet's transaction count", () => chain.client.getTransactionCount({ address: owner, blockTag }));
-    const [next, pending, money, holdings, exists] = await Promise.all([
-      count("latest"),
-      count("pending"),
+    const { block, nonce } = await numberFor(book);
+    checkAge(block);
+    const toCome = plan.steps.filter((_, i) => i >= index).reduce((sum, { need }) => sum + BigInt(need), 0n);
+    checkLimit(book, toCome, step.kind === "deposit" ? BigInt(step.amount!) : 0n);
+    const [pending, money, holdings, exists, markets] = await Promise.all([
+      ask("the wallet's transaction count", () => chain.client.getTransactionCount({ address: owner, blockTag: "pending" })),
       moneyOf(chain, contest, plan.tradeWallet, block),
       readHoldings(chain, plan.tradeWallet, tokens, block),
       hasCode(chain, plan.tradeWallet, block),
+      leaving ? [] : readMarkets(chain, contest, block),
     ]);
-    // A node behind the others can still give the number our last transaction used
-    const last = Math.max(-1, ...book.entries.filter((e) => e.state === "done" || e.state === "failed").map((e) => e.nonce));
-    const nonce = Math.max(next, last + 1);
+    // All of this was read at the block the number comes from. Any other transaction of this wallet
+    // after that block uses the number up, so ours can only happen if all of it is still true.
+    if (!leaving) {
+      const so = `"${step.title}" was not sent.`;
+      const closed = closedReason(contest, markets, block.timestamp);
+      if (closed) throw new Stop(`${contest.title} takes no new trades: ${closed}. ${so}`);
+      if (step.kind === "deposit") checkMoney(money, so);
+      if (!isExplained(book, contest.id, holdings)) throw new Stop(`The trade wallet's tokens changed while this was running: something else trades with it. ${so} Make a new plan; it will say what to do.`);
+    }
     const rivals = book.entries.filter((e) => e.state === "open" && e.nonce === nonce);
     if (pending > nonce && !rivals.length) {
       throw new Stop("Another transaction from this wallet is on its way, sent by something else. Wait for it, then run again.");
@@ -378,9 +518,42 @@ export async function run({
       title: step.title,
       contest: contest.id,
       state: "open",
+      amount: step.amount ?? step.need,
       before: { money: String(money), holdings: holdingsText(holdings), exists },
       ...bare,
     };
+  }
+
+  /** The wallet's next transaction number, and the block it was read at. */
+  async function numberFor(book: Book) {
+    // Numbers of this wallet that are used for certain: a node behind the others can still give one of those
+    const known = new Set(book.entries.filter((e) => e.state === "done" || e.state === "failed").map((e) => e.nonce));
+    const last = Math.max(-1, ...known);
+    for (let attempt = 0; ; attempt++) {
+      const block = await latestBlock(chain);
+      const next = await sentAt(chain, owner, block);
+      if (next > last) {
+        const from = book.contests[contest.id]?.seen?.nonce;
+        for (let n = from ?? next; !leaving && n < next; n++) {
+          if (!known.has(n)) throw new Stop("This wallet sent a transaction that is not from this run while it was going on. Nothing more was sent. Make a new plan; it will say what to do.");
+        }
+        return { block, nonce: next };
+      }
+      if (attempt >= 20) {
+        if (leaving) return { block, nonce: last + 1 };
+        throw new Stop("The node is behind: it does not know the last transaction of this wallet yet. Nothing more was sent. Try again in a minute.");
+      }
+      await wait(1_500);
+    }
+  }
+
+  /** One look for what is still open. A person who is leaving does not wait for an answer. */
+  async function settleQuickly(book: Book) {
+    for (const entry of book.entries.filter((e) => e.state === "open" && e.contest === contest.id)) {
+      const receipt = await receiptOf(chain, entry.hash);
+      if (receipt) enter(book, entry, receipt, contest, plan.tradeWallet);
+    }
+    keep(book);
   }
 
   /** Asks the node to run the step now, which checks every minimum in it, and says what it costs. */
@@ -466,7 +639,7 @@ export async function run({
         const receipt = await receiptOf(chain, candidate.hash);
         if (!receipt) continue;
         enter(book, candidate, receipt, contest, plan.tradeWallet);
-        saveBook(book);
+        keep(book);
         if (candidate !== entry) throw new Stop("An earlier transaction of this wallet went through instead of this one. Make a new plan: it will start from what you hold now.");
         for (let i = 0; i < 10 && (await latestBlock(chain)).number < receipt.blockNumber; i++) await wait(1_000);
         return;

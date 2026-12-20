@@ -22,6 +22,11 @@ export interface Entry {
   contest: string;
   /** open: may have been sent, outcome not known yet. replaced: can never happen any more. */
   state: "open" | "done" | "failed" | "replaced";
+  /**
+   * A "replaced" one that only the node's word speaks for: its number is used, but nobody has seen by
+   * what. It counts as if it went through, since a dishonest node could still bring it out.
+   */
+  unproven?: boolean;
   /** Kept only while open, to send the very same transaction again. */
   tx?: Tx;
   gas: string;
@@ -29,6 +34,8 @@ export interface Entry {
   maxPriorityFeePerGas: string;
   /** The trade wallet just before: if this is unchanged after the number was used, it did nothing. */
   before: { money: string; holdings: Record<string, string>; exists: boolean };
+  /** The collateral it moves: between the two wallets, or at most from the trade wallet into markets. */
+  amount?: string;
   /** Collateral that went into the contest; negative when it came out. */
   cost?: string;
   fee?: string;
@@ -45,6 +52,11 @@ export interface Book {
       base: string;
       /** The contest's tokens in the trade wallet after the last thing recorded. */
       holdings: Record<string, string>;
+      /**
+       * Up to here everything this wallet ever sent is accounted for: how many transactions it had
+       * sent, and at which block. Missing: never looked at.
+       */
+      seen?: { nonce: number; block: string };
     }
   >;
   entries: Entry[];
@@ -54,9 +66,11 @@ export const stateDir = () => process.env.DEEP_STATE_DIR || join(homedir(), ".de
 const nameOf = (chainId: number, owner: Address) => `${chainId}-${owner.toLowerCase()}`;
 export const bookPath = (chainId: number, owner: Address) => join(stateDir(), `${nameOf(chainId, owner)}.json`);
 
+export const emptyBook = (chainId: number, owner: Address): Book => ({ format: 1, chainId, owner, contests: {}, entries: [] });
+
 export function loadBook(chainId: number, owner: Address): Book {
   const path = bookPath(chainId, owner);
-  if (!existsSync(path)) return { format: 1, chainId, owner, contests: {}, entries: [] };
+  if (!existsSync(path)) return emptyBook(chainId, owner);
   try {
     const book = JSON.parse(readFileSync(path, "utf8")) as Book;
     if (book.format !== 1 || book.chainId !== chainId || book.owner.toLowerCase() !== owner.toLowerCase() || !Array.isArray(book.entries)) throw new Error();
@@ -69,20 +83,34 @@ export function loadBook(chainId: number, owner: Address): Book {
 
 const pause = (ms: number) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
-/** Whole or not at all: a full disk or a crash leaves the old record as it was. */
-export function saveBook(book: Book) {
+/** All of it: one call can write only a part, such as on a disk that is nearly full. */
+function writeAll(file: number, text: string) {
+  const bytes = Buffer.from(text);
+  for (let at = 0; at < bytes.length; ) {
+    const written = writeSync(file, bytes, at);
+    if (!(written > 0)) throw Object.assign(new Error("nothing written"), { code: "ENOSPC" });
+    at += written;
+  }
+}
+
+/**
+ * Whole or not at all: a full disk or a crash leaves the old record as it was. `mine` stops it when
+ * another run has taken over in the meantime, whose newer record this one would overwrite.
+ */
+export function saveBook(book: Book, mine: () => void) {
   const path = bookPath(book.chainId, book.owner);
   const draft = `${path}.${process.pid}.tmp`;
   try {
     mkdirSync(stateDir(), { recursive: true });
     const file = openSync(draft, "w", 0o600);
     try {
-      writeSync(file, JSON.stringify(book, null, 1));
+      writeAll(file, JSON.stringify(book, null, 1));
       fsyncSync(file);
     } finally {
       closeSync(file);
     }
     for (let attempt = 0; ; attempt++) {
+      mine();
       try {
         renameSync(draft, path);
         break;
@@ -93,6 +121,12 @@ export function saveBook(book: Book) {
       }
     }
   } catch (error) {
+    try {
+      unlinkSync(draft);
+    } catch {
+      // it was never made
+    }
+    if (error instanceof Stop) throw error;
     throw new Stop(`The record of this run could not be saved (${(error as NodeJS.ErrnoException).code ?? "error"}): ${path}`);
   }
 }
@@ -116,13 +150,22 @@ export interface Lock {
   release: () => void;
 }
 
-/** One run at a time per wallet on this computer. */
-export function lock(chainId: number, owner: Address): Lock {
+/**
+ * One run at a time per wallet on this computer. With `optional`, a folder that cannot be written to
+ * is no reason to stop: a person must be able to leave a contest with a full disk too.
+ */
+export function lock(chainId: number, owner: Address, optional = false): Lock {
   const path = join(stateDir(), `${nameOf(chainId, owner)}.lock`);
   const me = `${process.pid} ${randomUUID()}`;
   const take = (file: string) => {
     const handle = openSync(file, "wx");
-    writeSync(handle, me);
+    try {
+      writeAll(handle, me);
+    } catch (error) {
+      closeSync(handle);
+      unlinkSync(file);
+      throw error;
+    }
     closeSync(handle);
   };
   const busy = () => new Stop(`Another run for this wallet is going on right now. Wait for it to finish. Nothing was sent by this one.\n(If it was cut off just now, try again in a minute.)`);
@@ -131,6 +174,7 @@ export function lock(chainId: number, owner: Address): Lock {
     mkdirSync(stateDir(), { recursive: true });
     take(path);
   } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "EEXIST" && optional) return { check: () => {}, release: () => {} };
     if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw new Stop(`Cannot write to ${stateDir()}: ${(error as NodeJS.ErrnoException).code}`);
     // Left behind by a run that was killed? Only one process may decide that, hence the second file.
     const deciding = `${path}.takeover`;
@@ -179,13 +223,33 @@ export function lock(chainId: number, owner: Address): Lock {
 export const holdingsText = (holdings: Holdings) =>
   Object.fromEntries(Object.entries(holdings).filter(([, v]) => v !== 0n).map(([k, v]) => [k, String(v)]));
 
-/** Net collateral this contest has taken so far. Never below zero: a profit does not raise the limit. */
-export function usedOf(book: Book, contest: string): bigint {
-  const total = book.entries
-    .filter((entry) => entry.contest === contest && entry.state === "done")
-    .reduce((sum, entry) => sum + BigInt(entry.cost ?? 0), BigInt(book.contests[contest]?.base ?? 0));
-  return total > 0n ? total : 0n;
-}
+/** Adds up in order and never goes below zero, so money that came back cannot raise the limit later. */
+export const runningTotal = (start: bigint, amounts: bigint[]) =>
+  amounts.reduce((sum, amount) => (sum + amount > 0n ? sum + amount : 0n), start);
+
+const counted = (entry: Entry) => entry.state === "done" || (entry.state === "replaced" && entry.unproven);
+
+/** Net collateral this contest has taken so far. A profit does not raise the limit. */
+export const usedOf = (book: Book, contest: string): bigint =>
+  runningTotal(
+    BigInt(book.contests[contest]?.base ?? 0),
+    book.entries
+      .filter((entry) => entry.contest === contest && entry.kind === "markets" && counted(entry))
+      .map((entry) => BigInt((entry.unproven ? entry.amount : entry.cost) ?? 0)),
+  );
+
+/**
+ * Net collateral that left the person's own wallet for this contest. It is held against the same
+ * limit, apart from what the markets took: whatever happens in the trade wallet, this is the money
+ * the person can lose.
+ */
+export const leftWallet = (book: Book, contest: string): bigint =>
+  runningTotal(
+    BigInt(book.contests[contest]?.base ?? 0),
+    book.entries
+      .filter((entry) => entry.contest === contest && counted(entry))
+      .map((entry) => (entry.kind === "deposit" ? BigInt(entry.amount ?? 0) : entry.kind === "withdraw" && !entry.unproven ? -BigInt(entry.amount ?? 0) : 0n)),
+  );
 
 /** A hundredth of a token: anyone can send a speck to a wallet, and that must not stop a run. */
 export const SPECK = 10n ** 16n;
@@ -202,10 +266,10 @@ export const isExplained = (book: Book, contest: string, holdings: Holdings) =>
   sameHoldings(book.contests[contest]?.holdings ?? {}, holdings);
 
 /**
- * Starts the contest's record again from what the person says is used. Transactions still open are
- * set aside: whatever they did is part of what the person just told us.
+ * Starts the contest's record again from what the person says is used. A transaction that can still
+ * go out stays in it: what it does is not part of what the person just told us.
  */
-export function restate(book: Book, contest: string, used: bigint, holdings: Holdings) {
-  book.entries = book.entries.filter((entry) => entry.contest !== contest);
-  book.contests[contest] = { base: String(used), holdings: holdingsText(holdings) };
+export function restate(book: Book, contest: string, used: bigint, at: { holdings: Holdings; sent: number; block: { number: bigint } }) {
+  book.entries = book.entries.filter((entry) => entry.contest !== contest || (entry.state === "open" && entry.nonce >= at.sent));
+  book.contests[contest] = { base: String(used), holdings: holdingsText(at.holdings), seen: { nonce: at.sent, block: String(at.block.number) } };
 }

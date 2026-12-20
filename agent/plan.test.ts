@@ -3,7 +3,7 @@ import { parseUnits } from "viem";
 import { getSellAllZcashQuotes, getSellFromBalanceZcashQuotes, type ZcashLegQuoter } from "@/lib/trade/planZcashQuotes";
 import type { ZcashTableData } from "@/types";
 import type { Market } from "./chain";
-import { exactSale, swapLegs } from "./plan";
+import { exactSale, fitsNumber, swapLegs, type Leg } from "./plan";
 
 const tokens = [1, 2, 3].map((n) => `0x${String(n).repeat(40)}`) as Market["tokens"];
 const market = { id: "0x0a", number: 1, project: "A", tokens } as unknown as Market;
@@ -64,5 +64,26 @@ describe("a sale of everything", () => {
     expect(exactSale(held / 2n, held)).toBe(held / 2n);
     expect(exactSale(held - 10n ** 9n, held)).toBe(held - 10n ** 9n);
     expect(() => swapLegs([{ swapType: "sell", sellToken: tokens[0], sellAmount: String(held + 10n ** 9n), value: 1n } as never], market, { YES: held, NO: 0n }, 50)).toThrow(/more YES/);
+  });
+});
+
+describe("a trade fits the person's number", () => {
+  const E = 10n ** 18n;
+  const leg = (action: "buy" | "sell", side: "YES" | "NO", amountIn: number, least: number) =>
+    ({ do: "swap", action, side, fee: 100, amountIn: String(BigInt(amountIn * 1000) * (E / 1000n)), out: String(BigInt(Math.round(least * 1e6)) * (E / 10n ** 6n)), minOut: String(BigInt(Math.round(least * 1e6)) * (E / 10n ** 6n)) }) as Leg;
+  it.each([
+    ["sells No at its worth", leg("sell", "NO", 10, 9.5), true],
+    ["sells No for a cent less", leg("sell", "NO", 10, 9.49), false],
+    ["sells No at half its worth", leg("sell", "NO", 10, 4.9), false],
+    ["sells Yes for more than its worth", leg("sell", "YES", 10, 0.8), true],
+    ["sells Yes for less", leg("sell", "YES", 10, 0.4), false],
+    ["buys Yes at its worth", leg("buy", "YES", 0.5, 10), true],
+    ["buys Yes for a cent more", leg("buy", "YES", 0.51, 10), false],
+    ["buys No for less than its worth", leg("buy", "NO", 5, 10), true],
+    ["makes a full set", { do: "mint", amount: String(E) } as Leg, true],
+  ])("%s", (_, trade, fits) => {
+    // The person says 5%: a Yes is worth 0.05 to them and a No 0.95
+    expect(fitsNumber([trade], 0.05)).toBe(fits);
+    expect(fitsNumber([leg("sell", "NO", 1, 0.96), trade], 0.05)).toBe(fits);
   });
 });

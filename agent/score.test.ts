@@ -71,6 +71,17 @@ it("says why when the site refuses, and stores nothing", async () => {
   expect(store.written).toEqual([]);
 });
 
+it("says what is wrong: an address it does not take, or a site that does not answer", async () => {
+  const local = process.env.DEEP_SITE_URL;
+  const signer = privateKeyToAccount(generatePrivateKey());
+  process.env.DEEP_SITE_URL = "https://example.com";
+  await expect(submitScore(contest, rows, signer)).rejects.toThrow(/DEEP_SITE_URL can only be an address on this computer/);
+  process.env.DEEP_SITE_URL = "http://127.0.0.1:9";
+  await expect(submitScore(contest, rows, signer)).rejects.toThrow(/^The address in DEEP_SITE_URL did not answer/);
+  process.env.DEEP_SITE_URL = local;
+  expect(store.written).toEqual([]);
+});
+
 it("sends numbers nowhere but to the site, or to this computer in a test", () => {
   const local = process.env.DEEP_SITE_URL;
   for (const other of ["https://example.com", "http://127.0.0.1.example.com", "http://localhost@example.com"]) {

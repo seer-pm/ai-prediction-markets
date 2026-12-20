@@ -285,3 +285,105 @@ export async function numbersFrom(who, probability) {
   const lines = who.read('template.csv').trim().split('\n').slice(1);
   return `project,probability\n${lines.map((line, i) => `${line}${probability(i) ?? ''}`).join('\n')}\n`;
 }
+
+// --- other people on the chain ---------------------------------------------------------------------
+
+const ROUTER = '0x179d8F8c811B8C759c33809dbc6c5ceDc62D05DD';
+const SWAP = '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45';
+const REALITY = '0x0eF940F7f053a2eF5D6578841072488aF0c7d89A';
+const POSITIONS = '0xC36442b4a4522E871399CD717aBDD847Ab11FE88';
+const FACTORY = '0x1F98431c8aD98523631AE4a59f267346ea31F984';
+const others = parseAbi([
+  'function approve(address,uint256)',
+  'function transfer(address,uint256)',
+  'function splitPosition(address,address,uint256)',
+  'function exactInputSingle((address tokenIn,address tokenOut,uint24 fee,address recipient,uint256 amountIn,uint256 amountOutMinimum,uint160 sqrtPriceLimitX96))',
+  'function createAndInitializePoolIfNecessary(address,address,uint24,uint160) payable returns (address)',
+  'function mint((address token0,address token1,uint24 fee,int24 tickLower,int24 tickUpper,uint256 amount0Desired,uint256 amount1Desired,uint256 amount0Min,uint256 amount1Min,address recipient,uint256 deadline)) payable',
+  'function submitAnswer(bytes32,bytes32,uint256) payable',
+  'function resolve(address)',
+  'function batchExecute((address to, bytes data)[])',
+]);
+export const call = (functionName, args) => encodeFunctionData({ abi: others, functionName, args });
+const isToken0 = (token) => token.toLowerCase() < SUSDS.toLowerCase();
+const sqrtX96 = (price) => BigInt(Math.floor(Math.sqrt(price) * 2 ** 48)) * 2n ** 48n;
+
+/** The price of a token, and how deep the pool is, in each of its pools. */
+export async function poolsOf(chain, token) {
+  const found = [];
+  for (const fee of [100, 500, 3000, 10000]) {
+    const pool = await chain.client.readContract({ address: FACTORY, abi: parseAbi(['function getPool(address,address,uint24) view returns (address)']), functionName: 'getPool', args: [token, SUSDS, fee] });
+    if (!BigInt(pool)) continue;
+    const at = { address: pool, abi: parseAbi(['function liquidity() view returns (uint128)', 'function slot0() view returns (uint160,int24,uint16,uint16,uint16,uint8,bool)']) };
+    const [sqrt] = await chain.client.readContract({ ...at, functionName: 'slot0' });
+    const raw = (Number(sqrt) / 2 ** 96) ** 2;
+    found.push({ fee, pool, liquidity: Number(await chain.client.readContract({ ...at, functionName: 'liquidity' })) / 1e18, price: isToken0(token) ? raw : 1 / raw });
+  }
+  return found;
+}
+
+/** Somebody with money who trades, or tries something. */
+export async function stranger(chain, susds = 5000) {
+  const who = person(chain.url);
+  await chain.fund(who.address, { susds: units(susds), eth: 10n ** 18n });
+  const send = async (to, data, value) => assert.equal((await chain.as(who.address, to, data, value)).status, 'success', 'the stranger could do it');
+  const swap = async (tokenIn, tokenOut, amountIn, limit = 0n) => {
+    await send(tokenIn, call('approve', [SWAP, amountIn]));
+    await send(SWAP, call('exactInputSingle', [{ tokenIn, tokenOut, fee: 100, recipient: who.address, amountIn, amountOutMinimum: 0n, sqrtPriceLimitX96: limit }]));
+  };
+  return {
+    address: who.address,
+    clean: who.clean,
+    send,
+    sell: (token, amount) => swap(token, SUSDS, amount),
+    /** Buys until the token costs `price`. */
+    buyTo: (token, price, most = 2000) => swap(SUSDS, token, units(most), sqrtX96(isToken0(token) ? price : 1 / price)),
+    /** Full sets of a market, one sUSDS each. */
+    mint: async (market, amount) => {
+      await send(SUSDS, call('approve', [ROUTER, units(amount)]));
+      await send(ROUTER, call('splitPosition', [SUSDS, market, units(amount)]));
+    },
+    /**
+     * A pool of their own in an unused tier, at a price they made up, deep in one narrow spot. `parked`:
+     * money on one side far from the price, which the pool then "holds" and they can take out again.
+     */
+    fakePool: async (token, price, liquidity, parked = 0) => {
+      const [fee, spacing] = [500, 10];
+      const [token0, token1] = isToken0(token) ? [token, SUSDS] : [SUSDS, token];
+      const tick = Math.floor(Math.log(isToken0(token) ? price : 1 / price) / Math.log(1.0001) / spacing) * spacing;
+      const at = (t) => 1.0001 ** (t / 2);
+      const middle = at(tick + spacing / 2);
+      await send(POSITIONS, call('createAndInitializePoolIfNecessary', [token0, token1, fee, sqrtX96(middle ** 2)]));
+      for (const t of [token0, token1]) await send(t, call('approve', [POSITIONS, 2n ** 255n]));
+      const { timestamp } = await chain.client.getBlock();
+      const add = (tickLower, tickUpper, amount0Desired, amount1Desired) =>
+        send(POSITIONS, call('mint', [{ token0, token1, fee, tickLower, tickUpper, amount0Desired, amount1Desired, amount0Min: 0n, amount1Min: 0n, recipient: who.address, deadline: timestamp + 10_000n }]));
+      const near = (n) => units(n * 1.001 + 0.00001);
+      await add(tick, tick + spacing, near(liquidity * (1 / middle - 1 / at(tick + spacing))), near(liquidity * (middle - at(tick))));
+      if (parked) {
+        const far = token0 === SUSDS ? tick + 100 * spacing : tick - 100 * spacing;
+        await add(far, far + spacing, token0 === SUSDS ? units(parked) : 0n, token0 === SUSDS ? 0n : units(parked));
+      }
+    },
+  };
+}
+
+/** Somebody answers a market's question on Reality. 0 is Yes. */
+export async function answer(chain, market, result = 0n) {
+  const other = await stranger(chain, 1);
+  const [question] = await chain.client.readContract({ address: market, abi: parseAbi(['function questionsIds() view returns (bytes32[])']), functionName: 'questionsIds' });
+  await other.send(REALITY, call('submitAnswer', [question, `0x${result.toString(16).padStart(64, '0')}`, 0n]), 10n ** 16n);
+  other.clean();
+}
+
+/** Makes answered markets final. */
+export async function resolve(chain, markets) {
+  await chain.rpc('evm_increaseTime', [5 * 24 * 3600]);
+  await chain.rpc('evm_mine');
+  const other = await stranger(chain, 1);
+  for (const market of markets) {
+    const proxy = await chain.client.readContract({ address: market, abi: parseAbi(['function realityProxy() view returns (address)']), functionName: 'realityProxy' });
+    await other.send(proxy, call('resolve', [market]));
+  }
+  other.clean();
+}

@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { parseZcashCSV } from "@/utils/csvParser";
 import { ZCASH_ROUNDS } from "@/utils/zcashRounds";
 import { checkFile } from "./check";
-import { clean, hide, readAmount, redact, show } from "./text";
+import { clean, hide, looksLikeKey, readAmount, redact, show } from "./text";
 
 const [a, b] = ZCASH_ROUNDS["zcash-q4"].markets.map((market) => market.title);
 const check = (...lines: string[]) => checkFile(["project,probability", ...lines].join("\n"), "zcash-q4");
@@ -42,6 +42,13 @@ it("prints no secret and no RPC address", () => {
   const line = redact(`key ${"c0ffee".repeat(10)} at https://node.example/v2/SECRET and wss://x.example/SECRET see https://deep.seer.pm/x`);
   expect(line).toBe("key [hidden] at [address hidden] and [address hidden] see https://deep.seer.pm/x");
   expect(redact("https://deep.seer.pm.evil.example/SECRET https://deep.seer.pm@evil.example/SECRET")).toBe("[address hidden] [address hidden]");
+});
+
+it("knows a key by its length, with whatever is around or in it, and lets addresses pass", () => {
+  const key = "0123456789abcdef".repeat(4);
+  for (const text of [key, `0x${key}`, ` ${key} `, `"0x${key}"`, `--key-env=${key.toUpperCase()}`, `${key.slice(0, 20)} ${key.slice(20)}`, `x${key}y`, key.slice(1), `${key}0`]) expect(looksLikeKey(text)).toBe(true);
+  const { markets } = ZCASH_ROUNDS["zcash-q4"];
+  for (const text of ["plan", "--limit", "50.123456789012345678", "deep-trade-0123abcd.json", ...markets.flatMap(({ title, address }) => [title, address, `--address=${address}`])]) expect(looksLikeKey(text)).toBe(false);
 });
 
 it("prints names from outside as plain text", () => {

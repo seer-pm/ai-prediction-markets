@@ -15,6 +15,11 @@ export interface AgentContest {
   collateral: { address: Address; symbol: string; decimals: number };
   /** Where the outcomes trade. Only "uniswap-v3" is known today. */
   pool: string;
+  /**
+   * The fee tier its pools were made in, in millionths. Uniswap allows one pool per pair and tier, so
+   * this names each market's own pools; a pool anyone else makes in another tier sets no price here.
+   */
+  poolFee: number;
   /** How the markets are built. Only "yes-no" is known today: independent Yes/No markets. */
   shape: string;
   /** The ballot, with the markets' addresses and names. */
@@ -39,6 +44,7 @@ export const CONTESTS: readonly AgentContest[] = [
       decimals: 18,
     },
     pool: "uniswap-v3",
+    poolFee: 100,
     shape: "yes-no",
     round: "zcash-q4",
     closes: "2026-12-29T20:00:00Z",

@@ -56,10 +56,17 @@ export async function connect(chainId: number, rpcUrl: string | undefined): Prom
   const info = CHAINS[chainId];
   if (!info) throw new Stop(`This script does not know chain ${chainId} yet, so it cannot trade there.`);
   const rpc = rpcUrl || info.rpc;
-  if (rpcUrl) hide(rpcUrl);
+  if (rpcUrl) {
+    hide(rpcUrl);
+    // An error can quote the part that holds the key without the rest
+    for (const part of rpcUrl.split(/[/?&=#:@]+/)) if (part.length >= 16) hide(part);
+  }
   const client = createPublicClient({
     chain: viemChain(info),
-    transport: http(rpc, { timeout: 20_000, retryCount: 6, retryDelay: 400 }),
+    // Nothing the node answers may send this script to another address: no redirects, and no "ask
+    // there instead" (EIP-3668), which viem follows unless told not to
+    transport: http(rpc, { timeout: 20_000, retryCount: 6, retryDelay: 400, fetchOptions: { redirect: "error" } }),
+    ccipRead: false,
     batch: { multicall: { batchSize: 4_096, wait: 10 } },
   }) as PublicClient;
   const actual = await ask(`connect to ${info.name}`, () => client.getChainId());
@@ -204,15 +211,15 @@ interface Pool {
  * tokens can not get in. `site` is each pool as the website's maths takes it.
  */
 export interface Pools {
-  /** Pools with money in them, per lowercase token. */
+  /** Pools with money in them, per lowercase token: the contest's own first. */
   open: Record<string, Pool[]>;
-  /** The deepest pool of a token, with its ticks between the price and every target given. */
+  /** The contest's own pool of a token, with its ticks between the price and every target given. */
   site: Record<string, { pool: PoolInfo; price: number } | undefined>;
 }
 
 const tickOf = (price: number) => Math.log(price) / Math.log(1.0001);
 
-/** The deepest pool's price for each token, before any target is known. */
+/** Every pool there is for each token, before any target is known. */
 async function readOpenPools(chain: Chain, contest: AgentContest, tokens: Address[], block: Block) {
   if (contest.pool !== "uniswap-v3") throw new Stop(`${contest.title} trades in "${clean(contest.pool, 40)}" pools, a type this script does not know yet. Nothing was planned.`);
   const collateral = contest.collateral.address;
@@ -241,7 +248,8 @@ async function readOpenPools(chain: Chain, contest: AgentContest, tokens: Addres
   );
   const open: Record<string, Pool[]> = {};
   for (const pool of states) if (pool.liquidity > 0n) (open[pool.token] ??= []).push(pool);
-  for (const pools of Object.values(open)) pools.sort((a, b) => (b.liquidity > a.liquidity ? 1 : b.liquidity < a.liquidity ? -1 : 0));
+  const own = (pool: Pool) => Number(pool.fee === contest.poolFee);
+  for (const pools of Object.values(open)) pools.sort((a, b) => own(b) - own(a));
   return open;
 }
 
@@ -258,8 +266,9 @@ export async function readPools(
 ): Promise<Pools> {
   const collateral = contest.collateral.address.toLowerCase() as Address;
   const open = await readOpenPools(chain, contest, markets.flatMap(({ tokens }) => [tokens[YES_INDEX], tokens[NO_INDEX]]), block);
+  const ownPool = (token: Address) => open[token]?.find((pool) => pool.fee === contest.poolFee);
   const priceOf = (token: Address) => {
-    const pool = open[token]?.[0];
+    const pool = ownPool(token);
     return pool && tickToTokenPrices(pool.tick)[token < collateral ? 0 : 1];
   };
   const site: Pools["site"] = {};
@@ -268,7 +277,7 @@ export async function readPools(
       markets.flatMap((market) =>
         [YES_INDEX, NO_INDEX].map(async (side) => {
           const token = market.tokens[side];
-          const pool = open[token]?.[0];
+          const pool = ownPool(token);
           if (!pool) return;
           const prices = [priceOf(market.tokens[YES_INDEX]), priceOf(market.tokens[NO_INDEX])];
           const ends = targetsOf(market, side, prices).map((price) => (token < collateral ? tickOf(price) : -tickOf(price)));
@@ -322,15 +331,19 @@ export interface QuoteDetail {
 }
 export const quoteDetails = new WeakMap<UniswapQuoteTradeResult, QuoteDetail>();
 
-/** Prices one exact swap in every open pool of the token and keeps the best, as the website does. */
-export function quoterAt(chain: Chain, contest: AgentContest, pools: Pools, block: Block): ZcashLegQuoter {
+/**
+ * Prices one exact swap. With `fee`, only in the pool of that tier; without, in every open pool of the
+ * token, keeping the best: for getting out, any pool that really pays more is welcome.
+ */
+export function quoterAt(chain: Chain, contest: AgentContest, pools: Pools, block: Block, fee?: number): ZcashLegQuoter {
   const collateral = contest.collateral.address.toLowerCase();
   return async (amount, outcomeToken, _collateralToken, action) => {
     const token = outcomeToken.address.toLowerCase() as Address;
     const amountIn = parseUnits(amount, contest.collateral.decimals);
     const [tokenIn, tokenOut] = action === "buy" ? [contest.collateral.address, token] : [token, contest.collateral.address];
+    const open = (pools.open[token] ?? []).filter((pool) => fee === undefined || pool.fee === fee);
     const quotes = await Promise.all(
-      (pools.open[token] ?? []).map(async (pool) => {
+      open.map(async (pool) => {
         try {
           const [out, sqrtAfter] = await chain.client.readContract({
             address: chain.info.uniswapQuoter,
@@ -364,8 +377,10 @@ export function quoterAt(chain: Chain, contest: AgentContest, pools: Pools, bloc
       swapType: action,
       fee: best.pool.fee,
     };
+    // Compared with the price of the contest's own pool, so somebody else's can't make a sale look good
+    const usual = open.find((pool) => pool.fee === contest.poolFee) ?? best.pool;
     quoteDetails.set(result, {
-      priceBefore: tickToTokenPrices(best.pool.tick)[token < collateral ? 0 : 1],
+      priceBefore: tickToTokenPrices(usual.tick)[token < collateral ? 0 : 1],
       priceAfter: best.priceAfter,
     });
     return result;

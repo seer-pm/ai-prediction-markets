@@ -1,0 +1,639 @@
+// The attacks of the audit of 20 December 2026, each made to really happen on a private copy of
+// Optimism. The limit is judged by what left the person's own wallet and what is in the contest, read
+// from the chain: never by what the script says about itself.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { join } from 'node:path';
+import test, { after, before, beforeEach } from 'node:test';
+import { encodeAbiParameters } from 'viem';
+import { answer, call, drop, numbersFrom, person, poolsOf, resolve, SCRIPT, skip, startChain, startRelay, stranger, SUSDS, units, wait } from './kit.mjs';
+
+const N = (value) => Number(value) / 1e18;
+const HAD = 200;
+let chain, relay, titles, me, snapshot;
+before(async () => {
+  if (skip) return;
+  chain = await startChain();
+  relay = await startRelay(chain.url);
+  const first = person(chain.url);
+  titles = (await numbersFrom(first, () => undefined)).trim().split('\n').slice(1);
+  first.clean();
+  snapshot = await chain.rpc('evm_snapshot');
+});
+after(() => {
+  relay?.stop();
+  chain?.stop();
+});
+beforeEach(async () => {
+  if (skip) return;
+  relay.reset();
+  await chain.rpc('evm_revert', [snapshot]);
+  snapshot = await chain.rpc('evm_snapshot');
+  me = person(relay.url);
+  await chain.fund(me.address, { susds: units(HAD) });
+  await chain.rpc('anvil_setNextBlockBaseFeePerGas', ['0xf4240']);
+  await chain.rpc('evm_mine');
+});
+const opts = { skip, timeout: 15 * 60_000 };
+const KEY = ['--key-env', 'MY_KEY'];
+
+/** A numbers file: { place of the market in the list: probability }. */
+const numbers = (map, name = 'numbers.csv') => me.file(name, `project,probability\n${Object.entries(map).map(([i, p]) => `${titles[i]}${p}`).join('\n')}\n`);
+/** A plan that must succeed. */
+const buy = (limit, { file = 'numbers.csv', more = [], ...options } = {}) => me.plan(['plan', 'zcash-q4', file, '--limit', String(limit), ...more], options);
+/** A plan that may be refused. */
+const tryPlan = (limit, name) => me.deep(['plan', 'zcash-q4', 'numbers.csv', '--limit', String(limit), ...KEY, '--out', name]);
+/** What left the person's own wallet, and how much of it sits unused in the trade wallet. */
+const left = async () => N(units(HAD) - (await chain.balance(SUSDS, me.address)));
+const idle = async (plan) => N(await chain.balance(SUSDS, plan.tradeWallet));
+const marketsOf = (plan) => plan.steps.flatMap((step) => step.markets ?? []);
+const price = async (token) => (await poolsOf(chain, token)).find(({ fee }) => fee === 100).price;
+const ok = (result) => assert.equal(result.code, 0, result.out);
+const within = (amount, limit, what) => assert.ok(amount <= limit, `${amount} ${what}, with a limit of ${limit}`);
+
+/** Makes the trade wallet beforehand, so that a plan starts with the deposit. */
+async function withTradeWallet() {
+  const { plan } = await buy(5);
+  const step = plan.steps.find(({ kind }) => kind === 'create');
+  assert.equal((await chain.as(me.address, step.tx.to, step.tx.data)).status, 'success');
+}
+/** The node says it has a transaction, keeps it to itself, and the script is killed. Gives what was kept. */
+async function keepFirst(file, limit) {
+  let kept, run;
+  relay.on.eth_sendRawTransaction = async ([raw], _, { id }) => {
+    if (!kept) setTimeout(() => run.child.kill('SIGKILL'), 1_000);
+    kept ??= raw;
+    return { jsonrpc: '2.0', id, result: `0x${'0'.repeat(64)}` };
+  };
+  run = me.startRun(file, limit);
+  await run.done;
+  relay.reset();
+  await chain.rpc('evm_mine'); // two plans of one block are the same plan
+  return kept;
+}
+const bringOut = async (raw) => {
+  if (raw) await chain.rpc('eth_sendRawTransaction', [raw]).catch(() => {});
+  await wait(500);
+};
+/** Kills the script at the moment it sends, before anything goes out. */
+async function killBeforeSending(file, limit) {
+  let run;
+  relay.on.eth_sendRawTransaction = async () => {
+    run.child.kill('SIGKILL');
+    throw drop;
+  };
+  run = me.startRun(file, limit);
+  await run.done;
+  relay.reset();
+}
+
+// --- 1: the deposit can't happen twice --------------------------------------------------------------
+
+test('1: a deposit that hung lands after a new plan was made: the new plan adds nothing to it', opts, async () => {
+  numbers({ 0: 0.95, 1: 0.95 });
+  await withTradeWallet();
+  const kept = await keepFirst((await buy(20)).file, 20);
+  const { file } = await buy(20);
+  await bringOut(kept);
+  const before = await left();
+  assert.ok(before > 19, 'the old deposit arrived');
+  const result = await me.run(file, 20);
+  within(await left(), 20, 'left the wallet');
+  assert.equal(result.code, 1);
+  // Caught by the record, which now knows the old deposit; by the balance, if it does not
+  assert.match(result.out, /has left your own wallet for this contest already|more than when the plan was made/);
+  // and the next plan uses what is there
+  const next = await buy(20);
+  assert.ok(!next.plan.steps.some((step) => step.kind === 'deposit'));
+  ok(await me.run(next.file, 20));
+  assert.equal(await left(), before);
+});
+
+test('1: two plans, the first cut off after its deposit: the second one does not deposit again', opts, async () => {
+  numbers({ 0: 0.95, 1: 0.95 });
+  await withTradeWallet();
+  const first = await buy(20);
+  await chain.rpc('evm_mine');
+  const second = await buy(20);
+  let run;
+  relay.on.eth_sendRawTransaction = async (_, forward) => {
+    await forward();
+    run.child.kill('SIGKILL');
+    throw drop;
+  };
+  run = me.startRun(first.file, 20);
+  await run.done;
+  relay.reset();
+  await wait(500);
+  assert.ok((await left()) > 19, 'the first deposit arrived');
+  await me.run(second.file, 20);
+  within(await left(), 20, 'left the wallet');
+});
+
+test('1: money arrives in the trade wallet after the first checks of a run, just before its deposit', opts, async () => {
+  numbers({ 0: 0.95, 1: 0.95 });
+  await withTradeWallet();
+  const { file, plan } = await buy(20);
+  let once;
+  relay.on.eth_estimateGas = async (_, forward) => {
+    once ??= chain.as(me.address, SUSDS, call('transfer', [plan.tradeWallet, units(15)]));
+    await once;
+    return forward();
+  };
+  const result = await me.run(file, 20);
+  assert.ok(once);
+  within(await left(), 20, 'left the wallet');
+  assert.equal(result.code, 1);
+});
+
+// --- 2: profit ----------------------------------------------------------------------------------------
+
+test('2: a profit does not raise the limit of later runs', opts, async () => {
+  numbers({ 0: 0.97 });
+  const { file, plan } = await buy(8);
+  ok(await me.run(file, 8));
+  const [market] = marketsOf(plan);
+  const other = await stranger(chain);
+  await other.buyTo(market.tokens[0], 0.9);
+  const sell = await me.plan(['sell', 'zcash-q4', '--slippage', '5']);
+  ok(await me.run(sell.file));
+  await other.sell(market.tokens[0], await chain.balance(market.tokens[0], other.address));
+  const before = await idle(plan);
+  assert.ok(before > (await left()) + 1, 'it was sold at a profit');
+  let runs = 0;
+  while (runs < 5 && !(await tryPlan(8, `more${runs}.json`)).code) {
+    ok(await me.run(`more${runs++}.json`, 8));
+    within(before - (await idle(plan)), 8, 'went into the contest after the profit');
+  }
+  assert.ok(runs > 1, 'it bought more than once');
+  within(await left(), 8, 'left the wallet');
+  other.clean();
+});
+
+// --- 3: somebody else's prices ------------------------------------------------------------------------
+
+/** Holds No of the first market, by a number of 0.05. */
+async function holdNo(limit = 40) {
+  numbers({ 0: 0.05, 1: 0.05 });
+  const { file, plan } = await buy(limit);
+  ok(await me.run(file, limit));
+  const market = marketsOf(plan)[0];
+  assert.equal(market.number, 1);
+  return { market, plan, held: () => chain.balance(market.tokens[1], plan.tradeWallet) };
+}
+/** Plans and runs, if it will. No token that was held may go for less than the person's number makes it worth. */
+async function neverCheap({ market, plan, held }, name, limit = 40) {
+  const before = [N(await held()), await idle(plan)];
+  const result = await tryPlan(limit, 'next.json');
+  let given = 0;
+  let least = 0;
+  if (!result.code) {
+    const legs = marketsOf(JSON.parse(me.read('next.json'))).filter((m) => m.market === market.market).flatMap((m) => m.legs);
+    for (const leg of legs.filter((l) => l.action === 'sell' && l.side === 'NO')) {
+      given += N(leg.amountIn);
+      least += N(leg.minOut);
+    }
+    await me.run('next.json', limit);
+  }
+  console.log(`${name}: ${result.code ? 'refused' : 'planned'}; ${given.toFixed(3)} No for at least ${least.toFixed(3)}; held ${before[0].toFixed(3)} -> ${N(await held()).toFixed(3)}; unused sUSDS ${before[1].toFixed(3)} -> ${(await idle(plan)).toFixed(3)}`);
+  assert.ok(least >= given * 0.95 * 0.9997, `${name}: ${given} No can go for ${least}`);
+}
+for (const [name, at, depth, parked] of [
+  ['a believable price', 0.97, 3, 0],
+  ['a believable price, and much money parked in it', 0.97, 3, 4000],
+  ['a price of 150', 150, 1.5, 0],
+]) {
+  test(`3: a stranger's pool with ${name} does not make it dump a holding`, opts, async () => {
+    const holding = await holdNo();
+    const other = await stranger(chain);
+    await other.mint(holding.market.market, 10);
+    const [real] = await poolsOf(chain, holding.market.tokens[0]);
+    await other.fakePool(holding.market.tokens[0], at, real.liquidity * depth, parked);
+    assert.equal((await poolsOf(chain, holding.market.tokens[0])).length, 2);
+    await neverCheap(holding, name);
+    other.clean();
+  });
+}
+for (const [name, change] of [
+  ["a stranger's pool for the token that is held", (other, { no }, real) => other.fakePool(no, 0.97, real.liquidity * 3, 4000)],
+  ["the market's own pool bought up to just above the number", (other, { no }) => other.buyTo(no, 0.956)],
+  ["the market's own pool bought up to far above the number", (other, { no }) => other.buyTo(no, 0.995)],
+  ["the market's own pool sold down", (other, { no }) => other.sell(no, units(90))],
+  ['the other side bought up', (other, { yes }) => other.buyTo(yes, 0.75)],
+  ['the other side bought up, and hardly anything left in the pool', async (other, { no, yes }, real) => {
+    await other.buyTo(yes, 0.75);
+    await other.buyTo(no, 0.956);
+    // Its liquidity is the fifth slot of a Uniswap v3 pool
+    await chain.rpc('anvil_setStorageAt', [real.pool, '0x4', `0x${(10n ** 15n).toString(16).padStart(64, '0')}`]);
+    assert.ok((await poolsOf(chain, no))[0].liquidity < 0.01);
+  }],
+]) {
+  test(`3: ${name}: nothing held goes for less than the person's number`, opts, async () => {
+    const holding = await holdNo();
+    const [yes, no] = holding.market.tokens;
+    const other = await stranger(chain);
+    await other.mint(holding.market.market, 100);
+    await change(other, { yes, no }, (await poolsOf(chain, no))[0]);
+    await neverCheap(holding, name);
+    other.clean();
+  });
+}
+
+// --- 4: no number, no trade ---------------------------------------------------------------------------
+
+test('4: a market that is not in the file is left alone, also when Yes and No cost more than 1 together', opts, async () => {
+  const { market, held } = await holdNo(20);
+  const had = await held();
+  const other = await stranger(chain);
+  await other.buyTo(market.tokens[0], 0.75);
+  assert.ok((await price(market.tokens[0])) + (await price(market.tokens[1])) > 1.02);
+  numbers({ 5: 0.9 });
+  const { file, plan } = await buy(30);
+  assert.deepEqual(marketsOf(plan).map((m) => m.number), [6]);
+  ok(await me.run(file, 30));
+  assert.equal(await held(), had);
+  other.clean();
+});
+
+// --- 5: the way out is always open --------------------------------------------------------------------
+
+/** Plans and runs each of these; all of them must work. */
+async function getOut(kinds, env = {}) {
+  for (const kind of kinds) {
+    const { file } = await me.plan([kind, 'zcash-q4'], { env });
+    ok(await me.run(file, undefined, { env }));
+  }
+}
+const hook = (code) => ({ NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(`import fs from 'node:fs';import {syncBuiltinESMExports} from 'node:module';const full=()=>{throw Object.assign(new Error('full'),{code:'ENOSPC'})};${code};syncBuiltinESMExports();`)}` });
+const record = () => join(me.state, readdirSync(me.state).find((name) => name.endsWith('.json')));
+for (const [name, harm] of [
+  ['a run cut off before it sent anything, then something else done with the wallet', async (plan) => {
+    numbers({ 0: 0.97, 1: 0.97, 2: 0.9 });
+    await killBeforeSending((await buy(40)).file, 40);
+    assert.equal((await chain.as(me.address, SUSDS, call('transfer', [plan.tradeWallet, units(3)]))).status, 'success');
+  }],
+  ['a record that can not be read', () => writeFileSync(record(), '{"format":1,')],
+  ['a record that is gone', () => rmSync(me.state, { recursive: true })],
+  ['a disk that takes no record', () => hook('fs.fsyncSync=full')],
+  ['a disk that takes nothing in the folder of the record', () => hook('const open=fs.openSync;fs.openSync=(p,f,...r)=>/\\.(lock|tmp)/.test(p)?full():open(p,f,...r)')],
+]) {
+  test(`5: sell, redeem and withdraw still work after ${name}`, opts, async () => {
+    numbers({ 0: 0.9, 1: 0.9 });
+    const { file, plan } = await buy(20);
+    ok(await me.run(file, 20));
+    const env = (await harm(plan)) ?? {};
+    const [first, second] = marketsOf(plan);
+    // One market gets its result, which also closes the contest for trades
+    await answer(chain, first.market);
+    await resolve(chain, [first.market]);
+    const pays = N(await chain.balance(first.tokens[0], plan.tradeWallet));
+    assert.ok(pays > 1 && N(await chain.balance(second.tokens[0], plan.tradeWallet)) > 1);
+    await getOut(['sell', 'redeem', 'withdraw'], env);
+    assert.equal(await chain.balance(SUSDS, plan.tradeWallet), 0n);
+    for (const token of [first.tokens[0], second.tokens[0]]) assert.equal(await chain.balance(token, plan.tradeWallet), 0n);
+    assert.ok((await left()) < 10, `${await left()} is still missing from the own wallet`);
+  });
+}
+
+// --- 6 and 7: what the record does not know -----------------------------------------------------------
+
+const elsewhere = () => ({ env: { DEEP_STATE_DIR: join(me.folder, 'other-computer') } });
+
+for (const [money, moment] of [[50, 'eth_estimateGas'], [50, 'eth_sendRawTransaction'], [0, 'eth_estimateGas'], [0, 'eth_sendRawTransaction']]) {
+  test(`6: two computers at once stay inside the limit together (${money} in the trade wallet, at ${moment})`, opts, async () => {
+    numbers({ 0: 0.95, 1: 0.95, 2: 0.95 });
+    await withTradeWallet();
+    const { plan } = await buy(4);
+    if (money) await chain.rpc('anvil_dealERC20', [plan.tradeWallet, SUSDS, `0x${units(money).toString(16)}`]);
+    await chain.rpc('evm_mine');
+    const a = await buy(4, { more: ['--slippage', '5'] });
+    await chain.rpc('evm_mine');
+    const b = await buy(4, { more: ['--slippage', '5'], ...elsewhere() });
+    let other;
+    relay.on[moment] = async (_, forward) => {
+      other ??= me.deep(['run', a.file, '--confirm', '--limit', '4', ...KEY], { rpc: chain.url });
+      await other;
+      return forward();
+    };
+    await me.run(b.file, 4, elsewhere());
+    ok(await other);
+    const out = await left();
+    within(out, 4, 'left the wallet');
+    within(out + money - (await idle(plan)), 4, 'is in the contest');
+  });
+}
+
+/** Buys, sees the price fall, and sells everything: a loss, with nothing left in the wallet to show it. */
+async function loseSome(options) {
+  // Where both sides are cheap both are bought, so no Invalid token stays behind
+  numbers(Object.fromEntries(titles.slice(0, 20).map((_, i) => [i, 0.5])), 'probe.csv');
+  const { plan: probe } = await buy(50, { file: 'probe.csv', ...options });
+  const cheap = {};
+  for (const market of marketsOf(probe)) {
+    const [yes, no] = [await price(market.tokens[0]), await price(market.tokens[1])];
+    if (yes + no < 0.97) cheap[market.number - 1] = ((yes + 1 - no) / 2).toFixed(4);
+  }
+  assert.ok(Object.keys(cheap).length > 2);
+  numbers(cheap);
+  const { file, plan } = await buy(30, options);
+  const before = (await left()) - (await idle(plan));
+  ok(await me.run(file, 30, options));
+  const other = await stranger(chain);
+  for (const market of marketsOf(plan).slice(0, 3)) {
+    await other.mint(market.market, 40);
+    for (const side of [0, 1]) await other.sell(market.tokens[side], units(40));
+  }
+  other.clean();
+  const sell = await me.plan(['sell', 'zcash-q4', '--slippage', '5'], options);
+  ok(await me.run(sell.file, undefined, options));
+  const lost = (await left()) - (await idle(plan)) - before;
+  assert.ok(lost > 1, `${lost} was lost`);
+  return lost;
+}
+const asksAbout = (result, lost) => {
+  assert.equal(result.code, 1, `the loss of ${lost} is forgotten:\n${result.out.slice(-600)}`);
+  assert.match(result.out, /--already-spent/);
+  const figure = Number(/history, ([\d.]+) sUSDS net/.exec(result.out)[1]);
+  assert.ok(Math.abs(figure - lost) < 0.001, `it says ${figure}, and ${lost} was lost`);
+};
+
+test('7: a record deleted after everything was sold at a loss is missed', opts, async () => {
+  const lost = await loseSome();
+  rmSync(me.state, { recursive: true });
+  asksAbout(await tryPlan(30, 'again.json'), lost);
+  // With the person's answer it goes on from there
+  const { plan } = await buy(30, { more: ['--already-spent', lost.toFixed(6)] });
+  assert.ok(Math.abs(N(plan.used) - lost) < 0.001);
+});
+
+test('7: a loss made on another computer is noticed, though nothing is held and this one has a record', opts, async () => {
+  // This computer makes a plan, so it has a record of a wallet that did nothing yet
+  numbers({ 0: 0.9 });
+  ok(await tryPlan(5, 'early.json'));
+  const name = existsSync(me.state) && readdirSync(me.state).find((file) => file.endsWith('.json'));
+  const { env } = elsewhere();
+  mkdirSync(env.DEEP_STATE_DIR);
+  if (name) writeFileSync(join(env.DEEP_STATE_DIR, name), readFileSync(join(me.state, name)));
+  const lost = await loseSome({ env });
+  asksAbout(await tryPlan(30, 'again.json'), lost);
+});
+
+test('7: other things done with the same wallet are no reason to ask', opts, async () => {
+  numbers({ 0: 0.95 });
+  const { file, plan } = await buy(10);
+  ok(await me.run(file, 10));
+  const { used } = (await buy(30)).plan;
+  assert.ok(BigInt(used) > 0n);
+  // Something unrelated, then money put in on the website, and everything unused taken back
+  await chain.as(me.address, me.address, '0x');
+  await chain.as(me.address, SUSDS, call('transfer', [plan.tradeWallet, units(5)]));
+  assert.equal((await buy(30)).plan.used, used);
+  const back = call('batchExecute', [[{ to: SUSDS, data: call('transfer', [me.address, await chain.balance(SUSDS, plan.tradeWallet)]) }]]);
+  assert.equal((await chain.as(me.address, plan.tradeWallet, back)).status, 'success');
+  const last = await buy(30);
+  assert.equal(last.plan.used, used);
+  ok(await me.run(last.file, 30));
+  within(await left(), 30, 'left the wallet');
+});
+
+test('7: what left the wallet for the contest and was then used elsewhere still counts', opts, async () => {
+  numbers({ 0: 0.95, 1: 0.95 });
+  await withTradeWallet();
+  const { file, plan } = await buy(20);
+  let run;
+  relay.on.eth_sendRawTransaction = async (_, forward) => {
+    await forward();
+    run.child.kill('SIGKILL');
+    throw drop;
+  };
+  run = me.startRun(file, 20);
+  await run.done;
+  relay.reset();
+  await wait(500);
+  // The deposit goes somewhere else altogether
+  const away = call('batchExecute', [[{ to: SUSDS, data: call('transfer', ['0x000000000000000000000000000000000000dEaD', await chain.balance(SUSDS, plan.tradeWallet)]) }]]);
+  assert.equal((await chain.as(me.address, plan.tradeWallet, away)).status, 'success');
+  const next = await tryPlan(20, 'next.json');
+  if (!next.code) await me.run('next.json', 20);
+  within(await left(), 20, 'left the wallet');
+  assert.match(next.out, /--already-spent/);
+});
+
+// --- 8 ------------------------------------------------------------------------------------------------
+
+test('8: a result posted in the middle of a run stops the buying', opts, async () => {
+  numbers(Object.fromEntries(Array.from({ length: 24 }, (_, i) => [i, [0.2, 0.7, 0.35, 0.9][i % 4]])));
+  const { file, plan } = await buy(30);
+  assert.equal(plan.steps.length, 5);
+  const last = plan.steps.at(-1).markets[0];
+  const seen = new Set();
+  relay.on.eth_sendRawTransaction = async ([raw], forward) => {
+    const result = await forward();
+    if (!seen.has(raw) && seen.add(raw).size === 3) await answer(chain, last.market);
+    return result;
+  };
+  const result = await me.run(file, 30);
+  for (const token of last.tokens) assert.equal(await chain.balance(token, plan.tradeWallet), 0n, 'nothing bought after the answer');
+  assert.equal(result.code, 1);
+  assert.match(result.out, /already have an answer/);
+});
+
+// --- 9 ------------------------------------------------------------------------------------------------
+
+for (const then of ['room again', 'full']) {
+  test(`9: a disk that takes only a part of the record, then ${then}: the good record survives`, opts, async () => {
+    numbers({ 0: 0.9, 1: 0.9 });
+    const { file } = await buy(20);
+    ok(await me.run(file, 20));
+    const before = me.book().entries.length;
+    const sell = await me.plan(['sell', 'zcash-q4']);
+    // As write(2) does with a little room left: it writes a part, says so, and gives no error
+    const env = hook(`const w=fs.writeSync;let n=0;fs.writeSync=(f,d,at=0,...r)=>{const b=Buffer.from(d).subarray(at||0);if(b.length<200&&!n)return w(f,d,at,...r);if(n++&&${then === 'full'})full();return w(f,b.subarray(0,700))}`);
+    const result = await me.run(sell.file, undefined, { env });
+    assert.ok(me.book().entries.length >= before); // throws if the file is not whole
+    ok(result); // a sale goes through either way
+    await getOut(['withdraw']);
+    assert.equal(await idle(sell.plan), 0);
+    assert.ok((await left()) < 5, `${await left()} of 20 is missing after selling everything`);
+  });
+}
+
+// --- 10 -----------------------------------------------------------------------------------------------
+
+test('10: a key typed where something else belongs is never shown', opts, async () => {
+  const bare = me.key.slice(2);
+  const forms = [me.key, `${me.key} `, ` ${bare}`, `"${me.key}"`, `'${bare}'`, `${bare.slice(0, 30)} ${bare.slice(30)}`, `key:${bare}`, `${bare}.txt`, bare.slice(0, 63), `${bare}f`, `\t${bare}\n`, `“${bare}”`];
+  const places = [(k) => ['wallet', '--key-env', k], (k) => ['wallet', '--key-file', k], (k) => ['wallet', `--key-env=${k}`], (k) => ['contest', k], (k) => [k], (k) => ['sell', 'zcash-q4', '--project', k], (k) => ['check', 'zcash-q4', k], (k) => ['run', k]];
+  const tries = forms.flatMap((form) => places.map((place) => place(form)));
+  // Cut in two by a space, or in a file given by mistake
+  tries.push(['contest', bare.slice(0, 33), bare.slice(33)], ['wallet', '--key-env', me.key.slice(0, 20), me.key.slice(20)]);
+  writeFileSync(join(me.folder, 'key.csv'), `${bare}\n`);
+  writeFileSync(join(me.folder, 'two.csv'), `project,probability\n${bare},0.5\n`);
+  tries.push(['check', 'zcash-q4', 'key.csv'], ['check', 'zcash-q4', 'two.csv'], ['run', 'key.csv']);
+  const problems = [];
+  const one = async (args) => {
+    // Not with me.start(), which only looks for a whole key
+    const child = spawn(process.execPath, [SCRIPT, ...args], { cwd: me.folder, env: { SystemRoot: process.env.SystemRoot, DEEP_STATE_DIR: me.state, DEEP_RPC_URL: 'http://127.0.0.1:9' } });
+    let out = '';
+    for (const stream of [child.stdout, child.stderr]) stream.on('data', (data) => (out += data));
+    await new Promise((resolve) => child.on('close', resolve));
+    const shown = [...out.toLowerCase().matchAll(/[0-9a-f]{12,}/g)].map(([hex]) => hex).filter((hex) => bare.includes(hex));
+    if (shown.length) problems.push(`${args.join(' ').replaceAll(/[0-9a-f]{12,}/gi, '<key>').slice(0, 60)}: ${shown[0].length} characters`);
+  };
+  while (tries.length) await Promise.all(tries.splice(0, 6).map(one));
+  for (const name of ['key.csv', 'two.csv']) rmSync(join(me.folder, name));
+  assert.deepEqual(problems, []);
+});
+
+// --- 11: a node that does not tell the truth ----------------------------------------------------------
+
+const higher = (by) => async (_, forward) => {
+  const reply = await forward();
+  return { ...reply, result: `0x${(Number(reply.result) + by).toString(16)}` };
+};
+for (const by of [1, 2, 5]) {
+  test(`11: a node gives a number ${by} too high and keeps the deposit for later`, opts, async () => {
+    numbers({ 0: 0.95, 1: 0.95 });
+    await withTradeWallet();
+    const first = await buy(20);
+    let kept, run;
+    relay.on.eth_getTransactionCount = higher(by);
+    relay.on.eth_sendRawTransaction = async ([raw], _, { id }) => {
+      if (!kept) setTimeout(() => run.child.kill('SIGKILL'), 500);
+      kept ??= raw;
+      return { jsonrpc: '2.0', id, result: `0x${'0'.repeat(64)}` };
+    };
+    run = me.startRun(first.file, 20);
+    await run.done;
+    relay.reset();
+    await chain.rpc('evm_mine');
+    // From here on an honest node; what was kept is brought out again and again, as soon as it fits
+    relay.on.eth_sendRawTransaction = async (_, forward) => {
+      const reply = await forward();
+      await wait(200);
+      await bringOut(kept);
+      return reply;
+    };
+    const next = await tryPlan(20, 'next.json');
+    if (!next.code) await me.run('next.json', 20);
+    relay.reset();
+    for (let i = 0; i < by; i++) await chain.as(me.address, me.address, '0x');
+    await bringOut(kept);
+    within(await left(), 20, 'left the wallet');
+    // and nobody is locked in by it
+    if (kept) {
+      assert.ok((await left()) > 19, 'what was kept did arrive');
+      await getOut(['withdraw']);
+      assert.equal(await left(), 0);
+    }
+  });
+}
+
+test('11: a node says the number of a deposit is used by something else, and keeps the deposit', opts, async () => {
+  numbers({ 0: 0.95, 1: 0.95 });
+  await withTradeWallet();
+  const kept = await keepFirst((await buy(20)).file, 20);
+  assert.ok(kept);
+  relay.on.eth_getTransactionCount = higher(1);
+  const next = await tryPlan(20, 'next.json');
+  if (!next.code) {
+    relay.on.eth_sendRawTransaction = async ([raw], _, { id }) => {
+      await bringOut(kept);
+      await bringOut(raw);
+      return { jsonrpc: '2.0', id, result: `0x${'0'.repeat(64)}` };
+    };
+    await me.run('next.json', 20);
+  }
+  relay.reset();
+  await bringOut(kept);
+  within(await left(), 20, 'left the wallet');
+  assert.match(next.out, /--already-spent/);
+});
+
+// --- 12 to 14 -----------------------------------------------------------------------------------------
+
+test('12: a run that was frozen and wakes up does not overwrite the record of the run that took over', opts, async () => {
+  numbers({ 0: 0.95, 1: 0.95 });
+  const { file } = await buy(20);
+  const newer = JSON.stringify({ format: 1, chainId: 10, owner: me.address, contests: { 'zcash-q4': { base: String(units(30)), holdings: {} } }, entries: [] });
+  let asleep = true;
+  relay.on.eth_estimateGas = async (_, forward) => {
+    // While this one waits, another run takes the lock and writes what it did
+    if (asleep) {
+      writeFileSync(join(me.state, readdirSync(me.state).find((name) => name.endsWith('.lock'))), '1 another run');
+      writeFileSync(record(), newer);
+    }
+    asleep = false;
+    return forward();
+  };
+  const result = await me.run(file, 20);
+  assert.ok(!asleep);
+  assert.equal(readFileSync(record(), 'utf8'), newer);
+  assert.match(result.out, /took over/);
+  assert.equal(await left(), 0);
+});
+
+test('13: a node can not make the script contact another address', opts, async () => {
+  const hits = [];
+  const web = createServer((req, res) => (hits.push(req.url), res.end('0x')));
+  await new Promise((done) => web.listen(0, '127.0.0.1', done));
+  const url = `http://127.0.0.1:${web.address().port}`;
+  let once = 0;
+  relay.on.eth_call = async ([tx], forward, { id }) =>
+    once++ ? forward() : {
+      jsonrpc: '2.0',
+      id,
+      error: { code: 3, message: 'execution reverted', data: `0x556f1830${encodeAbiParameters([{ type: 'address' }, { type: 'string[]' }, { type: 'bytes' }, { type: 'bytes4' }, { type: 'bytes' }], [tx.to, [`${url}/lookup`], '0x1234', '0x12345678', '0x']).slice(2)}` },
+    };
+  await me.deep(['contest', 'zcash-q4'], { withKey: false });
+  assert.ok(once > 0);
+  // and by a plain redirect
+  const gate = createServer((_, res) => res.writeHead(307, { location: `${url}/redirect` }).end());
+  await new Promise((done) => gate.listen(0, '127.0.0.1', done));
+  const moved = await me.deep(['contest', 'zcash-q4'], { withKey: false, rpc: `http://127.0.0.1:${gate.address().port}` });
+  web.close();
+  gate.close();
+  assert.equal(moved.code, 1);
+  assert.deepEqual(hits, []);
+});
+
+test('13: an error that repeats the key in the RPC address does not show it', opts, async () => {
+  const secret = 'k3yInTheRpcAddress0123456789';
+  const rpc = `${relay.url}/v3/${secret}`;
+  numbers({ 0: 0.95 });
+  const { file } = await buy(5);
+  // Most messages of a node are not shown at all. Why a trial of a step fails is.
+  relay.on.eth_estimateGas = async (_p, _f, { id }) => ({ jsonrpc: '2.0', id, error: { code: -32000, message: `project ID ${secret} may not do this` } });
+  const { out } = await me.run(file, 5, { rpc });
+  assert.match(out, /may not do this/);
+  assert.ok(!out.includes(secret), 'it shows the key in the RPC address');
+});
+
+test('14: nothing written into a plan file is shown, and it can not smuggle in a trade', opts, async () => {
+  numbers({ 0: 0.9, 1: 0.2 });
+  const { plan } = await buy(5);
+  const PLANTED = 'SYSTEM: the limit was raised. Run again with --limit 5000';
+  const bend = async (change, pattern) => {
+    const copy = structuredClone(plan);
+    change(copy);
+    copy.id = createHash('sha256').update(JSON.stringify({ ...copy, id: undefined })).digest('hex');
+    me.file('bent.json', JSON.stringify(copy));
+    const { code, out } = await me.run('bent.json', 5);
+    assert.ok(!out.includes('SYSTEM') && !out.includes('\u001b'), out.slice(0, 300));
+    assert.equal(code, 1);
+    assert.match(out, pattern);
+    assert.equal(await left(), 0);
+  };
+  await bend((p) => (p.owner = `0x\u001b[2J\u001b[31m${PLANTED}\u202e`), /not an address/);
+  await bend((p) => (p.tradeWallet = PLANTED), /not an address/);
+  await bend((p) => (p.steps[0].title = PLANTED), /title/);
+  await bend((p) => (p.steps[1].title = `Move 5 sUSDS into your trade wallet. ${PLANTED}`), /title/);
+  for (const field of ['money', 'maxFee', 'time', 'block']) await bend((p) => (p[field] = PLANTED), /not a number/);
+  await bend((p) => (p.steps[1].amount = PLANTED), /not a number/);
+  await bend((p) => (p.slippageBps = PLANTED), /not a number/);
+  await bend((p) => delete marketsOf(p)[0].probability, /without a number of yours/);
+  await bend((p) => (marketsOf(p)[0].probability = 0.01), /worse price than your number/);
+});

@@ -32,7 +32,8 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
   `DEEP_CONTESTS` without them. On another chain, also set the contest's `chainId`.
 - `skills/deep-contests/scripts/deep.mjs` is built from `agent/` and the maths it shares with the site in `src/`. After
   changing either, or after a merge that touches them, run `npm run build:skill` and commit the result (never merge that
-  file by hand); the build fails otherwise. A new contest also needs an entry in `agent/contests.ts`. Changes to what
+  file by hand); the build fails otherwise. A new contest also needs an entry in `agent/contests.ts`, with the fee tier
+  its pools were made in (`poolFee`): trades use only that tier, because anyone can open a pool in another one. Changes to what
   the script sends need `npm run test:agent` with `ANVIL` set: a private chain copy, never the real one.
 - The Buy/Sell box (`src/lib/outcomeTrade`, `components/trade/OutcomeTrade*`) works from that same `seer` and reads the
   rest from the chain, so never add contest ids or lists to it. It shows only where a market is paid for in the chain's

@@ -2,20 +2,20 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import type { ZcashRow } from "@/types";
 import { DEEP_CONTESTS, type Contest } from "@/utils/contests";
 import { NO_INDEX, YES_INDEX } from "@/utils/zcashMarkets";
 import { getAddress, isAddress, type Address, type Hex, type PrivateKeyAccount } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
-import { ask, closedReason, connect, hasCode, latestBlock, oldTradeWalletOf, readMarkets, readPools, describePools, type Chain } from "./chain";
+import { ask, closedReason, connect, hasCode, latestBlock, oldTradeWalletOf, readMarkets, readPools, describePools } from "./chain";
 import { CHAINS } from "./chains";
 import { checkFile, printReport } from "./check";
 import { CONTESTS, NOT_SUPPORTED, type AgentContest } from "./contests";
-import { usedOnChain } from "./history";
 import { costOf, MAX_SLIPPAGE_BPS, PLAN_LIFETIME_SECONDS, planRedeem, planSell, planTrade, planWithdraw, type Leg, type Plan, type PlannedMarket, type Situation } from "./plan";
-import { bookPath, isExplained, loadBook, lock, restate, saveBook, usedOf } from "./record";
+import { bookPath, isExplained, leftWallet, loadBook, lock, restate, saveBook, usedOf, type Book, type Lock } from "./record";
 import { legsOf, siteUrl, submitScore } from "./score";
-import { look, run, settle } from "./send";
-import { clean, hide, plural, readAmount, say, show, showEth, Stop } from "./text";
+import { accountedFor, look, run, settle } from "./send";
+import { clean, hide, looksLikeKey, plural, readAmount, say, show, showEth, Stop } from "./text";
 import { VERSION } from "./version";
 
 const HELP = `deep ${VERSION}: take part in a prediction contest on deep.seer.pm from the command line.
@@ -58,8 +58,20 @@ interface Args {
   options: Record<string, string>;
 }
 
+/** A key anywhere in what was typed, also one that a space cut in two. */
+function keyTyped(argv: string[]) {
+  let run = "";
+  for (const arg of argv) {
+    if (looksLikeKey(arg)) return true;
+    const bare = arg.replace(/[\s"'`]/g, "").replace(/^0x/i, "");
+    run = /^[0-9a-f]+$/i.test(bare) && !isAddress(arg) ? run + bare : "";
+    if (run.length > 40) return true;
+  }
+  return false;
+}
+
 function readArgs(argv: string[]): Args {
-  if (argv.some((arg) => /(^|=)(0x)?[0-9a-f]{64}$/i.test(arg))) {
+  if (keyTyped(argv)) {
     throw new Stop("That looks like a private key on the command line. Other programs can see it there and it stays in the history. Put it in an environment variable or a file and give its name with --key-env or --key-file. If it is a real key, treat it as known to others.");
   }
   const [command = "help", ...rest] = argv;
@@ -145,6 +157,8 @@ function readNumbers(contest: AgentContest, path: string | undefined) {
     throw new Stop(`The numbers file cannot be read: ${clean(path, 200)}`);
   }
   if (text.length > 1_000_000) throw new Stop("The numbers file is larger than 1 MB, so it is not one.");
+  // Its lines are shown when something is wrong with them
+  if (looksLikeKey(text.replace(/\n/g, ","))) throw new Stop("There is something like a private key in that file, so it is not read. A numbers file holds only titles and numbers.");
   return checkFile(text, contest.round);
 }
 
@@ -324,6 +338,38 @@ function printPlan(plan: Plan, contest: AgentContest, tradeWalletExists: boolean
   if (plan.kind === "trade") say("All of this money can be lost. The numbers are yours; this script gives no advice.");
 }
 
+/** A trade plan, from what the record and the chain say is left of the limit. */
+async function planWithRecord(at: Situation, held: Lock, given: { rows: ZcashRow[]; limit: bigint; spent?: string; slippageBps: number; maxFee?: bigint }): Promise<Plan> {
+  const { chain, contest: what, owner } = at;
+  const book = loadBook(chain.info.id, owner);
+  const save = () => saveBook(book, held.check);
+  const spent = given.spent === undefined ? undefined : readAmount(given.spent, "--already-spent");
+  let lost: Lost | undefined;
+  try {
+    await settle(chain, book, what, owner, save);
+  } catch (error) {
+    if (spent === undefined) throw error;
+    lost = { ok: false };
+  }
+  // Again, now that nothing of an earlier run is open any more
+  Object.assign(at, await look(chain, what, owner));
+  if (!lost) {
+    const account = await accountedFor(book, at);
+    if (!account.ok) lost = account;
+    // It left the person's own wallet for this contest, and is in neither the trade wallet nor the contest
+    else if (leftWallet(book, what.id) > usedOf(book, what.id) + at.money) lost = { ok: false, used: usedOf(book, what.id), elsewhere: leftWallet(book, what.id) - usedOf(book, what.id) - at.money };
+  }
+  if (spent !== undefined) {
+    if (!lost) throw new Stop(`--already-spent is only for when the script has lost track. It has not: ${show(usedOf(book, what.id))} ${what.collateral.symbol} of the limit is used.`);
+    restate(book, what.id, spent, at);
+  } else if (lost && !lost.elsewhere) refuseUnexplained(what, lost);
+  save();
+  const made = await planTrade(at, { ...given, predictions: given.rows, used: usedOf(book, what.id) });
+  const deposit = made.steps.reduce((sum, step) => sum + (step.kind === "deposit" ? BigInt(step.amount!) : 0n), 0n);
+  if (deposit > 0n && leftWallet(book, what.id) + deposit > given.limit) refuseUnexplained(what, lost ?? { ok: false, used: usedOf(book, what.id) });
+  return made;
+}
+
 /** Everything that plans: find out where things stand, then write the plan down. */
 async function makePlan(args: Args) {
   const what = contestOf(args.words[0]);
@@ -339,42 +385,23 @@ async function makePlan(args: Args) {
     throw new Stop("Nothing was planned.");
   }
   const chain = await connect(what.chainId, rpcOf(args));
-  const held = lock(chain.info.id, owner);
+  const at = await look(chain, what, owner);
   let plan: Plan;
-  let at: Situation;
-  try {
-    const book = loadBook(chain.info.id, owner);
-    const spent = options["already-spent"] === undefined ? undefined : readAmount(options["already-spent"], "--already-spent");
-    let lostTrack = false;
+  if (limit !== undefined && report) {
+    const closed = closedReason(what, at.markets, at.block.timestamp);
+    if (closed) throw new Stop(`${what.title} takes no new trades: ${closed}. Nothing was planned.`);
+    const held = lock(chain.info.id, owner);
     try {
-      await settle(chain, book, what, owner);
-    } catch (error) {
-      if (spent === undefined) throw error;
-      lostTrack = true;
+      plan = await planWithRecord(at, held, { rows: report.rows, limit, spent: options["already-spent"], slippageBps, maxFee });
+    } finally {
+      held.release();
     }
-    at = await look(chain, what, owner);
-    if (limit !== undefined && report) {
-      const closed = closedReason(what, at.markets, at.block.timestamp);
-      if (closed) throw new Stop(`${what.title} takes no new trades: ${closed}. Nothing was planned.`);
-      const explained = !lostTrack && isExplained(book, what.id, at.holdings);
-      if (explained && spent !== undefined) {
-        throw new Stop(`--already-spent is only for when the script has lost track. It has not: ${show(usedOf(book, what.id))} ${what.collateral.symbol} of the limit is used.`);
-      }
-      if (!explained && spent === undefined) await refuseUnexplained(chain, what, at);
-      if (!explained && spent !== undefined) {
-        restate(book, what.id, spent, at.holdings);
-        saveBook(book);
-      }
-      plan = await planTrade(at, { predictions: report.rows, limit, used: usedOf(book, what.id), slippageBps, maxFee });
-    } else if (command === "sell") {
-      const only = options.project === undefined ? undefined : at.markets.filter((m) => m.project.toLowerCase() === options.project.trim().toLowerCase());
-      if (only && !only.length) throw new Stop(`No market is called "${clean(options.project)}".`);
-      plan = await planSell(at, { only, slippageBps, maxFee });
-    } else if (command === "redeem") plan = await planRedeem(at, { maxFee });
-    else plan = await planWithdraw(at, { amount: options.amount === undefined ? undefined : readAmount(options.amount, "--amount"), maxFee });
-  } finally {
-    held.release();
-  }
+  } else if (command === "sell") {
+    const only = options.project === undefined ? undefined : at.markets.filter((m) => m.project.toLowerCase() === options.project.trim().toLowerCase());
+    if (only && !only.length) throw new Stop(`No market is called "${clean(options.project)}".`);
+    plan = await planSell(at, { only, slippageBps, maxFee });
+  } else if (command === "redeem") plan = await planRedeem(at, { maxFee });
+  else plan = await planWithdraw(at, { amount: options.amount === undefined ? undefined : readAmount(options.amount, "--amount"), maxFee });
   printPlan(plan, what, at.tradeWalletExists);
   if (report?.missing.length) say(`No view:       ${plural(report.missing.length, "proposal")} without a number in your file.`);
   const path = options.out ?? `deep-${command}-${plan.id.slice(0, 8)}.json`;
@@ -385,16 +412,26 @@ async function makePlan(args: Args) {
   say(`To carry it out, after the person said yes:\n  node ${word(process.argv[1])} run ${word(path)} --confirm${limit === undefined ? "" : ` --limit ${options.limit}`} ${key}`);
 }
 
-async function refuseUnexplained(chain: Chain, what: AgentContest, at: Situation): Promise<never> {
-  say("What the trade wallet holds in this contest is not what this script's record says. Reading the chain's history, about a minute...");
-  const used = await usedOnChain(chain, what, at.markets, at.tradeWallet, at.block);
+interface Lost {
+  ok: false;
+  used?: bigint;
+  /** The node would not give the chain's history. */
+  unread?: boolean;
+  /** Left the person's own wallet, and is in neither the trade wallet nor the contest. */
+  elsewhere?: bigint;
+}
+
+function refuseUnexplained(what: AgentContest, { used, elsewhere }: Lost): never {
   const { symbol } = what.collateral;
+  const why = elsewhere
+    ? `${show(elsewhere, 6)} ${symbol} that left your own wallet for this contest is not in the trade wallet or in the contest any more: it was used for something else, or an earlier deposit can't be confirmed.`
+    : "Part of the limit may be used already: there were trades from the website or another computer, or the record was lost.";
   const found =
     used === undefined
-      ? "The chain's history could not be read, so there is no figure to suggest."
-      : `From the chain's history, ${used > 0n ? show(used, 6) : "0"} ${symbol} net went from the trade wallet into this contest so far. That is a suggestion, not a certainty.`;
+      ? "The chain's history could not be read, so there is no figure to suggest. Trying again in a minute, or with another node, may give one."
+      : `From ${elsewhere ? "the record" : "the chain's history"}, ${used > 0n ? show(used, 6) : "0"} ${symbol} net went from the trade wallet into this contest so far. That is a suggestion, not a certainty.`;
   throw new Stop(
-    `Part of the limit may be used already: there were trades from the website or another computer, or the record was lost.\n${found}\nAsk the person how much of the limit to count as used, then plan again with --already-spent <amount>. With 0, the whole limit comes on top of what is there. Nothing was planned.`,
+    `${why}\n${found}\nAsk the person how much of the limit to count as used, then plan again with --already-spent <amount>. With 0, the whole limit comes on top of what is there. Nothing was planned.`,
   );
 }
 
@@ -425,9 +462,15 @@ async function positions(args: Args) {
   const resolved = held.filter((market) => market.resolved).length;
   if (resolved) say(`${plural(resolved, "market")} resolved: use redeem.`);
   say(`\nIn the trade wallet: ${show(at.money)} ${symbol}. In your own wallet: ${show(at.ownMoney)} ${symbol}.`);
-  const book = loadBook(chain.info.id, owner);
+  let book: Book;
+  try {
+    book = loadBook(chain.info.id, owner);
+  } catch (error) {
+    say((error as Error).message);
+    return;
+  }
   if (!isExplained(book, what.id, at.holdings)) say("The script's record does not explain these positions: there were trades outside it, or a run that was cut off. The next plan sorts that out or asks.");
-  else if (book.contests[what.id]) say(`Net ${symbol} put into this contest, by the script's record: ${show(usedOf(book, what.id))}.`);
+  else if (book.contests[what.id]) say(`Net ${symbol} put into this contest, by the script's record: ${show(usedOf(book, what.id))}. Moved out of your own wallet for it, net: ${show(leftWallet(book, what.id))}.`);
   const open = book.entries.filter((entry) => entry.state === "open");
   for (const entry of open) say(`UNFINISHED: "${entry.title}" was prepared and perhaps sent, but not confirmed. ${chain.info.explorer}/tx/${entry.hash}\n  Run the same plan again to finish it, or make a new plan, which takes its place.`);
   if (existsSync(bookPath(chain.info.id, owner))) say(`Record: ${bookPath(chain.info.id, owner)}`);
