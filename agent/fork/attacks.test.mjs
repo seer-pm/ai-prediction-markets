@@ -149,6 +149,49 @@ test('1: money arrives in the trade wallet after the first checks of a run, just
   assert.equal(result.code, 1);
 });
 
+for (const during of [false, true]) {
+  test(`1: money from somebody else arrives ${during ? 'just before the deposit' : 'between plan and run'}: no deposit on top of it`, opts, async () => {
+    numbers({ 0: 0.95, 1: 0.95 });
+    await withTradeWallet();
+    const { file, plan } = await buy(20);
+    const other = await stranger(chain, 100);
+    const pay = () => other.send(SUSDS, call('transfer', [plan.tradeWallet, units(15)]));
+    let once;
+    if (!during) await pay();
+    else {
+      relay.on.eth_estimateGas = async (_, forward) => {
+        await (once ??= pay());
+        return forward();
+      };
+    }
+    const result = await me.run(file, 20);
+    assert.equal(result.code, 1);
+    assert.match(result.out, /more than when the plan was made/);
+    assert.equal(await left(), 0);
+    relay.reset();
+    // The next plan uses it first
+    const next = await buy(20);
+    ok(await me.run(next.file, 20));
+    assert.ok((await left()) < 5.01);
+    other.clean();
+  });
+}
+
+test('1: two plans for different markets, paid from what is in the trade wallet already', opts, async () => {
+  numbers({ 0: 0.95 });
+  await withTradeWallet();
+  const { plan } = await buy(4);
+  await chain.rpc('anvil_dealERC20', [plan.tradeWallet, SUSDS, `0x${units(50).toString(16)}`]);
+  await chain.rpc('evm_mine');
+  const first = await buy(4);
+  numbers({ 1: 0.95 });
+  const second = await buy(4);
+  ok(await me.run(first.file, 4));
+  const result = await me.run(second.file, 4);
+  within(50 - (await idle(plan)), 4, 'is in the contest');
+  assert.match(result.out, /over the limit/);
+});
+
 // --- 2: profit ----------------------------------------------------------------------------------------
 
 test('2: a profit does not raise the limit of later runs', opts, async () => {
@@ -211,9 +254,13 @@ for (const [name, at, depth, parked] of [
     const other = await stranger(chain);
     await other.mint(holding.market.market, 10);
     const [real] = await poolsOf(chain, holding.market.tokens[0]);
+    ok(await tryPlan(40, 'alone.json'));
     await other.fakePool(holding.market.tokens[0], at, real.liquidity * depth, parked);
     assert.equal((await poolsOf(chain, holding.market.tokens[0])).length, 2);
     await neverCheap(holding, name);
+    // It makes no difference at all
+    const trades = (file) => marketsOf(JSON.parse(me.read(file))).map(({ project, legs }) => ({ project, legs }));
+    assert.deepEqual(trades('next.json'), trades('alone.json'));
     other.clean();
   });
 }
@@ -251,8 +298,9 @@ test('4: a market that is not in the file is left alone, also when Yes and No co
   await other.buyTo(market.tokens[0], 0.75);
   assert.ok((await price(market.tokens[0])) + (await price(market.tokens[1])) > 1.02);
   numbers({ 5: 0.9 });
-  const { file, plan } = await buy(30);
+  const { file, plan, out } = await buy(30);
   assert.deepEqual(marketsOf(plan).map((m) => m.number), [6]);
+  assert.ok(!/worse price than your number/.test(out), 'it was not even considered');
   ok(await me.run(file, 30));
   assert.equal(await held(), had);
   other.clean();
@@ -302,7 +350,7 @@ for (const [name, harm] of [
 
 const elsewhere = () => ({ env: { DEEP_STATE_DIR: join(me.folder, 'other-computer') } });
 
-for (const [money, moment] of [[50, 'eth_estimateGas'], [50, 'eth_sendRawTransaction'], [0, 'eth_estimateGas'], [0, 'eth_sendRawTransaction']]) {
+for (const [money, moment] of [[50, 'eth_estimateGas'], [50, 'eth_sendRawTransaction'], [0, 'eth_estimateGas'], [0, 'eth_sendRawTransaction'], [50, 'eth_getTransactionCount']]) {
   test(`6: two computers at once stay inside the limit together (${money} in the trade wallet, at ${moment})`, opts, async () => {
     numbers({ 0: 0.95, 1: 0.95, 2: 0.95 });
     await withTradeWallet();
@@ -313,7 +361,9 @@ for (const [money, moment] of [[50, 'eth_estimateGas'], [50, 'eth_sendRawTransac
     await chain.rpc('evm_mine');
     const b = await buy(4, { more: ['--slippage', '5'], ...elsewhere() });
     let other;
-    relay.on[moment] = async (_, forward) => {
+    relay.on[moment] = async (params, forward) => {
+      // A number asked for "now", and not for the block that everything else was read at
+      if (moment === 'eth_getTransactionCount' && params[1].startsWith('0x')) return forward();
       other ??= me.deep(['run', a.file, '--confirm', '--limit', '4', ...KEY], { rpc: chain.url });
       await other;
       return forward();
