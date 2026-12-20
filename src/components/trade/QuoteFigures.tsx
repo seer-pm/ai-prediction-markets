@@ -38,6 +38,12 @@ export function QuoteFigures({ quote, name, withPay }: { quote: Quote; name: str
         </Figure>
         <Figure label="Price impact, fee included">{formatGap(quote.impact)}</Figure>
       </dl>
+      {quote.isPastMain && (
+        <p className="text-body text-ink-3">
+          The contest's own pool can't take this much, so it goes to Seer's limit-order pool. That is allowed
+          while your average price is less than {HIGH_IMPACT * 100}% worse than the price now.
+        </p>
+      )}
       {quote.impact >= HIGH_IMPACT && (
         <p className="text-body text-short" role="status">
           This amount moves the price a lot. A smaller one gets a better price.

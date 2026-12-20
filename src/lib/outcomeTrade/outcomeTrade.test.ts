@@ -167,10 +167,10 @@ describe("the best pool for an order", () => {
     v4Price = root(side === "buy" ? 0.6 : 0.4); // its own price does not count
     v4Out = (fair * 951n) / 1000n;
     const quote = await quoteOrder({ ...order, side });
-    expect(quote).toMatchObject({ pool: { kind: "v4" }, out: v4Out });
+    expect(quote).toMatchObject({ pool: { kind: "v4" }, out: v4Out, isPastMain: true });
     expect(isQuote(quote) && quote.price).toBeCloseTo(0.5, 6);
     expect(isQuote(quote) && quote.impact).toBeCloseTo(0.049, 6);
-    v4Out = (amountIn) => (side === "buy" ? (amountIn * 2n * 94n) / 100n : (amountIn * 94n) / 200n);
+    v4Out = (amountIn) => (side === "buy" ? (amountIn * 2n * 949n) / 1000n : (amountIn * 949n) / 2000n);
     expect(await quoteOrder({ ...order, side })).toEqual({ refused: "tooLarge", largest: e18("1") });
   });
 
@@ -181,10 +181,10 @@ describe("the best pool for an order", () => {
     v4Out = (amountIn) => (amountIn <= e18("6") ? amountIn * 2n : refusal());
     const answer = await quoteOrder(order);
     const { largest } = answer as { largest: bigint };
-    expect(answer).toMatchObject({ refused: "tooLarge" });
+    expect(answer).toMatchObject({ refused: "tooLarge", isPastMain: true });
     expect(largest).toBeLessThanOrEqual(e18("6"));
     expect(largest).toBeGreaterThan(e18("5.9"));
-    expect(await quoteOrder({ ...order, amountIn: largest })).toMatchObject({ pool: { kind: "v4" } });
+    expect(await quoteOrder({ ...order, amountIn: largest })).toMatchObject({ pool: { kind: "v4" }, isPastMain: true });
   });
 
   it("goes by no price of a contest pool with nothing left to sell", async () => {

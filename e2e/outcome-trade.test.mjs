@@ -226,6 +226,35 @@ for (const view of VIEWS) {
         await trade('Buy', NO, '1', V3_ROUTER);
       });
 
+      await step("more than the contest's pool takes: the v4 pool gets it just under 5% worse than the price, not just over", async () => {
+        await chain.mint(other, market, shares(50_000));
+        await chain.openV4Pool(other, tokens[YES], SUSDS, await poolPrice(tokens[YES]), shares(3_000));
+        await openBox();
+        const refused = form.getByText(/^There is not enough liquidity for this amount\. The most you can pay now is [\d,.]+ sUSDS, at less than 5% worse than the price now\.$/);
+        await amount.fill('400');
+        await refused.waitFor({ timeout: 120_000 }); // the copy fetches the pools' far ends once
+        await ui.shot('4b-over-limit');
+        assert.ok(await submit.isDisabled());
+        const most = number((await refused.innerText()).match(/is ([\d,.]+) sUSDS/)[1]);
+        assert.ok(most > 30, `${most} is more than the contest's pool takes`);
+        await amount.fill(String(most + 4));
+        await form.locator('dl').waitFor({ state: 'detached' });
+        await refused.waitFor();
+        assert.ok(await submit.isDisabled());
+        await review(String(most));
+        for (const where of [form, dialog]) {
+          const impact = number(await figure(where, 'Price impact, fee included'));
+          assert.ok(impact > 4.5 && impact <= 5, `impact ${impact}%`);
+          const [now, average] = [number(await figure(where, 'Price now')), number(await figure(where, 'Your average price'))];
+          assert.ok(average > now * 1.04 && average < now * 1.06, `${now} now, ${average} on average`);
+          await where.getByText(/goes to Seer's limit-order pool\. That is allowed while your average price is less than 5% worse than the price now\./).waitFor();
+        }
+        await ui.shot('4c-under-limit-review');
+        assert.equal(await kit.sidewaysOverflow(page), 0);
+        await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+        await trade('Buy', YES, String(most), V4_ROUTER);
+      });
+
       await step('only a v4 pool: both ways work, and paying over 1 sUSDS a share is refused', async () => {
         await chain.mint(other, market, shares(50_000));
         await chain.openV4Pool(other, tokens[YES], SUSDS, await poolPrice(tokens[YES]), shares(20_000));

@@ -48,6 +48,8 @@ export interface Quote extends Order {
   average: number;
   /** Against that price, fee included: 0.01 is 1% */
   impact: number;
+  /** The main pool cannot take it all, so it goes to the other one, as long as `impact` is below `HIGH_IMPACT` */
+  isPastMain: boolean;
 }
 
 /** There is no money for this, or not enough for all of it at a fair price */
@@ -55,6 +57,8 @@ export interface Refusal {
   refused: "empty" | "tooLarge";
   /** The most that works at this moment, where that can be told */
   largest?: bigint;
+  /** `largest` is past what the main pool takes: above it the price gets `HIGH_IMPACT` worse, or the other pool runs out */
+  isPastMain?: boolean;
 }
 export type QuoteAnswer = Quote | Refusal;
 
@@ -155,7 +159,8 @@ export async function quoteOrder(order: Order): Promise<QuoteAnswer> {
   const answers = await Promise.all(pools.map(async (pool) => ({ pool, out: await askPool(order, pool) })));
   const tooLarge: Refusal = { refused: "tooLarge" };
   const price = sharePrice(main.sqrtPriceX96, isToken0(order.token, order.collateral));
-  if (!answers.find(({ pool }) => pool === main)!.out) {
+  const isPastMain = !answers.find(({ pool }) => pool === main)!.out;
+  if (isPastMain) {
     if (main.kind === "v4") return main.liquidity > 0n ? tooLarge : { refused: "empty" };
     const largest = await largestOrder(order, main);
     // A pool with nothing left on this side can be moved to any price for free: it says nothing of a fair one
@@ -165,7 +170,8 @@ export async function quoteOrder(order: Order): Promise<QuoteAnswer> {
     const isFair = (amountIn: bigint, out: bigint | null) => !!out && priceImpact(order.side, price, amountIn, out) < HIGH_IMPACT;
     if (!isFair(order.amountIn, other.out)) {
       const isFairThere = async (amountIn: bigint) => isFair(amountIn, await askPool({ ...order, amountIn }, other.pool));
-      return { ...tooLarge, largest: (await isFairThere(largest)) ? await largestFair(isFairThere, largest, order.amountIn) : largest };
+      if (!(await isFairThere(largest))) return { ...tooLarge, largest };
+      return { ...tooLarge, largest: await largestFair(isFairThere, largest, order.amountIn), isPastMain };
     }
   }
   const { pool, out } = answers.reduce((best, next) => ((next.out ?? 0n) > best.out! ? next : best)) as { pool: Pool; out: bigint };
@@ -173,5 +179,5 @@ export async function quoteOrder(order: Order): Promise<QuoteAnswer> {
   // A share never pays out more than one collateral
   if (order.side === "buy" && average > 1) return tooLarge;
   const impact = priceImpact(order.side, price, order.amountIn, out);
-  return { ...order, pool, out, minOut: minimumOut(out), price, average, impact };
+  return { ...order, pool, out, minOut: minimumOut(out), price, average, impact, isPastMain };
 }

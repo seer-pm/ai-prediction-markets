@@ -7,7 +7,7 @@ import { useTokenBalance } from "@/hooks/useTokenBalance";
 import { useTradeWalletStatus } from "@/hooks/useTradeWalletStatus";
 import { tradeChain, type TradeChain } from "@/lib/outcomeTrade/chains";
 import type { Outcome, TradeMarket } from "@/lib/outcomeTrade/market";
-import type { Side } from "@/lib/outcomeTrade/pools";
+import { HIGH_IMPACT, type Side } from "@/lib/outcomeTrade/pools";
 import { isQuote, type Order, type Refusal } from "@/lib/outcomeTrade/quote";
 import { safeParseUnits } from "@/utils/format";
 import { formatCut } from "@/utils/susdsPool";
@@ -46,12 +46,14 @@ const stillNeeds = ({ isConnected, isCreated, isUseOldWallet, isCheckingExecutor
           ? "Your old trade wallet can't buy or sell here."
           : undefined;
 
-const refusalText = ({ refused, largest }: Refusal, side: Side, name: string, unit: string) => {
+const refusalText = ({ refused, largest, isPastMain }: Refusal, side: Side, name: string, unit: string) => {
   const [verb, done] = side === "buy" ? ["pay", "bought"] : ["sell", "sold"];
   if (refused === "empty" || (largest !== undefined && largest < parseUnits(SMALLEST, DECIMALS)))
     return `${name} has no liquidity right now, so it can't be ${done}.`;
   return `There is not enough liquidity for this amount. ${
-    largest === undefined ? "Try a smaller one." : `The most you can ${verb} now is ${formatCut(largest, DECIMALS)} ${unit}.`
+    largest === undefined ? "Try a smaller one." : `The most you can ${verb} now is ${formatCut(largest, DECIMALS)} ${unit}${
+          isPastMain ? `, at less than ${HIGH_IMPACT * 100}% worse than the price now` : ""
+        }.`
   }`;
 };
 
