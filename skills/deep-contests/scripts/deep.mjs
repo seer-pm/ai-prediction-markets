@@ -36340,8 +36340,9 @@ async function planSell(at, given) {
   const held = (given.only ?? at.markets).filter((market) => market.tokens.some((token) => (at.holdings[token] ?? 0n) > 0n));
   if (!held.length) throw new Stop("The trade wallet holds no tokens there, so there is nothing to sell.");
   const chosen = held.filter((market) => !market.resolved);
-  const resolved = held.length > chosen.length ? `${plural(held.length - chosen.length, "market")} you hold tokens in already resolved. Use redeem for that: it pays the full value.` : void 0;
-  if (!chosen.length) throw new Stop(resolved);
+  const paying = held.filter((market) => market.resolved && market.tokens.some((token, i) => (at.holdings[token] ?? 0n) > 0n && market.payouts[i] > 0n));
+  const resolved = paying.length ? `Already resolved: ${plural(paying.length, "market")} where you hold tokens that pay. Use redeem for that: it gives the full value.` : void 0;
+  if (!chosen.length) throw new Stop(resolved ?? "Those markets are resolved, and what is left there pays nothing. There is nothing to sell.");
   const { rows, pools } = await rowsOf({ ...at, markets: chosen }, {});
   const { merges, rows: left } = planZcashSetMerges(rows, chosen.flatMap((market) => market.tokens.map((token) => at.holdings[token] ?? 0n)));
   const worthwhile = left.map((row) => ({

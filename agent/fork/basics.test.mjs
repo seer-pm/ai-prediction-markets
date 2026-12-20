@@ -110,6 +110,11 @@ test('redeem after the markets have a result', { skip, timeout: 20 * 60_000 }, a
   keep('8-positions-resolved', positions.out);
   assert.equal((positions.out.match(/RESOLVED/g) ?? []).length, 3);
 
+  // Only the market without a result can still be sold. The first and the void one pay; the second was a wrong Yes
+  const mixed = await winner.plan(['sell', 'zcash-q4']);
+  assert.deepEqual(mixed.plan.steps.flatMap((s) => s.markets.map((m) => m.number)), [4]);
+  assert.match(mixed.out, /Already resolved: 2 markets where you hold tokens that pay\. Use redeem/);
+
   const before = await chain.balance(SUSDS, plan.tradeWallet);
   const held = await Promise.all(markets.map((m, i) => chain.balance(m.tokens[i], plan.tradeWallet)));
   const redeem = await winner.plan(['redeem', 'zcash-q4']);
@@ -118,10 +123,13 @@ test('redeem after the markets have a result', { skip, timeout: 20 * 60_000 }, a
   assert.equal(done.code, 0, done.out);
   const paid = (await chain.balance(SUSDS, plan.tradeWallet)) - before;
   console.log('redeemed', N(paid), 'for winning tokens', held.map(N).join(' + '));
-  // The one without a result can still be sold, and only that one
-  const { plan: rest, out: restOut } = await winner.plan(['sell', 'zcash-q4']);
-  assert.deepEqual(rest.steps.flatMap((s) => s.markets.map((m) => m.number)), [4]);
-  assert.match(restOut, /1 market you hold tokens in already resolved/);
+  // The tokens of the wrong answers are still there, and nobody is sent to redeem them again
+  const rest = await winner.plan(['sell', 'zcash-q4']);
+  assert.deepEqual(rest.plan.steps.flatMap((s) => s.markets.map((m) => m.number)), [4]);
+  assert.doesNotMatch(rest.out, /Already resolved/);
+  const gone = await winner.deep(['sell', 'zcash-q4', '--project', markets[0].project, '--key-env', 'MY_KEY']);
+  assert.equal(gone.code, 1);
+  assert.match(gone.out, /what is left there pays nothing/);
   assert.ok(paid > 0n && held.reduce((a, b) => a + b, 0n) - paid < 10n, 'every winning token pays 1');
   other.clean();
   winner.clean();
