@@ -80,6 +80,10 @@ describe("a trade fits the person's number", () => {
     ["buys No for less than its worth", leg("buy", "NO", 5, 10), true],
     ["makes a full set", { do: "mint", amount: String(E) } as Leg, true],
   ])("%s", (_, trade, fits) => {
+    if (trade.do === "swap" && trade.action === "buy" && fits) {
+      // What counts is the least it may give, not what it gives today
+      expect(fitsNumber([{ ...trade, minOut: String((BigInt(trade.minOut) * 95n) / 100n) }], 0.05)).toBe(trade.side === "NO");
+    }
     // The person says 5%: a Yes is worth 0.05 to them and a No 0.95
     expect(fitsNumber([trade], 0.05)).toBe(fits);
     expect(fitsNumber([leg("sell", "NO", 1, 0.96), trade], 0.05)).toBe(fits);

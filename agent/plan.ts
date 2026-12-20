@@ -368,6 +368,12 @@ const ownValue = (side: Side, probability: number) => (side === "YES" ? probabil
 const ownFloor = (amountIn: bigint, side: Side, probability: number, fee: number) =>
   parseUnits((Number(formatUnits(amountIn, 18)) * ownValue(side, probability) * (1 - fee / 1e6 - ROUNDING)).toFixed(18) as `${number}`, 18);
 
+/** The least a purchase must give for the person's own number not to be passed. None will do for what is worth nothing. */
+const ownLeast = (amountIn: bigint, side: Side, probability: number, fee: number) => {
+  const most = ownValue(side, probability) * (1 + fee / 1e6 + ROUNDING);
+  return most > 1e-9 ? parseUnits((Number(formatUnits(amountIn, 18)) / most).toFixed(18) as `${number}`, 18) : 2n ** 256n - 1n;
+};
+
 /**
  * Whether every trade is one the person's own number agrees with: nothing sold for less than it is
  * worth by that number, nothing bought for more. However a pool got its price, and whatever the maths
@@ -376,15 +382,17 @@ const ownFloor = (amountIn: bigint, side: Side, probability: number, fee: number
 export const fitsNumber = (legs: Leg[], probability: number) =>
   legs.every((leg) => {
     if (leg.do !== "swap") return true;
-    if (leg.action === "sell") return BigInt(leg.minOut) >= ownFloor(BigInt(leg.amountIn), leg.side, probability, leg.fee);
-    return Number(leg.amountIn) <= Number(leg.out) * ownValue(leg.side, probability) * (1 + leg.fee / 1e6 + ROUNDING);
+    return BigInt(leg.minOut) >= ownMinimum(leg, probability);
   });
 
-/** Raises the minimum of every sale to the person's number, where the slippage would allow less. */
+const ownMinimum = (leg: Extract<Leg, { do: "swap" }>, probability: number) =>
+  (leg.action === "sell" ? ownFloor : ownLeast)(BigInt(leg.amountIn), leg.side, probability, leg.fee);
+
+/** Raises the minimum of every trade to the person's number, where the slippage would allow less. */
 function protect(legs: Leg[], probability: number): Leg[] {
   return legs.map((leg) => {
-    if (leg.do !== "swap" || leg.action !== "sell") return leg;
-    const floor = ownFloor(BigInt(leg.amountIn), leg.side, probability, leg.fee);
+    if (leg.do !== "swap") return leg;
+    const floor = ownMinimum(leg, probability);
     return floor > BigInt(leg.minOut) && floor <= BigInt(leg.out) ? { ...leg, minOut: String(floor) } : leg;
   });
 }

@@ -36,7 +36,7 @@ import {
   type Situation,
   type Step,
 } from "./plan";
-import { emptyBook, holdingsText, isExplained, leftWallet, loadBook, lock, sameHoldings, saveBook, usedOf, type Book, type Entry } from "./record";
+import { emptyBook, holdingsText, isExplained, isSpeck, leftWallet, loadBook, lock, reopen, sameHoldings, saveBook, SPECK, usedOf, type Book, type Entry } from "./record";
 import { clean, plural, say, show, showEth, Stop } from "./text";
 
 const moneyOf = (chain: Chain, contest: AgentContest, who: Address, block: Block) =>
@@ -133,6 +133,10 @@ export async function settle(chain: Chain, book: Book, contest: AgentContest, ow
     const receipt = await receiptOf(chain, entry.hash);
     if (receipt) enter(book, entry, receipt, contest, tradeWallet);
   }
+  if (book.entries.some((e) => e.unproven && e.contest === contest.id)) {
+    reopen(book, contest.id, await sentAt(chain, owner, await latestBlock(chain)));
+    save();
+  }
   const until = Date.now() + RECEIPT_WAIT_MS;
   for (let told = false; open().length; ) {
     for (const entry of open()) {
@@ -159,7 +163,7 @@ export async function settle(chain: Chain, book: Book, contest: AgentContest, ow
     for (const entry of gone) {
       const { before } = entry;
       const unchanged =
-        String(now.money) === before.money &&
+        isSpeck(now.money - BigInt(before.money)) &&
         now.tradeWalletExists === before.exists &&
         sameHoldings(before.holdings, now.holdings);
       if (!unchanged) {
@@ -169,7 +173,6 @@ export async function settle(chain: Chain, book: Book, contest: AgentContest, ow
       }
       entry.state = "replaced";
       entry.unproven = true;
-      delete entry.tx;
     }
     save();
   }
@@ -179,13 +182,14 @@ export async function settle(chain: Chain, book: Book, contest: AgentContest, ow
  * Whether the record knows everything this wallet did in the contest. The holdings alone don't tell:
  * whoever bought and sold everything again, on the website or another computer, holds what they held
  * before and is down money. So it also goes by the number of transactions the wallet ever sent, and
- * reads the chain's history for those it has no record of. `save` keeps what it found out.
+ * by the money in the trade wallet, since the website trades with a key of its own. Where one of them
+ * is not what the record makes it, the chain's history tells.
  */
 export async function accountedFor(book: Book, at: Situation): Promise<{ ok: true } | { ok: false; used?: bigint; unread?: boolean }> {
   const { chain, contest } = at;
   const wallets = { tradeWallet: at.tradeWallet, owner: at.owner };
   const record = book.contests[contest.id];
-  const seen = { nonce: at.sent, block: String(at.block.number) };
+  const seen = { nonce: at.sent, block: String(at.block.number), money: String(at.money) };
   const all = async (): Promise<{ ok: false; used?: bigint; unread?: boolean }> => {
     const moves = await movesOnChain(chain, contest, at.markets, wallets, BigInt(contest.fromBlock), at.block);
     return moves ? { ok: false, used: usedBy(moves) } : { ok: false, unread: true };
@@ -204,10 +208,15 @@ export async function accountedFor(book: Book, at: Situation): Promise<{ ok: tru
     book.contests[contest.id] = { base: record?.base ?? "0", holdings: record?.holdings ?? holdingsText(at.holdings), seen };
     return { ok: true };
   }
+  const last = record.seen;
+  // A node that is behind where we were has nothing new to tell, and what was counted must not be counted again
+  if (at.block.number < BigInt(last.block)) return { ok: true };
   const known = new Set(book.entries.filter((e) => e.state === "done" || e.state === "failed").map((e) => e.nonce));
-  if (!Array.from({ length: Math.max(0, at.sent - record.seen.nonce) }, (_, i) => record.seen!.nonce + i).every((n) => known.has(n))) {
+  const missed = Array.from({ length: Math.max(0, at.sent - last.nonce) }, (_, i) => last.nonce + i).some((n) => !known.has(n));
+  const expected = book.entries.filter((e) => e.state === "done" && e.nonce >= last.nonce).reduce((sum, e) => sum + intoTradeWallet(e), BigInt(last.money));
+  if (missed || at.money !== expected) {
     history();
-    const moves = await movesOnChain(chain, contest, at.markets, wallets, BigInt(record.seen.block) + 1n, at.block);
+    const moves = await movesOnChain(chain, contest, at.markets, wallets, BigInt(last.block) + 1n, at.block);
     if (!moves) return { ok: false, unread: true };
     const ours = new Set(book.entries.map((entry) => entry.hash));
     if (moves.trades.some(({ hash }) => !ours.has(hash))) return all();
@@ -216,10 +225,18 @@ export async function accountedFor(book: Book, at: Situation): Promise<{ ok: tru
       .reduce((sum, e) => sum + (e.kind === "deposit" ? BigInt(e.amount ?? 0) : e.kind === "withdraw" ? -BigInt(e.amount ?? 0) : 0n), 0n);
     // Money the person took back on the website is back in their own wallet
     if (back > 0n) book.entries.push(takenBack(contest, back));
-    record.seen = seen;
   }
+  record.seen = seen;
   return { ok: true };
 }
+
+/** What one that went through did to the money in the trade wallet. */
+const intoTradeWallet = (entry: Entry) =>
+  entry.kind === "deposit" ? BigInt(entry.amount ?? 0) : entry.kind === "withdraw" ? -BigInt(entry.amount ?? 0) : -BigInt(entry.cost ?? 0);
+
+/** A trade nobody saw go through, though its number is used. It counts in full until the person has said what is used. */
+export const hasUnprovenTrade = (book: Book, contest: AgentContest) =>
+  book.entries.some((entry) => entry.unproven && entry.kind === "markets" && entry.contest === contest.id);
 
 const takenBack = (contest: AgentContest, amount: bigint): Entry => ({
   hash: "0x",
@@ -388,7 +405,7 @@ export async function run({
 
   /** Between the two wallets only what the plan counted on: more there means an earlier deposit arrived after all. */
   function checkMoney(money: bigint, so: string) {
-    if (money > BigInt(plan.money)) {
+    if (money > BigInt(plan.money) + SPECK) {
       throw new Stop(`The trade wallet holds ${show(money)} ${symbol} now, more than when the plan was made (${show(BigInt(plan.money))}), so moving more there could pass your limit. ${so} Make a new plan: it uses what is there first.`);
     }
   }
@@ -411,6 +428,9 @@ export async function run({
         throw new Stop(`This wallet traded in this contest in a way the script's record does not know: on the website, on another computer, or before the record was lost. ${so} Make a new plan; it will say what to do.`);
       }
       keep(book);
+      if (hasUnprovenTrade(book, contest)) {
+        throw new Stop(`An earlier trade of this script was cut off, and this wallet used its transaction number for something else, as far as the node can tell. ${so} Make a new plan; it will say what to do.`);
+      }
       const late = book.entries.find((e) => e.state === "open" && e.plan !== plan.id && e.nonce > at.sent);
       if (late) {
         throw new Stop(`An earlier transaction of this script can still go out later, and is not counted yet: "${late.title}", number ${late.nonce} of this wallet, which is now at ${at.sent}. A node gave a wrong number then. ${so} Selling and withdrawing still work. To trade, use another node, or wait until this wallet has sent that many transactions.`);
@@ -461,6 +481,11 @@ export async function run({
   async function send(book: Book, step: Step, index: number, tokens: Address[]) {
     const tag = `${index + 1}/${plan.steps.length} ${step.title}`;
     let entry = book.entries.find((e) => e.plan === plan.id && e.step === index && e.state === "open");
+    // Signed with a number this wallet has not reached, it would wait for ever. A person who is leaving gets one that fits
+    if (entry && leaving && entry.nonce > (await numberFor(book)).nonce) {
+      say(`${tag}: an earlier copy of this has a transaction number that is not next, so a new one goes out. If the old one still goes through later, it does the same again or fails.`);
+      entry = undefined;
+    }
     if (entry) {
       say(`${tag}: sending the same transaction again (it counts once)...`);
     } else {

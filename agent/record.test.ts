@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { usedBy } from "./history";
-import { bookPath, isExplained, leftWallet, loadBook, lock, restate, saveBook, usedOf, type Entry } from "./record";
+import { bookPath, isExplained, leftWallet, loadBook, lock, reopen, restate, saveBook, usedOf, type Entry } from "./record";
 
 const OWNER = "0x00000000000000000000000000000000000A11cE";
 const E = 10n ** 18n;
@@ -14,7 +14,7 @@ afterEach(() => {
   delete process.env.DEEP_STATE_DIR;
 });
 const entry = (more: Partial<Entry>) => ({ contest: "c", kind: "markets", state: "done", nonce: 0, ...more }) as Entry;
-const at = (holdings: Record<string, bigint>, sent = 0) => ({ holdings, sent, block: { number: 5n } });
+const at = (holdings: Record<string, bigint>, sent = 0, money = 0n) => ({ holdings, money, sent, block: { number: 5n } });
 const free = () => {};
 
 it("counts what is in, and lets no profit raise the limit", () => {
@@ -69,6 +69,28 @@ it("starts again from the person's figure, but keeps what can still go out", () 
   restate(book, "c", 3n * E, at({}, 5));
   expect(book.entries.map(({ nonce, contest }) => [nonce, contest])).toEqual([[7, "c"], [1, "other"]]);
   expect([leftWallet(book, "c"), usedOf(book, "c")]).toEqual([3n * E, 3n * E]);
+});
+
+it("counts money that is in the trade wallet when the person says what is used", () => {
+  const book = loadBook(10, OWNER);
+  restate(book, "c", 3n * E, at({}, 5, 8n * E));
+  expect([leftWallet(book, "c"), usedOf(book, "c")]).toEqual([11n * E, 3n * E]);
+  // Taking some of it back makes room for exactly that
+  book.entries.push(entry({ kind: "withdraw", amount: String(6n * E) }));
+  expect([leftWallet(book, "c"), usedOf(book, "c")]).toEqual([5n * E, 3n * E]);
+});
+
+it("opens one again that was only taken for replaced, once its number turns out not to be used", () => {
+  const book = loadBook(10, OWNER);
+  const gone = { kind: "deposit", amount: String(20n * E), state: "replaced", unproven: true } as const;
+  book.entries.push(entry({ ...gone, nonce: 4 }), entry({ ...gone, nonce: 5 }), entry({ ...gone, nonce: 5, contest: "other" }), entry({ ...gone, nonce: 5, unproven: undefined }));
+  reopen(book, "c", 5);
+  expect(book.entries.map(({ state, unproven }) => [state, unproven])).toEqual([["replaced", true], ["open", undefined], ["replaced", true], ["replaced", undefined]]);
+  // Also when the person has just said what is used: it can still go out on top of that
+  book.entries[1].state = "replaced";
+  book.entries[1].unproven = true;
+  restate(book, "c", 0n, at({}, 5));
+  expect(book.entries.filter(({ contest }) => contest === "c").map(({ nonce, state }) => [nonce, state])).toEqual([[5, "open"]]);
 });
 
 it("comes back as it was saved, and a file that is not whole is an error", () => {

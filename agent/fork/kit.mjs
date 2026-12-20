@@ -303,6 +303,7 @@ const others = parseAbi([
   'function submitAnswer(bytes32,bytes32,uint256) payable',
   'function resolve(address)',
   'function batchExecute((address to, bytes data)[])',
+  'function setTemporaryPermission(address,uint256)',
 ]);
 export const call = (functionName, args) => encodeFunctionData({ abi: others, functionName, args });
 const isToken0 = (token) => token.toLowerCase() < SUSDS.toLowerCase();

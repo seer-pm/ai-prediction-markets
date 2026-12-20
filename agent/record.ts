@@ -27,7 +27,7 @@ export interface Entry {
    * what. It counts as if it went through, since a dishonest node could still bring it out.
    */
   unproven?: boolean;
-  /** Kept only while open, to send the very same transaction again. */
+  /** Kept while it may still go out, to send the very same transaction again. */
   tx?: Tx;
   gas: string;
   maxFeePerGas: string;
@@ -54,9 +54,11 @@ export interface Book {
       holdings: Record<string, string>;
       /**
        * Up to here everything this wallet ever sent is accounted for: how many transactions it had
-       * sent, and at which block. Missing: never looked at.
+       * sent, at which block, and what was in the trade wallet then. Missing: never looked at.
        */
-      seen?: { nonce: number; block: string };
+      seen?: { nonce: number; block: string; money: string };
+      /** What was in the trade wallet when the person said how much is used: it left their own wallet too. */
+      idle?: string;
     }
   >;
   entries: Entry[];
@@ -170,25 +172,31 @@ export function lock(chainId: number, owner: Address, optional = false): Lock {
   };
   const busy = () => new Stop(`Another run for this wallet is going on right now. Wait for it to finish. Nothing was sent by this one.\n(If it was cut off just now, try again in a minute.)`);
   const old = (file: string) => Date.now() - statSync(file).mtimeMs > LOCK_DEAD_MS;
+  const gone = () => !alive(parseInt(readFileSync(path, "utf8"), 10)) || old(path);
+  const none: Lock = { check: () => {}, release: () => {} };
+  /** The disk is the problem, and not another run. */
+  const unwritable = (error: unknown) => !(error instanceof Stop) && !["EEXIST", "ENOENT"].includes((error as NodeJS.ErrnoException).code ?? "");
   try {
     mkdirSync(stateDir(), { recursive: true });
     take(path);
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "EEXIST" && optional) return { check: () => {}, release: () => {} };
+    if ((error as NodeJS.ErrnoException).code !== "EEXIST" && optional) return none;
     if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw new Stop(`Cannot write to ${stateDir()}: ${(error as NodeJS.ErrnoException).code}`);
     // Left behind by a run that was killed? Only one process may decide that, hence the second file.
     const deciding = `${path}.takeover`;
     try {
       if (existsSync(deciding) && old(deciding)) unlinkSync(deciding);
       take(deciding);
-    } catch {
+    } catch (problem) {
+      if (optional && unwritable(problem) && gone()) return none;
       throw busy();
     }
     try {
-      if (alive(parseInt(readFileSync(path, "utf8"), 10)) && !old(path)) throw busy();
+      if (!gone()) throw busy();
       unlinkSync(path);
       take(path);
     } catch (problem) {
+      if (optional && unwritable(problem)) return none;
       throw problem instanceof Stop ? problem : busy();
     } finally {
       unlinkSync(deciding);
@@ -245,7 +253,7 @@ export const usedOf = (book: Book, contest: string): bigint =>
  */
 export const leftWallet = (book: Book, contest: string): bigint =>
   runningTotal(
-    BigInt(book.contests[contest]?.base ?? 0),
+    BigInt(book.contests[contest]?.base ?? 0) + BigInt(book.contests[contest]?.idle ?? 0),
     book.entries
       .filter((entry) => entry.contest === contest && counted(entry))
       .map((entry) => (entry.kind === "deposit" ? BigInt(entry.amount ?? 0) : entry.kind === "withdraw" && !entry.unproven ? -BigInt(entry.amount ?? 0) : 0n)),
@@ -254,11 +262,10 @@ export const leftWallet = (book: Book, contest: string): bigint =>
 /** A hundredth of a token: anyone can send a speck to a wallet, and that must not stop a run. */
 export const SPECK = 10n ** 16n;
 
+export const isSpeck = (amount: bigint) => amount <= SPECK && amount >= -SPECK;
+
 export function sameHoldings(a: Record<string, string | bigint>, b: Record<string, string | bigint>): boolean {
-  return [...new Set([...Object.keys(a), ...Object.keys(b)])].every((token) => {
-    const gap = BigInt(a[token] ?? 0) - BigInt(b[token] ?? 0);
-    return gap <= SPECK && gap >= -SPECK;
-  });
+  return [...new Set([...Object.keys(a), ...Object.keys(b)])].every((token) => isSpeck(BigInt(a[token] ?? 0) - BigInt(b[token] ?? 0)));
 }
 
 /** Whether the record explains everything the trade wallet holds in this contest. */
@@ -266,10 +273,23 @@ export const isExplained = (book: Book, contest: string, holdings: Holdings) =>
   sameHoldings(book.contests[contest]?.holdings ?? {}, holdings);
 
 /**
+ * A transaction taken for replaced because a node gave too high a number is open again once the
+ * wallet turns out not to have sent that many: it can still go out.
+ */
+export function reopen(book: Book, contest: string, sent: number) {
+  for (const entry of book.entries) {
+    if (!entry.unproven || entry.contest !== contest || entry.nonce < sent) continue;
+    entry.state = "open";
+    delete entry.unproven;
+  }
+}
+
+/**
  * Starts the contest's record again from what the person says is used. A transaction that can still
  * go out stays in it: what it does is not part of what the person just told us.
  */
-export function restate(book: Book, contest: string, used: bigint, at: { holdings: Holdings; sent: number; block: { number: bigint } }) {
+export function restate(book: Book, contest: string, used: bigint, at: { holdings: Holdings; money: bigint; sent: number; block: { number: bigint } }) {
+  reopen(book, contest, at.sent);
   book.entries = book.entries.filter((entry) => entry.contest !== contest || (entry.state === "open" && entry.nonce >= at.sent));
-  book.contests[contest] = { base: String(used), holdings: holdingsText(at.holdings), seen: { nonce: at.sent, block: String(at.block.number) } };
+  book.contests[contest] = { base: String(used), holdings: holdingsText(at.holdings), seen: { nonce: at.sent, block: String(at.block.number), money: String(at.money) }, idle: String(at.money) };
 }

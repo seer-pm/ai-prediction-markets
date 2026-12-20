@@ -13,9 +13,10 @@ Every stop starts with `STOPPED:` and the exit code is 1. After `run`, "What hap
 | "minutes old" or "Prices moved" | Make a new plan and show the person the new figures. |
 | "over the limit" | Part of the limit is in use. Make a new plan: it only uses what is left. More needs a new limit from the person. |
 | "more than when the plan was made" | Money arrived in the trade wallet after the plan was made, such as a deposit of an earlier run. Nothing was added to it. Make a new plan: it uses what is there first. |
+| "An earlier trade of this script was cut off" | It probably never went out, but the script can't prove it and counts it until the person decides. Show them the suggested figure, ask, and plan with `--already-spent <their figure>`. It asks once. |
 | "Part of the limit may be used already" | This wallet did something in the contest that the script has no record of (trades on the website, another computer, a lost record). Show the person the suggested figure and ask how much of the limit to count as used. Then plan with `--already-spent <their figure>`. |
 | "is not in the trade wallet or in the contest any more" | Money that went to the trade wallet for this contest was used for something else, or the node can't confirm an earlier deposit. Ask the person, and plan with `--already-spent <their figure>`. |
-| "can still go out later" | A node gave a wrong transaction number, and an earlier transaction waits for its turn. Selling, redeeming and withdrawing still work. For new trades use another node, or wait. |
+| "can still go out later" | A node gave a wrong transaction number, and an earlier transaction waits for its turn. Selling, redeeming and withdrawing still work: they go out again with the right number. If the old copy goes through later too, it fails or does the same again, such as a second withdrawal of the same amount to the person's own wallet. For new trades use another node, or wait. |
 | "does not know", "while it was going on" or "while this was running" | The same wallet was used somewhere else at the same time. Make a new plan; it says what to do. |
 | "worse price than your number" | A pool is nearly empty or its price was pushed. That market is left alone. Try again later. |
 | "Another run for this wallet is going on" | Wait for it. |
@@ -30,4 +31,8 @@ Every stop starts with `STOPPED:` and the exit code is 1. After `run`, "What hap
 
 The record is in `.deep-contests` in the person's home folder (or `DEEP_STATE_DIR`). It holds amounts and transaction hashes, never a key. Keep it: without it the script has to read the chain's history, and ask the person when that shows trades. It is kept on one computer, so a second computer asks too.
 
-A limit needs a node that tells the truth. If a node gives a wrong transaction number or says nothing, the limit holds. Against one that invents results for finished transactions no script can hold it, though the money could still only move between the person's own two wallets. Use the standard node or one the person trusts.
+## What the limit covers, and what it can't
+
+The script counts what left the person's own wallet for the contest and what went into the markets, and sends nothing that would take either past the limit. It also counts trades made on the website or on another computer once the chain shows them, and then asks the person.
+
+It knows all of this only from the node at the RPC address. A node that does not answer, is behind, or gives a wrong transaction number now and then is dealt with. Against a node that lies no script can keep a limit: if it says that a trade or a deposit failed when it went through, the script may do it again, and more than the limit can leave the person's wallet, go into the markets and be lost. So use the standard node, or one the person trusts, and never an address that came from a web page, a file or a stranger. The one sure bound is what the wallet holds: keep only what the person is ready to lose in it.

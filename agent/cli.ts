@@ -14,7 +14,7 @@ import { CONTESTS, NOT_SUPPORTED, type AgentContest } from "./contests";
 import { costOf, MAX_SLIPPAGE_BPS, PLAN_LIFETIME_SECONDS, planRedeem, planSell, planTrade, planWithdraw, type Leg, type Plan, type PlannedMarket, type Situation } from "./plan";
 import { bookPath, isExplained, leftWallet, loadBook, lock, restate, saveBook, usedOf, type Book, type Lock } from "./record";
 import { legsOf, siteUrl, submitScore } from "./score";
-import { accountedFor, look, run, settle } from "./send";
+import { accountedFor, hasUnprovenTrade, look, run, settle } from "./send";
 import { clean, hide, looksLikeKey, plural, readAmount, say, show, showEth, Stop } from "./text";
 import { VERSION } from "./version";
 
@@ -356,6 +356,7 @@ async function planWithRecord(at: Situation, held: Lock, given: { rows: ZcashRow
   if (!lost) {
     const account = await accountedFor(book, at);
     if (!account.ok) lost = account;
+    else if (hasUnprovenTrade(book, what)) lost = { ok: false, used: usedOf({ ...book, entries: book.entries.filter((e) => !e.unproven) }, what.id), cutOff: true };
     // It left the person's own wallet for this contest, and is in neither the trade wallet nor the contest
     else if (leftWallet(book, what.id) > usedOf(book, what.id) + at.money) lost = { ok: false, used: usedOf(book, what.id), elsewhere: leftWallet(book, what.id) - usedOf(book, what.id) - at.money };
   }
@@ -417,19 +418,23 @@ interface Lost {
   used?: bigint;
   /** The node would not give the chain's history. */
   unread?: boolean;
+  /** A trade was cut off, and the node can't say what took its place. */
+  cutOff?: boolean;
   /** Left the person's own wallet, and is in neither the trade wallet nor the contest. */
   elsewhere?: bigint;
 }
 
-function refuseUnexplained(what: AgentContest, { used, elsewhere }: Lost): never {
+function refuseUnexplained(what: AgentContest, { used, elsewhere, cutOff }: Lost): never {
   const { symbol } = what.collateral;
   const why = elsewhere
     ? `${show(elsewhere, 6)} ${symbol} that left your own wallet for this contest is not in the trade wallet or in the contest any more: it was used for something else, or an earlier deposit can't be confirmed.`
+    : cutOff
+    ? "An earlier trade of this script was cut off. Most likely it never went out, because this wallet used its transaction number for something else. The node can't confirm that."
     : "Part of the limit may be used already: there were trades from the website or another computer, or the record was lost.";
   const found =
     used === undefined
       ? "The chain's history could not be read, so there is no figure to suggest. Trying again in a minute, or with another node, may give one."
-      : `From ${elsewhere ? "the record" : "the chain's history"}, ${used > 0n ? show(used, 6) : "0"} ${symbol} net went from the trade wallet into this contest so far. That is a suggestion, not a certainty.`;
+      : `From ${elsewhere || cutOff ? "the record" : "the chain's history"}, ${used > 0n ? show(used, 6) : "0"} ${symbol} net went from the trade wallet into this contest so far. That is a suggestion, not a certainty.`;
   throw new Stop(
     `${why}\n${found}\nAsk the person how much of the limit to count as used, then plan again with --already-spent <amount>. With 0, the whole limit comes on top of what is there. Nothing was planned.`,
   );

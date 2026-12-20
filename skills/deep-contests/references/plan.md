@@ -6,12 +6,12 @@ For each market the plan shows the person's number and the trades, in order. The
 - "buy" and "sell": the amount, what it costs or gives, and the price before and after.
 - A number above the market's price gives Yes tokens, one below it gives No tokens. So 60% where the market says 75% is a bet that the answer is No.
 - Yes and No are priced apart and need not add up to 1. If both cost less than the person's number makes them worth, the plan buys both. If both cost more, it sells both.
-- Nothing is sold for less, or bought for more, than the person's number makes it worth (give or take the pool's fee of 0.01%). If a pool can't offer that, the market is under "Left out". Each swap also carries a price limit: if the pool moves at the last moment, the swap stops at most 0.02 past the person's number, and what it did not use stays in the trade wallet.
+- No trade as a whole sells for less, or buys for more, than the person's number makes it worth (give or take 0.02% for the pool's fee and rounding), whatever `--slippage` says. If a pool can't offer that, the market is under "Left out". Each swap also carries a price limit: if the pool moves at the last moment, the swap stops where the price is 0.02 past the person's number, and what it did not use stays in the trade wallet. If that makes the whole trade worse than the number, it does not happen.
 - A market without a number in the file is never touched, also if the person holds tokens there.
 
 Then the totals:
 
-- **Goes in**: sUSDS that stays in the contest, and the most that can be in use on the way, because a full set is paid before its unwanted side is sold. The second figure is what the limit is held against. What leaves the person's own wallet for the contest, less what came back, is held against the same limit.
+- **Goes in**: sUSDS that stays in the contest, and the most that can be in use on the way, because a full set is paid before its unwanted side is sold. The second figure is what the limit is held against. What leaves the person's own wallet for the contest, less what came back, is held against the same limit. How far that can be relied on depends on the node: see "What the limit covers" in troubleshooting.md.
 - **Trading cost**: pool fees and the price the trades themselves move, measured from the price just before each trade. It is part of "Goes in" or "Comes back".
 - **Network fees**: paid in ETH, outside the limit, with their own cap: three times what is expected, unless `--max-fee` says otherwise. The cap is fixed when the plan is made.
 
