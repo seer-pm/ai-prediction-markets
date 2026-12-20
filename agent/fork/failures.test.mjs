@@ -369,6 +369,17 @@ test('network fees go far past what was expected: it stops', opts, async () => {
   assert.ok(BigInt(plan.maxFee) >= 3n * BigInt(plan.expectedFee));
 });
 
+test('network fees allow the first step but not all of them: it does not start', opts, async () => {
+  const { file, plan } = await buy();
+  await chain.fund(me.address, { susds: units(200), eth: 10n ** 18n });
+  const gas = plan.steps.reduce((sum, step) => sum + BigInt(step.gas), 0n);
+  const price = (BigInt(plan.maxFee) * 3n) / gas;
+  assert.ok(price * BigInt(plan.steps[0].gas) * 2n < BigInt(plan.maxFee), 'the first step alone fits');
+  await chain.rpc('anvil_setNextBlockBaseFeePerGas', [`0x${price.toString(16)}`]);
+  await chain.rpc('evm_mine');
+  await refusedSafely(await me.run(file, LIMIT), /Network fees are too high for this plan/);
+});
+
 // --- what the person types -------------------------------------------------------------------------
 
 test('run refuses without --confirm, a limit, or a key', opts, async () => {

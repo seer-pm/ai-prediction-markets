@@ -130,6 +130,11 @@ test('redeem after the markets have a result', { skip, timeout: 20 * 60_000 }, a
   const gone = await winner.deep(['sell', 'zcash-q4', '--project', markets[0].project, '--key-env', 'MY_KEY']);
   assert.equal(gone.code, 1);
   assert.match(gone.out, /what is left there pays nothing/);
+
+  // A sale far too big for its pool says so; the small one above did not
+  assert.doesNotMatch(rest.out, /far less than today's value/);
+  await chain.rpc('anvil_dealERC20', [plan.tradeWallet, plan.steps.at(-1).markets[3].tokens[0], `0x${units(3000).toString(16)}`]);
+  assert.match((await winner.plan(['sell', 'zcash-q4'])).out, /gives far less than today's value/);
   assert.ok(paid > 0n && held.reduce((a, b) => a + b, 0n) - paid < 10n, 'every winning token pays 1');
   other.clean();
   winner.clean();

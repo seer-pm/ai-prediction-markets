@@ -305,10 +305,13 @@ function printPlan(plan: Plan, contest: AgentContest, tradeWalletExists: boolean
   say(`\nTransactions: ${plan.steps.length}`);
   plan.steps.forEach((step, i) => say(`  ${i + 1}. ${step.title}`));
   if (plan.kind === "trade") {
-    say(`Goes in:       about ${show(cost)} ${symbol} once it is done. Up to ${show(need)} is in use on the way, and that is the most it can take.`);
+    say(`Goes in:       about ${show(cost)} ${symbol} once it is done. Up to ${show(need)} is in use on the way, and that is the most it can take.${cost < BigInt(plan.limit!) - BigInt(plan.used!) ? " Each market gets an equal share of the limit, and buying stops when its share is used or the price reaches your number." : ""}`);
     say(`Limit:         ${show(BigInt(plan.limit!))} ${symbol} for this contest in all; ${show(BigInt(plan.used!))} used before this plan.`);
   } else if (plan.kind !== "withdraw") {
-    say(`Comes back:    about ${show(-cost)} ${symbol}, into the trade wallet. Use withdraw to move it to your own wallet.`);
+    const worth = Number(-cost) / 1e18 + lost;
+    const less = swaps.length && worth > 0 ? lost / worth : 0;
+    say(`Comes back:    about ${show(-cost)} ${symbol}, into the trade wallet${swaps.length ? `: ${percent(less)} less than it is worth at today's prices` : ""}. Use withdraw to move it to your own wallet.`);
+    if (less > 0.1) say("Note:          this sale gives far less than today's value, because it is big for its market.");
   }
   if (swaps.length) say(`Trading cost:  about ${lost.toFixed(4)} ${symbol} in pool fees and price movement (part of the figure above).`);
   if (plan.kind === "trade") {
