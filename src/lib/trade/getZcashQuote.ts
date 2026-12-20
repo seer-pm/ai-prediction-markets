@@ -4,15 +4,16 @@ import type { DualBuyPlan, DualSellPlan, PairedPlan } from "@/utils/zcashBudget"
 import {
   hasZcashEdge,
   planZcashLegs,
-  sideBalance,
   sideDifference,
   sideIndex,
   sideVolume,
+  zcashSetsToSell,
   type ZcashSide,
 } from "@/utils/zcashBudget";
 import { Address, formatUnits, parseUnits } from "viem";
 import { exactAmount } from "./exactAmount";
 import { getUniswapQuote } from "./getQuote";
+import { OutOfBoundsError } from "./ownNumber";
 import { QUOTE_ATTEMPTS, settleWithRetry, type QuoteFailure } from "./settleWithRetry";
 
 /**
@@ -45,7 +46,6 @@ export const ZCASH_QUOTE_ATTEMPTS = QUOTE_ATTEMPTS;
 /** A market the run could not price, after every attempt. */
 export type ZcashQuoteFailure = QuoteFailure<ZcashTableData>;
 
-/** Uniswap quotes take a decimal string; 15 places is well inside an 18-decimal token. */
 /** What this market may spend, and what the trade wallet holds of one side, to the last unit. */
 const rowBudget = (row: ZcashTableData) => parseUnits(row.amount ?? "0", DECIMALS);
 const rowBalance = (row: ZcashTableData, side: ZcashSide) =>
@@ -56,6 +56,8 @@ const rowBalance = (row: ZcashTableData, side: ZcashSide) =>
  * what the trade wallet has of it at that point of the run, to the last unit.
  * Returns null for a leg too small to be worth a transaction. A quote that fails throws: the whole
  * market is then retried, and reported if it still fails, rather than trading one leg of two.
+ * The trade may not carry the pool past the person's number, unless it sells one side of a whole set
+ * (`isSet`), which is worth what it costs at any number.
  */
 const quoteLeg = async ({
   account,
@@ -64,6 +66,7 @@ const quoteLeg = async ({
   action,
   volume,
   available,
+  isSet = false,
 }: {
   account: Address;
   row: ZcashTableData;
@@ -71,11 +74,16 @@ const quoteLeg = async ({
   action: TradeAction;
   volume: number;
   available: bigint;
+  isSet?: boolean;
 }): Promise<UniswapQuoteTradeResult | null> => {
   if (!(volume >= VOLUME_MIN)) return null;
 
   const token = row.wrappedTokens[sideIndex(side)];
   if (!token) return null;
+
+  const number = row.predictedProbability;
+  if (number === null) return null;
+  const ownPrice = side === "YES" ? number : 1 - number;
 
   return getUniswapQuote(
     CHAIN_ID,
@@ -84,13 +92,15 @@ const quoteLeg = async ({
     { address: token, symbol: side, decimals: DECIMALS },
     { address: row.collateralToken, symbol: row.project, decimals: DECIMALS },
     action,
+    isSet ? undefined : ownPrice,
   );
 };
 
 /**
- * YES+NO>1 arbitrage: mint a complete set and sell both sides until each pool reaches its
- * proportional share of 1. Ignores the user's prediction, so it runs on rows with no prediction
- * too — but such a row is given no slice of the mint budget, leaving it to trade from balance.
+ * YES+NO>1 arbitrage: mint complete sets and sell both sides until each pool reaches its
+ * proportional share of 1. Only sets minted here are sold, never what is already held: a holding is
+ * sold down to the person's number and no further (`getSellFromBalanceForSide`). Null when the sets
+ * would not bring back what they cost.
  */
 const arbSellZcashQuotes = async ({
   account,
@@ -99,39 +109,17 @@ const arbSellZcashQuotes = async ({
   account: Address;
   row: ZcashTableData;
 }): Promise<ZcashQuoteResult | null> => {
-  const volYes = row.volumeUntilYesEqual;
-  const volNo = row.volumeUntilNoEqual;
-
-  // No headroom on either side to push the sum back toward 1.
-  if (volYes < VOLUME_MIN && volNo < VOLUME_MIN) return null;
-
-  const yesBal = sideBalance(row, "YES");
-  const noBal = sideBalance(row, "NO");
-  const cap = Number(row.amount ?? "0");
-
-  // Mint only the symmetric headroom left after selling tokens already owned.
-  const mintAmount = Math.max(0, Math.min(volYes - yesBal, volNo - noBal, cap));
-
-  // Each side sells owned + minted tokens, capped so we never overshoot sum<1.
-  const sellYes = Math.min(volYes, yesBal + mintAmount);
-  const sellNo = Math.min(volNo, noBal + mintAmount);
-  const mint = exactAmount(mintAmount, rowBudget(row));
+  const size = zcashSetsToSell(row, Number(row.amount ?? "0"));
+  if (size < VOLUME_MIN) return null;
+  const mint = exactAmount(size, rowBudget(row));
   const minted = parseUnits(mint, DECIMALS);
 
-  const [yesQuote, noQuote] = await Promise.all([
-    quoteLeg({ account, row, side: "YES", action: "sell", volume: sellYes, available: rowBalance(row, "YES") + minted }),
-    quoteLeg({ account, row, side: "NO", action: "sell", volume: sellNo, available: rowBalance(row, "NO") + minted }),
-  ]);
+  const sellSide = (side: ZcashSide) =>
+    quoteLeg({ account, row, side, action: "sell", volume: size, available: minted, isSet: true });
+  const [yesQuote, noQuote] = await Promise.all([sellSide("YES"), sellSide("NO")]);
+  if (!yesQuote || !noQuote || yesQuote.value + noQuote.value < minted) return null;
 
-  const quotes = [yesQuote, noQuote].filter(Boolean) as UniswapQuoteTradeResult[];
-  if (!quotes.length) return null;
-
-  return {
-    quoteType: "arb-sell",
-    quotes,
-    row,
-    mintAmount: mint,
-  };
+  return { quoteType: "arb-sell", quotes: [yesQuote, noQuote], row, mintAmount: mint };
 };
 
 /**
@@ -250,10 +238,12 @@ const compareZcashQuotes = async ({
   account: Address;
   row: ZcashTableData;
 }): Promise<ZcashQuoteResult | null> => {
+  // A market without a number in the person's file is never touched.
+  if (!row.hasPrediction) return null;
+  if (row.heldBack) throw new OutOfBoundsError();
+
   const arb = await arbSellZcashQuotes({ account, row });
   if (arb) return arb;
-
-  if (!row.hasPrediction) return null;
 
   const plan = planZcashLegs(row);
   if (!plan) return null;

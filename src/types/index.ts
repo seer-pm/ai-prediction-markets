@@ -59,6 +59,11 @@ export interface OriginalityTableData {
   // volume to push each pool to its proportional share of 1.
   volumeUntilUpEqual: number;
   volumeUntilDownEqual: number;
+  /**
+   * No trade can be sized here that stays within the number: a pool could not be read in full
+   * (`PoolInfo.partial`), or it moved since its price was read. A run names the market instead.
+   */
+  heldBack?: boolean;
   upBalance?: bigint;
   downBalance?: bigint;
   wrappedTokens: Address[];
@@ -91,6 +96,11 @@ export interface ZcashTableData {
   // volume to push each pool to its proportional share of 1.
   volumeUntilYesEqual: number;
   volumeUntilNoEqual: number;
+  /**
+   * No trade can be sized here that stays within the number: a pool could not be read in full
+   * (`PoolInfo.partial`), or it moved since its price was read. A run names the market instead.
+   */
+  heldBack?: boolean;
   yesBalance?: bigint;
   noBalance?: bigint;
   /** `[YES, NO, INVALID]` — see `YES_INDEX`/`NO_INDEX` in `utils/zcashMarkets`. */
@@ -154,6 +164,8 @@ export interface PoolInfo {
   token1: Address;
   ticks: { liquidityNet: string; tickIdx: string }[];
   feeTier?: string;
+  /** Its list of ticks was too long to read in full, so nothing may be sized from it. */
+  partial?: true;
 }
 
 export interface Token {
@@ -170,6 +182,8 @@ export type QuoteTradeFn = (
   outcomeToken: Token,
   collateralToken: Token,
   swapType: "buy" | "sell",
+  /** The person's own price for this outcome, which the trade may not carry the pool past. */
+  ownPrice?: number,
 ) => Promise<UniswapQuoteTradeResult>;
 
 export interface UniswapQuoteTradeResult {
