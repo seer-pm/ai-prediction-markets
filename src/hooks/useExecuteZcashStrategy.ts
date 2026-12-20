@@ -15,14 +15,13 @@ import { CHAIN_ID, collateral, DECIMALS, ROUTER_ADDRESSES, VOLUME_MIN } from "@/
 import { noTradeError } from "@/utils/errors";
 import { safeParseUnits } from "@/utils/format";
 import { refreshAfterOwnTrade } from "@/utils/freshData";
-import { getQuoteTradeCalls, NOT_SOLD_SEE_DIALOG, saleNames, ZCASH_SIDES } from "@/utils/trade";
+import { getQuoteTradeCalls, getQuoteTrades, inBatches, NOT_SOLD_SEE_DIALOG, saleNames, ZCASH_SIDES } from "@/utils/trade";
 import { NO_INDEX, YES_INDEX } from "@/utils/zcashMarkets";
 import { useMutation } from "@tanstack/react-query";
 import { Address, formatUnits } from "viem";
 import { splitFromRouter } from "./useExecuteL2Strategy";
 import { useTxProgress } from "./useTxProgress";
 
-const BATCH_SIZE = 100;
 
 /**
  * Build the calls for one run.
@@ -41,20 +40,18 @@ const getTradeExecutorCalls = ({
 }) => {
   const router = ROUTER_ADDRESSES[CHAIN_ID];
 
-  return quoteResults
-    .map(({ quotes, row, mintAmount }) => {
-      const tradeCalls = getQuoteTradeCalls(tradeExecutor, quotes, saleNames([row], ZCASH_SIDES, ({ project }) => project));
-      const mintValue = safeParseUnits(mintAmount ?? "0", DECIMALS);
-      // Skip a wasted splitPosition(0) on branches that only buy, or that sell purely from balance.
-      if (mintValue <= 0n) {
-        return tradeCalls;
-      }
-      return [
-        ...splitFromRouter(router, mintValue, row.marketId as Address, row.collateralToken),
-        ...tradeCalls,
-      ];
-    })
-    .flat();
+  return quoteResults.map(({ quotes, row, mintAmount }) => {
+    const tradeCalls = getQuoteTradeCalls(tradeExecutor, quotes, saleNames([row], ZCASH_SIDES, ({ project }) => project));
+    const mintValue = safeParseUnits(mintAmount ?? "0", DECIMALS);
+    // Skip a wasted splitPosition(0) on branches that only buy, or that sell purely from balance.
+    if (mintValue <= 0n) {
+      return tradeCalls;
+    }
+    return [
+      ...splitFromRouter(router, mintValue, row.marketId as Address, row.collateralToken),
+      ...tradeCalls,
+    ];
+  });
 };
 
 export const executeZcashStrategy = async ({
@@ -93,20 +90,17 @@ export const executeZcashStrategy = async ({
   );
 
   if (sellFromBalanceQuotes.length) {
-    const sellFromBalanceCalls = getQuoteTradeCalls(
+    const sells = getQuoteTrades(
       tradeExecutor,
       sellFromBalanceQuotes,
       saleNames(tableData, ZCASH_SIDES, ({ project }) => project),
     );
-    const sellInput: CallBatchesInput = [];
-    for (let i = 0; i < sellFromBalanceCalls.length; i += BATCH_SIZE) {
-      sellInput.push({
-        calls: sellFromBalanceCalls.slice(i, i + BATCH_SIZE),
-        message: `Selling overvalued tokens from balance batch ${i / BATCH_SIZE + 1}/${Math.ceil(sellFromBalanceCalls.length / BATCH_SIZE)}`,
-        phase: "sell",
-        skipFailCalls: true,
-      });
-    }
+    const sellInput: CallBatchesInput = inBatches(sells).map((calls, i, all) => ({
+      calls,
+      message: `Selling overvalued tokens from balance batch ${i + 1}/${all.length}`,
+      phase: "sell",
+      skipFailCalls: true,
+    }));
     const sellResult = await toastifyBatchTxSessionKey(
       tradeExecutor,
       sellInput,
@@ -182,14 +176,11 @@ export const executeZcashStrategy = async ({
     throw nothingToTrade();
   }
 
-  const input: CallBatchesInput = [];
-  for (let i = 0; i < tradeExecutorCalls.length; i += BATCH_SIZE) {
-    input.push({
-      calls: tradeExecutorCalls.slice(i, i + BATCH_SIZE),
-      message: `Executing trade batch ${i / BATCH_SIZE + 1}/${Math.ceil(tradeExecutorCalls.length / BATCH_SIZE)}`,
-      skipFailCalls: true,
-    });
-  }
+  const input: CallBatchesInput = inBatches(tradeExecutorCalls).map((calls, i, all) => ({
+    calls,
+    message: `Executing trade batch ${i + 1}/${all.length}`,
+    skipFailCalls: true,
+  }));
 
   const result = await toastifyBatchTxSessionKey(tradeExecutor, input, onStateChange, 15_000_000n);
   if (!result.status) {

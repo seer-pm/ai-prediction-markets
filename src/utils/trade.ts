@@ -1,3 +1,4 @@
+import type { Execution } from "@/hooks/useCheck7702Support";
 import { getUniswapTradeExecution } from "@/lib/trade/executeUniswapTrade";
 import { getTradeApprovals7702 } from "@/lib/trade/getApprovals7702";
 import { BatchTxResult, UniswapQuoteTradeResult } from "@/types";
@@ -24,22 +25,35 @@ export const ORIGINALITY_SIDES = ["DOWN", "UP"] as const;
 /** Under "Strategy executed", when a sale was left out: the dialog names it */
 export const NOT_SOLD_SEE_DIALOG = "Not everything was sold. See the dialog.";
 
-export const getQuoteTradeCalls = (
+/** The calls of each trade, which belong together: the approval, the swap, and the end of the approval. */
+export const getQuoteTrades = (
   tradeExecutor: Address,
   quotes: UniswapQuoteTradeResult[],
   saleName?: SaleName,
-) => {
-  const calls = quotes
-    .map((quote) => {
-      return [
-        ...getTradeApprovals7702(tradeExecutor, quote),
-        { ...getUniswapTradeExecution(quote, tradeExecutor), sale: saleName?.(quote) },
-        // A swap that stops at its limit, or where the pool's money ends, leaves part of the approval unused
-        ...(quote.sqrtPriceLimitX96 !== undefined ? getTradeApprovals7702(tradeExecutor, quote, 0n) : []),
-      ];
-    })
-    .flat();
-  return calls;
+): Execution[][] =>
+  quotes.map((quote) => {
+    return [
+      ...getTradeApprovals7702(tradeExecutor, quote),
+      { ...getUniswapTradeExecution(quote, tradeExecutor), sale: saleName?.(quote) },
+      // A swap that stops at its limit, or where the pool's money ends, leaves part of the approval unused
+      ...(quote.sqrtPriceLimitX96 !== undefined ? getTradeApprovals7702(tradeExecutor, quote, 0n) : []),
+    ];
+  });
+
+export const getQuoteTradeCalls = (...args: Parameters<typeof getQuoteTrades>) => getQuoteTrades(...args).flat();
+
+/** The most calls in one transaction of a run */
+const BATCH_SIZE = 100;
+
+/** Transactions of whole groups of calls: a trade, or a market's mint with its trades, is never cut in two. */
+export const inBatches = (groups: Execution[][]): Execution[][] => {
+  const batches: Execution[][] = [];
+  for (const group of groups) {
+    const last = batches[batches.length - 1];
+    if (last && last.length + group.length <= BATCH_SIZE) last.push(...group);
+    else if (group.length) batches.push([...group]);
+  }
+  return batches;
 };
 
 /**

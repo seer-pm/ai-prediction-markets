@@ -172,6 +172,7 @@ const callAbi = parseAbi([
  * what the router may still take. A swap the router would refuse is left out, as on the site.
  */
 const playBatches = async (batches: CallBatchesInput) => {
+  sent.push(...batches.map(({ calls }) => calls as { to: Address; data: Hex }[]));
   let executedCalls = 0;
   for (const { to, data } of batches.flatMap(({ calls }) => calls) as { to: Address; data: Hex }[]) {
     executedCalls++;
@@ -200,6 +201,7 @@ const playBatches = async (batches: CallBatchesInput) => {
 let trades: { outcome: Address; action: "buy" | "sell"; size: number; got: number }[] = [];
 let minted = new Map<string, number>();
 const allowed = new Map<string, bigint>();
+let sent: { to: Address; data: Hex }[][] = [];
 
 /** As a contest is seeded: one wide position. */
 const seeded = (outcome: Address, price: number, depth = 200n): Pool => ({
@@ -220,6 +222,7 @@ beforeEach(() => {
   trades = [];
   minted = new Map();
   allowed.clear();
+  sent = [];
   outside.send = playBatches as never;
   outside.query = answerQuery as never;
   outside.read = answerQuote as never;
@@ -285,7 +288,7 @@ const contests = {
     no: (n: number) => token(0x5000 + n * 16),
     nameOf: (n: number) => `org/repo-${n}`,
     async run({ numbers, held, amount, meanwhile }: Plan) {
-      const marketList = [0, 1, 2].map((n) => ({ repo: this.nameOf(n), address: market(n) }));
+      const marketList = Array.from({ length: 45 }, (_, n) => n).map((n) => ({ repo: this.nameOf(n), address: market(n) }));
       const readRows = async () => {
         const data = await answerOf(
           serveOriginalityOnChainData(new Request("https://deep.test/?fresh=1"), {
@@ -486,6 +489,30 @@ describe.each(Object.entries(contests))("a run on %s", (_, contest) => {
       expect(trades).toEqual(alone);
       expect(priceOf(no(0))).toBeLessThan(0.995 + 0.021);
       expect([...allowed.values()]).toContain(0n);
+      expect([...allowed.values()].filter((left) => left > 0n)).toEqual([]);
+    });
+
+    it.each(["bought", "sold from balance", "minted and sold"])("keeps the calls of a trade in one transaction: 40 markets %s", async (how) => {
+      const all = Array.from({ length: 40 }, (_, n) => n);
+      pools = all.flatMap((n) => [seeded(yes(n), how === "minted and sold" ? 0.75 : 0.5), seeded(no(n), 0.47)]);
+      await run({
+        numbers: Object.fromEntries(all.map((n) => [n, how === "bought" ? 0.7 : how === "minted and sold" ? 0.6 : 0.3])),
+        held: how === "sold from balance" ? Object.fromEntries(all.map((n) => [n, { yes: 5 }])) : undefined,
+        amount: how === "sold from balance" ? 0 : 400,
+      });
+      expect(trades.length).toBeGreaterThanOrEqual(40);
+      expect(sent.filter((calls) => calls.length > 50).length).toBeGreaterThan(0);
+      for (const calls of sent) {
+        expect(calls.length).toBeLessThanOrEqual(100);
+        const names = calls.map(({ data }) => decodeFunctionData({ abi: callAbi, data }).functionName);
+        // As many approvals before each swap or split as it needs, and none left for the next transaction
+        expect(names[0]).toBe("approve");
+        names.forEach((name, i) => name !== "approve" && expect(names[i - 1]).toBe("approve"));
+        const approvals = calls.filter((_, i) => names[i] === "approve").length;
+        expect(approvals).toBeGreaterThanOrEqual(names.length - approvals);
+        const last = decodeFunctionData({ abi: callAbi, data: calls[calls.length - 1].data });
+        if (last.functionName === "approve") expect(last.args[1]).toBe(0n);
+      }
       expect([...allowed.values()].filter((left) => left > 0n)).toEqual([]);
     });
 
