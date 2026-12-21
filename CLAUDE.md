@@ -62,3 +62,12 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
   Never pick a pool by how much is in it, and never work from a list the index may have cut off (it gives 100 items
   unless asked, 1,000 at most). A run passes the person's number to every quote (`ownPrice`), so that no trade goes past
   it, and never trades a market without one. `contestRuns.test.ts` plays whole runs; add a new contest type there too.
+- The Run page's "Use your agent" and every "Run your agent" button go by `agent/contests.ts` (through
+  `src/utils/agentContests.ts`): a contest added there needs no second edit in the site. Every sentence in
+  `src/infofi/RunAgentView.tsx` and the guides' agent sections is what `SKILL.md` and the script do, so change them
+  together. After a change there, run `e2e/run-page.test.mjs`.
+- The Run page's agent part is for people who have never opened a terminal: no command, key or other technical word
+  outside the message they copy (a unit test checks the words). Those go in the advanced guide. After changing the
+  message, hand it as copied to a fresh agent on a chain copy (`DEEP_RPC_URL`) and play the person, up to the yes.
+- While a page loads (`aria-busy`), `deep-app.css` hides every part of it that is not on a short list. A new part that
+  must show without the prices goes on that list; only a browser test with every read failing sees it, jsdom does not.

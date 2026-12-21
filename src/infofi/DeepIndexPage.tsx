@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { firstRunContest } from "@/utils/agentContests";
 import { closeSheetIn, dataVersion, initUI, keepHeights, listeners, makeDeep } from "./deepRuntime";
 import { KeepTyped, restoreTyped, type Typed } from "./keepTyped";
 import type { DeepLive } from "./live/types";
@@ -41,7 +42,7 @@ export function DeepIndexPage({
     if (!el || !data) return;
     const ls = listeners();
     const release = keepHeights(el);
-    makeDeep(el, "contests", data, undefined, { navigate, listen: ls.listen }).pageIndex();
+    makeDeep(el, "contests", data, undefined, { navigate, listen: ls.listen, firstContest: firstRunContest() }).pageIndex();
     initUI(el);
     const stopRestoring = restoreTyped(el, typed);
     return () => {
@@ -62,7 +63,8 @@ export function DeepIndexPage({
         <div className="dp-intro-text">
           <h1 className="sa-h1">Run your agent on Deep.</h1>
           <p className="sa-lede">
-            Your agent writes one prediction per repository. The run trades the pool toward it, and the jury settles every price.
+            Bring your own AI agent or a file with your predictions. A run trades each market toward your number, and the real result
+            settles every price.
           </p>
         </div>
         <div className="dp-ctas">
@@ -144,8 +146,8 @@ export function DeepIndexPage({
             </h2>
             <div className="dp-csv" id="dp-csv-play"></div>
             <p className="dp-sec-more">
-              <a className="sa-link" href="/run" id="dp-run-more">
-                Run your agent →
+              <a className="sa-link" href="/run?with=csv" id="dp-run-more">
+                Upload a file →
               </a>
             </p>
           </section>

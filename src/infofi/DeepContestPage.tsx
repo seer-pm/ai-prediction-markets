@@ -16,6 +16,7 @@ import type { HoldingsState, MineRows } from "@/components/contest/contestMine";
 import { ReadinessRail } from "@/components/ReadinessRail";
 import { LimitOrders } from "@/components/trade/LimitOrders";
 import { OutcomeTrade, type PickedOutcome } from "@/components/trade/OutcomeTrade";
+import { agentCanJoin } from "@/utils/agentContests";
 import { collateral, SEER_MARKETS_URL } from "@/utils/constants";
 import { useWalletStore } from "@/stores/walletStore";
 import { areOwnMarkets, seerMarketUrl } from "@/utils/seerLinks";
@@ -248,9 +249,13 @@ export function DeepContestPage({
     }
     if (!cardHost.isConnected) shell();
     initUI(el);
-    // An ended contest has nothing left to run: its Run page link opens the redeem view there
+    // An ended contest has nothing left to run: its Run page link opens the redeem view there. One the
+    // agent script can't trade opens the upload there.
     const runA = el.querySelector<HTMLAnchorElement>("#dp-run");
-    if (finished && runA?.getAttribute("href")?.startsWith("/run?id=")) runA.textContent = "Redeem your positions →";
+    if (runA?.getAttribute("href")?.startsWith("/run?id=")) {
+      if (finished) runA.textContent = "Redeem your positions →";
+      else if (!agentCanJoin(contestId)) runA.textContent = "Upload a file →";
+    }
     el.querySelector("#dp-app-slot")?.appendChild(appHost);
     el.querySelector("#dp-overtime-slot")?.appendChild(chartHost);
     el.querySelector("#dp-switch-slot")?.appendChild(switchHost);

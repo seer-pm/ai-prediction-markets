@@ -617,7 +617,7 @@ body.sa-app-body[data-scroll-locked] {
 /* Loading: the winner's pages never wait for data; ours read it live, so until it lands a page shows
    its intro and one notice rather than headings over empty sections */
 .sa-main[aria-busy="true"]
-  > :not(.dp-intro):not(.dp-backrow):not(.dp-loading):not([role="alert"]):not(.dp-layout) {
+  > :not(.dp-intro):not(.dp-backrow):not(.dp-loading):not([role="alert"]):not(.dp-layout):not(.rn-ways):not(#rn-with-agent) {
   display: none;
 }
 /* The contest page keeps its trade card (Deep's run controls) and panel while it loads (audit D8) */
@@ -1095,6 +1095,53 @@ body.sa-app-body[data-scroll-locked] {
 .rn-endview .rn-end-label { margin-top: var(--space-6); }
 .rn-endview .rn-end-held { margin-top: 4px; max-width: 70ch; }
 .rn-endview .rn-end-hint { margin-top: var(--space-3); }
+
+/* Run page: the two ways to take part (RunWays), and "Use your AI agent" (RunAgentView, CopyText). The
+   card is drawn as .rn-panel (deep.css) under its own class: deep.js locks and unlocks every .rn-panel. */
+#rn-with-agent[hidden] { display: none; }
+.rn-ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin: 0 0 var(--space-6); }
+.rn-way {
+  display: grid; align-content: start; gap: 4px; padding: var(--space-4) var(--space-6); border: 1px solid var(--border);
+  border-radius: var(--radius-card); background: var(--surface); color: var(--text-2); text-align: left; cursor: pointer;
+}
+.rn-way:hover { border-color: var(--accent); }
+.rn-way:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.rn-way[aria-selected="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.rn-way-t { color: var(--text); font-size: var(--fs-lg); font-weight: var(--fw-medium); }
+.rn-way-s { font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.rn-ag { padding: var(--space-6); margin-bottom: var(--space-4); border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--elev-1); }
+.rn-ag > .sa-h2 { margin-bottom: var(--space-3); }
+.rn-ag p { max-width: 70ch; }
+.rn-ag .rn-ag-small { margin-top: var(--space-2); color: var(--text-2); font-size: var(--fs-sm); }
+.rn-ag-grid { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: var(--space-8); margin-top: var(--space-6); }
+.rn-ag-h3 { margin: 0 0 var(--space-1); font-size: var(--fs-md); font-weight: var(--fw-medium); }
+.rn-ag-side { grid-column: 2; grid-row: 1; }
+.rn-ag-side ul { display: grid; gap: var(--space-2); margin: 0; padding-left: 1.25em; list-style: disc; }
+.rn-ag .rn-ag-warn { margin-top: var(--space-6); padding: var(--space-3) var(--space-4); border-radius: var(--radius-card); background: var(--warn-soft); }
+.rn-ag-steps { grid-column: 1; grid-row: 1; display: grid; gap: var(--space-6); margin: 0; padding: 0; list-style: none; counter-reset: rn-ag; }
+.rn-ag-steps > li { position: relative; min-width: 0; padding-left: 40px; counter-increment: rn-ag; }
+.rn-ag-steps > li::before {
+  content: counter(rn-ag); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 24px; height: 24px;
+  border-radius: 50%; background: var(--accent); color: var(--bg); font-size: var(--fs-xs);
+}
+.rn-copy { margin-top: var(--space-3); padding: var(--space-4); border-radius: var(--radius-card); background: var(--surface-2); }
+.rn-copy .rn-copy-text { max-width: none; font-size: var(--fs-sm); white-space: pre-line; overflow-wrap: anywhere; }
+.rn-copy-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin-top: var(--space-3); }
+.rn-copy-btn { min-width: 148px; }
+.rn-copy-more { min-height: 44px; padding: 0 var(--space-1); border: 0; background: none; color: var(--btn-2-fg); font-size: var(--fs-sm); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.rn-copy-more:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.rn-copy-refused { display: block; margin-top: var(--space-2); color: var(--text-2); font-size: var(--fs-sm); }
+.rn-ag-more { margin-top: var(--space-6); }
+.rn-ag-acts { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-4); }
+@media (max-width: 767px) {
+  .rn-way { padding: var(--space-3); }
+  .rn-way-t { font-size: var(--fs-md); }
+  .rn-ag { padding: var(--space-4); }
+  .rn-ag-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
+  .rn-ag-side, .rn-ag-steps { grid-column: 1; grid-row: auto; }
+  .rn-ag-steps > li { padding-left: 34px; }
+  .rn-ag-acts .ef-btn { height: auto; min-height: var(--btn-h); white-space: normal; }
+}
 
 /* ---------- User guides (/guide/beginner, /guide/advanced): Markdown drawn as InfoFi prose ----------
    Own class prefix (dp-guide), so nothing here is a class the ported deep.js looks for. */
