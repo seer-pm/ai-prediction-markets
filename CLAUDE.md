@@ -66,7 +66,8 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
   Never pick a pool by how much is in it, and never work from a list the index may have cut off (it gives 100 items
   unless asked, 1,000 at most). A run passes the person's number to every quote (`ownPrice`), so that no trade goes past
   it, and never trades a market without one. `contestRuns.test.ts` plays whole runs; add a new contest type there too.
-- The Run page's "Use your agent" and every "Run your agent" button go by `agent/contests.ts` (through
+- The Run page (`/run`, titled "Trade with your AI agent."), its "Use your AI agent" side, the header's coloured button
+  and every "Trade with your AI agent" button go by `agent/contests.ts` (through
   `src/utils/agentContests.ts`): a contest added there needs no second edit in the site. Every sentence in
   `src/infofi/RunAgentView.tsx` and the guides' agent sections is what `SKILL.md` and the script do, so change them
   together. After a change there, run `e2e/run-page.test.mjs`.

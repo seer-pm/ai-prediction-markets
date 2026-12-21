@@ -191,7 +191,7 @@ export function DeepRunPage({ active, navigate, onOpenContest }: Props) {
       <main className="sa-main dp-run" ref={root} aria-busy={!shown || undefined}>
         <Fragment key={`head|${key}`}>
           <header className="dp-intro" data-drawn>
-            <h1 className="sa-h1">Run your agent.</h1>
+            <h1 className="sa-h1">Trade with your AI agent.</h1>
             {ended ? (
               <p className="sa-lede">This contest has ended, so there is nothing left to run. All that is left is redeeming what you hold.</p>
             ) : (

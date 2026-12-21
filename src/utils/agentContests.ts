@@ -47,6 +47,10 @@ export const runWayIn = (search: string): RunWay | null => {
   return way === "agent" || way === "csv" ? way : null;
 };
 
+/** The Run page's agent side, on this contest where an agent can take part in it */
+export const runAgentPath = (contestId?: string | null) =>
+  agentCanJoin(contestId) ? `/run?id=${contestId}&with=agent` : "/run?with=agent";
+
 /** The way the page opens with: the one asked for, or the agent where it can take part */
 export const runWayFor = (contestId: string | null | undefined, asked: RunWay | null, now = Date.now()): RunWay =>
   asked ?? (agentCanJoin(contestId, now) ? "agent" : "csv");

@@ -969,7 +969,7 @@ export function createDeep(env) {
       [c.leaderboardWallets ? n0(c.leaderboardWallets) : '-', 'wallets traded it']
     ].map(function (s) { return '<div><dt>' + esc(s[1]) + '</dt><dd>' + esc(s[0]) + '</dd></div>'; }).join('');
     var runA = $('#dp-run');
-    if (c.csv) runA.setAttribute('href', '/run?id=' + encodeURIComponent(c.id)); else { runA.setAttribute('href', '/run'); runA.textContent = 'Run your agent on a live contest →'; }
+    if (c.csv) runA.setAttribute('href', '/run?id=' + encodeURIComponent(c.id)); else { runA.setAttribute('href', '/run'); runA.textContent = 'Trade in a live contest →'; /* Deep: the page's new name */ }
     var dl = $('#dp-csv');
     if (c.csv) csvLink(dl, c); else dl.hidden = true;
     if (c.notice) { notice.hidden = false; notice.innerHTML = U.icon('info', { size: 16 }) + '<span>' + esc(c.notice) + '</span>'; }
