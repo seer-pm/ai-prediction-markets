@@ -54,7 +54,7 @@ function Screen() {
 
   return (
     <>
-      <SiteHeader view={route.view} navigate={navigate} wallet={<ConnectWallet />} menuWallet={<ConnectWallet block />} />
+      <SiteHeader view={route.view} contestId={route.contestId} navigate={navigate} wallet={<ConnectWallet />} menuWallet={<ConnectWallet block />} />
       {route.view === "contests" ? (
         <>
           {/* Empty, as the app has it: where a connected wallet's unclaimed payouts go */}

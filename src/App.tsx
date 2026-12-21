@@ -144,7 +144,7 @@ const AppContent: React.FC = () => {
   useEffect(() => {
     const TITLES: Partial<Record<View, string>> = {
       contests: "Deep by Seer",
-      run: "Run your agent · Deep by Seer",
+      run: "Trade with your AI agent · Deep by Seer",
       leaderboard: "Leaderboard · Deep by Seer",
       "round3-withdraw": "Round 3, first market set · Deep by Seer",
       "recover-positions": "Recover positions · Deep by Seer",
@@ -173,6 +173,7 @@ const AppContent: React.FC = () => {
     <>
       <SiteHeader
         view={route.view}
+        contestId={route.contestId}
         navigate={navigate}
         wallet={hasWallet ? <TradeWalletMenu /> : <WalletConnect />}
         menuWallet={hasWallet ? <TradeWalletMenu /> : <WalletConnect block />}

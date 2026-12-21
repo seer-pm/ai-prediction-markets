@@ -324,7 +324,7 @@ export function DeepContestPage({
                 href="/run"
                 id="dp-run"
               >
-                Run your agent →
+                Trade with your AI agent →
               </a>
               <a
                 className="ef-btn ef-btn--neutral ef-btn--pill"
