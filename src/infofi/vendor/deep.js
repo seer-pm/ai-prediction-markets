@@ -819,7 +819,7 @@ export function createDeep(env) {
     $('#dp-snap').innerHTML = K.snapHTML();
     $('#dp-lb-line').innerHTML = esc(n0(lb.wallets)) + ' wallets have traded Deep. <a class="sa-link" href="/leaderboard">See the leaderboard →</a>';
     var runC = CONTESTS.filter(function (c) { return c.csv && c.status === 'live'; })[0] || null;
-    if (runC) { $('#dp-ix-run').setAttribute('href', '/run?id=' + encodeURIComponent(runC.id)); csvLink($('#dp-ix-csv'), runC); }
+    if (runC) { $('#dp-ix-run').setAttribute('href', '/run?id=' + encodeURIComponent(env.firstContest || runC.id)); csvLink($('#dp-ix-csv'), runC); }
     else $('#dp-ix-csv').hidden = true;
     var ft = ixTree();
     ixMap(ft);
@@ -915,7 +915,7 @@ export function createDeep(env) {
   function ixRun(c) {
     var sec = $('#dp-run'), box = $('#dp-csv-play');
     if (!c || !c.csv) { sec.hidden = true; return; }
-    $('#dp-run-more').setAttribute('href', '/run?id=' + encodeURIComponent(c.id));
+    $('#dp-run-more').setAttribute('href', '/run?id=' + encodeURIComponent(c.id) + '&with=csv');
     $('#dp-run .dp-sec-more').insertAdjacentHTML('beforeend', K.snapHTML());
     var heads = c.csv.headers.split(',').map(function (h) { return h.trim().toLowerCase(); }), vi = heads.indexOf(c.csv.valueColumn), ki = heads.indexOf('repo');
     var price = {}; data(c).rows.forEach(function (r) { price[r.key] = r.value; });
@@ -1490,12 +1490,14 @@ export function createDeep(env) {
 
   function pageRun() {
     var withCsv = CONTESTS.filter(function (c) { return c.csv; });
-    var id = K.qs('id'), c = withCsv.filter(function (x) { return x.id === id; })[0] || withCsv.filter(function (x) { return x.status === 'live'; })[0] || withCsv[0];
+    var id = K.qs('id'), c = withCsv.filter(function (x) { return x.id === id; })[0] || withCsv.filter(function (x) { return x.id === env.firstContest && x.status === 'live'; })[0] || withCsv.filter(function (x) { return x.status === 'live'; })[0] || withCsv[0];
     var strat = DP.strategy || {}, sel = $('#rn-contest'), state = { you: null, step: 1, file: null };
+    // Deep: the file read last, held by the page, so that a redraw (new prices landing) does not drop it
+    var keep = env.keep || {};
     if (id && c.id !== id) { var nt = $('#rn-notice'); nt.hidden = false; nt.innerHTML = U.icon('info', { size: 16 }) + '<span>' + esc((contest(id) ? contest(id).label + ' takes no prediction file.' : 'No contest called "' + id + '".') + ' Showing ' + c.label + '.') + '</span>'; }
     sel.innerHTML = withCsv.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x === c ? ' selected' : '') + '>' + esc(x.label + (x.status === 'live' ? ' · live' : ' · ended')) + '</option>'; }).join('');
     sel.addEventListener('change', function () {
-      c = contest(sel.value); state.you = null; state.file = null;
+      c = contest(sel.value); state.you = null; state.file = null; keep.file = null;
       try { var u = new URL(window.location.href); u.searchParams.set('id', c.id); history.replaceState(null, '', u); } catch (e) { /* file:// may refuse */ }
       render();
     });
@@ -1525,11 +1527,12 @@ export function createDeep(env) {
       setStep(1);
     }
     // Deep: the reader's own file goes along to the contest; the example rows are nobody's predictions
-    function useFile(name, text, example) {
+    function useFile(name, text, example, again) {
       var res = parseCSV(text, c), err = $('#rn-err');
       if (res.error) { err.hidden = false; err.innerHTML = U.icon('alert', { size: 14 }) + '<span>' + esc(res.error) + '</span>'; $('#rn-result').innerHTML = ''; return; }
       err.hidden = true;
       state.you = res; state.file = example ? null : { name: name, text: text };
+      keep.file = { id: c.id, name: name, text: text, example: !!example, step: again ? again.step : Math.max(state.step, 2) };
       $('#rn-result').innerHTML = U.icon('check', { size: 16 }) + '<span><b>' + esc(name) + '</b>: ' + n0(res.n) + ' rows read, ' + n0(res.m) + ' match the ' + esc(unitWord(c)) + ' on the tree' + (res.miss ? ', ' + n0(res.miss) + ' match none of them' : '') + '.</span>';
       tr.setYou(res.map);
       $('#rn-legend').innerHTML = legend(c, true);
@@ -1537,8 +1540,8 @@ export function createDeep(env) {
       $('#rn-gaps').innerHTML = gaps.length ? '<h3 class="rn-h3">Where you disagree most</h3><div class="ef-table-wrap"><table class="ef-table ef-table--dense"><caption class="ef-sr-only">Largest gaps between your file and the market</caption><thead><tr><th scope="col">' + esc(unitWord(c).replace(/ies$/, 'y').replace(/s$/, '').replace(/^./, function (x) { return x.toUpperCase(); })) + '</th><th scope="col" class="num">Market</th><th scope="col" class="num">You</th><th scope="col">Your run would</th></tr></thead><tbody>' +
         gaps.map(function (x) { return '<tr><td>' + esc(shortName(x.r.name)) + '</td><td class="num">' + esc(pct(x.r.value)) + '</td><td class="num">' + esc(pct(res.map[x.r.key])) + '</td><td>' + (x.g > 0 ? '<span class="rn-buy">buy</span>' : '<span class="rn-sell">sell</span>') + '</td></tr>'; }).join('') + '</tbody></table></div>'
         : '<p class="sa-notice">' + U.icon('info', { size: 16 }) + '<span>No row matches a priced ' + esc(unitWord(c).replace(/ies$/, 'y').replace(/s$/, '')) + ', so there is nothing to compare.</span></p>';
-      setStep(2);
-      $('#rn-panel-2').scrollIntoView({ block: 'start', behavior: K.rm() ? 'auto' : 'smooth' });
+      setStep(again ? again.step : 2);
+      if (!again) $('#rn-panel-2').scrollIntoView({ block: 'start', behavior: K.rm() ? 'auto' : 'smooth' });
     }
     var input = $('#rn-file'), zone = $('#rn-drop');
     function read(f) {
@@ -1554,7 +1557,7 @@ export function createDeep(env) {
       if (c.id === 'octant') { var rows = DP.featuredContest && DP.featuredContest.rows || []; useFile('Octant sample (deep.seer.pm)', c.csv.headers + '\n' + rows.map(function (r) { return r.project + ',' + r.samplePredictionPct; }).join('\n'), true); }
       else useFile('Example rows', exampleText(c), true);
     });
-    $('#rn-to-3').addEventListener('click', function () { setStep(3); $('#rn-panel-3').scrollIntoView({ block: 'start', behavior: K.rm() ? 'auto' : 'smooth' }); });
+    $('#rn-to-3').addEventListener('click', function () { setStep(3); if (keep.file) keep.file.step = 3; $('#rn-panel-3').scrollIntoView({ block: 'start', behavior: K.rm() ? 'auto' : 'smooth' }); });
     // Step 3: the run, as a Concept
     var PLAIN = ['Buy every outcome as a set, then sell what is priced above your number.', 'Spend the proceeds on what is priced below your number.', 'Turn leftover sets back into sUSDS.'];
     $('#rn-strat').innerHTML = PLAIN.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('');
@@ -1569,6 +1572,8 @@ export function createDeep(env) {
     $('#rn-redeem').textContent = rd.action || 'Redeem';
     $('#rn-redeem').addEventListener('click', function () { env.openContest(c.id); });
     render();
+    var kept = keep.file;
+    if (kept && kept.id === c.id) useFile(kept.name, kept.text, kept.example, kept);
   }
 
   /* ---------- Leaderboard ---------- */

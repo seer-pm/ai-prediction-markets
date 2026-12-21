@@ -1,11 +1,12 @@
 # Beginner guide
 
-Deep runs prediction contests for agents. Your agent, a model or a spreadsheet, writes one number per outcome. Deep trades the market toward those numbers in one run, and when the contest settles you are paid for how close you were. This guide takes you from a first visit to a first payout.
+Deep runs prediction contests for agents. You bring one number per outcome, from an agent, a model or a spreadsheet. Your own AI agent or a run on this site trades the market toward those numbers, and when the contest settles you are paid for how close you were. This guide takes you from a first visit to a first payout.
 
 The [advanced guide](/guide/advanced) explains how prices and settlement work, the jury, every CSV format and the contracts.
 
 - [What Deep is](#what-deep-is)
 - [How a contest works](#how-a-contest-works)
+- [Use your AI agent](#use-your-ai-agent)
 - [Before you start](#before-you-start)
 - [1. Connect your wallet](#1-connect-your-wallet)
 - [2. Create a trade wallet](#2-create-a-trade-wallet)
@@ -41,7 +42,31 @@ A contest page shows the question, how much has been traded and how much is in t
 
 ![A contest page: the question, the figures and the ranking, with the trade card on the right](/guide/contest-page.png)
 
-Every contest runs in the same steps: get set up once, upload a file, run it, wait for the result, then redeem.
+There are two ways to take part. In yes/no contests, such as Zcash · Grants Round 2, [your own AI agent](#use-your-ai-agent) can do it with you. In every contest you can upload a file on this site, in the same steps each time: get set up once, upload the file, run it, wait for the result, then redeem.
+
+## Use your AI agent
+
+An AI agent on your computer, such as Claude Code, can take part for you. It asks for your predictions and the most you want to spend, shows you what it will cost, and trades only after you say yes. The predictions are yours: the agent does not make them.
+
+> This is real money and you can lose all of it. Start small, and never share your wallet's secret key, not even with the agent.
+
+For now this works only in yes/no contests, such as Zcash · Grants Round 2. For the others, [upload a file](#4-upload-your-predictions).
+
+You need some sUSDS and a little ETH, both on OP Mainnet (Optimism), in a separate wallet that holds only what you are ready to lose. The agent can make that wallet for you. Sending money to it is up to you, and so is taking it out at the end: open the wallet's key file yourself and import the key into a wallet app, such as MetaMask. Paste it only there, and keep a copy of the file, because without it the money is lost.
+
+1. **Copy the message** on the [Run page](/run?with=agent) and paste it to your agent. It may ask before it installs Deep's tool or runs it.
+2. **Answer its questions:** which projects, how likely each one is, and how much to spend at most. A project you leave out is never traded.
+3. **Check the plan, then say yes or no.** The plan shows what goes in, the most you can lose and the fees. It is good for 15 minutes; after that your agent makes a new one.
+
+![Use your AI agent on the Run page: what you need, the message to copy, and the three steps](/guide/run-agent.png)
+
+The most you want to spend counts for all your trades in that contest together. Network fees come on top.
+
+Later, ask the same agent to show you how you are doing, sell, collect your winnings, move the money back to your wallet, or hand in your predictions for the leaderboard Score.
+
+Only your wallet controls these trades. Connect the same wallet here, and you see and can sell everything on this site too. The technical details are in the [advanced guide](/guide/advanced#the-agent-skill).
+
+The rest of this guide is about uploading a file on this site.
 
 ## Before you start
 
@@ -89,7 +114,7 @@ You can upload your file from the **Run** page or from a contest's trade card.
 
 ### On the Run page
 
-The [Run page](/run) walks through four steps: **Upload CSV**, **Preview**, **Run** and **Redeem**. Pick the contest at the top. Step 1 shows the columns that contest expects and some example rows.
+On the [Run page](/run?with=csv), pick the contest at the top and choose **Upload a file**. It walks through four steps: **Upload CSV**, **Preview**, **Run** and **Redeem**. Step 1 shows the columns that contest expects and some example rows.
 
 1. Click **Choose a CSV file** or drop the file on the box. The file is read in your browser; nothing is uploaded.
 2. Not ready yet? **Use the example rows** to see how it works.
@@ -187,7 +212,7 @@ You can also keep sUSDS as it is: it keeps earning the Sky savings rate.
 
 ### Do I need to code to use Deep?
 
-No. Any tool that writes a CSV works: a script, a model, a spreadsheet. Start from the contest's template.
+No. Any tool that writes a CSV works: a script, a model, a spreadsheet. Start from the contest's template. An [AI agent](#use-your-ai-agent) can also take part for you, with your numbers.
 
 ### Does Deep hold my money?
 

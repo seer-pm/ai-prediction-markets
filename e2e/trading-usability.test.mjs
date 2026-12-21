@@ -92,7 +92,10 @@ for (const view of VIEWS) {
       });
       const upload = (page) => page.getByRole('dialog', { name: 'Upload predictions' });
       const start = (page) => page.getByRole('button', { name: 'Start trading' });
+      // The Run page's other way is the agent's, which opens first where the agent can join
+      const uploadWay = (page) => page.getByRole('tab', { name: 'Upload a file' }).click();
       const runFile = async (page, text, name = 'mine.csv') => {
+        await uploadWay(page);
         await page.locator('#rn-example', { hasText: ',' }).waitFor({ timeout: 60_000 });
         await page.waitForTimeout(2500); // the pool figures land and draw the page again
         await page.locator('#rn-file').setInputFiles({ name, mimeType: 'text/csv', buffer: Buffer.from(text) });
@@ -142,6 +145,7 @@ for (const view of VIEWS) {
       }, { path: '/run?id=zcash-q4' });
 
       await step('the example rows still lead to the upload window', async (ui, page) => {
+        await uploadWay(page);
         await page.locator('#rn-example', { hasText: ',' }).waitFor({ timeout: 60_000 });
         await page.waitForTimeout(2500);
         await page.locator('#rn-sample').click();
