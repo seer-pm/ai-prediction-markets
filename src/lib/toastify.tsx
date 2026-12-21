@@ -616,7 +616,7 @@ export const toastifyBatchTxSessionKey = async (
       gas: OPTIMISM_MAX_TX_GAS,
       blockNumber,
     });
-    return calls;
+    return { calls, block: blockNumber };
   };
 
   // Returns null when there is nothing executable left in the batch. Callers must not broadcast
@@ -625,10 +625,10 @@ export const toastifyBatchTxSessionKey = async (
   const executeBatch = async (
     calls: Execution[],
     skipFailCalls?: boolean,
-  ): Promise<{ calls: Execution[]; executed: number; pruned: number } | null> => {
+  ): Promise<{ calls: Execution[]; block: bigint; executed: number; pruned: number } | null> => {
     try {
       return {
-        calls: await simulateWithRetry((block) => simulateBatchExecute(calls, block)),
+        ...(await simulateWithRetry((block) => simulateBatchExecute(calls, block))),
         executed: calls.length,
         pruned: 0,
       };
@@ -650,7 +650,7 @@ export const toastifyBatchTxSessionKey = async (
       }
       try {
         return {
-          calls: await simulateBatchExecute(good, block),
+          ...(await simulateBatchExecute(good, block)),
           executed: good.length,
           pruned: calls.length - good.length,
         };
@@ -688,11 +688,13 @@ export const toastifyBatchTxSessionKey = async (
   // It is signed anew only on proof that the first copy can never land (see `sentOnce`). "Nonce too
   // low" is no such proof, not even on the first send: one send asks a second provider when the first
   // does not answer in time, and that one says it of the very batch the first one took.
-  const sendBatch = async (calls: Execution[], progress: TxProgress) => {
+  //
+  // `simulatedAt` is the block its simulation passed in: it ran as the key, so the key was permitted there.
+  const sendBatch = async (calls: Execution[], simulatedAt: bigint, progress: TxProgress) => {
     const key = sessionAccount.address;
     let nonce = await nextNonce(key);
     let signed = await signBatch(calls, nonce);
-    let sent: SentBatch = { tradeExecutor, key, nonce, hash: signed.hash };
+    let sent: SentBatch = { tradeExecutor, key, nonce, hash: signed.hash, permittedAt: Number(simulatedAt) };
     noteBatch(sent);
     // One provider took it, or did not answer. What a send throws is only what the last one asked said.
     let mayHaveSent = false;
@@ -817,7 +819,7 @@ export const toastifyBatchTxSessionKey = async (
         continue;
       }
 
-      lastReceipt = await sendBatch(batch.calls, progress);
+      lastReceipt = await sendBatch(batch.calls, batch.block, progress);
       noteSentBlock(lastReceipt);
       onStateChange({ ...progress, receipt: lastReceipt });
       executedCalls += batch.executed;

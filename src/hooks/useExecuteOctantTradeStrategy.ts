@@ -90,7 +90,7 @@ const getBuyTradeExecutorCalls = async ({
   return input;
 };
 
-const executeTradeStrategyContract = async ({
+export const executeTradeStrategyContract = async ({
   amount,
   getQuotesResult,
   tradeExecutor,

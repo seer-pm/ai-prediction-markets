@@ -24,9 +24,10 @@ const nudged = (price) => Number((price > 0.5 ? price - 0.15 : price + 0.15).toF
  * - "late": the first provider takes it and never answers; the next one, asked then, knows its nonce as used.
  * - "kept": the same answers, but the batch is not on the chain yet; `rules.release()` puts it there.
  * `rules.lookUps` breaks the questions about what became of one: "fail", or a time (ms) until which there is no receipt.
+ * `rules.behind` is a block that the first provider has not got past, while the other one fails those questions.
  */
 async function relay(context, chain) {
-  const rules = { batches: [], onSend: undefined, lookUps: undefined, release: undefined };
+  const rules = { batches: [], onSend: undefined, lookUps: undefined, behind: undefined, release: undefined };
   const ask = async (body) => (await fetch(chain.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })).json();
   const isOurs = (hash) => rules.batches.some((batch) => batch.hash === hash);
   await context.route('**/*', async (route) => {
@@ -36,11 +37,18 @@ async function relay(context, chain) {
     try { body = req.postDataJSON(); } catch { return route.fallback(); }
     const { method, params = [], id } = body ?? {};
     const reply = (rest) => route.fulfill({ json: { jsonrpc: '2.0', id, ...rest } }).catch(() => {});
-    if (rules.lookUps) {
+    const isFirst = new URL(req.url()).host !== 'mainnet.optimism.io';
+    if (rules.lookUps || rules.behind) {
       const isAbout = method === 'eth_getTransactionCount' || (method === 'eth_getBlockByNumber' && params[1] === true)
         || (method === 'eth_getTransactionReceipt' && isOurs(params[0]));
-      if (isAbout && rules.lookUps === 'fail') return route.fulfill({ status: 503, body: '' }).catch(() => {});
+      if (isAbout && (rules.lookUps === 'fail' || (rules.behind && !isFirst))) return route.fulfill({ status: 503, body: '' }).catch(() => {});
       if (method === 'eth_getTransactionReceipt' && isOurs(params[0]) && Date.now() < rules.lookUps) return reply({ result: null });
+      if (rules.behind) {
+        if (method === 'eth_blockNumber') return reply({ result: `0x${rules.behind.toString(16)}` });
+        if (method === 'eth_getTransactionReceipt' && isOurs(params[0])) return reply({ result: null });
+        const block = { eth_getTransactionCount: params[1], eth_call: params[1], eth_getBlockByNumber: params[0] }[method];
+        if (/^0x/.test(block) && BigInt(block) > rules.behind) return reply({ error: { code: -32000, message: 'header not found' } });
+      }
     }
     if (method !== 'eth_sendRawTransaction') return route.fallback();
     const [raw] = params;
@@ -55,7 +63,6 @@ async function relay(context, chain) {
         batch.fate = await rules.onSend?.(batch, rules.batches.length);
       }
     }
-    const isFirst = new URL(req.url()).host !== 'mainnet.optimism.io';
     if (batch.fate === 'late' && isFirst) { await ask(body); return; } // taken, and no answer
     if (batch.fate === 'kept') {
       if (!isFirst) return reply({ error: { code: -32000, message: 'nonce too low' } });
@@ -184,6 +191,22 @@ test(`Each batch is sent once (${VIEW})`, { skip: !ANVIL && 'set ANVIL to the pa
       const before = await susds();
       const said = await run(page);
       await spentOnce(before, rules, 'receipt a minute late');
+      assert.equal(rules.batches.length, 1, 'signed once');
+      assert.match(said, /Strategy executed/);
+    });
+
+    await step('the only provider that answers is still before the permission of the key', rows.slice(0, 3), async (ui, page, rules) => {
+      rules.onSend = async (_, n) => {
+        if (n > 1) return;
+        const { hash } = ui.sent.find((tx) => tx.name === 'permission');
+        rules.behind = (await chain.client.getTransactionReceipt({ hash })).blockNumber - 1n;
+        setTimeout(() => { rules.behind = undefined; }, 45_000);
+        return 'late';
+      };
+      await openRun(page);
+      const before = await susds();
+      const said = await run(page);
+      await spentOnce(before, rules, 'provider behind the permission');
       assert.equal(rules.batches.length, 1, 'signed once');
       assert.match(said, /Strategy executed/);
     });

@@ -11,7 +11,8 @@ import { optimism } from "viem/chains";
   on proof that it can no longer land:
   - another transaction of the key holds its nonce, or
   - the trade wallet has taken a new key while that nonce was still free: it refuses the old key from then on,
-    and a key that was replaced is never given a permission again.
+    and a key that was replaced is never given a permission again. Only a provider that is past the block in which
+    the batch's own key was seen permitted can say so: one that is still before it shows the key from before.
   Anything else is "open": nothing is signed, and the batch stays noted here for the next run to look up.
 */
 
@@ -22,6 +23,8 @@ export interface SentBatch {
   key: Address;
   nonce: number;
   hash: Hash;
+  /** A block in which the trade wallet was seen to take this key. Without it a new key is never proven. */
+  permittedAt?: number;
 }
 
 const STORAGE_KEY = "trade_executor_sent_batches";
@@ -90,7 +93,7 @@ const askOne = async (client: PublicClient, batch: SentBatch): Promise<Fate> => 
   const last = await client.getBlockNumber({ cacheTime: 0 });
   const holder = await holderOf(client, batch, last);
   if (holder && holder !== batch.hash) return "void";
-  if (!holder) {
+  if (!holder && batch.permittedAt !== undefined && last >= batch.permittedAt) {
     const permitted = await client.readContract({
       address: batch.tradeExecutor,
       abi: TradeExecutorAbi,

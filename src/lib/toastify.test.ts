@@ -355,7 +355,8 @@ describe("a batch whose send does not say what became of it", () => {
       return "0x";
     });
     await run("mint");
-    expect(Object.keys(atSend as object)).toEqual([EXECUTOR]);
+    // With the block its simulation passed in as the key, so one in which the key was permitted
+    expect(atSend).toMatchObject({ [EXECUTOR]: { nonce: 5, permittedAt: 99 } });
     expect(noted()).toEqual({});
   });
 

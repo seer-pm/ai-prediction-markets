@@ -228,7 +228,7 @@ const getBuyTradeExecutorCalls = async ({
   return input;
 };
 
-const executeL2StrategyContract = async ({
+export const executeL2StrategyContract = async ({
   amount,
   getQuotesResults,
   tradeExecutor,
