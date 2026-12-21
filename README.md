@@ -12,6 +12,9 @@ In the folder where your agent works, run:
 npx skills add seer-pm/ai-prediction-markets --skill deep-contests
 ```
 
+It asks which agent you use. An agent that runs the command itself has to name it, or nothing is installed: add
+`--agent claude-code --yes` for Claude Code.
+
 `skills` is an open installer made by others ([its source](https://github.com/vercel-labs/skills)). It reports which skill was
 installed unless `DISABLE_TELEMETRY=1` is set. You can also do without it: copy the folder `skills/deep-contests` to where
 your agent keeps its skills, such as `~/.claude/skills/deep-contests`.

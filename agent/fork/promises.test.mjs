@@ -1210,3 +1210,14 @@ test('26: a suggested figure of more than 1,000 is taken as it is typed', opts, 
   assert.equal(figure, '1234.5');
   other.clean();
 });
+
+test('27: a wallet that has sent nothing yet, as the node says now, is not asked how much is used', opts, async () => {
+  numbers({ 0: 0.95 });
+  mkdirSync(me.state, { recursive: true });
+  const trade = { hash: `0x${'1'.repeat(64)}`, nonce: -1, plan: 'x', step: 0, kind: 'markets', title: 'Trade 1 market', contest: 'zcash-q4', state: 'replaced', unproven: true, amount: '1', gas: '0', maxFeePerGas: '0', maxPriorityFeePerGas: '0', before: { money: '0', holdings: {}, exists: false } };
+  writeFileSync(join(me.state, `10-${me.address.toLowerCase()}.json`), JSON.stringify({ format: 1, chainId: 10, owner: me.address, contests: {}, entries: [trade] }));
+  const { code, out } = await tryPlan(20, 'next.json');
+  assert.equal(code, 1);
+  assert.match(out, /has not sent anything yet/);
+  assert.doesNotMatch(out, /--already-spent|nonce/);
+});

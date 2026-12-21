@@ -37748,8 +37748,13 @@ function refuseUnexplained({ chain, contest: contest2, owner, sent }, book, { us
   const { symbol } = contest2.collateral;
   const why = elsewhere ? `${show(elsewhere, 6)} ${symbol} that left your own wallet for this contest is not in the trade wallet or in the contest any more: it was used for something else, or an earlier deposit can't be confirmed.` : cutOff ? "An earlier trade of this script was cut off. Most likely it never went out, because this wallet used its transaction number for something else. The node can't confirm that." : "Part of the limit may be used already: there were trades from the website or another computer, or the record was lost.";
   const found = used === void 0 ? "The chain's history could not be read, so there is no figure to suggest. Trying again in a minute, or with another node, may give one." : `From ${elsewhere || cutOff ? "the record" : "the chain's history"}, ${typed(used)} ${symbol} net went from the trade wallet into this contest so far. That is a suggestion, not a certainty.`;
-  const compare = book.entries.some((entry) => entry.contest === contest2.id && isUnseen(entry)) ? sent > 0 ? `
-First compare: open the newest transaction that your own wallet itself sent, at ${chain.info.explorer}/address/${owner} (not one it received). Its nonce should be ${sent - 1} or higher. If it is lower, or the wallet has sent none, don't answer but use another node: the earlier transaction can still go out then, on top of the limit.` : "\nBut this node says your own wallet has sent nothing yet, so the earlier transaction can still go out. Don't answer now: try again in a minute, or with another node." : "";
+  const unseen = book.entries.some((entry) => entry.contest === contest2.id && isUnseen(entry));
+  if (unseen && sent === 0) {
+    throw new Stop(`${why}
+But this node says now that your own wallet has not sent anything yet, so it can still go out. Try again in a minute, or with another node. Nothing was planned.`);
+  }
+  const compare = unseen ? `
+First compare: open the newest transaction that your own wallet itself sent, at ${chain.info.explorer}/address/${owner} (not one it received). Its nonce should be ${sent - 1} or higher. If it is lower, or the wallet has sent none, don't answer but use another node: the earlier transaction can still go out then, on top of the limit.` : "";
   throw new Stop(
     `${why}
 ${found}${compare}

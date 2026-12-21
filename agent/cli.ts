@@ -436,10 +436,12 @@ function refuseUnexplained({ chain, contest, owner, sent }: Situation, book: Boo
       ? "The chain's history could not be read, so there is no figure to suggest. Trying again in a minute, or with another node, may give one."
       : `From ${elsewhere || cutOff ? "the record" : "the chain's history"}, ${typed(used)} ${symbol} net went from the trade wallet into this contest so far. That is a suggestion, not a certainty.`;
   // The answer takes the place of what such a transaction would count for, so its number must be right
-  const compare = book.entries.some((entry) => entry.contest === contest.id && isUnseen(entry))
-    ? sent > 0
-      ? `\nFirst compare: open the newest transaction that your own wallet itself sent, at ${chain.info.explorer}/address/${owner} (not one it received). Its nonce should be ${sent - 1} or higher. If it is lower, or the wallet has sent none, don't answer but use another node: the earlier transaction can still go out then, on top of the limit.`
-      : "\nBut this node says your own wallet has sent nothing yet, so the earlier transaction can still go out. Don't answer now: try again in a minute, or with another node."
+  const unseen = book.entries.some((entry) => entry.contest === contest.id && isUnseen(entry));
+  if (unseen && sent === 0) {
+    throw new Stop(`${why}\nBut this node says now that your own wallet has not sent anything yet, so it can still go out. Try again in a minute, or with another node. Nothing was planned.`);
+  }
+  const compare = unseen
+    ? `\nFirst compare: open the newest transaction that your own wallet itself sent, at ${chain.info.explorer}/address/${owner} (not one it received). Its nonce should be ${sent - 1} or higher. If it is lower, or the wallet has sent none, don't answer but use another node: the earlier transaction can still go out then, on top of the limit.`
     : "";
   throw new Stop(
     `${why}\n${found}${compare}\nAsk the person how much of the limit to count as used, then plan again with --already-spent <amount>. With 0, the whole limit comes on top of what is there. Nothing was planned.`,
