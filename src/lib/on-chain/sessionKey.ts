@@ -11,10 +11,11 @@ import {
 import { Address } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { handleTx, nextNonce, noteNonce, noteSentBlock, waitForSentBlock } from "../toastify";
-import { CHAIN_ID } from "@/utils/constants";
+import { CHAIN_ID, OPTIMISM_MAX_TX_GAS } from "@/utils/constants";
 import { TradeError } from "@/utils/errors";
 import { sendTransaction, writeContract } from "@/utils/onOptimism";
 import { WalletStopError } from "@/utils/walletGuard";
+import { shortOfEth } from "./runGas";
 import { createSessionWallet } from "./sessionWallet";
 
 type SessionKeyData = {
@@ -175,6 +176,32 @@ export const readOwner = async (tradeExecutor: Address): Promise<Address> => {
   return owner;
 };
 
+const NO_ETH = /insufficient funds|exceeds the balance of the account/i;
+
+/** More than either transaction the person's own wallet sends for a run uses: the permission, the top-up */
+const OWNER_TX_GAS = 60_000n;
+
+/**
+ * Why the person's wallet did not send what a run asked of it. A wallet with too little ETH says so in
+ * its own window, if at all, and here it looks like a refusal: so its ETH is looked at first.
+ */
+const notSent = async (error: Error, owner: Address, gasToCome: bigint, otherwise: string, value = 0n) => {
+  if (error instanceof WalletStopError) return error;
+  try {
+    const [{ value: held }, { maxFeePerGas }] = await Promise.all([
+      getBalance(config, { address: owner, chainId: CHAIN_ID }),
+      estimateFeesPerGas(config, { chainId: CHAIN_ID }),
+    ]);
+    const needed = value + (OWNER_TX_GAS + (gasToCome * 3n) / 2n) * maxFeePerGas;
+    if (held < needed) return shortOfEth(owner, needed - held);
+    // The wallet reckons with a higher fee than the site does: as much again covers that
+    if (NO_ETH.test(error.message)) return shortOfEth(owner, needed);
+  } catch (e) {
+    console.warn("The wallet's ETH could not be read:", e);
+  }
+  return new Error(otherwise, { cause: error });
+};
+
 export const fundSessionKey = async (
   owner: Address,
   gasCost: bigint,
@@ -192,6 +219,11 @@ export const fundSessionKey = async (
     return sessionAccount;
   }
 
+  // Not asked for what the wallet cannot pay: it would only show a window that can't be confirmed
+  const topUp = gasCost - balance;
+  const { value: held } = await getBalance(config, { address: owner, chainId: CHAIN_ID });
+  if (held < topUp) throw shortOfEth(owner, topUp - held);
+
   // Prompt user to fund
   onStateChange({
     phase: "authorize",
@@ -201,14 +233,13 @@ export const fundSessionKey = async (
     sendTransaction(config, {
       account: owner,
       to: sessionAccount!.address,
-      value: gasCost - balance,
+      value: topUp,
     }),
   );
 
   // The key is kept: part of a top-up may have landed, and the next run tops up only the rest.
   if (!result.status) {
-    if (result.error instanceof WalletStopError) throw result.error;
-    throw new Error("Failed to fund session key");
+    throw await notSent(result.error, owner, 0n, "The gas top-up was not sent.", topUp);
   }
   // A node that has not seen the top-up refuses the next batch as unfunded.
   noteSentBlock(result.receipt);
@@ -339,8 +370,8 @@ export const authorizeSessionKey = async (
     );
 
     if (!result.status) {
-      if (result.error instanceof WalletStopError) throw result.error;
-      throw new Error("Failed to authorize session key");
+      // The top-up comes next, for one batch at least: named here too, so one transfer covers both
+      throw await notSent(result.error, owner, OPTIMISM_MAX_TX_GAS, "The signing permission was not given.");
     }
     SessionKeyManager.markGranted();
     // The first batch is simulated as the session key; it must run on a node that has seen this.

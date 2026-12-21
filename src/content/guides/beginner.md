@@ -37,7 +37,7 @@ Open a contest from the [contests page](/). Each one asks one question about man
 
 Ended contests stay on the contests page with their results: Zcash · NU7, Zcash · Grants, Octant, Round 2 · L1, L2 and Originality, and Round 1.
 
-A contest page shows the question, how much has been traded and how much is in the pools, a chart of every outcome's price over time, and the ranking: the top 15 outcomes by their current price (**Show all** lists the rest), with a filter that searches every one. On the right is the trade card, where you get set up, load your file and start a run.
+A contest page shows the question, how much has been traded and how much is in the pools, a chart of every outcome's price over time, and the ranking: the top 15 outcomes by their current price (**Show all** lists the rest), with a filter that searches every one. In the open contests, **Mine** beside the filter shows only the outcomes your trade wallet holds. On the right is the trade card, where you get set up, load your file and start a run.
 
 ![A contest page: the question, the figures and the ranking, with the trade card on the right](/guide/contest-page.png)
 
@@ -104,7 +104,7 @@ Below it, **Where you disagree most** lists the outcomes with the biggest gaps a
 
 ![Where you disagree most: market price, your number, and buy or sell](/guide/run-gaps.png)
 
-Click **Continue to the run**. Step 3 sums up what the run does and shows any set-up step you still need. **Run it in the contest** opens the contest with its upload dialog, where you load the same file.
+Click **Continue to the run**. Step 3 sums up what the run does and shows any set-up step you still need. **Run it in the contest** opens the contest with your file loaded, ready for **Start trading**. If the contest can't read the file, or you only tried the example rows, its upload dialog opens instead.
 
 ### On a contest page
 
@@ -199,13 +199,17 @@ A contest has dozens of markets, and the run trades each of them. They are packe
 
 The dialog says why: for example, prices moved while the trade was being sent, quotes could not be fetched, or the batch was too large. What already ran stays done, and the rest of your amount stays in your trade wallet. Run the strategy again to finish.
 
+### The run stopped because there is not enough ETH. What now?
+
+The dialog says how much ETH to send, and to which address: your own connected wallet, on OP Mainnet. Send it there, then start the run again in the same window; there is no need to reload the page. ETH the run does not use goes back to that wallet.
+
 ### Why do I get "not enough" for a small amount?
 
 The amount you enter is shared across all the markets that trade, and each needs enough to quote. The dialog states the minimum for that contest.
 
 ### What is the deprecated trade wallet?
 
-If you created a trade wallet with an earlier version of Deep, the wallet menu offers **Use deprecated wallet**. Switch to it to withdraw or redeem what it holds; deposits go to the current one.
+If you created a trade wallet with an earlier version of Deep, the wallet menu offers **Use deprecated wallet**. Switch to it to withdraw or redeem what it holds; deposits go to the current one. It can't trade: while you are on it, the trade card says so, and **Use current wallet** there takes you back.
 
 ### Where do I get help?
 

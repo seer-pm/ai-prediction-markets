@@ -1,6 +1,9 @@
 import { Button, Dialog } from "@/components/ui";
 import { DownloadIcon } from "@/components/ui/icons";
+import { useContest } from "./contest/contestState";
+import { useRunRequestStore } from "@/stores/runRequestStore";
 import { downloadCsv } from "@/utils/common";
+import { readPredictions } from "@/utils/readPredictions";
 import { useEffect, useState } from "react";
 import { PredictionDropzone } from "./predictions/PredictionDropzone";
 
@@ -55,9 +58,34 @@ export function GenericCSVUpload<T>({
   // Stays open after a load so the dropzone's "current file" is actually seen — closing on parse
   // left the table to change behind the popup with nothing saying it worked.
   const [loaded, setLoaded] = useState(false);
+  /** Why the file that came along from the Run page is not in */
+  const [refused, setRefused] = useState<string>();
   useEffect(() => {
     if (open) setLoaded(false);
   }, [open]);
+
+  // The Run page sent the reader here to run a file. It is loaded as if it had been dropped below, and
+  // the card with "Start trading" comes into view; this dialog only opens when there is nothing to run.
+  const { contestId, showCard } = useContest();
+  const request = useRunRequestStore((s) => s.request);
+  const clearRequest = useRunRequestStore((s) => s.clearRequest);
+  useEffect(() => {
+    if (!contestId || request?.contestId !== contestId || useRunRequestStore.getState().request !== request) return;
+    clearRequest(); // once
+    const { file } = request;
+    if (file) {
+      try {
+        onDataParsed(readPredictions(parseFn, file.text));
+        window.localStorage.setItem(`${storageKey}-file`, JSON.stringify(file.name));
+      } catch (cause) {
+        setRefused(`${file.name} was not loaded. ${(cause as Error).message}`);
+        onOpenChange(true);
+        return;
+      }
+    }
+    if (file || loadedCount > 0) showCard?.();
+    else onOpenChange(true);
+  }, [contestId, request, clearRequest, parseFn, storageKey, loadedCount, onDataParsed, onOpenChange, showCard]);
 
   const downloadSampleCsv = () =>
     downloadCsv(
@@ -69,7 +97,10 @@ export function GenericCSVUpload<T>({
   return (
     <Dialog
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={(next) => {
+        if (!next) setRefused(undefined);
+        onOpenChange(next);
+      }}
       title="Upload predictions"
       description={formatInfo.description}
       size="md"
@@ -107,6 +138,7 @@ export function GenericCSVUpload<T>({
           parseFn={parseFn}
           storageKey={storageKey}
           loadedCount={loadedCount}
+          problem={refused}
           onDataParsed={(rows) => {
             onDataParsed(rows);
             setLoaded(true);

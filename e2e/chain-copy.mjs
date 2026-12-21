@@ -144,7 +144,8 @@ export async function startChain(anvilPath, block) {
 /**
  * The built site with a pretend wallet whose requests, and the page's own reads of Optimism, go to the
  * copy. `nameOf(tx)` names a transaction for `steps.before(name)`, which runs as the wallet is asked to
- * send it; `steps.gas(name)` sets its gas. `net` breaks the page's own reads.
+ * send it; `steps.gas(name)` sets its gas,
+ * `steps.fees` its fees (the copy's own tip is 1 gwei, a thousand times Optimism's). `net` breaks the page's own reads.
  */
 export async function openSite(browser, kit, chain, { view, user, dist = 'dist', shots, nameOf }) {
   const context = await browser.newContext(view.options);
@@ -174,7 +175,7 @@ export async function openSite(browser, kit, chain, { view, user, dist = 'dist',
   });
 
   const sent = [];
-  const steps = { before: undefined, gas: undefined };
+  const steps = { before: undefined, gas: undefined, fees: undefined };
   const onChain = async ({ method, params }) => {
     const answer = await ask({ jsonrpc: '2.0', id: 1, method, params });
     if (answer.error) throw kit.rpcError(answer.error.code, answer.error.message);
@@ -187,7 +188,7 @@ export async function openSite(browser, kit, chain, { view, user, dist = 'dist',
     const name = nameOf({ to, data });
     await steps.before?.(name);
     const gas = steps.gas?.(name);
-    const hash = await onChain({ method: 'eth_sendTransaction', params: [{ from, to, data, ...(value && { value }), ...(gas && { gas }) }] });
+    const hash = await onChain({ method: 'eth_sendTransaction', params: [{ from, to, data, ...(value && { value }), ...(gas && { gas }), ...steps.fees }] });
     sent.push({ to, data, name, hash });
     return hash;
   };

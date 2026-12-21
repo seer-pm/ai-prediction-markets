@@ -39,6 +39,10 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
   rest from the chain, so never add contest ids or lists to it. It shows only where a market is paid for in the chain's
   own collateral and has not paid out. A new chain needs an entry in `chains.ts`. After any change, run
   `e2e/outcome-trade.test.mjs` (needs `ANVIL`).
+- Optimism takes a data fee on top of a transaction's gas, and refuses one whose sender can't pay both; anvil does not.
+  Anything that funds a key or reads "not enough ETH" is tested with `e2e/optimism-gas.mjs` over the chain copy. After a
+  change to the Run page's hand-over, the trade card's steps, a run's gas or the ranking's "Mine", run
+  `e2e/trading-usability.test.mjs` (needs `ANVIL`).
 - A run works its sizes out in plain numbers, and a wallet counts to the last unit: pass every amount a run sells, mints or
   spends through `exactAmount` (`src/lib/trade/exactAmount.ts`) with what the wallet has at that moment. `fullSale.test.ts`
   plays every contest type on an exact ledger; add a new contest type there.

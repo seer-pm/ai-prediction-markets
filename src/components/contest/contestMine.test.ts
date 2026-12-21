@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { balanceCell, mineRows, targetCell } from "./contestMine";
+import { balanceCell, holdingsState, mineRows, targetCell } from "./contestMine";
 
 const account = "0xAAaA000000000000000000000000000000001111";
 
@@ -34,5 +34,22 @@ describe("the ranking's You line", () => {
     const on = { account, hasPredictions: true };
     const out = mineRows(rows, on, (r) => r.repo, (r) => [targetCell(r.target, on), balanceCell(r.up, on, "UP")]);
     expect(out?.["a/none"].map((c) => c.label)).toEqual(["Your target"]);
+  });
+});
+
+describe("holdingsState", () => {
+  const wallet = { isConnected: true, tradeExecutor: "0xe1", hasNoTradeWallet: false, isCheckingExecutor: false };
+  it("is read only when every balance was, an empty wallet included", () => {
+    expect(holdingsState(wallet, false, [0n, 0n])).toBe("read");
+    expect(holdingsState(wallet, true, [0n, 5n])).toBe("read"); // a refresh over known ones
+    expect(holdingsState(wallet, false, [5n, undefined])).toBe("failed");
+  });
+  it("is never none while the read is under way, failed, or waits for the trade wallet's address", () => {
+    expect(holdingsState(wallet, true, [undefined, undefined])).toBe("loading");
+    expect(holdingsState(wallet, true, undefined)).toBe("loading");
+    expect(holdingsState({ ...wallet, tradeExecutor: undefined, isCheckingExecutor: true }, false, [undefined])).toBe("loading");
+    expect(holdingsState(wallet, false, [undefined, undefined])).toBe("failed");
+    expect(holdingsState({ ...wallet, isConnected: false }, false, undefined)).toBe("off");
+    expect(holdingsState({ ...wallet, tradeExecutor: undefined, hasNoTradeWallet: true }, false, [undefined])).toBe("none");
   });
 });

@@ -12,10 +12,11 @@ import { createPortal } from "react-dom";
 import { Button, EmptyState } from "@/components/ui";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { ContestProvider } from "@/components/contest/ContestContext";
-import type { MineRows } from "@/components/contest/contestMine";
+import type { HoldingsState, MineRows } from "@/components/contest/contestMine";
 import { ReadinessRail } from "@/components/ReadinessRail";
 import { OutcomeTrade, type PickedOutcome } from "@/components/trade/OutcomeTrade";
 import { collateral, SEER_MARKETS_URL } from "@/utils/constants";
+import { useWalletStore } from "@/stores/walletStore";
 import { seerMarketUrl } from "@/utils/seerLinks";
 import {
   closeSheetIn,
@@ -98,10 +99,26 @@ export function DeepContestPage({
   // The panel's per-row figures of the reader's (balance, target, difference), drawn by the ranking
   const mineRef = useRef<MineRows | null>(null);
   const treeRef = useRef<{ refresh: () => void } | null>(null);
-  const publishMine = useCallback((rows: MineRows | null) => {
-    mineRef.current = rows;
-    treeRef.current?.refresh();
-  }, []);
+  // Its "Mine" switch shows only what the trade wallet holds
+  const [holdings] = useState(() => ({
+    on: false,
+    state: "off" as HoldingsState,
+    get isOld() {
+      return useWalletStore.getState().isUseOldWallet;
+    },
+    has: (row: { key: string }) => !!mineRef.current?.[row.key]?.some((cell) => cell.held),
+    get count() {
+      return Object.values(mineRef.current ?? {}).filter((cells) => cells.some((cell) => cell.held)).length;
+    },
+  }));
+  const publishMine = useCallback(
+    (rows: MineRows | null, state: HoldingsState = "off") => {
+      mineRef.current = rows;
+      holdings.state = state;
+      treeRef.current?.refresh();
+    },
+    [holdings],
+  );
   const [tradebar, setTradebar] = useState(false);
   const [title, setTitle] = useState<string | null>(null);
 
@@ -128,6 +145,14 @@ export function DeepContestPage({
   useEffect(() => {
     if (!active) closeSheetIn(root.current);
   }, [active]);
+  // Asked for as the reader is on the way here, so it waits until the page is the one on screen
+  const [cardAsked, setCardAsked] = useState(false);
+  const showCard = useCallback(() => setCardAsked(true), []);
+  useEffect(() => {
+    if (!active || !cardAsked || !root.current) return;
+    setCardAsked(false);
+    if (window.matchMedia("(max-width: 1023px)").matches) openSheetIn(root.current, "dp-sheet");
+  }, [active, cardAsked]);
   useLayoutEffect(() => {
     const el = root.current;
     if (!el) return;
@@ -204,6 +229,7 @@ export function DeepContestPage({
           tradebar: setTradebar,
           listen: ls.listen,
           mine: (_id, row) => mineHTML(mineRef.current?.[row.key]),
+          holdings,
           onTree: (t) => {
             treeRef.current = t;
           },
@@ -420,6 +446,7 @@ export function DeepContestPage({
             contestId={contestId}
             rail={cardHost}
             publishMine={publishMine}
+            showCard={showCard}
             refreshSlot={refreshHost}
             chartSlot={chartHost}
           >

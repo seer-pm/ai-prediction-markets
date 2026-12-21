@@ -1,7 +1,7 @@
 import { ContestBar } from "@/components/contest/ContestBar";
 import { ContestChart } from "@/components/contest/ContestChart";
 import { ContestVolumeRefresh } from "@/components/contest/ContestVolumeRefresh";
-import { balanceCell, diffCell, mineRows, targetCell, usePublishMine } from "@/components/contest/contestMine";
+import { balanceCell, diffCell, holdingsState, mineRows, targetCell, usePublishMine } from "@/components/contest/contestMine";
 import { OldPricesNotice } from "@/components/contest/OldPricesNotice";
 import { useContest } from "@/components/contest/contestState";
 import { tradeDisabledReason } from "@/utils/contest";
@@ -61,7 +61,8 @@ export const OriginalityMarkets = ({ round = ORIGINALITY_ROUND_2 }: { round?: Or
     [],
   );
   const { finished } = useContest();
-  const { account, tradeExecutor, canTrade, isCreated, isUseOldWallet } = useTradeWalletStatus();
+  const wallet = useTradeWalletStatus();
+  const { account, tradeExecutor, canTrade, isCreated, isUseOldWallet } = wallet;
 
   const [isSellAllDialogOpen, setIsSellAllDialogOpen] = useState(false);
   const [isTradeDialogOpen, setIsTradeDialogOpen] = useState(false);
@@ -121,7 +122,12 @@ export const OriginalityMarkets = ({ round = ORIGINALITY_ROUND_2 }: { round?: Or
       ]),
     [tableData, account, predictions.length],
   );
-  usePublishMine(round.incorrect ? null : mine);
+  const holdings = holdingsState(
+    wallet,
+    isLoading || isLoadingBalances,
+    tableData?.flatMap((r) => [r.upBalance, r.downBalance]),
+  );
+  usePublishMine(round.incorrect ? null : mine, round.incorrect ? "off" : holdings);
 
   // Raw market data for withdraw (React Query will deduplicate with useProcessOriginalityPredictions)
   const { data: originalityMarketData } = useOriginalityMarketsData(round);

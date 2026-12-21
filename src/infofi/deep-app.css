@@ -901,6 +901,42 @@ body.sa-app-body[data-scroll-locked] {
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+.dp-old-wallet {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  padding: var(--space-3);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  text-wrap: pretty;
+  border-radius: var(--radius-row);
+  background: var(--surface-2);
+}
+.dp-old-wallet b {
+  color: var(--text);
+}
+/* The ranking's filter, with its "Mine" switch beside it */
+.dp-list-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+}
+.dp-list-tools .dp-list-find {
+  flex: 0 1 280px;
+  min-width: 0;
+  margin: 0;
+}
+.dp-mine {
+  flex: none;
+}
+.dp-mine[hidden] {
+  display: none;
+}
+.dp-mine[aria-pressed="true"] {
+  color: var(--surface);
+  background: var(--text);
+}
 .dp-one-note {
   font-size: var(--fs-sm);
   color: var(--text-3);
