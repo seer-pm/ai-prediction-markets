@@ -1,3 +1,4 @@
+import { exactAmount } from "@/lib/trade/exactAmount";
 import { originalityRows, spendCapacity, budgetOriginalityRows, type OriginalityPredictions } from "@/lib/trade/originalityRows";
 import { OutOfBoundsError } from "@/lib/trade/ownNumber";
 import { getOriginalityQuotes, getSellAllQuotes, getSellFromBalanceQuotes, type OutcomeQuoter } from "@/lib/trade/planOriginalityQuotes";
@@ -114,7 +115,9 @@ export async function planNestedTrade(at: Situation, given: Given): Promise<Plan
     failed.forEach(({ row, error }) => (error instanceof OutOfBoundsError ? unfair : unpriced).add(row.marketId));
   sort(presale.failed);
   const planned = new Map<string, PlannedMarket>();
-  let todo = settled.map((row) => ({ ...row, amount: spendCapacity(row) > 0 ? formatUnits(mint(row.amount) + reach(row), 18) : "0" }));
+  // No more than its pools can take: the maths weighs one way of trading against the other by the whole
+  // amount, and with far too much of it a good trade looks worse than none
+  let todo = settled.map((row) => ({ ...row, amount: spendCapacity(row) > 0 ? exactAmount(spendCapacity(row), mint(row.amount) + reach(row)) : "0" }));
   // If a sale pays only its minimum, a repository needs a little more than planned. That must be there
   // as well, so its amount is brought down until it is.
   for (let i = 0; todo.length && i < 7; i++) {

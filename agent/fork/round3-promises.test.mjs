@@ -107,7 +107,8 @@ for (const [when, n] of [['between plan and run', 0], ['after the sales, just be
     assert.match(out, /The script's record does not explain these positions/);
     const next = await tryPlan(LIMIT, 'next.json');
     assert.match(next.out, /--already-spent/);
-    const figure = Number(/history, ([\d.]+) sUSDS net/.exec(next.out)[1]);
+    const figure = Number(/(?:history|record), ([\d.]+) sUSDS net/.exec(next.out)?.[1]);
+    assert.ok(figure >= 0, next.out);
     assert.ok(Math.abs(figure - (await at.inContest(plan))) < 0.001, `it says ${figure}, and ${await at.inContest(plan)} is in`);
   });
 }
@@ -271,30 +272,31 @@ for (const [name, change] of [
 }
 
 test('price: a pool that moves after the last check: the swap stops at the number, and no approval is left', opts, async () => {
-  // How far this much money can buy, and then a number that it reaches
+  // Enough money for a wide range: only then is the average price still better than the number when the
+  // last bit is past it. A first run sells Down until its price fits; the second one buys Up to the number
+  const [place, number, much] = [0, 0.9, 10_000];
+  await at.chain.fund(at.me.address, { susds: units(much) });
   const buying = ({ plan }) => reposOf(plan)[0].legs.find(({ action }) => action === 'buy');
-  at.numbers({ 0: 0.95 });
-  const far = buying(await at.buy(150));
-  const number = Number(((far.priceBefore + far.priceAfter) / 2).toFixed(3));
-  at.numbers({ 0: number });
-  const { file, plan } = await at.buy(150, { more: ['--slippage', '5'] });
+  at.numbers({ [place]: number });
+  ok(await at.me.run((await at.buy(much)).file, much));
+  const { file, plan } = await at.buy(much, { more: ['--slippage', '5'] });
   const leg = buying({ plan });
   assert.equal(leg.side, 'UP');
   assert.ok(Math.abs(leg.priceAfter - number) < 0.002, `the plan buys up to the number ${number}: ${leg.priceAfter}`);
   const [repo] = reposOf(plan);
-  const other = await at.neighbour(0, 20_000);
+  const other = await at.neighbour(place, 20_000);
   // It would end just past the 0.02 that a swap may go beyond the number. (Further, and the 5% stops all of it.)
   const start = await priceOf(repo, UP);
-  const moved = (Math.sqrt(start) + Math.sqrt(number + 0.0205) - Math.sqrt(number)) ** 2;
+  const moved = (Math.sqrt(start) + Math.sqrt(number + 0.021) - Math.sqrt(number)) ** 2;
   beforeSending(plan.steps.length, () => other.buyTo(repo.tokens[UP], moved, 15_000, other.money));
-  ok(await at.me.run(file, 150));
+  ok(await at.me.run(file, much));
   const after = await priceOf(repo, UP);
   console.log(`number ${number}; the pool went ${start.toFixed(4)} -> ${moved.toFixed(4)} -> ${after.toFixed(4)}`);
   assert.ok(after > number + 0.0195 && after <= number + 0.0201, `the swap ended at ${after}`);
-  for (const token of [SUSDS, ...BUNDLES.map(({ money }) => money), REPOS[0].money, ...repo.tokens]) {
+  for (const token of [SUSDS, ...BUNDLES.map(({ money }) => money), REPOS[place].money, ...repo.tokens]) {
     for (const spender of [SWAP, ROUTER]) assert.equal(await at.chain.allowance(token, plan.tradeWallet, spender), 0n);
   }
-  within(await at.left(), 150, 'left the wallet');
+  within(much - N(await at.chain.balance(SUSDS, at.me.address)), much, 'left the wallet');
   other.clean();
 });
 

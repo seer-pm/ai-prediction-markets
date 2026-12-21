@@ -106,7 +106,7 @@ export function printNestedPlan(plan: Plan, contest: AgentContest, tradeWalletEx
 
   if (plan.kind === "trade") {
     const goesIn = plan.steps.reduce((sum, step) => sum + BigInt(step.need), 0n);
-    say(`Goes in:       ${show(goesIn)} ${symbol}, and that is the most it can take.${goesIn ? ` It is turned into the bundles once, and gives every repository in an opened bundle ${show(goesIn, 2)} of its own token to trade with.` : " It trades with tokens you hold already."}${goesIn < above(BigInt(plan.limit!), BigInt(plan.used!)) ? " Your numbers need no more than that." : ""}`);
+    say(`Goes in:       ${show(goesIn)} ${symbol}, and that is the most it can take.${goesIn ? ` It is turned into the bundles once, and gives every repository in an opened bundle ${show(goesIn, 2)} of its own token to trade with.` : " It trades with tokens you hold already."}${goesIn < (above(BigInt(plan.limit!), BigInt(plan.used!)) * 99n) / 100n ? " Your numbers need no more than that." : ""}`);
     say(`Limit:         ${show(BigInt(plan.limit!))} ${symbol} for this contest in all; ${show(BigInt(plan.used!))} used before this plan.`);
     say(`Trading cost:  ${cost}.`);
     say(`What it pays:  after the results, if N repositories are evaluated, each token of one of them pays 1/N ${symbol}, shared between its Up and Down by the score. Tokens of a repository that is not evaluated pay nothing. So one repository moves your result by a small part of what went in.`);

@@ -37338,7 +37338,7 @@ async function planNestedTrade(at, given) {
   const sort = (failed) => failed.forEach(({ row, error }) => (error instanceof OutOfBoundsError ? unfair : unpriced).add(row.marketId));
   sort(presale.failed);
   const planned = /* @__PURE__ */ new Map();
-  let todo = settled.map((row) => ({ ...row, amount: spendCapacity(row) > 0 ? formatUnits(mint(row.amount) + reach(row), 18) : "0" }));
+  let todo = settled.map((row) => ({ ...row, amount: spendCapacity(row) > 0 ? exactAmount(spendCapacity(row), mint(row.amount) + reach(row)) : "0" }));
   for (let i = 0; todo.length && i < 7; i++) {
     const { results, failed } = await getOriginalityQuotes({ quote: afterSales(quote, presale.quotes), tableData: todo });
     sort(failed);
@@ -37646,7 +37646,7 @@ Transactions: ${plan.steps.length}`);
   const cost = `about ${percent(total(traded) ? total(lost) / total(traded) : 0)} of what is traded, in pool fees and price movement`;
   if (plan.kind === "trade") {
     const goesIn = plan.steps.reduce((sum2, step) => sum2 + BigInt(step.need), 0n);
-    say(`Goes in:       ${show(goesIn)} ${symbol}, and that is the most it can take.${goesIn ? ` It is turned into the bundles once, and gives every repository in an opened bundle ${show(goesIn, 2)} of its own token to trade with.` : " It trades with tokens you hold already."}${goesIn < above2(BigInt(plan.limit), BigInt(plan.used)) ? " Your numbers need no more than that." : ""}`);
+    say(`Goes in:       ${show(goesIn)} ${symbol}, and that is the most it can take.${goesIn ? ` It is turned into the bundles once, and gives every repository in an opened bundle ${show(goesIn, 2)} of its own token to trade with.` : " It trades with tokens you hold already."}${goesIn < above2(BigInt(plan.limit), BigInt(plan.used)) * 99n / 100n ? " Your numbers need no more than that." : ""}`);
     say(`Limit:         ${show(BigInt(plan.limit))} ${symbol} for this contest in all; ${show(BigInt(plan.used))} used before this plan.`);
     say(`Trading cost:  ${cost}.`);
     say(`What it pays:  after the results, if N repositories are evaluated, each token of one of them pays 1/N ${symbol}, shared between its Up and Down by the score. Tokens of a repository that is not evaluated pay nothing. So one repository moves your result by a small part of what went in.`);
@@ -38141,9 +38141,9 @@ To get out of that first, use sell or redeem.`);
   if (!money.length && !eth) throw new Nothing("The wallet is empty, so there is nothing to send back.");
   const withEth = (amount) => [...money, { kind: "return-eth", title: "Send the ETH that is left to your return address", amount: String(amount), to, need: "0", gas: String(GAS.eth) }];
   const fees = BigInt((await planOf(withEth(1n))).expectedFee);
-  if (eth > fees * 2n) return planOf(withEth(eth - fees));
-  if (!money.length) throw new Nothing(`Only ${showEth(eth)} is left, and sending it costs about as much. It stays.`);
-  notes.push(`${showEth(eth)} stays: sending it would cost about as much.`);
+  if (eth > fees * 5n) return planOf(withEth(eth - fees));
+  if (!money.length) throw new Nothing(`Only ${showEth(eth)} is left, too little to be worth sending. There is nothing else to send back.`);
+  notes.push(`${showEth(eth)} stays: it is too little to be worth sending.`);
   return planOf(money);
 }
 var day = (iso) => iso.slice(0, 10);
