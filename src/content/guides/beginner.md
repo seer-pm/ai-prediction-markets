@@ -54,11 +54,11 @@ For now this works only in yes/no contests, such as Zcash · Grants Round 2. For
 
 You need some sUSDS and a little ETH, both on OP Mainnet (Optimism), in a separate wallet that holds only what you are ready to lose. The agent can make that wallet for you. Sending money to it is up to you, and so is taking it out at the end: open the wallet's key file yourself and import the key into a wallet app, such as MetaMask. Paste it only there, and keep a copy of the file, because without it the money is lost.
 
-1. **Copy the message** on the [Run page](/run?with=agent) and paste it to your agent. It may ask before it installs Deep's tool or runs it.
+1. **Copy the message** on the ["Trade with your AI agent" page](/run?with=agent) and paste it to your agent. It may ask before it installs Deep's tool or runs it.
 2. **Answer its questions:** which projects, how likely each one is, and how much to spend at most. A project you leave out is never traded.
 3. **Check the plan, then say yes or no.** The plan shows what goes in, the most you can lose and the fees. It is good for 15 minutes; after that your agent makes a new one.
 
-![Use your AI agent on the Run page: what you need, the message to copy, and the three steps](/guide/run-agent.png)
+![Use your AI agent: what you need, the message to copy, and the three steps](/guide/run-agent.png)
 
 The most you want to spend counts for all your trades in that contest together. Network fees come on top.
 
@@ -110,16 +110,16 @@ If you don't hold sUSDS yet:
 
 ## 4. Upload your predictions
 
-You can upload your file from the **Run** page or from a contest's trade card.
+You can upload your file from the "Trade with your AI agent" page or from a contest's trade card.
 
-### On the Run page
+### On the "Trade with your AI agent" page
 
-On the [Run page](/run?with=csv), pick the contest at the top and choose **Upload a file**. It walks through four steps: **Upload CSV**, **Preview**, **Run** and **Redeem**. Step 1 shows the columns that contest expects and some example rows.
+On [that page](/run?with=csv), pick the contest at the top and choose **Upload a file**. It walks through four steps: **Upload CSV**, **Preview**, **Run** and **Redeem**. Step 1 shows the columns that contest expects and some example rows.
 
 1. Click **Choose a CSV file** or drop the file on the box. The file is read in your browser; nothing is uploaded.
 2. Not ready yet? **Use the example rows** to see how it works.
 
-![Step 1 on the Run page: the drop box, the columns and the example rows](/guide/run-upload.png)
+![Step 1: the drop box, the columns and the example rows](/guide/run-upload.png)
 
 Step 2, **Your file against the market**, draws your numbers next to the market's: hollow bars are yours, solid bars the market's.
 
@@ -197,9 +197,9 @@ To appear with a name instead of an address, click **Profile** in the header and
 
 When a contest settles, its trade card says **This market has settled**, and **Redeem to sUSDS** pays out every winning position at its final value, straight into your trade wallet. Settled positions worth nothing are simply left.
 
-If you hold a payout you have not claimed, an **Unclaimed payouts** notice appears at the top of every page, with a link to the contest. For an ended contest, the Run page shows only this redeem part: whether the result is in, what you hold, and the way to Redeem.
+If you hold a payout you have not claimed, an **Unclaimed payouts** notice appears at the top of every page, with a link to the contest. For an ended contest, the "Trade with your AI agent" page shows only this redeem part: whether the result is in, what you hold, and the way to Redeem.
 
-![An ended contest on the Run page: only the redeem part is left](/guide/run-ended.png)
+![An ended contest: only the redeem part is left](/guide/run-ended.png)
 
 ### Taking money out
 

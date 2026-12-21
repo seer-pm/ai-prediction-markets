@@ -69,7 +69,7 @@ export function DeepIndexPage({
         </div>
         <div className="dp-ctas">
           <a className="ef-btn ef-btn--primary ef-btn--pill" href="/run" id="dp-ix-run">
-            Run your agent →
+            Trade with your AI agent →
           </a>
           <a className="ef-btn ef-btn--neutral ef-btn--pill" href="/run" id="dp-ix-csv">
             Download CSV template

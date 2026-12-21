@@ -43,6 +43,7 @@ for (const { name: viewName, ...options } of VIEWS) {
       shot: async (name) => { if (!SHOTS) return; await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(200); await page.screenshot({ path: join(SHOTS, `${name}-${viewName}-${colorScheme}.png`), fullPage: true }); },
     };
   };
+  const phone = viewName === 'phone';
   const check = (name, body) => test(`${viewName}: ${name}`, { timeout: 120_000 }, body);
   const selected = async (ui) => (await ui.tab('Use your AI agent').getAttribute('aria-selected')) === 'true' ? 'agent' : 'csv';
 
@@ -173,14 +174,102 @@ for (const { name: viewName, ...options } of VIEWS) {
     } finally { await bare.context.close(); }
   });
 
+  // The pretend wallet, through the site's own window; the page is read again so the phone's menu is shut
+  const connect = async (page) => {
+    if (phone) await page.getByRole('button', { name: 'Menu' }).click();
+    await page.locator('button:visible', { hasText: /^Connect wallet$/ }).first().click();
+    await page.locator('w3m-modal').getByText('Pretend Wallet').first().click({ timeout: 25_000 });
+    await page.waitForFunction(() => localStorage.getItem('@appkit/connection_status') === 'connected');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => [...document.querySelectorAll('.sa-actions .sa-seer')].some((el) => el.textContent === 'Profile'));
+  };
+  // White text on a colour, at the bar's two gradient ends and, on hover, at the darker one
+  const contrast = (page) => page.evaluate(() => {
+    const button = [...document.querySelectorAll('.dp-tw')].find((el) => el.getClientRects().length);
+    const stops = getComputedStyle(button).backgroundImage.match(/rgba?\([^)]+\)/g).map((c) => c.match(/[\d.]+/g).slice(0, 3).map(Number));
+    const light = (rgb) => rgb.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+      .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const mixes = stops.slice(1).flatMap((to, i) => Array.from({ length: 21 }, (_, n) => stops[i].map((v, k) => v + ((to[k] - v) * n) / 20)));
+    return { text: getComputedStyle(button).color, lowest: Math.min(...mixes.map((rgb) => 1.05 / (light(rgb) + 0.05))) };
+  });
+  const bar = (page) => page.evaluate(() => {
+    const seen = (el) => el.getClientRects().length > 0;
+    const items = [...document.querySelectorAll('.sa-row > .sa-lock, .sa-nav a, .sa-actions a, .sa-actions button')].filter(seen);
+    const boxes = items.map((el) => ({ name: el.textContent.trim() || el.ariaLabel, ...el.getBoundingClientRect().toJSON() })).sort((a, b) => a.left - b.left);
+    return {
+      touching: boxes.slice(1).flatMap((box, i) => (box.left < boxes[i].right + 2 ? [`${boxes[i].name} | ${box.name}`] : [])),
+      outside: boxes.filter((box) => box.left < 0 || box.right > innerWidth || box.top < 0 || box.bottom > 64).map((box) => box.name),
+      cut: items.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent),
+      twoLines: items.filter((el) => el.matches('.dp-tw, .ef-pill-btn') && el.getBoundingClientRect().height > 46).map((el) => el.textContent),
+      buttons: boxes.filter((box) => box.name === 'Trade with AI').length,
+      height: document.querySelector('.sa-top').getBoundingClientRect().height,
+    };
+  });
+  for (const colorScheme of ['light', 'dark']) {
+    for (const connected of [false, true]) {
+      check(`the header fits with its coloured button, ${connected ? 'wallet connected' : 'no wallet'}, ${colorScheme}`, async () => {
+        const ui = await open('/run?id=zcash-q4', { colorScheme, setUp: async (_, context) => {
+          if (!connected) return;
+          const wallet = await kit.installPretendWallet(context, { chainId: 10 });
+          await kit.answerRpcRequests(context, wallet.chain, { passthrough: true });
+        } });
+        const { page } = ui;
+        try {
+          if (connected) await connect(page);
+          for (const width of phone ? [320, 360, 390, 430, 768] : [1024, 1100, 1280, 1440]) {
+            await page.setViewportSize({ width, height: 844 });
+            await page.waitForTimeout(150);
+            assert.deepEqual([width, await bar(page)], [width, { touching: [], outside: [], cut: [], twoLines: [], buttons: width < 360 ? 0 : 1, height: 64 }]);
+            assert.equal(await kit.sidewaysOverflow(page), 0);
+            if (width >= 360) {
+              const { text, lowest } = await contrast(page);
+              assert.equal(text, 'rgb(255, 255, 255)');
+              assert.ok(lowest >= 4.5, `${lowest}`);
+            }
+            if (SHOTS) await page.screenshot({ path: join(SHOTS, `header-${width}-${connected ? 'wallet' : 'none'}-${colorScheme}.png`), clip: { x: 0, y: 0, width, height: 260 } });
+          }
+          ui.errors.check();
+        } finally { await ui.context.close(); }
+      });
+    }
+  }
+
+  check('the coloured button opens the agent side, from a contest, the file side and the menu', async () => {
+    const ui = await open('/run?id=round3&with=csv');
+    const { page } = ui;
+    const button = page.locator('.sa-actions .dp-tw');
+    try {
+      assert.equal(await button.getAttribute('aria-current'), 'page');
+      await button.click();
+      await page.getByRole('button', { name: 'Copy message' }).waitFor();
+      assert.deepEqual([await selected(ui), ui.search()], ['agent', '?with=agent']);
+      await page.goto(`${SITE}/contests/zcash-q4`, { waitUntil: 'domcontentloaded' });
+      await page.locator('#dp-run[href*="id="]').waitFor({ timeout: 60_000 });
+      assert.equal(await button.getAttribute('aria-current'), null);
+      if (phone) {
+        await page.getByRole('button', { name: 'Menu' }).tap();
+        const first = page.getByRole('dialog').getByRole('link').first();
+        assert.equal((await first.innerText()).trim(), 'Trade with AI');
+        await first.tap();
+        await page.getByRole('dialog').waitFor({ state: 'detached' });
+      } else await button.click();
+      await page.getByRole('button', { name: 'Copy message' }).waitFor();
+      assert.deepEqual([await selected(ui), ui.search()], ['agent', '?id=zcash-q4&with=agent']);
+      assert.equal(await page.title(), 'Trade with your AI agent · Deep by Seer');
+      await page.goBack();
+      await page.locator('#dp-run').waitFor();
+      ui.errors.check();
+    } finally { await ui.context.close(); }
+  });
+
   check('buttons elsewhere say what they open', async () => {
     const ui = await open('/run');
     const { page } = ui;
     try {
       for (const [path, selector, text, href] of [
-        ['/', '#dp-ix-run', 'Run your agent →', '/run?id=zcash-q4'],
+        ['/', '#dp-ix-run', 'Trade with your AI agent →', '/run?id=zcash-q4'],
         ['/', '#dp-run-more', 'Upload a file →', '/run?id=round3&with=csv'],
-        ['/contests/zcash-q4', '#dp-run', 'Run your agent →', '/run?id=zcash-q4'],
+        ['/contests/zcash-q4', '#dp-run', 'Trade with your AI agent →', '/run?id=zcash-q4'],
         ['/contests/round3', '#dp-run', 'Upload a file →', '/run?id=round3'],
         ['/contests/octant', '#dp-run', 'Redeem your positions →', '/run?id=octant'],
       ]) {

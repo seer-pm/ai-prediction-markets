@@ -1,12 +1,14 @@
-import { AppHeader, type LinkComponent, type NavItem } from "@seer-pm/ui-kit";
-import type { ComponentProps, ReactNode } from "react";
+import { AppHeader, type NavItem } from "@seer-pm/ui-kit";
+import type { AnchorHTMLAttributes, ReactNode } from "react";
+import { TRADE_WITH, TradeWithAgent } from "@/components/TradeWithAgent";
 import { PATHS, type View } from "@/utils/views";
 
 const NAV: Array<{ label: string; view: View; current: View[] }> = [
   { label: "Contests", view: "contests", current: ["contests", "markets"] },
   { label: "Leaderboard", view: "leaderboard", current: ["leaderboard"] },
-  { label: "Run", view: "run", current: ["run"] },
 ];
+
+type AppLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "onClick"> & { href: string; onClick?: () => void };
 
 /**
  * The kit header's links, as in-app navigation: a plain click switches the view with pushState,
@@ -17,7 +19,7 @@ function AppLink({
   href,
   onClick,
   ...rest
-}: ComponentProps<LinkComponent> & { navigate: (path: string) => void }) {
+}: AppLinkProps & { navigate: (path: string) => void }) {
   return (
     <a
       href={href}
@@ -34,6 +36,8 @@ function AppLink({
 
 interface Props {
   view: View;
+  /** The contest on screen, on a contest page */
+  contestId?: string | null;
   navigate: (path: string) => void;
   /** The wallet control in the bar, and the one in the phone's menu sheet */
   wallet: ReactNode;
@@ -43,12 +47,15 @@ interface Props {
 }
 
 /** Deep's top bar. Free of wallet code, so the first screen shows the same one. */
-export function SiteHeader({ view, navigate, wallet, menuWallet, onProfile }: Props) {
-  const navItems: NavItem[] = NAV.map((item) => ({
-    label: item.label,
-    href: PATHS[item.view],
-    current: item.current.includes(view),
-  }));
+export function SiteHeader({ view, contestId, navigate, wallet, menuWallet, onProfile }: Props) {
+  const Link = (props: AppLinkProps) => <AppLink {...props} navigate={navigate} />;
+  const tradeWith = { contestId, current: view === "run" };
+  // The coloured button is the menu sheet's first item too. The kit has one list for the bar and the
+  // sheet, so the bar's copy is hidden (deep-app.css) and the button stands beside the wallet there.
+  const navItems: NavItem[] = [
+    { label: TRADE_WITH, href: PATHS.run, current: view === "run" },
+    ...NAV.map((item) => ({ label: item.label, href: PATHS[item.view], current: item.current.includes(view) })),
+  ];
 
   const profileButton = onProfile && (
     <button type="button" className="sa-seer" onClick={onProfile}>
@@ -66,11 +73,14 @@ export function SiteHeader({ view, navigate, wallet, menuWallet, onProfile }: Pr
       appId="deep"
       name="Deep"
       nav={navItems}
-      Link={(props) => <AppLink {...props} navigate={navigate} />}
+      Link={(props) =>
+        props.href === PATHS.run ? <TradeWithAgent Link={Link} {...tradeWith} onClick={props.onClick} /> : <Link {...props} />
+      }
       actions={
         <>
           {guideLink}
           {profileButton}
+          <TradeWithAgent Link={Link} {...tradeWith} />
         </>
       }
       wallet={wallet}

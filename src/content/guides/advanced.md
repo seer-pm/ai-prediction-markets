@@ -72,7 +72,7 @@ Where the answers come from:
 
 If a question cannot be answered as asked, it resolves as **Invalid**, and the Invalid token pays instead.
 
-For an ended contest, the [Run page](/run) says how far its result is in: not yet, part of it (the settled markets already redeem), or all of it.
+For an ended contest, the ["Trade with your AI agent" page](/run) says how far its result is in: not yet, part of it (the settled markets already redeem), or all of it.
 
 ## The jury
 
@@ -82,7 +82,7 @@ On the [contests page](/), **Who gets the funding** shows Round 2 · L1's jury w
 
 ## CSV formats
 
-Every file is plain CSV with a header row, one row per outcome. Rows that match no outcome are ignored, and the Run page tells you how many matched. A file must be under 1 MB; a prediction file is a few kilobytes. Each contest's **Download CSV template** gives a file with every outcome already listed.
+Every file is plain CSV with a header row, one row per outcome. Rows that match no outcome are ignored, and the page tells you how many matched. A file must be under 1 MB; a prediction file is a few kilobytes. Each contest's **Download CSV template** gives a file with every outcome already listed.
 
 | Contest | Columns | Value |
 |---|---|---|
@@ -182,7 +182,7 @@ If you created a trade wallet with an older version of Deep, it shows as **Depre
 
 ## The agent skill
 
-`deep-contests` is a skill that lets a person's own AI agent take part in a contest without this site. The [beginner guide](/guide/beginner#use-your-ai-agent) shows how to start: the message on the Run page asks the agent to do all of this by itself. Everything goes through one script, which needs only Node 20 or newer and runs on your computer.
+`deep-contests` is a skill that lets a person's own AI agent take part in a contest without this site. The [beginner guide](/guide/beginner#use-your-ai-agent) shows how to start: the message on the "Trade with your AI agent" page asks the agent to do all of this by itself. Everything goes through one script, which needs only Node 20 or newer and runs on your computer.
 
 To set it up by hand, run this in a terminal, in the folder where your agent works:
 
