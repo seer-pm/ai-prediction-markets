@@ -11,6 +11,7 @@ How Deep's markets price and settle, what the jury decides, the file each contes
 - [Worked example](#worked-example)
 - [Sell all, rebalance and redeem](#sell-all-rebalance-and-redeem)
 - [The trade wallet and the run key](#the-trade-wallet-and-the-run-key)
+- [The agent skill](#the-agent-skill)
 - [Contracts and links](#contracts-and-links)
 
 ## Outcome tokens and prices
@@ -178,6 +179,21 @@ A run is driven by a **run key**, a temporary key kept in your browser:
 - Only one run at a time: a second run in another tab is refused rather than queued, since its quotes would be out of date.
 
 If you created a trade wallet with an older version of Deep, it shows as **Deprecated** in the wallet menu. You can still withdraw and redeem from it with **Use deprecated wallet**; new deposits go to the current one. It can't trade: the trade card has **Use current wallet** to switch back.
+
+## The agent skill
+
+`deep-contests` is a skill that lets a person's own AI agent take part in a contest without this site. The [beginner guide](/guide/beginner#use-your-agent) shows how to start. Everything goes through one script, which needs only Node 20 or newer and runs on your computer.
+
+- **Contests:** yes/no contests only for now. It refuses the others by name.
+- **Your numbers:** a CSV with the columns `project,probability`. A market without a number is never touched.
+- **Your limit:** the most sUSDS the contest may take, over all runs together. A sale makes room again, up to what went in; a profit does not add to it. Network fees come on top, with their own cap.
+- **The plan:** it shows every trade with its cost and sends nothing. It is good for 15 minutes. If prices moved too far, the run stops and you need a new plan.
+- **Your key:** it stays in an environment variable or a file on your computer. The script reads it to sign; the skill tells your agent never to open, print or ask for it.
+- **Its connections:** a node on OP Mainnet, and deep.seer.pm only when you hand in your numbers for the Score.
+
+The limit is only as good as the node the script reads the chain from, so keep to the standard one or one you trust. The one sure bound is what the wallet holds.
+
+The installer, `npx skills`, is an open tool made by others ([its source](https://github.com/vercel-labs/skills)). It reports which skill was installed unless `DISABLE_TELEMETRY=1` is set. The skill itself is [on GitHub](https://github.com/seer-pm/ai-prediction-markets/tree/main/skills/deep-contests).
 
 ## Contracts and links
 

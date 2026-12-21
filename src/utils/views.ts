@@ -3,7 +3,8 @@
  *
  * `contests` is the index at `/`: what is live, what has ended, how to take part. `markets` is one
  * contest's workspace at `/contests/<id>` (its chart, table and run actions; the id picks the
- * contest). `run` explains the four steps of a run and points at the live contests. The leaderboard
+ * contest). `run` is where a person's agent takes part: with the agent skill, or with a CSV uploaded
+ * here (`?with=agent|csv`, beside `?id=`; see `./agentContests`). The leaderboard
  * is not a contest (it spans all of them), so it is a page of its own.
  *
  * `round3-withdraw` is the first Round 3 market set, which was built wrongly and replaced. Nothing
@@ -38,6 +39,9 @@ export const GUIDE_PATH = "/guide";
  * tab; that is in the vendored file, left as is.
  */
 export const SETTLEMENT_GUIDE_PATH = `${GUIDE_PATH}/advanced#how-a-contest-settles`;
+
+/** The Run page's "How it works, in the guide →" */
+export const AGENT_GUIDE_PATH = `${GUIDE_PATH}/beginner#use-your-agent`;
 
 export const PATHS: Record<View, string> = {
   contests: "/",
