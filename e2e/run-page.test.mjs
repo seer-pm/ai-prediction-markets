@@ -40,7 +40,7 @@ for (const { name: viewName, ...options } of VIEWS) {
       page, context, errors,
       tab: (name) => page.getByRole('tab', { name }),
       search: () => new URL(page.url()).search,
-      shot: async (name) => { if (SHOTS) await page.screenshot({ path: join(SHOTS, `${name}-${viewName}-${colorScheme}.png`), fullPage: true }); },
+      shot: async (name) => { if (!SHOTS) return; await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(200); await page.screenshot({ path: join(SHOTS, `${name}-${viewName}-${colorScheme}.png`), fullPage: true }); },
     };
   };
   const check = (name, body) => test(`${viewName}: ${name}`, { timeout: 120_000 }, body);
@@ -56,6 +56,10 @@ for (const { name: viewName, ...options } of VIEWS) {
           assert.equal(await ui.page.locator('#rn-with-csv').isVisible(), way === 'csv');
           await ui.page.waitForTimeout(1000);
           await ui.shot(`${id}-${way}`);
+          if (id === 'zcash-q4' && way === 'agent') {
+            await ui.page.getByRole('button', { name: 'See the whole message' }).click();
+            await ui.shot(`${id}-${way}-open`);
+          }
           const wide = await kit.sidewaysOverflow(ui.page);
           assert.equal(wide, 0, (await kit.widestOffenders(ui.page)).join('; '));
           const cut = await ui.page.locator('.rn-ways *, .rn-ag *').evaluateAll((all) => all
@@ -109,14 +113,22 @@ for (const { name: viewName, ...options } of VIEWS) {
     } finally { await ui.context.close(); }
   });
 
-  check('the copy button copies what is on screen', async () => {
+  check('the copy button copies the whole message, closed or open', async () => {
     const ui = await open('/run?id=zcash-q4', { setUp: (page, context) => context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: SITE }) });
     try {
       await ui.page.getByRole('button', { name: 'Copy message' }).click();
       await ui.page.getByRole('button', { name: 'Copied' }).waitFor();
+      // Copied while only the first sentence shows; the keyboard opens the rest in place
+      const more = ui.page.locator('.rn-copy-more');
+      assert.equal(await more.getAttribute('aria-expanded'), 'false');
+      const first = await ui.page.locator('.rn-copy-text').textContent();
+      await more.focus();
+      await ui.page.keyboard.press('Enter');
+      assert.equal(await more.getAttribute('aria-expanded'), 'true');
       const copied = (await ui.page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n');
       assert.equal(copied, await ui.page.locator('.rn-copy-text').textContent());
       assert.ok(copied.includes(INSTALL), copied);
+      assert.ok(copied.startsWith(`${first}\n\n`) && !first.includes('npx'), first);
     } finally { await ui.context.close(); }
   });
 
@@ -127,6 +139,7 @@ for (const { name: viewName, ...options } of VIEWS) {
     try {
       await ui.page.getByRole('button', { name: 'Copy message' }).click();
       await ui.page.getByText('did not allow the copy').waitFor();
+      assert.ok((await ui.page.locator('.rn-copy-text').textContent()).includes(INSTALL), 'all of it is open');
       assert.equal(await ui.page.evaluate(() => getSelection().toString().replace(/\r\n/g, '\n').trim()), await ui.page.locator('.rn-copy-text').textContent());
       await ui.shot('copy-refused');
     } finally { await ui.context.close(); }

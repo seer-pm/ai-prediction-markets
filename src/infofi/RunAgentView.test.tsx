@@ -25,13 +25,25 @@ const show = (contest = ZCASH) => {
   return { container, onPickContest, onUpload, text: () => container.textContent!.replace(/\s+/g, " ") };
 };
 
-it("has one message to copy, and copies it exactly as shown", async () => {
+it("shows the first sentence only, opens the rest in place, and copies all of it either way", async () => {
   const copied: string[] = [];
   clipboard(async (text) => void copied.push(text));
   const { container } = show();
-  fireEvent.click(screen.getByRole("button"));
+  const shown = () => container.querySelector(".rn-copy-text")!.textContent;
+  const first = `Help me take part in the contest "${ZCASH.label}" (deep.seer.pm/contests/zcash-q4) with my own predictions.`;
+  expect(shown()).toBe(first);
+  fireEvent.click(screen.getByRole("button", { name: "Copy message" }));
   await waitFor(() => expect(copied).toEqual([MESSAGE]));
-  expect([...container.querySelectorAll(".rn-copy-text")].map((el) => el.textContent)).toEqual(copied);
+  expect(shown()).toBe(first);
+
+  const more = screen.getByRole("button", { name: "See the whole message" });
+  expect(more.getAttribute("aria-expanded")).toBe("false");
+  fireEvent.click(more);
+  expect([shown(), more.getAttribute("aria-expanded"), more.textContent]).toEqual([MESSAGE, "true", "Show less"]);
+  fireEvent.click(screen.getByRole("button", { name: /Cop/ }));
+  await waitFor(() => expect(copied).toEqual([MESSAGE, MESSAGE]));
+  fireEvent.click(more);
+  expect(shown()).toBe(first);
 });
 
 it.each([
@@ -39,12 +51,16 @@ it.each([
   ["missing", undefined],
 ])("a clipboard that is %s: the old way, then the text is left selected", async (_, writeText) => {
   clipboard(writeText);
-  execCommand(() => true);
-  show();
+  let selected = "";
+  execCommand(() => ((selected = window.getSelection()!.toString()), true));
+  const { container } = show();
   fireEvent.click(screen.getByRole("button", { name: "Copy message" }));
   await screen.findByRole("button", { name: "Copied" });
+  // The old way copied all of it, and left the message as it was
+  expect(selected).toBe(MESSAGE);
+  expect(container.querySelector("[aria-expanded]")!.getAttribute("aria-expanded")).toBe("false");
   execCommand(() => false);
-  fireEvent.click(screen.getByRole("button"));
+  fireEvent.click(screen.getByRole("button", { name: /Cop/ }));
   await screen.findByText(/did not allow the copy/);
   expect(window.getSelection()!.toString()).toBe(MESSAGE);
 });

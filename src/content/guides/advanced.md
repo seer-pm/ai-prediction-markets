@@ -192,7 +192,6 @@ npx skills add seer-pm/ai-prediction-markets --skill deep-contests
 
 It asks which agent you use. With `--yes` it asks nothing and installs for the agents it knows.
 
-
 - **Contests:** yes/no contests only for now. It refuses the others by name.
 - **Your numbers:** a CSV with the columns `project,probability`. A market without a number is never touched.
 - **Your limit:** the most sUSDS the contest may take, over all runs together. A sale makes room again, up to what went in; a profit does not add to it. Network fees come on top, with their own cap.

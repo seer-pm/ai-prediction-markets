@@ -67,6 +67,7 @@ export function RunAgentView({ contest, onPickContest, onUpload }: Props) {
           <li>
             <h3 className="rn-ag-h3">Copy this message to your agent</h3>
             <CopyText text={agentMessage(known, contest.label)} button="Copy message" />
+            <p className="rn-ag-small">It asks your agent to add Deep&apos;s free tool, then to ask you a few questions.</p>
           </li>
           <li>
             <h3 className="rn-ag-h3">Answer its questions</h3>
