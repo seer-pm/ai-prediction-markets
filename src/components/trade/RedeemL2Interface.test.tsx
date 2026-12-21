@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const orders = vi.hoisted(() => ({ now: {} as { data?: object[]; isUnread: boolean } }));
+const orders = vi.hoisted(() => ({ now: {} as { data?: object[]; isUnread?: boolean; isLooking?: boolean } }));
 vi.mock("@/hooks/useOrderBook", () => ({ usePlacedOrders: () => orders.now }));
 vi.mock("@/components/OptimismAction", () => ({ OptimismAction: ({ children }: { children: React.ReactNode }) => children }));
 vi.mock("@/stores/walletHoldStore", () => ({ useHoldWallet: () => {} }));
@@ -23,12 +23,15 @@ describe("the Redeem window, with something to redeem and no payout to show", ()
     expect(screen.getByRole("button", { name: "Redeem" })).toBeTruthy();
   };
 
-  it("names the limit orders it leaves out, and says when they could not be read", () => {
+  it("names the limit orders it leaves out, and says when they could not be read, or are still being read", () => {
     show({ data: [{}], isUnread: false });
     expect(screen.getByText("1 limit order not included")).toBeTruthy();
     cleanup();
     show({ isUnread: true });
     expect(screen.getByText("Your limit orders could not be read")).toBeTruthy();
+    cleanup();
+    show({ isLooking: true });
+    expect(screen.getByText("Still looking for your limit orders")).toBeTruthy();
     cleanup();
     show({ data: [], isUnread: false });
     expect(screen.queryByText(/limit order/i)).toBeNull();

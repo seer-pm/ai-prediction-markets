@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LimitPool } from "@/lib/outcomeTrade/orderBook";
 
 const now = vi.hoisted(() => ({ pool: undefined as unknown, earlier: {} as object }));
@@ -38,6 +38,8 @@ const openLimit = async (side: string, price: string) => {
 };
 const button = () => screen.getByRole<HTMLButtonElement>("button", { name: "Place limit order" });
 
+// Loaded when it is first shown, which on a busy computer takes longer than a test may
+beforeAll(() => import("./LimitOrderForm"), 60_000);
 beforeEach(() => {
   now.pool = at(0.5);
   now.earlier = { data: [0.5, 0.49] };
@@ -82,11 +84,47 @@ describe("the limit price after a sudden move", () => {
     expect(dialog.textContent).toMatch(warning);
   });
 
-  it("is silent when the price stood still, and says when that is not known", async () => {
-    const { rerender } = await openLimit("Buy", "0.4");
-    expect(screen.queryByText(/The price rose|could not be read/)).toBeNull();
-    now.earlier = { isError: true };
+  it("is silent when the price stood still", async () => {
+    await openLimit("Buy", "0.4");
+    await waitFor(() => expect(button().disabled).toBe(false));
+    expect(screen.queryByText(/The price rose|could not be compared/)).toBeNull();
+  });
+
+  it.each([
+    ["Buy", "refused", { isError: true }, 0.8, "0.9", "0.7", /go below the price there is now/, /go down to 0\.4900 or less/, /The price rose to 0\.8000 from 0\.4900/],
+    ["Sell", "hanging", {}, 0.02, "0.01", "0.3", /go above the price there is now/, /go up to 0\.5000 or more/, /The price fell to 0\.0200 from 0\.5000/],
+  ] as const)("%s, the earlier prices %s: names no price, says so in the form and the review, and takes a late answer", async (side, _how, earlier, price, refused, typed, unnamed, named, moved) => {
+    const UNCOMPARED = /could not be compared with what it was earlier today/;
+    now.pool = at(price);
+    now.earlier = earlier;
+    const { rerender } = await openLimit(side, refused);
+    expect((await screen.findByText(unnamed)).textContent).not.toMatch(/\d/);
+    await screen.findByText(UNCOMPARED, undefined, { timeout: 3000 });
+    // They come in with the refused price still typed: the message now names one from before the move
+    now.earlier = { data: [0.5, 0.49] };
     rerender(<OutcomeTradeForm {...form.props} />);
-    await screen.findByText(/What the price was earlier today could not be read/);
+    await screen.findByText(named);
+    expect(screen.queryByText(UNCOMPARED)).toBeNull();
+    now.earlier = earlier;
+    rerender(<OutcomeTradeForm {...form.props} />);
+    fireEvent.change(screen.getByLabelText("Limit price"), { target: { value: typed } });
+    await waitFor(() => expect(button().disabled).toBe(false));
+    await screen.findByText(UNCOMPARED, undefined, { timeout: 3000 });
+    fireEvent.click(button());
+    expect((await screen.findByRole("dialog")).textContent).toMatch(UNCOMPARED);
+    // And with the review open
+    now.earlier = { data: [0.5, 0.49] };
+    rerender(<OutcomeTradeForm {...form.props} />);
+    await waitFor(() => expect(screen.getByRole("dialog").textContent).toMatch(moved));
+    expect(screen.queryByText(UNCOMPARED)).toBeNull();
+  });
+
+  it("names the pool's own price as soon as the earlier ones agree with it", async () => {
+    now.earlier = {};
+    const { rerender } = await openLimit("Buy", "0.9");
+    await screen.findByText(/go below the price there is now/);
+    now.earlier = { data: [0.5, 0.5] };
+    rerender(<OutcomeTradeForm {...form.props} />);
+    await screen.findByText(/go down to 0\.4\d+ or less/);
   });
 });

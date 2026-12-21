@@ -1,5 +1,5 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const reads = vi.hoisted(() => ({ readOrders: vi.fn(), readOutcomeNames: vi.fn(), readTokenNames: vi.fn(), readLimitPool: vi.fn() }));
@@ -44,7 +44,7 @@ describe("limit orders that could not be read", () => {
     reads.readOrders.mockRejectedValue(new Error("no"));
     show(<><LimitOrders rows={rows} /><LimitOrdersNotice what="withdrawn" /></>);
     await waitFor(() => expect(screen.getAllByText(UNREAD)).toHaveLength(2), { timeout: 5000 });
-    let answer = (_: unknown) => {};
+    let answer: (orders: unknown) => void = () => {};
     reads.readOrders.mockReturnValue(new Promise((resolve) => (answer = resolve)));
     const asked = reads.readOrders.mock.calls.length;
     await vi.advanceTimersByTimeAsync(31_000);
@@ -64,6 +64,73 @@ describe("limit orders that could not be read", () => {
     reads.readOrders.mockRejectedValue(new Error("no"));
     await client.invalidateQueries({ queryKey: ["outcomeTrade", "orders"] });
     await screen.findByText(UNREAD);
+  });
+});
+
+describe("limit orders that take long to read", () => {
+  const LOOKING = /Still looking for your limit orders/;
+  const card = () => screen.queryByRole("status")?.textContent;
+  /** The next read, answered when the test says so */
+  const hold = () => {
+    let answer: (orders: unknown) => void = () => {};
+    reads.readOrders.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    return (orders: unknown) => act(async () => answer(orders));
+  };
+  const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+  beforeEach(() => void vi.useFakeTimers());
+
+  it("are said to be looked for: at once in an open window, soon in the card, and a late answer takes its place", async () => {
+    const answer = hold();
+    show(<><LimitOrders rows={rows} /><LimitOrdersNotice what="withdrawn" /></>);
+    await wait(100);
+    expect(screen.getAllByText(LOOKING)).toHaveLength(1); // the window's
+    expect(card()).toBeUndefined();
+    await wait(3000);
+    expect(card()).toMatch(LOOKING);
+    await wait(60_000);
+    expect(card()).toMatch(LOOKING);
+    await answer([placed]);
+    await wait(100);
+    expect(screen.getByText("1 limit order not included")).toBeTruthy();
+    expect(screen.queryByText(LOOKING)).toBeNull();
+  });
+
+  it("count as unread once it hangs, and the next try finds them", async () => {
+    hold();
+    show(<><LimitOrders rows={rows} /><LimitOrdersNotice what="withdrawn" /></>);
+    await wait(121_000);
+    expect(screen.getAllByText(/Your limit orders could not be read/)).toHaveLength(2);
+    expect(screen.queryByText(LOOKING)).toBeNull();
+    expect(reads.readOrders).toHaveBeenCalledTimes(1);
+    reads.readOrders.mockResolvedValue([placed]);
+    await wait(31_000);
+    expect(screen.getByText("1 limit order not included")).toBeTruthy();
+  });
+
+  it("an old 'none' is no answer while a newer read hangs, and a quick one is not remarked on", async () => {
+    reads.readOrders.mockResolvedValueOnce([]);
+    show(<><LimitOrders rows={rows} /><LimitOrdersNotice what="withdrawn" /></>);
+    await wait(100);
+    const answer = hold();
+    void client.invalidateQueries({ queryKey: ["outcomeTrade", "orders"] });
+    await wait(1000);
+    expect(screen.queryByText(LOOKING)).toBeNull();
+    await wait(2500);
+    expect(screen.getAllByText(LOOKING)).toHaveLength(2);
+    await answer([]);
+    await wait(100);
+    expect(screen.queryByText(LOOKING)).toBeNull();
+  });
+
+  it("without a network they are still being looked for, not none", async () => {
+    onlineManager.setOnline(false);
+    try {
+      show(<LimitOrders rows={rows} />);
+      await wait(3100);
+      expect(card()).toMatch(LOOKING);
+    } finally {
+      onlineManager.setOnline(true);
+    }
   });
 });
 

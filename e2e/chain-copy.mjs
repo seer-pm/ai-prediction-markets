@@ -208,7 +208,7 @@ export async function openSite(browser, kit, chain, { view, user, dist = 'dist',
   // The site's own data is read from the live site, never written
   await context.route(`${SITE}/.netlify/functions/**`, (route) => (route.request().method() === 'GET' ? route.continue() : route.abort()));
   const ask = async (body) => (await fetch(chain.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })).json();
-  const net = { down: false, receipts: undefined, search: undefined, hook: undefined };
+  const net = { down: false, receipts: undefined, search: undefined, hook: undefined, earlier: undefined };
   await context.route('**/*', async (route) => {
     const req = route.request();
     if (req.method() !== 'POST') return route.fallback();
@@ -221,6 +221,9 @@ export async function openSite(browser, kit, chain, { view, user, dist = 'dist',
     // As a provider that refuses the search for a wallet's orders, or every read of the limit-order contract
     const text = JSON.stringify(body).toLowerCase();
     const asksHook = calls.some((call) => call.method === 'eth_call') && text.includes(HOOK.slice(2));
+    // As one that takes the question and never answers: those reads, or every one of an earlier block
+    const asksEarlier = calls.some((call) => call.method === 'eth_call' && /^0x/.test(call.params[1]));
+    if ((net.hook === 'silent' && asksHook) || (net.earlier === 'silent' && asksEarlier)) return;
     if ((net.search === 'refused' && calls[0].method === 'eth_getLogs') || (net.hook === 'down' && asksHook)) {
       return route.fulfill({ json: calls.map(({ id }) => ({ jsonrpc: '2.0', id, error: { code: -32614, message: 'eth_getLogs is limited to a 10,000 range' } })) });
     }

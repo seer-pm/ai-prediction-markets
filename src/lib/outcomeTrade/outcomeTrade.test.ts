@@ -10,7 +10,7 @@ import { readEarlierPrices, readMarket } from "./market";
 import { readLimitPool } from "./orderBook";
 import { isWithinLimit, minimumOut, priceImpact, priceLimit, sharePrice, swapCalls, v4PoolId, v4PoolKey, type Pool } from "./pools";
 import { isQuote, quoteOrder, type Order } from "./quote";
-import { ContractFunctionExecutionError, ContractFunctionRevertedError } from "viem";
+import { ContractFunctionExecutionError, ContractFunctionRevertedError, ContractFunctionZeroDataError } from "viem";
 
 const chain = tradeChain(10)!;
 const Q96 = 2n ** 96n;
@@ -214,9 +214,11 @@ describe("the best pool for an order", () => {
     expect(prices[0]).toBeCloseTo(0.4, 6);
     expect(prices[1]).toBeCloseTo(0.3, 6);
     // A pool younger than that has the later one only
-    earlier[989_200] = new Error("returned no data");
+    const noData = new ContractFunctionZeroDataError({ functionName: "slot0" });
+    earlier[989_200] = new ContractFunctionExecutionError(noData, { abi, functionName: "slot0" });
     expect(await readEarlierPrices(chain, HIGH, collateral)).toHaveLength(1);
-    earlier[999_100] = new Error("HTTP request failed");
+    // One that could not be read is not left out: half an hour ago alone would pass for both
+    earlier[989_200] = new Error("HTTP request failed");
     await expect(readEarlierPrices(chain, HIGH, collateral)).rejects.toThrow();
   });
 

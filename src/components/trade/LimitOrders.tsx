@@ -12,7 +12,7 @@ const LimitOrderList = lazy(() => import("./LimitOrderList"));
  * never nothing because they could not be read. Without `rows` (no figures on the page) it lists them all.
  */
 export function LimitOrders({ rows }: { rows: PickedOutcome[] }) {
-  const { data, isUnread } = usePlacedOrders();
+  const { data, isUnread, isSlow } = usePlacedOrders();
   // Kept here: an order leaves the list as it is cancelled or withdrawn, and its receipt must stay
   const [open, setOpen] = useState<PlacedOrder>();
   if (isUnread && !open) {
@@ -22,6 +22,7 @@ export function LimitOrders({ rows }: { rows: PickedOutcome[] }) {
       </p>
     );
   }
+  if (isSlow && !open) return <p className="dp-one-note" role="status">Still looking for your limit orders…</p>;
   if (!data?.length && !open) return null;
   return (
     <ErrorBoundary fallback={() => <p className="dp-one-note">Your limit orders could not be shown. Reload the page to try again.</p>}>

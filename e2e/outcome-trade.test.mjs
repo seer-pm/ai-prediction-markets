@@ -132,7 +132,7 @@ for (const view of VIEWS) {
           throw error;
         } finally {
           ui.steps.before = ui.steps.gas = undefined;
-          Object.assign(ui.net, { down: false, receipts: undefined, search: undefined, hook: undefined });
+          Object.assign(ui.net, { down: false, receipts: undefined, search: undefined, hook: undefined, earlier: undefined });
           ui.wallet.state.chainId = 10;
           await chain.rpcCall('evm_revert', [snapshot]);
           await freshVisit();
@@ -804,6 +804,16 @@ for (const view of VIEWS) {
       });
 
       const UNREAD = /Your limit orders could not be read/;
+      const LOOKING = /Still looking for your limit orders/;
+      const openWithdraw = async () => {
+        if (phone) {
+          await page.locator('#dp-sheet').getByRole('button', { name: /close/i }).first().tap();
+          await page.getByRole('button', { name: /menu/i }).filter({ visible: true }).first().tap();
+        }
+        await page.getByRole('button', { name: /sUSDS/ }).filter({ visible: true }).first().click();
+        await page.locator('.dp-wallet-menu').getByRole('button', { name: /^Withdraw/ }).click();
+        return page.getByRole('dialog', { name: 'Withdraw sUSDS' });
+      };
 
       await step('open orders that cannot be read: said in the card and in every window that empties the wallet, then found again', async () => {
         const pool = await openPool();
@@ -831,18 +841,41 @@ for (const view of VIEWS) {
         await ui.shot('36-sell-all-unread');
         assert.equal(await kit.sidewaysOverflow(page), 0);
         await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).last().click();
-        if (phone) {
-          await page.locator('#dp-sheet').getByRole('button', { name: /close/i }).first().tap();
-          await page.getByRole('button', { name: /menu/i }).filter({ visible: true }).first().tap();
-        }
-        await page.getByRole('button', { name: /sUSDS/ }).filter({ visible: true }).first().click();
-        await page.locator('.dp-wallet-menu').getByRole('button', { name: /^Withdraw/ }).click();
-        const out = page.getByRole('dialog', { name: 'Withdraw sUSDS' });
+        const out = await openWithdraw();
         await out.getByText(UNREAD).waitFor();
         await ui.shot('37-withdraw-unread');
         // The network is back: nobody has to reload
         Object.assign(ui.net, { search: undefined, hook: undefined });
         await out.getByText('1 limit order not included').waitFor({ timeout: 60_000 });
+      });
+
+      await step('open orders that take long to read: said in the card and in every window that empties the wallet, and a late answer takes its place', async () => {
+        const pool = await openPool();
+        const price = ((await shareNow()) - 0.04).toFixed(3);
+        await openBox();
+        await trade('Buy', YES, '5', V4_ROUTER);
+        await place('Buy', YES, price, '10');
+        await chain.fetchOrders(pool, holder);
+        Object.assign(ui.net, { search: 'refused', hook: 'silent' });
+        await reload();
+        await showOrders();
+        const said = page.locator('.dp-one-host').getByText(LOOKING);
+        await said.waitFor({ timeout: 60_000 });
+        await said.scrollIntoViewIfNeeded();
+        await ui.shot('43-orders-slow');
+        await fitsCard();
+        await page.getByRole('button', { name: 'Sell all positions' }).click();
+        await page.getByRole('dialog').getByText(LOOKING).last().waitFor({ timeout: 2000 });
+        await ui.shot('44-sell-all-slow');
+        assert.equal(await kit.sidewaysOverflow(page), 0);
+        await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).last().click();
+        const out = await openWithdraw();
+        await out.getByText(LOOKING).waitFor({ timeout: 2000 });
+        await ui.shot('45-withdraw-slow');
+        // Answered at last, with the window open
+        ui.net.hook = undefined;
+        await out.getByText('1 limit order not included').waitFor({ timeout: 90_000 });
+        assert.equal(await page.getByText(LOOKING).count(), 0);
       });
 
       await step('without the page\'s own figures: an open order is listed and can be cancelled', async () => {
@@ -956,9 +989,29 @@ for (const view of VIEWS) {
         // The half hour and the six hours looked back to are live blocks from before the copy: the price then
         await chain.tradeV3(other, SUSDS, tokens[YES], shares(12));
         await openPool(); // at the price there is now
+        // As long as the earlier prices don't come, no price is named, and both places say so
+        ui.net.earlier = 'silent';
         await openBox();
         await pick('Limit');
+        const uncompared = /could not be compared with what it was earlier today/;
+        await form.getByText(uncompared).waitFor({ timeout: 10_000 });
+        await form.getByLabel('Limit price').fill('0.99');
+        const unnamed = form.getByText(/go below the price there is now/);
+        await unnamed.waitFor();
+        assert.doesNotMatch(await unnamed.innerText(), /\d/);
+        await ui.shot('46-price-uncompared');
+        await fitsCard();
+        await form.getByLabel('Limit price').fill((was - 0.05).toFixed(3));
+        await form.getByLabel('Shares').fill('10');
+        await form.getByRole('button', { name: 'Place limit order' }).click();
+        await dialog.getByText(uncompared).waitFor();
+        await ui.shot('47-price-uncompared-review');
+        // They come with the last look open
+        ui.net.earlier = undefined;
         const moved = /^The price rose to 0\.\d+ from 0\.\d+ within the last 6 hours\./;
+        await dialog.getByText(moved).waitFor({ timeout: 60_000 });
+        assert.equal(await page.getByText(uncompared).count(), 0);
+        await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
         await form.getByText(moved).waitFor({ timeout: 60_000 });
         const [, now, before] = (await form.getByText(moved).innerText()).match(/to (0\.\d+) from (0\.\d+)/).map(Number);
         assert.ok(now > before * 1.05 && Math.abs(before - was) < 0.03, `${now} now, ${before} before, the page said ${was}`);
