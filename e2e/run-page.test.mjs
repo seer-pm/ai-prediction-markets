@@ -140,6 +140,25 @@ for (const { name: viewName, ...options } of VIEWS) {
     } finally { await ui.context.close(); }
   });
 
+  check('once the contest has closed, nobody is told how to join it', async () => {
+    const later = (page) => page.clock.setFixedTime(new Date('2026-12-29T20:00:00Z'));
+    const closed = await open('/run?id=zcash-q4&with=agent', { setUp: later });
+    try {
+      await closed.page.getByText(/takes no new trades in Zcash · Grants Round 2 since 29 Dec 2026, 20:00 UTC/).waitFor();
+      assert.equal(await closed.page.locator('.rn-copy').count(), 0);
+      await closed.shot('zcash-q4-closed');
+      closed.errors.check();
+    } finally { await closed.context.close(); }
+    const bare = await open('/run', { setUp: later });
+    try {
+      assert.deepEqual([await bare.page.locator('#rn-contest').inputValue(), await selected(bare)], ['round3', 'csv']);
+      await bare.tab('Use your agent').click();
+      await bare.page.getByText(/only for yes\/no contests\. You can still upload/).waitFor();
+      assert.equal(await bare.page.getByRole('button', { name: /Use your agent in/ }).count(), 0);
+      await bare.shot('run-after-close');
+    } finally { await bare.context.close(); }
+  });
+
   check('buttons elsewhere say what they open', async () => {
     const ui = await open('/run');
     const { page } = ui;
