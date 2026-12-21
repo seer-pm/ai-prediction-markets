@@ -27,6 +27,11 @@ export interface Entry {
    * what. It counts as if it went through, since a dishonest node could still bring it out.
    */
   unproven?: boolean;
+  /**
+   * A "replaced" one that the person's own figure of what is used took the place of. It is not counted
+   * any more, but never forgotten: its number is used by the node's word alone.
+   */
+  aside?: boolean;
   /** Kept while it may still go out, to send the very same transaction again. */
   tx?: Tx;
   gas: string;
@@ -272,24 +277,35 @@ export function sameHoldings(a: Record<string, string | bigint>, b: Record<strin
 export const isExplained = (book: Book, contest: string, holdings: Holdings) =>
   sameHoldings(book.contests[contest]?.holdings ?? {}, holdings);
 
+/** Taken for replaced, though nobody has seen what used its number. */
+export const isUnseen = (entry: Entry) => Boolean(entry.unproven || entry.aside);
+
 /**
  * A transaction taken for replaced because a node gave too high a number is open again once the
  * wallet turns out not to have sent that many: it can still go out.
  */
 export function reopen(book: Book, contest: string, sent: number) {
   for (const entry of book.entries) {
-    if (!entry.unproven || entry.contest !== contest || entry.nonce < sent) continue;
+    if (!isUnseen(entry) || entry.contest !== contest || entry.nonce < sent) continue;
     entry.state = "open";
     delete entry.unproven;
+    delete entry.aside;
   }
 }
 
 /**
  * Starts the contest's record again from what the person says is used. A transaction that can still
- * go out stays in it: what it does is not part of what the person just told us.
+ * go out stays in it: what it does is not part of what the person just told us. One whose number is
+ * used, as far as the node says, is only set aside.
  */
 export function restate(book: Book, contest: string, used: bigint, at: { holdings: Holdings; money: bigint; sent: number; block: { number: bigint } }) {
   reopen(book, contest, at.sent);
-  book.entries = book.entries.filter((entry) => entry.contest !== contest || (entry.state === "open" && entry.nonce >= at.sent));
+  book.entries = book.entries.filter((entry) => entry.contest !== contest || entry.state === "open" || isUnseen(entry));
+  for (const entry of book.entries) {
+    if (entry.contest !== contest || entry.nonce >= at.sent) continue;
+    entry.state = "replaced";
+    entry.aside = true;
+    delete entry.unproven;
+  }
   book.contests[contest] = { base: String(used), holdings: holdingsText(at.holdings), seen: { nonce: at.sent, block: String(at.block.number), money: String(at.money) }, idle: String(at.money) };
 }

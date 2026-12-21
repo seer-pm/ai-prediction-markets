@@ -36,7 +36,7 @@ import {
   type Situation,
   type Step,
 } from "./plan";
-import { emptyBook, holdingsText, isExplained, isSpeck, leftWallet, loadBook, lock, reopen, sameHoldings, saveBook, SPECK, usedOf, type Book, type Entry } from "./record";
+import { emptyBook, holdingsText, isExplained, isSpeck, isUnseen, leftWallet, loadBook, lock, reopen, sameHoldings, saveBook, SPECK, usedOf, type Book, type Entry } from "./record";
 import { clean, plural, say, show, showEth, Stop } from "./text";
 
 const moneyOf = (chain: Chain, contest: AgentContest, who: Address, block: Block) =>
@@ -85,6 +85,7 @@ function enter(book: Book, entry: Entry, receipt: TransactionReceipt, contest: A
   entry.state = receipt.status === "success" ? "done" : "failed";
   delete entry.tx;
   delete entry.unproven;
+  delete entry.aside;
   if (entry.state === "done" && entry.kind === "markets") {
     const contestBook = (book.contests[contest.id] ??= { base: "0", holdings: {} });
     const held = Object.fromEntries(Object.entries(contestBook.holdings).map(([k, v]) => [k, BigInt(v)]));
@@ -108,9 +109,10 @@ function enter(book: Book, entry: Entry, receipt: TransactionReceipt, contest: A
   }
   // Another transaction with the same number can never happen now
   for (const other of book.entries) {
-    if (other !== entry && other.nonce === entry.nonce && (other.state === "open" || other.unproven)) {
+    if (other !== entry && other.nonce === entry.nonce && (other.state === "open" || isUnseen(other))) {
       other.state = "replaced";
       delete other.unproven;
+      delete other.aside;
       delete other.tx;
     }
   }
@@ -129,11 +131,11 @@ export async function settle(chain: Chain, book: Book, contest: AgentContest, ow
     throw new Stop("A run in another contest was interrupted and is not finished. Finish that one first. Nothing was sent.");
   }
   // One that nobody saw go through may have done so after all
-  for (const entry of book.entries.filter((e) => e.unproven && e.contest === contest.id)) {
+  for (const entry of book.entries.filter((e) => isUnseen(e) && e.contest === contest.id)) {
     const receipt = await receiptOf(chain, entry.hash);
     if (receipt) enter(book, entry, receipt, contest, tradeWallet);
   }
-  if (book.entries.some((e) => e.unproven && e.contest === contest.id)) {
+  if (book.entries.some((e) => isUnseen(e) && e.contest === contest.id)) {
     reopen(book, contest.id, await sentAt(chain, owner, await latestBlock(chain)));
     save();
   }
@@ -156,16 +158,18 @@ export async function settle(chain: Chain, book: Book, contest: AgentContest, ow
       await wait(3_000);
       continue;
     }
-    // No receipt, but its number is used. If the trade wallet is as it was before, it did nothing.
+    // No receipt, but its number is used. If the trade wallet is as it was before, or holds exactly
+    // what everything else in the record makes it, it did nothing.
     const now = await look(chain, contest, owner);
     // Another node behind the same address can still be before it
     if (now.block.number < block.number) throw new Stop("The node answers from different moments, so it can't be said what became of an earlier transaction. Nothing new was sent. Try again in a minute.");
+    const expected = moneyByRecord(book, contest.id);
+    const explained = expected !== undefined && isSpeck(now.money - expected) && isExplained(book, contest.id, now.holdings);
     for (const entry of gone) {
       const { before } = entry;
       const unchanged =
-        isSpeck(now.money - BigInt(before.money)) &&
         now.tradeWalletExists === before.exists &&
-        sameHoldings(before.holdings, now.holdings);
+        (explained || (isSpeck(now.money - BigInt(before.money)) && sameHoldings(before.holdings, now.holdings)));
       if (!unchanged) {
         throw new Stop(
           `An earlier transaction can't be accounted for: the node has no receipt for it, but the trade wallet changed.\n  ${entry.title}\n  ${chain.info.explorer}/tx/${entry.hash}\nNothing new was sent. Try again in a few minutes. If it stays like this, look the transaction up, work out with the person how much of the limit is used, and make a new plan with --already-spent <amount>.`,
@@ -213,8 +217,7 @@ export async function accountedFor(book: Book, at: Situation): Promise<{ ok: tru
   if (at.block.number < BigInt(last.block)) return { ok: true };
   const known = new Set(book.entries.filter((e) => e.state === "done" || e.state === "failed").map((e) => e.nonce));
   const missed = Array.from({ length: Math.max(0, at.sent - last.nonce) }, (_, i) => last.nonce + i).some((n) => !known.has(n));
-  const expected = book.entries.filter((e) => e.state === "done" && e.nonce >= last.nonce).reduce((sum, e) => sum + intoTradeWallet(e), BigInt(last.money));
-  if (missed || at.money !== expected) {
+  if (missed || at.money !== moneyByRecord(book, contest.id)) {
     history();
     const moves = await movesOnChain(chain, contest, at.markets, wallets, BigInt(last.block) + 1n, at.block);
     if (!moves) return { ok: false, unread: true };
@@ -233,6 +236,15 @@ export async function accountedFor(book: Book, at: Situation): Promise<{ ok: tru
 /** What one that went through did to the money in the trade wallet. */
 const intoTradeWallet = (entry: Entry) =>
   entry.kind === "deposit" ? BigInt(entry.amount ?? 0) : entry.kind === "withdraw" ? -BigInt(entry.amount ?? 0) : -BigInt(entry.cost ?? 0);
+
+/** What the trade wallet holds in money, if only what the record knows has happened since it was last accounted for. */
+function moneyByRecord(book: Book, contest: string): bigint | undefined {
+  const last = book.contests[contest]?.seen;
+  if (!last) return undefined;
+  return book.entries
+    .filter((e) => e.state === "done" && e.nonce >= last.nonce) // of every contest: they share the trade wallet
+    .reduce((sum, e) => sum + intoTradeWallet(e), BigInt(last.money));
+}
 
 /** A trade nobody saw go through, though its number is used. It counts in full until the person has said what is used. */
 export const hasUnprovenTrade = (book: Book, contest: AgentContest) =>
@@ -410,9 +422,18 @@ export async function run({
     }
   }
 
-  /** Nothing new goes out before one that is signed already, with a number this wallet has not reached. */
-  function checkLate(entries: Entry[], sent: number, so: string) {
-    const late = entries.find((e) => e.state === "open" && e.nonce > sent);
+  /**
+   * Nothing new goes out next to one that is signed already and may still go out too. Only one with
+   * the very number that comes next is no danger: of those two, one can happen.
+   */
+  function checkLate(book: Book, sent: number, so: string, others: (entry: Entry) => boolean = () => true) {
+    // By the number that counts now: the one it was set aside by may have been wrong
+    reopen(book, contest.id, sent);
+    const open = book.entries.filter((e) => e.state === "open" && others(e));
+    if (open.some((e) => e.nonce < sent)) {
+      throw new Stop(`The node gives different transaction numbers for this wallet from one moment to the next, so it can't be said what became of an earlier transaction of this script. ${so} Try again in a minute, or with another node.`);
+    }
+    const late = open.find((e) => e.nonce > sent);
     if (late) {
       throw new Stop(`An earlier transaction of this script can still go out later, and is not counted yet: "${late.title}", number ${late.nonce} of this wallet, which is now at ${sent}. A node gave a wrong number then. ${so} Selling and withdrawing still work. To trade, use another node, or wait until this wallet has sent that many transactions.`);
     }
@@ -439,7 +460,7 @@ export async function run({
       if (hasUnprovenTrade(book, contest)) {
         throw new Stop(`An earlier trade of this script was cut off, and this wallet used its transaction number for something else, as far as the node can tell. ${so} Make a new plan; it will say what to do.`);
       }
-      checkLate(book.entries.filter((e) => e.plan !== plan.id), at.sent, so);
+      checkLate(book, at.sent, so, (e) => e.plan !== plan.id);
     }
     const left = plan.steps.map((step, index) => ({ step, index })).filter(({ index }) => !done.has(index));
     const marketsLeft = left.flatMap(({ step }) => step.markets ?? []);
@@ -534,7 +555,7 @@ export async function run({
     if (!leaving) {
       const so = `"${step.title}" was not sent.`;
       // Again with the number that is used: the one from the start of the run may have been wrong
-      checkLate(book.entries, nonce, so);
+      checkLate(book, nonce, so);
       const closed = closedReason(contest, markets, block.timestamp);
       if (closed) throw new Stop(`${contest.title} takes no new trades: ${closed}. ${so}`);
       if (step.kind === "deposit") checkMoney(money, so);

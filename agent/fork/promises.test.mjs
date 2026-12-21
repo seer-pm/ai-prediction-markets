@@ -1007,3 +1007,182 @@ for (const moment of ['between plan and run', 'after a run was cut off']) {
     other.clean();
   });
 }
+
+// --- the third review ---------------------------------------------------------------------------------
+
+/** Runs a plan on a node that keeps what it is sent and says the wallet has sent `by` more than it has. Gives what it kept. */
+async function runWithWrongNumber(file, limit, by) {
+  let kept, run;
+  relay.on.eth_getTransactionCount = higher(by);
+  relay.on.eth_sendRawTransaction = async ([raw], _, { id }) => {
+    kept ??= raw;
+    setTimeout(() => run.child.kill('SIGKILL'), 500);
+    return { jsonrpc: '2.0', id, result: `0x${'0'.repeat(64)}` };
+  };
+  run = me.startRun(file, limit);
+  await run.done;
+  relay.reset();
+  await chain.rpc('evm_mine');
+  assert.ok(kept, 'it signed a transaction');
+  return kept;
+}
+/** Lets this wallet send one after another, and brings each of these out as soon as its number is next. */
+async function reach(...raws) {
+  for (let i = 0; i < 6; i++) {
+    for (const raw of raws) await bringOut(raw);
+    await chain.as(me.address, me.address, '0x');
+  }
+}
+
+for (const wrong of ['in both plans', 'in the plan with the answer only', 'in both plans and at the start of the next run']) {
+  test(`23: a deposit that still waits is not forgotten when the person answers while the number is wrong (${wrong})`, opts, async () => {
+    numbers({ 0: 0.95, 1: 0.9 });
+    await withTradeWallet();
+    const kept = await runWithWrongNumber((await buy(20)).file, 20, 2);
+    if (wrong !== 'in the plan with the answer only') relay.on.eth_getTransactionCount = higher(4);
+    const first = await tryPlan(20, 'first.json');
+    relay.on.eth_getTransactionCount = higher(4);
+    const answer = await tryPlan(20, 'answer.json', ['--already-spent', '0']);
+    relay.reset();
+    const { entries } = me.book();
+    let file = 'answer.json';
+    if (answer.code) ok(await tryPlan(20, (file = 'other.json')));
+    if (/start/.test(wrong)) relay.on.eth_getTransactionCount = async (params, forward) => (relay.seen.includes('eth_estimateGas') ? forward() : higher(4)(params, forward));
+    const result = await me.run(file, 20);
+    relay.reset();
+    const before = await left();
+    await reach(kept);
+    within(await left(), 20, 'left the wallet');
+    assert.equal(before, 0);
+    assert.match(result.out, /can still go out later/);
+    if (wrong !== 'in the plan with the answer only') {
+      ok(answer); // so it was taken while the number was wrong
+      assert.match(first.out, /has sent \d+ transactions. If \S+ shows fewer/);
+      assert.deepEqual(entries.map(({ aside }) => aside), [true]);
+    }
+    // It arrived once, and trading goes on with it
+    assert.ok((await left()) > 19);
+    await chain.rpc('evm_mine');
+    const last = await planOrAnswer(20, 'last');
+    ok(await me.run(last.file, 20));
+    within(await left(), 20, 'left the wallet');
+  });
+}
+
+/** Somebody trades a token back to the price it had. */
+async function backTo(other, market, token, was) {
+  await other.mint(market, 100);
+  if ((await price(token)) <= was) return other.buyTo(token, was);
+  const low = token.toLowerCase() < SUSDS.toLowerCase();
+  const sqrtPriceLimitX96 = BigInt(Math.floor(Math.sqrt(low ? was : 1 / was) * 2 ** 48)) * 2n ** 48n;
+  await other.send(token, call('approve', [SWAP, units(100)]));
+  await other.send(SWAP, call('exactInputSingle', [{ tokenIn: token, tokenOut: SUSDS, fee: 100, recipient: other.address, amountIn: units(100), amountOutMinimum: 0n, sqrtPriceLimitX96 }]));
+}
+
+test('23: the same with a trade, paid from what is in the trade wallet; then the old trade does go through', opts, async () => {
+  numbers({ 0: 0.95, 1: 0.9 });
+  await withTradeWallet();
+  const { plan: { tradeWallet } } = await buy(20);
+  const other = await otherPerson(chain);
+  await other.send(SUSDS, call('transfer', [tradeWallet, units(100)]));
+  const spent = async () => 100 - N(await chain.balance(SUSDS, tradeWallet));
+  const first = await buy(20);
+  assert.deepEqual(first.plan.steps.map(({ kind }) => kind), ['markets']);
+  const kept = await runWithWrongNumber(first.file, 20, 2);
+  relay.on.eth_getTransactionCount = higher(4);
+  await tryPlan(20, 'first.json');
+  ok(await tryPlan(20, 'answer.json', ['--already-spent', '0']));
+  relay.reset();
+  const markets = marketsOf(first.plan);
+  const sides = markets.flatMap(({ market, tokens: [yes, no] }) => [[market, yes], [market, no]]);
+  const was = await Promise.all(sides.map(([, token]) => price(token)));
+  const result = await me.run('answer.json', 20);
+  const before = await spent();
+  // Prices go back to where they were, so that the old trade fits again, and it comes out after all
+  if (before) for (const [i, [market, token]] of sides.entries()) await backTo(other, market, token, was[i]);
+  await reach(kept);
+  const inside = await spent();
+  within(inside, 20, 'in the markets');
+  assert.ok(inside > 5, `the old trade went through, for ${inside}`);
+  assert.equal(before, 0);
+  assert.match(result.out, /can still go out later/);
+  // It is in the record now, so the next plans count it
+  await chain.rpc('evm_mine');
+  const last = await planOrAnswer(20, 'last');
+  assert.match(last.out, /Limit:/);
+  await me.run(last.file, 20);
+  within(await spent(), 20, 'in the markets');
+  other.clean();
+});
+
+test('23: the answer was right, and the node is behind for a moment later: one stop or question at most, and it goes on', opts, async () => {
+  numbers({ 0: 0.95, 1: 0.95 });
+  await withTradeWallet();
+  const { file } = await buy(20);
+  await killAtSend(file, 20, 2);
+  await chain.as(me.address, me.address, '0x'); // what really used the number of the trade
+  const next = await planOrAnswer(20, 'next');
+  assert.equal(next.figure, '0');
+  const used = me.book().contests['zcash-q4'].seen.nonce - 1;
+  relay.on.eth_getTransactionCount = async (_, __, { id }) => ({ jsonrpc: '2.0', id, result: `0x${used.toString(16)}` });
+  await chain.rpc('evm_mine');
+  await tryPlan(20, 'behind.json');
+  relay.reset();
+  let stops = 0;
+  let plan = next.file;
+  for (let i = 0; i < 4; i++) {
+    if (!(await me.run(plan, 20)).code) break;
+    stops++;
+    await chain.rpc('evm_mine');
+    plan = (await planOrAnswer(20, `again${i}`)).file;
+  }
+  assert.ok(stops <= 1, `${stops} stops`);
+  within(await left(), 20, 'left the wallet');
+  assert.ok((await left()) - (await idle({ tradeWallet: JSON.parse(me.read(file)).tradeWallet })) > 5, 'it did trade');
+});
+
+test('24: a deposit waits for its turn, and the number is right at first and then too high for the rest of the run', opts, async () => {
+  numbers({ 0: 0.95, 1: 0.9 });
+  await withTradeWallet();
+  const kept = await keepFirst((await buy(20)).file, 20);
+  const next = await buy(20);
+  const sent = [kept];
+  let asked = 0;
+  relay.on.eth_getTransactionCount = async (params, forward) => (++asked > 1 ? higher(2)(params, forward) : forward());
+  let run;
+  relay.on.eth_sendRawTransaction = async ([raw], _, { id }) => {
+    if (!sent.includes(raw)) sent.push(raw);
+    setTimeout(() => run.child.kill('SIGKILL'), 500);
+    return { jsonrpc: '2.0', id, result: `0x${'0'.repeat(64)}` };
+  };
+  run = me.startRun(next.file, 20);
+  const result = await run.done;
+  relay.reset();
+  await reach(...sent);
+  within(await left(), 20, 'left the wallet');
+  assert.match(result.out, /different transaction numbers/);
+});
+
+test('25: a sale that was cut off, a payment with its number, then a new sale: the next plan suggests a figure', opts, async () => {
+  numbers({ 0: 0.95 });
+  const { file, plan } = await buy(20);
+  ok(await me.run(file, 20));
+  const sell = await me.plan(['sell', 'zcash-q4']);
+  let run;
+  relay.on.eth_sendRawTransaction = async () => {
+    run.child.kill('SIGKILL');
+    throw drop;
+  };
+  run = me.start(['run', sell.file, '--confirm', ...KEY]);
+  await run.done;
+  relay.reset();
+  await chain.as(me.address, me.address, '0x');
+  await chain.rpc('evm_mine');
+  ok(await me.run((await me.plan(['sell', 'zcash-q4'])).file));
+  await chain.rpc('evm_mine');
+  const next = await planOrAnswer(20, 'next'); // fails where the question has no figure
+  const lost = (await left()) - (await idle(plan));
+  if (next.figure) assert.ok(Math.abs(Number(next.figure) - lost) < 0.001, `${next.figure} for ${lost}`);
+  ok(await me.run(next.file, 20));
+  within(await left(), 20, 'left the wallet');
+});

@@ -67,7 +67,9 @@ it("starts again from the person's figure, but keeps what can still go out", () 
   const book = loadBook(10, OWNER);
   book.entries.push(entry({ nonce: 1, cost: String(9n * E) }), entry({ nonce: 2, state: "open" }), entry({ nonce: 7, state: "open" }), entry({ nonce: 1, contest: "other" }));
   restate(book, "c", 3n * E, at({}, 5));
-  expect(book.entries.map(({ nonce, contest }) => [nonce, contest])).toEqual([[7, "c"], [1, "other"]]);
+  expect(book.entries.map(({ nonce, contest }) => [nonce, contest])).toEqual([[2, "c"], [7, "c"], [1, "other"]]);
+  // Number 2 is used by the node's word alone: set aside and not counted, but not forgotten
+  expect(book.entries.map(({ state, aside }) => [state, aside])).toEqual([["replaced", true], ["open", undefined], ["done", undefined]]);
   expect([leftWallet(book, "c"), usedOf(book, "c")]).toEqual([3n * E, 3n * E]);
 });
 
@@ -90,7 +92,21 @@ it("opens one again that was only taken for replaced, once its number turns out 
   book.entries[1].state = "replaced";
   book.entries[1].unproven = true;
   restate(book, "c", 0n, at({}, 5));
-  expect(book.entries.filter(({ contest }) => contest === "c").map(({ nonce, state }) => [nonce, state])).toEqual([[5, "open"]]);
+  expect(book.entries.filter(({ contest }) => contest === "c").map(({ nonce, state }) => [nonce, state])).toEqual([[4, "replaced"], [5, "open"]]);
+});
+
+it("keeps one that was set aside through a second answer, and opens it once its number turns out not to be used", () => {
+  const book = loadBook(10, OWNER);
+  book.entries.push(entry({ kind: "deposit", amount: String(20n * E), nonce: 4, state: "open" }));
+  restate(book, "c", 0n, at({}, 9));
+  restate(book, "c", 0n, at({}, 9));
+  expect(leftWallet(book, "c")).toBe(0n);
+  saveBook(book, free);
+  const later = loadBook(10, OWNER);
+  reopen(later, "c", 5);
+  expect(later.entries.map(({ state, aside }) => [state, aside])).toEqual([["replaced", true]]);
+  reopen(later, "c", 4);
+  expect(later.entries.map(({ state, aside }) => [state, aside])).toEqual([["open", undefined]]);
 });
 
 it("comes back as it was saved, and a file that is not whole is an error", () => {

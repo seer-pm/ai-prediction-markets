@@ -12,7 +12,7 @@ import { CHAINS } from "./chains";
 import { checkFile, printReport } from "./check";
 import { CONTESTS, NOT_SUPPORTED, type AgentContest } from "./contests";
 import { costOf, MAX_SLIPPAGE_BPS, PLAN_LIFETIME_SECONDS, planRedeem, planSell, planTrade, planWithdraw, type Leg, type Plan, type PlannedMarket, type Situation } from "./plan";
-import { bookPath, isExplained, leftWallet, loadBook, lock, restate, saveBook, usedOf, type Book, type Lock } from "./record";
+import { bookPath, isExplained, isUnseen, leftWallet, loadBook, lock, restate, saveBook, usedOf, type Book, type Lock } from "./record";
 import { legsOf, siteUrl, submitScore } from "./score";
 import { accountedFor, hasUnprovenTrade, look, run, settle } from "./send";
 import { clean, hide, looksLikeKey, plural, readAmount, say, show, showEth, Stop } from "./text";
@@ -363,11 +363,11 @@ async function planWithRecord(at: Situation, held: Lock, given: { rows: ZcashRow
   if (spent !== undefined) {
     if (!lost) throw new Stop(`--already-spent is only for when the script has lost track. It has not: ${show(usedOf(book, what.id))} ${what.collateral.symbol} of the limit is used.`);
     restate(book, what.id, spent, at);
-  } else if (lost && !lost.elsewhere) refuseUnexplained(what, lost);
+  } else if (lost && !lost.elsewhere) refuseUnexplained(at, book, lost);
   save();
   const made = await planTrade(at, { ...given, predictions: given.rows, used: usedOf(book, what.id) });
   const deposit = made.steps.reduce((sum, step) => sum + (step.kind === "deposit" ? BigInt(step.amount!) : 0n), 0n);
-  if (deposit > 0n && leftWallet(book, what.id) + deposit > given.limit) refuseUnexplained(what, lost ?? { ok: false, used: usedOf(book, what.id) });
+  if (deposit > 0n && leftWallet(book, what.id) + deposit > given.limit) refuseUnexplained(at, book, lost ?? { ok: false, used: usedOf(book, what.id) });
   return made;
 }
 
@@ -424,19 +424,25 @@ interface Lost {
   elsewhere?: bigint;
 }
 
-function refuseUnexplained(what: AgentContest, { used, elsewhere, cutOff }: Lost): never {
-  const { symbol } = what.collateral;
+function refuseUnexplained({ chain, contest, owner, sent }: Situation, book: Book, { used, elsewhere, cutOff }: Lost): never {
+  const { symbol } = contest.collateral;
   const why = elsewhere
     ? `${show(elsewhere, 6)} ${symbol} that left your own wallet for this contest is not in the trade wallet or in the contest any more: it was used for something else, or an earlier deposit can't be confirmed.`
     : cutOff
     ? "An earlier trade of this script was cut off. Most likely it never went out, because this wallet used its transaction number for something else. The node can't confirm that."
     : "Part of the limit may be used already: there were trades from the website or another computer, or the record was lost.";
+  // Rounded up, or the limit could be passed by what was left off
+  const upTo = (amount: bigint) => show((amount + 10n ** 12n - 1n) - ((amount + 10n ** 12n - 1n) % 10n ** 12n), 6);
   const found =
     used === undefined
       ? "The chain's history could not be read, so there is no figure to suggest. Trying again in a minute, or with another node, may give one."
-      : `From ${elsewhere || cutOff ? "the record" : "the chain's history"}, ${used > 0n ? show(used, 6) : "0"} ${symbol} net went from the trade wallet into this contest so far. That is a suggestion, not a certainty.`;
+      : `From ${elsewhere || cutOff ? "the record" : "the chain's history"}, ${used > 0n ? upTo(used) : "0"} ${symbol} net went from the trade wallet into this contest so far. That is a suggestion, not a certainty.`;
+  // The answer takes the place of what such a transaction would count for, so its number must be right
+  const compare = book.entries.some((entry) => entry.contest === contest.id && isUnseen(entry))
+    ? `\nFirst compare: this node says your own wallet has sent ${sent} transactions. If ${chain.info.explorer}/address/${owner} shows fewer, don't answer but use another node: the earlier transaction can still go out then, on top of the limit.`
+    : "";
   throw new Stop(
-    `${why}\n${found}\nAsk the person how much of the limit to count as used, then plan again with --already-spent <amount>. With 0, the whole limit comes on top of what is there. Nothing was planned.`,
+    `${why}\n${found}${compare}\nAsk the person how much of the limit to count as used, then plan again with --already-spent <amount>. With 0, the whole limit comes on top of what is there. Nothing was planned.`,
   );
 }
 

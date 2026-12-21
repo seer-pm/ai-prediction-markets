@@ -44,6 +44,8 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
   plays every contest type on an exact ledger; add a new contest type there.
 - To test a trade that is checked by a quote, move the pool twice: after the price is read, and again between the quote
   and the trade. The price limit has to be in the trade itself, not only in the quote.
+- When a program drops a signed or pending item because an outside service says it is finished, set it aside instead of
+  deleting it. Test with that service wrong during planning, during the person's answer, and from the middle of a run.
 - Which pool is a contest's own is said in one place, `src/utils/contestPools.ts`; prices, sizes and quotes all go by it.
   Never pick a pool by how much is in it, and never work from a list the index may have cut off (it gives 100 items
   unless asked, 1,000 at most). A run passes the person's number to every quote (`ownPrice`), so that no trade goes past
