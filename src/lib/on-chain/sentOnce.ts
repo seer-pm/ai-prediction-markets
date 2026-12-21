@@ -23,7 +23,10 @@ export interface SentBatch {
   key: Address;
   nonce: number;
   hash: Hash;
-  /** A block in which the trade wallet was seen to take this key. Without it a new key is never proven. */
+  /**
+   * A block from before it was signed, in which the trade wallet was seen to take this key. Without it a new key
+   * is never proven. The search for the transaction that took the nonce starts there.
+   */
   permittedAt?: number;
 }
 
@@ -51,8 +54,6 @@ export const notedBatch = (tradeExecutor: Address): SentBatch | undefined => rea
 /** On the chain (done or reverted), never going to be, or not known */
 export type Fate = TransactionReceipt | "void" | "open";
 
-/** About three days of blocks: how far back the transaction that took a nonce is looked for */
-const FURTHEST = 2n ** 17n;
 const PATIENCE = 30_000;
 
 // Each provider by itself, not one in place of the other: a slow one must not hold up the one that knows
@@ -64,18 +65,23 @@ const providers = () =>
   ));
 
 /** The transaction of `key` with this nonce, up to block `last`. Undefined when there was none by then. */
-const holderOf = async (client: PublicClient, { key, nonce }: SentBatch, last: bigint): Promise<Hash | undefined> => {
+const holderOf = async (
+  client: PublicClient,
+  { key, nonce, permittedAt }: SentBatch,
+  last: bigint,
+): Promise<Hash | undefined> => {
   const isTakenAt = async (blockNumber: bigint) =>
     (await client.getTransactionCount({ address: key, blockNumber })) > nonce;
   if (!(await isTakenAt(last))) return undefined;
-  // Back in growing steps to a block where it was free, then the first one where it was not
+  // The batch was signed after the block noted with it, so its nonce was free there: however long ago that was,
+  // the search has an end. Taken there already (a node was behind when it was signed): back in growing steps.
   let taken = last;
-  let free = last - 1n;
+  let free = permittedAt !== undefined && permittedAt < last ? BigInt(permittedAt) : last - 1n;
   for (let step = 1n; await isTakenAt(free); step *= 2n) {
-    if (step > FURTHEST) throw new Error("Taken too long ago to look up.");
     taken = free;
     free -= step;
   }
+  // Between a block where it was free and one where it was not: the first of those
   while (taken - free > 1n) {
     const middle = (taken + free) / 2n;
     if (await isTakenAt(middle)) taken = middle;
