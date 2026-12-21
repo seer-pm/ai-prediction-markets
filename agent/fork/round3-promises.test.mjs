@@ -235,6 +235,20 @@ test('price: it moved between plan and run: nothing is sent', opts, async () => 
   other.clean();
 });
 
+test('price: it gets a little worse between a sale plan and its run: the sale goes through, with no less than its "at least"', opts, async () => {
+  await bought();
+  const { file, plan } = await at.sell();
+  const repo = reposOf(plan).find(({ number }) => number === 1);
+  const [swap] = repo.legs.filter((leg) => leg.do === 'swap');
+  const other = await at.neighbour(0, 100);
+  await other.mint(repo.market, 90, other.money);
+  await other.sell(repo.tokens[swap.side === 'UP' ? 1 : 0], units(30), other.money);
+  ok(await at.me.run(file));
+  const back = await at.chain.balance(SUSDS, plan.tradeWallet);
+  assert.ok(back >= BigInt(plan.back.least) && back < BigInt(plan.back.about), `${N(back)} came back; planned were ${N(plan.back.about)}, at least ${N(plan.back.least)}`);
+  other.clean();
+});
+
 test('price: it moves in the middle of a run: the trades are not sent, and a new plan goes on from there', opts, async () => {
   at.numbers(NUMBERS);
   const { file, plan } = await at.buy(LIMIT);
