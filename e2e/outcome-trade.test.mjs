@@ -246,8 +246,15 @@ for (const view of VIEWS) {
         await failed('The price moved, so nothing was traded.', '5-price-moved');
         assert.equal(ui.sent.length, 0);
         await dialog.locator('dl > div', { hasText: 'At least' }).filter({ hasNotText: was }).waitFor();
+        // The rival's trade is in the latest block, where an estimate leaves out a write that ours has to pay for
         await confirm.click();
         await done.waitFor();
+        const { hash, gas } = ui.sent[0];
+        const [receipt, block] = [await chain.client.getTransactionReceipt({ hash }), await chain.client.getBlock()];
+        assert.ok(gas > (receipt.gasUsed * 5n) / 4n && gas < block.gasLimit, `a limit of ${gas} for ${receipt.gasUsed} used`);
+        const at = (blockNumber) => chain.client.getBalance({ address: user, blockNumber });
+        const paid = (await at(receipt.blockNumber - 1n)) - (await at(receipt.blockNumber));
+        assert.equal(paid, receipt.gasUsed * receipt.effectiveGasPrice, 'only the gas that was used is paid for');
       });
 
       await step('fails: the price moves while the wallet asks, and the minimum stops it', async () => {

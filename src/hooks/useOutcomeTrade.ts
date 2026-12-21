@@ -3,6 +3,7 @@ import { erc20Abi } from "@/abis/erc20Abi";
 import { queryClient, TRADE_RUN_MUTATION_KEY } from "@/config/queryClient";
 import { config } from "@/config/wagmi";
 import { withRunLock } from "@/lib/on-chain/sessionKey";
+import { spareGas } from "@/lib/on-chain/spareGas";
 import { swapCalls } from "@/lib/outcomeTrade/pools";
 import { isQuote, quoteOrder, tokensOf, type Order, type Quote, type QuoteAnswer } from "@/lib/outcomeTrade/quote";
 import { toastifyTx } from "@/lib/toastify";
@@ -15,7 +16,7 @@ import { netMoves } from "@/utils/txReceipt";
 import { withNote } from "@/utils/walletGuard";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { readContract } from "@wagmi/core";
-import type { Address, TransactionReceipt } from "viem";
+import { encodeFunctionData, type Address, type TransactionReceipt } from "viem";
 
 // Anyone can trade in the pool meanwhile
 const REFRESH = 15_000;
@@ -91,14 +92,14 @@ async function tradeOutcome({ account, tradeExecutor, quote: shown, name }: Trad
   };
   const result = await toastifyTx(
     async () => {
-      const hash = await writeContract(config, {
-        account,
-        address: tradeExecutor,
+      const batch = {
         abi: TradeExecutorAbi,
         functionName: "batchExecute",
         // In whichever pool pays most at this moment, for no less than was shown
         args: [swapCalls({ chain, pool: now.pool, tokenIn, tokenOut, amountIn, minOut, holder: tradeExecutor })],
-      });
+      } as const;
+      const gas = await spareGas({ account, to: tradeExecutor, data: encodeFunctionData(batch) });
+      const hash = await writeContract(config, { account, address: tradeExecutor, gas, ...batch });
       useOwnTradeStore.getState().noteSent();
       return hash;
     },

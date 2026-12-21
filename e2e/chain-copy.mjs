@@ -144,7 +144,8 @@ export async function startChain(anvilPath, block) {
 /**
  * The built site with a pretend wallet whose requests, and the page's own reads of Optimism, go to the
  * copy. `nameOf(tx)` names a transaction for `steps.before(name)`, which runs as the wallet is asked to
- * send it; `steps.gas(name)` sets its gas,
+ * send it; `steps.gas(name)` sets its gas. Without that it gets what the page asks for, or else the bare estimate
+ * as of the latest block, as from MetaMask on Optimism;
  * `steps.fees` its fees (the copy's own tip is 1 gwei, a thousand times Optimism's). `net` breaks the page's own reads.
  */
 export async function openSite(browser, kit, chain, { view, user, dist = 'dist', shots, nameOf }) {
@@ -187,9 +188,10 @@ export async function openSite(browser, kit, chain, { view, user, dist = 'dist',
     const { from, to, data, value } = request.params[0];
     const name = nameOf({ to, data });
     await steps.before?.(name);
-    const gas = steps.gas?.(name);
-    const hash = await onChain({ method: 'eth_sendTransaction', params: [{ from, to, data, ...(value && { value }), ...(gas && { gas }), ...steps.fees }] });
-    sent.push({ to, data, name, hash });
+    const gas = steps.gas?.(name) ?? request.params[0].gas
+      ?? await onChain({ method: 'eth_estimateGas', params: [{ from, to, data, ...(value && { value }) }, 'latest'] });
+    const hash = await onChain({ method: 'eth_sendTransaction', params: [{ from, to, data, ...(value && { value }), gas, ...steps.fees }] });
+    sent.push({ to, data, name, hash, gas: BigInt(gas) });
     return hash;
   };
   const wallet = await kit.installPretendWallet(context, { chainId: 10, accounts: [user], hooks });
