@@ -254,7 +254,7 @@ export function DeepContestPage({
     const runA = el.querySelector<HTMLAnchorElement>("#dp-run");
     if (runA?.getAttribute("href")?.startsWith("/run?id=")) {
       if (finished) runA.textContent = "Redeem your positions →";
-      else if (!agentCanJoin(contestId)) runA.textContent = "Upload a CSV →";
+      else if (!agentCanJoin(contestId)) runA.textContent = "Upload a file →";
     }
     el.querySelector("#dp-app-slot")?.appendChild(appHost);
     el.querySelector("#dp-overtime-slot")?.appendChild(chartHost);

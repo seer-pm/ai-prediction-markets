@@ -195,7 +195,7 @@ export function DeepRunPage({ active, navigate, onOpenContest }: Props) {
             {ended ? (
               <p className="sa-lede">This contest has ended, so there is nothing left to run. All that is left is redeeming what you hold.</p>
             ) : (
-              <p className="sa-lede">Let your own AI agent take part in a contest, or upload its predictions as a CSV.</p>
+              <p className="sa-lede">Let your AI agent take part in a contest, or upload your predictions.</p>
             )}
             <label className="rn-pick">
               <span className="ef-field-label">Contest</span>

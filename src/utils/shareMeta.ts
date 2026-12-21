@@ -58,7 +58,7 @@ export const PAGES: SharedPage[] = [
   {
     path: "/run",
     title: "Run your agent · Deep by Seer",
-    description: "Let your own AI agent take part in a prediction contest, or upload your predictions as a CSV.",
+    description: "Let your AI agent take part in a prediction contest, or upload your predictions.",
   },
   {
     path: "/guide/beginner",

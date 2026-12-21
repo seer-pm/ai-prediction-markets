@@ -1,4 +1,4 @@
-// The Run page's two ways to take part, "Use your agent" and "Upload a CSV", on the built site with the live
+// The Run page's two ways to take part, "Use your AI agent" and "Upload a file", on the built site with the live
 // prices. Read-only and headless: no wallet, nothing is signed or sent. (The hand-over of a file to a run with a
 // wallet is in trading-usability.test.mjs.)
 //
@@ -17,7 +17,7 @@ const VIEWS = [
   { name: 'desktop', viewport: { width: 1440, height: 900 } },
   { name: 'phone', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
 ].filter((view) => !VIEW || view.name === VIEW);
-const COMMAND = 'npx skills add seer-pm/ai-prediction-markets --skill deep-contests';
+const INSTALL = 'npx skills add seer-pm/ai-prediction-markets --skill deep-contests --yes';
 
 let browser;
 before(async () => { browser = await chromium.launch({ headless: true }); });
@@ -44,7 +44,7 @@ for (const { name: viewName, ...options } of VIEWS) {
     };
   };
   const check = (name, body) => test(`${viewName}: ${name}`, { timeout: 120_000 }, body);
-  const selected = async (ui) => (await ui.tab('Use your agent').getAttribute('aria-selected')) === 'true' ? 'agent' : 'csv';
+  const selected = async (ui) => (await ui.tab('Use your AI agent').getAttribute('aria-selected')) === 'true' ? 'agent' : 'csv';
 
   for (const colorScheme of ['light', 'dark']) {
     for (const [id, way] of [['zcash-q4', 'agent'], ['zcash-q4', 'csv'], ['round3', 'agent'], ['round3', 'csv']]) {
@@ -86,17 +86,17 @@ for (const { name: viewName, ...options } of VIEWS) {
     const ui = await open('/run?id=zcash-q4');
     const { page } = ui;
     try {
-      await ui.tab('Use your agent').focus();
+      await ui.tab('Use your AI agent').focus();
       await page.keyboard.press('ArrowRight');
       assert.deepEqual([await selected(ui), ui.search()], ['csv', '?id=zcash-q4&with=csv']);
       const text = await page.locator('#rn-example').innerText();
       await page.locator('#rn-file').setInputFiles({ name: 'mine.csv', mimeType: 'text/csv', buffer: Buffer.from(text) });
       await page.locator('#rn-result', { hasText: 'mine.csv' }).waitFor();
       await page.locator('#rn-to-3').click();
-      await ui.tab('Use your agent').click();
+      await ui.tab('Use your AI agent').click();
       assert.equal(await page.locator('#rn-with-csv').isVisible(), false);
       await page.waitForTimeout(9000); // the live prices land and draw the page again
-      await ui.tab('Upload a CSV').click();
+      await ui.tab('Upload a file').click();
       await page.locator('#rn-result', { hasText: 'mine.csv' }).waitFor({ timeout: 3000 });
       await page.locator('#rn-go:not([disabled])').click();
       await page.waitForURL(/\/contests\/zcash-q4/);
@@ -109,14 +109,14 @@ for (const { name: viewName, ...options } of VIEWS) {
     } finally { await ui.context.close(); }
   });
 
-  check('the copy buttons copy what is on screen', async () => {
+  check('the copy button copies what is on screen', async () => {
     const ui = await open('/run?id=zcash-q4', { setUp: (page, context) => context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: SITE }) });
     try {
-      for (const [button, text] of [['Copy the command', COMMAND], ['Copy the request', await ui.page.locator('.rn-copy-text').nth(1).textContent()]]) {
-        await ui.page.getByRole('button', { name: button }).click();
-        await ui.page.getByRole('button', { name: button }).filter({ hasText: 'Copied' }).waitFor();
-        assert.equal(await ui.page.evaluate(() => navigator.clipboard.readText()), text);
-      }
+      await ui.page.getByRole('button', { name: 'Copy message' }).click();
+      await ui.page.getByRole('button', { name: 'Copied' }).waitFor();
+      const copied = (await ui.page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n');
+      assert.equal(copied, await ui.page.locator('.rn-copy-text').textContent());
+      assert.ok(copied.includes(INSTALL), copied);
     } finally { await ui.context.close(); }
   });
 
@@ -125,9 +125,9 @@ for (const { name: viewName, ...options } of VIEWS) {
       setUp: async (page) => { await kit.refuseClipboard(page); await page.addInitScript(() => { document.execCommand = () => false; }); },
     });
     try {
-      await ui.page.getByRole('button', { name: 'Copy the command' }).click();
+      await ui.page.getByRole('button', { name: 'Copy message' }).click();
       await ui.page.getByText('did not allow the copy').waitFor();
-      assert.equal(await ui.page.evaluate(() => getSelection().toString().trim()), COMMAND);
+      assert.equal(await ui.page.evaluate(() => getSelection().toString().replace(/\r\n/g, '\n').trim()), await ui.page.locator('.rn-copy-text').textContent());
       await ui.shot('copy-refused');
     } finally { await ui.context.close(); }
   });
@@ -135,7 +135,7 @@ for (const { name: viewName, ...options } of VIEWS) {
   check('without any prices the agent way is still there', async () => {
     const ui = await open('/run?id=zcash-q4', { prices: false });
     try {
-      await ui.page.getByText(COMMAND, { exact: true }).waitFor();
+      await ui.page.getByRole('button', { name: 'Copy message' }).waitFor();
       assert.equal(await selected(ui), 'agent');
     } finally { await ui.context.close(); }
   });
@@ -144,18 +144,18 @@ for (const { name: viewName, ...options } of VIEWS) {
     const later = (page) => page.clock.setFixedTime(new Date('2026-12-29T20:00:00Z'));
     const closed = await open('/run?id=zcash-q4&with=agent', { setUp: later });
     try {
-      await closed.page.getByText(/takes no new trades in Zcash · Grants Round 2 since 29 Dec 2026, 20:00 UTC/).waitFor();
+      await closed.page.getByText(/Zcash · Grants Round 2 closed on 29 Dec 2026, 20:00 UTC/).waitFor();
       assert.equal(await closed.page.locator('.rn-copy').count(), 0);
-      assert.match(await closed.tab('Use your agent').innerText(), /Closed for new trades/);
+      assert.match(await closed.tab('Use your AI agent').innerText(), /This contest is closed/);
       await closed.shot('zcash-q4-closed');
       closed.errors.check();
     } finally { await closed.context.close(); }
     const bare = await open('/run', { setUp: later });
     try {
       assert.deepEqual([await bare.page.locator('#rn-contest').inputValue(), await selected(bare)], ['round3', 'csv']);
-      await bare.tab('Use your agent').click();
-      await bare.page.getByText(/only for yes\/no contests\. You can still upload/).waitFor();
-      assert.equal(await bare.page.getByRole('button', { name: /Use your agent in/ }).count(), 0);
+      await bare.tab('Use your AI agent').click();
+      await bare.page.getByText(/only in yes\/no contests\. You can still upload/).waitFor();
+      assert.equal(await bare.page.getByRole('button', { name: /Use your AI agent in/ }).count(), 0);
       await bare.shot('run-after-close');
     } finally { await bare.context.close(); }
   });
@@ -166,9 +166,9 @@ for (const { name: viewName, ...options } of VIEWS) {
     try {
       for (const [path, selector, text, href] of [
         ['/', '#dp-ix-run', 'Run your agent →', '/run?id=zcash-q4'],
-        ['/', '#dp-run-more', 'Upload a CSV →', '/run?id=round3&with=csv'],
+        ['/', '#dp-run-more', 'Upload a file →', '/run?id=round3&with=csv'],
         ['/contests/zcash-q4', '#dp-run', 'Run your agent →', '/run?id=zcash-q4'],
-        ['/contests/round3', '#dp-run', 'Upload a CSV →', '/run?id=round3'],
+        ['/contests/round3', '#dp-run', 'Upload a file →', '/run?id=round3'],
         ['/contests/octant', '#dp-run', 'Redeem your positions →', '/run?id=octant'],
       ]) {
         await page.goto(SITE + path, { waitUntil: 'domcontentloaded' });

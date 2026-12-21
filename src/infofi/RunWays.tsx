@@ -8,14 +8,14 @@ export function RunWays({ way, contestId, onPick }: { way: RunWay; contestId: st
   const tabs = useRef<Partial<Record<RunWay, HTMLButtonElement | null>>>({});
   const TEXT: Record<RunWay, [string, string]> = {
     agent: [
-      "Use your agent",
+      "Use your AI agent",
       agentCanJoin(contestId)
-        ? "It trades for you, from your own computer."
+        ? "It asks you, then trades for you."
         : agentContest(contestId)
-          ? "Closed for new trades."
+          ? "This contest is closed."
           : "Not for this contest yet.",
     ],
-    csv: ["Upload a CSV", "You check your numbers and run them here."],
+    csv: ["Upload a file", "Check your predictions and trade here."],
   };
   const onKeyDown = (e: KeyboardEvent) => {
     const at = WAYS.indexOf(way);

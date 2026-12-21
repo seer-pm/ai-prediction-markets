@@ -182,13 +182,22 @@ If you created a trade wallet with an older version of Deep, it shows as **Depre
 
 ## The agent skill
 
-`deep-contests` is a skill that lets a person's own AI agent take part in a contest without this site. The [beginner guide](/guide/beginner#use-your-agent) shows how to start. Everything goes through one script, which needs only Node 20 or newer and runs on your computer.
+`deep-contests` is a skill that lets a person's own AI agent take part in a contest without this site. The [beginner guide](/guide/beginner#use-your-ai-agent) shows how to start: the message on the Run page asks the agent to do all of this by itself. Everything goes through one script, which needs only Node 20 or newer and runs on your computer.
+
+To set it up by hand, run this in a terminal, in the folder where your agent works:
+
+```
+npx skills add seer-pm/ai-prediction-markets --skill deep-contests
+```
+
+It asks which agent you use. With `--yes` it asks nothing and installs for the agents it knows.
+
 
 - **Contests:** yes/no contests only for now. It refuses the others by name.
 - **Your numbers:** a CSV with the columns `project,probability`. A market without a number is never touched.
 - **Your limit:** the most sUSDS the contest may take, over all runs together. A sale makes room again, up to what went in; a profit does not add to it. Network fees come on top, with their own cap.
 - **The plan:** it shows every trade with its cost and sends nothing. It is good for 15 minutes. If prices moved too far, the run stops and you need a new plan.
-- **Your key:** it stays in an environment variable or a file on your computer. The script reads it to sign; the skill tells your agent never to open, print or ask for it.
+- **Your key:** it stays in an environment variable or a file on your computer, and you give your agent only the name. For a new wallet, the script writes the key to a file and shows only the address: keep a copy of that file, because the money is lost without it. The script reads it to sign; the skill tells your agent never to open, print or ask for it.
 - **Its connections:** a node on OP Mainnet, and deep.seer.pm only when you hand in your numbers for the Score.
 
 The limit is only as good as the node the script reads the chain from, so keep to the standard one or one you trust. The one sure bound is what the wallet holds.

@@ -6,16 +6,15 @@ import { describe, expect, it } from "vitest";
 import { CONTESTS } from "../../agent/contests";
 import {
   agentCanJoin,
+  agentMessage,
   agentOpenContests,
-  agentRequest,
   firstRunContest,
   runWayFor,
   runWayIn,
   SKILL_INSTALL,
-  SKILL_INSTALL_ALONE,
-  SKILL_SOURCE_URL,
 } from "./agentContests";
 import readme from "../../README.md?raw";
+import advanced from "@/content/guides/advanced.md?raw";
 import skill from "../../skills/deep-contests/SKILL.md?raw";
 
 const OPEN = Date.parse("2026-12-21T12:00:00Z");
@@ -52,25 +51,24 @@ describe("which contests an agent can join", () => {
   });
 });
 
-describe("the texts to copy", () => {
-  it("the install command is the README's, word for word", () => {
+describe("the message to copy", () => {
+  it("installs with the README's command, word for word, and never stops to ask", () => {
     expect(readme.split(/\r?\n/)).toContain(SKILL_INSTALL);
-    expect(readme.replace(/\s+/g, " ")).toContain(SKILL_INSTALL_ALONE);
-    expect(SKILL_SOURCE_URL.endsWith("/skills/deep-contests")).toBe(true);
+    expect(advanced.split(/\r?\n/)).toContain(SKILL_INSTALL);
+    expect(agentMessage(zcash, "X")).toContain(`\`${SKILL_INSTALL} --yes\``);
     expect(skill).toMatch(/^name: deep-contests$/m);
   });
 
-  it("the request names the contest and leaves every number to the person", () => {
-    const text = agentRequest(zcash, "Zcash · Grants Round 2");
-    expect(text).toContain("deep-contests skill");
-    expect(text).toContain("contest zcash-q4 (Zcash · Grants Round 2)");
-    expect(text).toMatch(/only after I say yes/);
-    // No number outside the contest's own name and the [brackets]
-    const own = text.replace("zcash-q4 (Zcash · Grants Round 2)", "").replace(/\[[^\]]*\]/g, "");
-    expect(own).not.toMatch(/\d/);
-    expect(text).not.toMatch(/key/i);
-    // Another kind of contest does not ask for a probability
-    expect(agentRequest({ ...zcash, shape: "nested" }, "X")).not.toMatch(/probability/);
+  it("names the contest, leaves every number to the person, and waits for a yes", () => {
+    const text = agentMessage(zcash, "Zcash · Grants Round 2");
+    expect(text).toContain('the contest "Zcash · Grants Round 2" (deep.seer.pm/contests/zcash-q4)');
+    expect(text).toMatch(/Trade only after I say yes\.$/);
+    expect(text).toMatch(/Before I send money to it, tell me how I get it out again/);
+    expect(text).toMatch(/Never show me its secret key or ask me for it/);
+    // No number outside the contest's own name, and nothing left to fill in
+    expect(text.replace("Zcash · Grants Round 2", "").replace("zcash-q4", "")).not.toMatch(/\d|\[/);
+    // Another kind of contest does not ask how likely
+    expect(agentMessage({ ...zcash, shape: "nested" }, "X")).not.toMatch(/likely|percent/);
   });
 });
 

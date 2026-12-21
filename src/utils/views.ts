@@ -41,7 +41,7 @@ export const GUIDE_PATH = "/guide";
 export const SETTLEMENT_GUIDE_PATH = `${GUIDE_PATH}/advanced#how-a-contest-settles`;
 
 /** The Run page's "How it works, in the guide →" */
-export const AGENT_GUIDE_PATH = `${GUIDE_PATH}/beginner#use-your-agent`;
+export const AGENT_GUIDE_PATH = `${GUIDE_PATH}/beginner#use-your-ai-agent`;
 
 export const PATHS: Record<View, string> = {
   contests: "/",

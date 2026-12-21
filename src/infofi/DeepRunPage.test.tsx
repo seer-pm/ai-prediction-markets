@@ -103,17 +103,17 @@ it.each([
 ])("%s opens %s with the %s way", async (address, id, way) => {
   const page = await at(address);
   expect([page.contest(), page.way()]).toEqual([id, way]);
-  expect(tab(/Use your agent/).getAttribute("aria-selected")).toBe(String(way === "agent"));
+  expect(tab(/Use your AI agent/).getAttribute("aria-selected")).toBe(String(way === "agent"));
 });
 
 it("keeps the choice and the contest in the address", async () => {
   const page = await at("/run?id=zcash-q4");
   const select = page.$("#rn-contest");
-  fireEvent.click(tab(/Upload a CSV/));
+  fireEvent.click(tab(/Upload a file/));
   expect([page.way(), location.search]).toEqual(["csv", "?id=zcash-q4&with=csv"]);
-  fireEvent.keyDown(tab(/Upload a CSV/), { key: "ArrowLeft" });
+  fireEvent.keyDown(tab(/Upload a file/), { key: "ArrowLeft" });
   expect([page.way(), location.search]).toEqual(["agent", "?id=zcash-q4&with=agent"]);
-  expect(document.activeElement).toBe(tab(/Use your agent/));
+  expect(document.activeElement).toBe(tab(/Use your AI agent/));
   // One the agent can't join opens the upload, and going back opens the agent's again
   page.pick("round3");
   expect([page.contest(), page.way(), location.search]).toEqual(["round3", "csv", "?id=round3"]);
@@ -125,11 +125,11 @@ it("keeps the choice and the contest in the address", async () => {
 
 it("Round 3's agent way leads on to Zcash or to the upload", async () => {
   const page = await at("/run?id=round3&with=agent");
-  fireEvent.click(screen.getByRole("button", { name: /Use your agent in Zcash/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Use your AI agent in Zcash/ }));
   expect([page.contest(), page.way()]).toEqual(["zcash-q4", "agent"]);
   page.pick("round3");
-  fireEvent.click(tab(/Use your agent/));
-  fireEvent.click(screen.getByRole("button", { name: "Upload a CSV" }));
+  fireEvent.click(tab(/Use your AI agent/));
+  fireEvent.click(screen.getByRole("button", { name: "Upload a file" }));
   expect([page.contest(), page.way()]).toEqual(["round3", "csv"]);
 });
 
@@ -137,7 +137,7 @@ it("a chosen file survives switching ways and new prices landing in between", as
   const page = await at("/run?id=zcash-q4&with=csv");
   const text = await page.upload("mine.csv");
   fireEvent.click(page.$("#rn-to-3"));
-  fireEvent.click(tab(/Use your agent/));
+  fireEvent.click(tab(/Use your AI agent/));
   env.data = buildDeepLive(raw as unknown as DeepRaw); // new prices: deep.js draws again
   const before = page.$("#rn-file");
   await page.draw();
@@ -182,8 +182,8 @@ it("the agent's way is there before the prices are, and stays put when they land
   env.data = null;
   const props = { navigate: vi.fn(), onOpenContest: vi.fn() };
   const { rerender } = render(<DeepRunPage active {...props} />);
-  const copy = screen.getByRole("button", { name: "Copy the command" });
+  const copy = screen.getByRole("button", { name: "Copy message" });
   env.data = buildDeepLive(raw as unknown as DeepRaw);
   await act(async () => rerender(<DeepRunPage active {...props} />));
-  expect(screen.getByRole("button", { name: "Copy the command" })).toBe(copy);
+  expect(screen.getByRole("button", { name: "Copy message" })).toBe(copy);
 });

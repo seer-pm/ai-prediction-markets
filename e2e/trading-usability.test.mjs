@@ -93,7 +93,7 @@ for (const view of VIEWS) {
       const upload = (page) => page.getByRole('dialog', { name: 'Upload predictions' });
       const start = (page) => page.getByRole('button', { name: 'Start trading' });
       // The Run page's other way is the agent's, which opens first where the agent can join
-      const uploadWay = (page) => page.getByRole('tab', { name: 'Upload a CSV' }).click();
+      const uploadWay = (page) => page.getByRole('tab', { name: 'Upload a file' }).click();
       const runFile = async (page, text, name = 'mine.csv') => {
         await uploadWay(page);
         await page.locator('#rn-example', { hasText: ',' }).waitFor({ timeout: 60_000 });

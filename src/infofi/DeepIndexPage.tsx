@@ -147,7 +147,7 @@ export function DeepIndexPage({
             <div className="dp-csv" id="dp-csv-play"></div>
             <p className="dp-sec-more">
               <a className="sa-link" href="/run?with=csv" id="dp-run-more">
-                Upload a CSV →
+                Upload a file →
               </a>
             </p>
           </section>

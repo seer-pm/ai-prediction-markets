@@ -43,23 +43,26 @@ export const runWayIn = (search: string): RunWay | null => {
 export const runWayFor = (contestId: string | null | undefined, asked: RunWay | null, now = Date.now()): RunWay =>
   asked ?? (agentCanJoin(contestId, now) ? "agent" : "csv");
 
-const REPO = "seer-pm/ai-prediction-markets";
-export const SKILL_SOURCE_URL = `https://github.com/${REPO}/tree/main/skills/deep-contests`;
-export const SKILL_INSTALL = `npx skills add ${REPO} --skill deep-contests`;
-/** What an agent that runs the command itself adds: the installer can't ask it which agent it is */
-export const SKILL_INSTALL_ALONE = "--agent claude-code --yes";
+/** The README's install line */
+export const SKILL_INSTALL = "npx skills add seer-pm/ai-prediction-markets --skill deep-contests";
 
 /**
- * What a person can paste to their agent. Everything in [brackets] is theirs to fill in: no number
- * and no amount is ever suggested here.
+ * The one message a person copies to their agent. The person may never have opened a terminal, so
+ * the agent sets itself up and asks for everything else; no number is ever suggested here. The
+ * installer asks its own questions without `--yes`, and an agent can't answer them.
  */
-export function agentRequest(contest: AgentContest, label: string): string {
-  const number = contest.shape === "yes-no" ? "[probability from 0 to 1]" : "[your number]";
-  const line = (title: string) => `${title}: ${number}`;
-  return (
-    `Use the deep-contests skill to join the Deep contest ${contest.id} (${label}) with my own numbers. ` +
-    `My numbers: ${line("[title from the contest page]")}; ${line("[another title]")}. ` +
-    `My limit: [the most it may use] ${contest.collateral.symbol} in all. ` +
-    "Show me the plan and its costs first, and trade only after I say yes."
-  );
+export function agentMessage(contest: AgentContest, label: string): string {
+  const ask = contest.shape === "yes-no" ? "How likely is each one, in percent?" : "What is my prediction for each one?";
+  return `Help me take part in the contest "${label}" (deep.seer.pm/contests/${contest.id}) with my own predictions.
+
+First set yourself up: run \`${SKILL_INSTALL} --yes\`, read the SKILL.md file it adds, and follow it.
+
+I am not technical. Use plain words and ask me one question at a time:
+- Which projects do I have a view on?
+- ${ask}
+- How much do I want to spend at most?
+
+If I have no separate wallet for this, set one up for me in a folder I will keep. Never show me its secret key or ask me for it. Before I send money to it, tell me how I get it out again.
+
+Then show me the plan and what it costs. Trade only after I say yes.`;
 }
