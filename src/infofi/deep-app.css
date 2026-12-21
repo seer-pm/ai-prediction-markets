@@ -1296,8 +1296,8 @@ body.sa-app-body[data-scroll-locked] {
 .dp-tw:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .dp-tw[aria-current="page"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
 .dp-tw-icon { flex: none; }
-.sa-nav li:has(> .dp-tw) { display: none; }
-.sa-menu-list li:has(> .dp-tw) { margin-bottom: var(--space-2); }
+.sa-nav li:has(> .dp-tw), .sa-menu-list li:has(> .dp-tw) { display: none; }
+@media (max-width: 359px) { .sa-menu-list li:has(> .dp-tw) { display: block; margin-bottom: var(--space-2); } }
 .sa-menu-list a.dp-tw { justify-content: center; min-height: 48px; border-radius: var(--radius-pill); background: linear-gradient(100deg, var(--tw-from), var(--tw-to)); color: #fff; }
 /* Below 1024px the kit hides everything beside the logo; the coloured button stays, while it fits */
 @media (min-width: 360px) and (max-width: 1023px) {
@@ -1309,3 +1309,5 @@ body.sa-app-body[data-scroll-locked] {
   .sa-actions .dp-tw::after { content: ""; position: absolute; inset: -4px 0; }
 }
 @media (min-width: 360px) and (max-width: 479px) { .sa-top .sa-by { display: none; } }
+/* In the dark theme the sheet and its wallet button are the same grey */
+:root:not([data-theme="light"]) .sa-menu .ef-btn--neutral { box-shadow: inset 0 0 0 1px var(--input-border); }

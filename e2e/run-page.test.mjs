@@ -247,7 +247,13 @@ for (const { name: viewName, ...options } of VIEWS) {
       await page.locator('#dp-run[href*="id="]').waitFor({ timeout: 60_000 });
       assert.equal(await button.getAttribute('aria-current'), null);
       if (phone) {
+        // One of the two: in the bar where it fits, else the menu's first item
+        const inMenu = page.getByRole('dialog').getByRole('link', { name: 'Trade with AI' });
         await page.getByRole('button', { name: 'Menu' }).tap();
+        await page.getByRole('dialog').waitFor();
+        assert.deepEqual([await button.isVisible(), await inMenu.count()], [true, 0]);
+        await page.setViewportSize({ width: 320, height: 640 });
+        assert.deepEqual([await button.isVisible(), await inMenu.count()], [false, 1]);
         const first = page.getByRole('dialog').getByRole('link').first();
         assert.equal((await first.innerText()).trim(), 'Trade with AI');
         await first.tap();
@@ -261,6 +267,57 @@ for (const { name: viewName, ...options } of VIEWS) {
       ui.errors.check();
     } finally { await ui.context.close(); }
   });
+
+  check('a press that spans a redraw of the header still opens the page', async () => {
+    let wallet;
+    const ui = await open('/run?id=zcash-q4', { setUp: async (_, context) => {
+      wallet = await kit.installPretendWallet(context, { chainId: 10 });
+      await kit.answerRpcRequests(context, wallet.chain, { passthrough: true });
+    } });
+    const { page } = ui;
+    try {
+      await connect(page);
+      for (const [name, account, address] of phone
+        ? [['Trade with AI', 1, '/run?with=agent']]
+        : [['Trade with AI', 1, '/run?with=agent'], ['Leaderboard', 0, '/leaderboard']]) {
+        await page.goto(`${SITE}/contests/round3`, { waitUntil: 'domcontentloaded' });
+        await page.locator('#dp-run[href*="id="]').waitFor({ timeout: 60_000 });
+        await page.waitForTimeout(1500);
+        const link = page.locator('.sa-top a:visible', { hasText: name });
+        const box = await link.boundingBox();
+        const drawn = await page.evaluate(() => {
+          window.redraws = 0;
+          new MutationObserver(() => { window.redraws += 1; }).observe(document.querySelector('.sa-top'), { subtree: true, childList: true, characterData: true });
+          return document.querySelector('.sa-actions').textContent;
+        });
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await page.mouse.down();
+        await wallet.switchAccount(kit.PRETEND_ADDRESSES[account]);
+        await page.waitForFunction((before) => window.redraws > 0 && document.querySelector('.sa-actions').textContent !== before, drawn);
+        await page.mouse.up();
+        await page.waitForFunction((path) => location.pathname + location.search === path, address, { timeout: 5_000 });
+      }
+    } finally { await ui.context.close(); }
+  });
+
+  if (phone) {
+    check("the menu's wallet button has a visible shape in both themes", async () => {
+      for (const colorScheme of ['light', 'dark']) {
+        const ui = await open('/run', { colorScheme });
+        try {
+          await ui.page.getByRole('button', { name: 'Menu' }).tap();
+          const button = ui.page.getByRole('dialog').getByRole('button', { name: 'Connect wallet' });
+          const { fill, edge } = await button.evaluate((el) => ({ fill: getComputedStyle(el).backgroundColor, edge: getComputedStyle(el).boxShadow }));
+          assert.ok(colorScheme === 'light' ? fill === 'rgb(233, 233, 238)' : /inset/.test(edge), `${colorScheme}: ${fill} ${edge}`);
+          if (SHOTS) for (const width of [320, 360]) {
+            await ui.page.setViewportSize({ width, height: 640 });
+            await ui.page.waitForTimeout(300);
+            await ui.page.screenshot({ path: join(SHOTS, `menu-${width}-${colorScheme}.png`) });
+          }
+        } finally { await ui.context.close(); }
+      }
+    });
+  }
 
   check('buttons elsewhere say what they open', async () => {
     const ui = await open('/run');

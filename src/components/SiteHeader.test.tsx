@@ -46,6 +46,21 @@ it("is marked as the current page on the Run page only, and no menu word Run is 
   expect(screen.queryAllByText(/^Run$/)).toEqual([]);
 });
 
+it("keeps every link through a redraw, so a press that spans one still opens the page", () => {
+  const first = vi.fn();
+  const later = vi.fn();
+  const header = (navigate: typeof first, wallet: string) => (
+    <SiteHeader view="markets" contestId="zcash-q4" navigate={navigate} wallet={wallet} menuWallet={null} />
+  );
+  const { rerender } = render(header(first, "Connect wallet"));
+  const links = [...document.querySelectorAll(".sa-top a")];
+  expect(links.length).toBeGreaterThan(4);
+  rerender(header(later, "0x1234"));
+  expect([...document.querySelectorAll(".sa-top a")].every((link, i) => link === links[i])).toBe(true);
+  fireEvent.click(links.find((link) => link.className === "dp-tw")!);
+  expect([first.mock.calls, later.mock.calls]).toEqual([[], [["/run?id=zcash-q4&with=agent"]]]);
+});
+
 it("is the menu's first item, and closes the menu", async () => {
   const { navigate } = show("markets", "zcash-q4");
   fireEvent.click(screen.getByRole("button", { name: "Menu" }));
