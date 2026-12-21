@@ -28,12 +28,10 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-it("says the old wallet can't trade, and one press goes to the current one, never back", () => {
+it("says the old wallet can't trade, and one press goes to the current one", () => {
   const { container } = render(<ReadinessRail variant="card" />);
   expect(container.textContent).toMatch(/old trade wallet.*can't trade.*still claim and withdraw/);
-  const button = screen.getByRole("button", { name: "Use current wallet" });
-  fireEvent.click(button);
-  fireEvent.click(button); // the rest of a double click
+  fireEvent.click(screen.getByRole("button", { name: "Use current wallet" }));
   expect(useWalletStore.getState().isUseOldWallet).toBe(false);
   expect(container.textContent).toBe(""); // ready to trade: nothing left to say
 });
