@@ -3,23 +3,33 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test, { after, before, beforeEach } from 'node:test';
 import { getAddress } from 'viem';
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
-import { answer, call, drop, numbersFrom, otherPerson, person, resolve, skip, startChain, startRelay, SUSDS, units, wait } from './kit.mjs';
+import { answer, call, drop, numbersFrom, otherPerson, person, resolve, skip, startChain, startRelay, SUSDS, units, wait, withPublicNode } from './kit.mjs';
 
 const N = (value) => Number(value) / 1e18;
 const opts = { skip, timeout: 15 * 60_000 };
 const KEY = ['--key-env', 'MY_KEY'];
 const ETH = 10n ** 16n;
 const newAddress = () => privateKeyToAccount(generatePrivateKey()).address;
-let chain, relay, me, home, start, snapshot, numbers, scores;
+let chain, relay, standard, local, me, home, start, snapshot, numbers, scores;
+/** The apps' own marks: this test may run inside one of them. */
+const MARKS = ['CLAUDECODE', 'CODEX_THREAD_ID', 'CODEX_SANDBOX', 'CURSOR_AGENT', 'GEMINI_CLI'];
 before(async () => {
   if (skip) return;
   chain = await startChain({ contest: 'round3' });
   relay = await startRelay(chain.url);
+  // The script's built-in node. The chain copy's clock is behind the computer's, a real node's is not
+  standard = await startRelay(chain.url);
+  standard.always.eth_getBlockByNumber = async (_, forward) => {
+    const answer = await forward();
+    if (answer.result) answer.result.timestamp = `0x${Math.ceil(Date.now() / 1000).toString(16)}`;
+    return answer;
+  };
+  local = withPublicNode(standard.url);
   const first = person(chain.url);
   numbers = await numbersFrom(first, (i) => (i < 2 ? 0.05 : undefined));
   first.clean();
@@ -30,16 +40,19 @@ before(async () => {
 });
 after(() => {
   relay?.stop();
+  standard?.stop();
+  local?.stop();
   chain?.stop();
 });
 beforeEach(async () => {
   if (skip) return;
   relay.reset();
+  standard.reset();
   await chain.rpc('evm_revert', [snapshot]);
   snapshot = await chain.rpc('evm_snapshot');
   await chain.rpc('anvil_setNextBlockBaseFeePerGas', ['0xf4240']);
   await chain.rpc('evm_mine');
-  me = person(relay.url);
+  me = person(relay.url, local.script);
   home = newAddress();
   start = await chain.client.getBlockNumber({ cacheTime: 0 });
 });
@@ -103,10 +116,10 @@ test('the address of the wallet itself, or of its trade wallet, is refused', opt
 });
 
 /** The line for the person, pasted into a shell as it is printed; the terminal is played by the test. */
-async function atTerminal(line, typed) {
+async function atTerminal(line, typed, more = {}) {
   const asTerminal = `--import=data:text/javascript,${encodeURIComponent('process.stdin.isTTY=true;process.stdout.isTTY=true')}`;
   const [shell, args] = process.platform === 'win32' ? ['powershell.exe', ['-NoProfile', '-Command', line]] : ['sh', ['-c', line]];
-  const child = spawn(shell, args, { cwd: me.folder, env: { ...process.env, NODE_OPTIONS: asTerminal, DEEP_STATE_DIR: '', HOME: me.folder, USERPROFILE: me.folder, DEEP_RPC_URL: relay.url, MY_KEY: me.key } }); // the line itself says where the record is
+  const child = spawn(shell, args, { cwd: me.folder, env: { ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !MARKS.includes(name))), NODE_OPTIONS: asTerminal, DEEP_STATE_DIR: '', HOME: me.folder, USERPROFILE: me.folder, DEEP_RPC_URL: relay.url, MY_KEY: me.key, ...more } }); // the line itself says where the record is
   let out = '';
   child.stdout.on('data', (d) => (out += d));
   child.stderr.on('data', (d) => (out += d));
@@ -156,6 +169,7 @@ for (const [name, change] of [
 for (const [name, use] of [
   ['a little ETH', () => chain.fund(me.address, { eth: 1n })],
   ['a little sUSDS', () => chain.fund(me.address, { susds: 1n, eth: 0n })],
+  ['a little sUSDS in its trade wallet', async () => chain.fund(/Trade wallet: {2}(0x\w+)/.exec(ok(await deep(['wallet'])).out)[1], { susds: 1n, eth: 0n })],
   ['one transaction, and nothing left', () => chain.rpc('anvil_setNonce', [me.address, '0x1'])],
 ]) {
   test(`a wallet with ${name} counts as used`, opts, async () => {
@@ -164,14 +178,121 @@ for (const [name, use] of [
   });
 }
 
+test('in an agent app only the person sets another address: a terminal of the app is refused, a window of their own is not', opts, async () => {
+  await setHome();
+  await fund();
+  const other = newAddress();
+  const line = lineIn((await deep(['return-address', other])).out);
+  for (const mark of MARKS) {
+    const { code, out } = await atTerminal(line, other.slice(-6), { [mark]: '1' });
+    assert.ok(ok(await deep(['return-address'])).out.includes(home), `${mark}: the address is as it was`);
+    assert.equal(code, 1, out);
+    assert.match(out, /(Claude Code|Codex|Cursor|Gemini CLI) started this command, so it can't tell who is typing/);
+    assert.match(out, /Open a normal terminal window, outside the agent app and outside a code editor: .*"!" in Claude Code, is refused/);
+    assert.equal(lineIn(out), line, 'the same line to copy');
+  }
+  ok(await atTerminal(line, other.slice(-6)));
+  assert.ok((await deep(['return-address'])).out.includes(other));
+});
+
+/** A node that still answers from an earlier block, with that block's own time. */
+const isBehind = (node, block) => {
+  const at = `0x${block.toString(16)}`;
+  node.on.eth_blockNumber = async (_, forward) => ({ ...(await forward()), result: at });
+  node.on.eth_getBlockByNumber = async (_, __, { id }) => ({ jsonrpc: '2.0', id, result: await chain.rpc('eth_getBlockByNumber', [at, false]) });
+};
+/** The last block without the money: what is given by hand on a chain copy goes into the newest one. */
+const beforeFunds = async () => {
+  const empty = await chain.client.getBlockNumber({ cacheTime: 0 });
+  await chain.rpc('evm_mine');
+  return empty;
+};
+const balanceSeen = async (node) => {
+  const ask = (method, params) => fetch(node.url, { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) }).then((r) => r.json());
+  const { number } = (await ask('eth_getBlockByNumber', ['latest', false])).result;
+  return BigInt((await ask('eth_getBalance', [me.address, number])).result);
+};
+const staysHome = async (args, options, pattern) => {
+  const other = newAddress();
+  const result = await deep(['return-address', other, ...args], options);
+  relay.reset();
+  standard.reset();
+  const { file } = await me.plan(['send-back']);
+  ok(await me.run(file));
+  assert.deepEqual([await chain.balance(SUSDS, other), (await sentHome())[0]], [0n, units(40)], 'the money went to the address of the person');
+  stops(result, pattern);
+};
+test('whether the wallet was used: the word of one node that is behind does not do', opts, async () => {
+  await setHome();
+  const empty = await beforeFunds();
+  await fund();
+  isBehind(relay, empty);
+  assert.equal(await balanceSeen(relay), 0n, 'this node does not know of the money');
+  await staysHome([], {}, /This wallet has been used, so only the person can set another return address/);
+});
+for (const [name, options, breaks] of [
+  ['the public node does not answer', {}, () => (standard.status = 503)],
+  ['the public node hangs', {}, () => (standard.on['*'] = () => new Promise(() => {}))],
+  ['the public node is behind too', {}, (empty) => isBehind(standard, empty)],
+  ['the public node is the only one, and behind', { rpc: '' }, (empty) => isBehind(standard, empty)],
+]) {
+  test(`whether the wallet was used can't be said when ${name}: a person confirms the address`, opts, async () => {
+    await setHome();
+    const empty = await beforeFunds();
+    await fund();
+    if (!options.rpc) isBehind(relay, empty);
+    await breaks(empty);
+    await staysHome([], options, /It can't be checked now whether this wallet was used.*Trying again in a minute may help.*so only the person can set another return address/);
+  });
+}
+test('money that arrived just before the command is seen, also by a node that needs a moment', opts, async () => {
+  await setHome();
+  const empty = await beforeFunds();
+  await fund();
+  const since = Date.now();
+  isBehind(standard, empty);
+  const old = standard.on.eth_getBlockByNumber;
+  standard.on.eth_getBlockByNumber = async (params, forward, request) => {
+    if (Date.now() - since > 6000) return standard.always.eth_getBlockByNumber(params, forward);
+    const answer = await old(params, forward, request);
+    return { ...answer, result: { ...answer.result, timestamp: `0x${Math.floor(since / 1000 - 4).toString(16)}` } };
+  };
+  await staysHome([], { rpc: '' }, /This wallet has been used/);
+});
+
+test('an address without capital letters is taken, with a word about typing mistakes', opts, async () => {
+  assert.match(ok(await deep(['return-address', home.toLowerCase()])).out, /without capital letters, so a typing mistake in it can't be noticed/);
+  assert.doesNotMatch(ok(await deep(['return-address', newAddress()])).out, /without capital letters/);
+});
+
+test('a new wallet: the folder of the key file is made, and an address that could not be written down can still be set', opts, async () => {
+  me.file('no-folder', 'a file is in the way');
+  const args = ['wallet', '--new-key-file', 'my wallet/deep/key.txt', '--return-to', home];
+  const { out } = stops(await me.deep(args, { withKey: false, env: { DEEP_STATE_DIR: join(me.folder, 'no-folder') } }), /could not be saved.*\nSo the new wallet has no return address yet\. Before anybody sends money/);
+  assert.ok(existsSync(join(me.folder, 'my wallet/deep/key.txt')));
+  const [, address, file] = /set it: return-address (0x\w+) --key-file "([^"]+)"/.exec(out);
+  assert.ok(ok(await me.deep(['return-address', address, '--key-file', file], { withKey: false })).out.includes(`Return address: ${home}`));
+  mkdirSync(join(me.folder, 'other'));
+  me.file('other/file', '');
+  stops(await me.deep(['wallet', '--new-key-file', 'other/file/key.txt', '--no-return-address'], { withKey: false }), /No wallet was made: the folder .* can't be made/);
+});
+
+test('a record folder that is not the usual one is named', opts, async () => {
+  await setHome();
+  assert.match(ok(await deep(['return-address'])).out, /Read from the folder in DEEP_STATE_DIR \(.*state\), not from the usual one/);
+  const usual = { env: { DEEP_STATE_DIR: '', HOME: me.folder, USERPROFILE: me.folder } };
+  ok(await deep(['return-address', newAddress()], usual));
+  assert.doesNotMatch(ok(await deep(['return-address'], usual)).out, /DEEP_STATE_DIR/);
+});
+
 // --- sending ----------------------------------------------------------------------------------------------
 
 test('after a partial sale the sUSDS goes back and the ETH stays; after the rest is sold the ETH goes too', opts, async () => {
   await traded();
   const first = await me.plan(['send-back']);
   assert.ok(first.out.includes(home) && first.out.includes('Nobody can undo this'), first.out);
-  assert.match(first.out, /tokens in 2 markets can still be sold, or pay after the results/);
-  assert.match(first.out, /ETH: selling or redeeming that costs a network fee\. It goes back once nothing is left/);
+  assert.match(first.out, /tokens in 2 markets that can still pay at most \d\d\.\d\d sUSDS, not counting Invalid tokens\. What can be had now, the plans of sell and redeem say; the rest waits for the results/);
+  assert.match(first.out, /ETH: getting the rest out later costs a network fee\. The person can also have it home now, with send-back --take-eth/);
   assert.deepEqual(first.plan.steps.map((s) => s.kind), ['withdraw', 'return']);
   const unused = (await chain.balance(SUSDS, me.address)) + (await chain.balance(SUSDS, first.plan.tradeWallet));
   const done = ok(await me.run(first.file));
@@ -205,7 +326,7 @@ test('Round 3: the crumbs that a whole sale leaves do not keep the ETH there, op
   ok(await me.run((await me.plan(['plan', 'round3', 'scores.csv', '--limit', '30'])).file, 30));
   const early = await me.plan(['send-back']);
   assert.deepEqual(early.plan.steps.map((s) => s.kind), ['return']);
-  assert.match(early.out, /Round 3 .*can still be sold, or pay after the results/);
+  assert.match(early.out, /Round 3 .*can still pay at most [\d.]+ sUSDS/);
   const sale = await me.plan(['sell', 'round3']);
   assert.match(sale.out, /All of that together can pay at most 0\.\d+ sUSDS after the results, and maybe nothing/);
   ok(await me.run(sale.file));
@@ -216,6 +337,83 @@ test('Round 3: the crumbs that a whole sale leaves do not keep the ETH there, op
   ok(await me.run(file));
   const [money, eth] = await sentHome();
   assert.ok(money > units(38) && eth > (ETH * 98n) / 100n, `${N(money)} sUSDS, ${N(eth)} ETH`);
+});
+
+test('the person takes the ETH home although something stays: the plan names it, and the rest can be had later', opts, async () => {
+  const { tradeWallet } = await traded();
+  const { out, plan, file } = await me.plan(['send-back', '--take-eth']);
+  assert.deepEqual(plan.steps.map((s) => s.kind), ['withdraw', 'return', 'return-eth']);
+  const most = /The ETH goes back too, as the person chose\. What stays here can still pay at most ([\d.]+) sUSDS, not counting Invalid tokens\. To sell or redeem it later, this wallet needs a little ETH again/.exec(out)[1];
+  assert.ok(Number(most) > 1 && Number(most) >= N(plan.leaves), `${most} and ${plan.leaves}`);
+  assert.match(out, /limit orders on deep\.seer\.pm hold is not in the trade wallet/);
+  ok(await me.run(file));
+  const [money, eth] = await sentHome();
+  assert.ok(money > 0n && eth > (ETH * 98n) / 100n, `${N(money)} sUSDS, ${N(eth)} ETH`);
+  stops(await deep(['send-back']), /NOTHING TO DO: There is no unused sUSDS/);
+  // Later, with a little ETH again
+  await chain.fund(me.address, { eth: ETH });
+  ok(await me.run((await me.plan(['sell', 'zcash-q4'])).file));
+  assert.ok((await chain.balance(SUSDS, tradeWallet)) > units(1));
+});
+
+test('the ETH goes home only while no more stays than the plan said', opts, async () => {
+  const { tradeWallet, steps } = await traded();
+  const { file } = await me.plan(['send-back', '--take-eth']);
+  const [market] = steps.flatMap((step) => step.markets ?? []);
+  const other = await otherPerson(chain, 100);
+  await other.mint(market.market, 20);
+  const seen = new Set();
+  relay.on.eth_sendRawTransaction = async ([raw], forward) => {
+    const result = await forward();
+    if (!seen.has(raw) && seen.add(raw).size === 2) for (const token of market.tokens.slice(0, 2)) await other.send(token, call('transfer', [tradeWallet, units(20)]));
+    return result;
+  };
+  const result = await me.run(file);
+  assert.equal((await sentHome())[1], 0n);
+  stops(result, /There is more to sell or redeem in the trade wallet now than the plan said/);
+  other.clean();
+});
+
+test('an address that takes no ETH: the sUSDS goes there, the ETH stays, and both are said at once', opts, async () => {
+  await chain.rpc('anvil_setCode', [home, '0x60006000fd']);
+  await setHome(home, ['--contract-ok']);
+  await fund();
+  relay.on.eth_estimateGas = ({ 0: tx }, forward) => (tx.to?.toLowerCase() === home.toLowerCase() ? Promise.reject(drop) : forward());
+  stops(await deep(['send-back']), /did not give a usable answer \(whether the return address takes ETH\)/);
+  relay.reset();
+  const { out, plan, file } = await me.plan(['send-back']);
+  assert.deepEqual(plan.steps.map((s) => s.kind), ['return']);
+  assert.match(out, /The return address does not take ETH, so 0\.01 ETH stays in this wallet\. The person can set an address that takes it/);
+  ok(await me.run(file));
+  assert.deepEqual(await sentHome(), [units(40), 0n]);
+  stops(await deep(['send-back']), /NOTHING TO DO: The return address does not take ETH/);
+});
+
+test('a send-back that was cut off is named when a plan for another contest has to wait for it', opts, async () => {
+  await traded({ sold: true });
+  const { file } = await me.plan(['send-back']);
+  let run;
+  relay.on.eth_sendRawTransaction = async () => {
+    run.child.kill('SIGKILL');
+    throw drop;
+  };
+  run = me.start(['run', file, '--confirm', ...KEY]);
+  await run.done;
+  relay.reset();
+  me.file('scores.csv', scores);
+  const plan = ['plan', 'round3', 'scores.csv', '--limit', '5'];
+  stops(await deep(plan), /Sending money back \(send-back, or withdraw\) was interrupted and is not finished\. Finish that first: make a new plan with the same command and run it/);
+  ok(await me.run((await me.plan(['send-back'])).file));
+  assert.ok((await sentHome())[0] > units(34));
+  await fund();
+  ok(await deep(plan));
+});
+
+test('positions and withdraw say that limit orders are not in what they show', opts, async () => {
+  await traded();
+  const says = /What limit orders on deep\.seer\.pm hold is not in the trade wallet and not counted here/;
+  assert.match(ok(await deep(['positions', 'zcash-q4'])).out, says);
+  assert.match((await me.plan(['withdraw', 'zcash-q4'])).out, says);
 });
 
 for (const when of ['before', 'after']) {

@@ -73,7 +73,7 @@ export interface Chain {
 }
 
 /** Connects, and refuses a node that is on another chain than the contest. */
-export async function connect(chainId: number, rpcUrl: string | undefined): Promise<Chain> {
+export async function connect(chainId: number, rpcUrl: string | undefined, patience = { timeout: 20_000, retryCount: 6 }): Promise<Chain> {
   const info = CHAINS[chainId];
   if (!info) throw new Stop(`This script does not know chain ${chainId} yet, so it cannot trade there.`);
   const rpc = rpcUrl || info.rpc;
@@ -86,7 +86,7 @@ export async function connect(chainId: number, rpcUrl: string | undefined): Prom
     chain: viemChain(info),
     // Nothing the node answers may send this script to another address: no redirects, and no "ask
     // there instead" (EIP-3668), which viem follows unless told not to
-    transport: http(rpc, { timeout: 20_000, retryCount: 6, retryDelay: 400, fetchOptions: { redirect: "error" } }),
+    transport: http(rpc, { ...patience, retryDelay: 400, fetchOptions: { redirect: "error" } }),
     ccipRead: false,
     batch: { multicall: { batchSize: 4_096, wait: 10 } },
   }) as PublicClient;

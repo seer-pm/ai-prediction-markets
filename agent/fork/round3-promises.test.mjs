@@ -249,6 +249,28 @@ test('price: it gets a little worse between a sale plan and its run: the sale go
   other.clean();
 });
 
+test('price: it falls after the last check of a sale: the chain refuses it, and no less than "at least" is taken', opts, async () => {
+  await bought();
+  const { file, plan } = await at.sell();
+  const repo = reposOf(plan).find(({ number }) => number === 1);
+  const swap = repo.legs.find((leg) => leg.do === 'swap');
+  const token = repo.tokens[swap.side === 'UP' ? 1 : 0];
+  const had = await at.held(plan, token);
+  const other = await at.neighbour(0, 900);
+  await other.mint(repo.market, 800, other.money);
+  let moved;
+  beforeSending(1, async () => {
+    await other.sell(token, units(800), other.money);
+    moved = true;
+  });
+  const result = await at.me.run(file);
+  assert.ok(moved, 'the price fell');
+  assert.equal(await at.held(plan, token), had, 'nothing was sold');
+  assert.equal(result.code, 1, result.out);
+  assert.match(result.out, /FAILED {3}1\./);
+  other.clean();
+});
+
 test('price: it moves in the middle of a run: the trades are not sent, and a new plan goes on from there', opts, async () => {
   at.numbers(NUMBERS);
   const { file, plan } = await at.buy(LIMIT);

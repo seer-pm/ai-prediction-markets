@@ -38,7 +38,8 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
   chain copy, never the real one.
 - The script sends money away only to the return address that the wallet's own key signed (`agent/returnAddress.ts`).
   Never add another way to name a receiver, nor a way to change that address without a person at a terminal once the
-  wallet has been used.
+  wallet has been used. Whether it was used is never one node's word (`wasUsed`), and what does not answer is not
+  "unused". An agent app is refused by the mark it sets (`agentApp`): add a name only from the app's own docs or source.
 - The Buy/Sell box (`src/lib/outcomeTrade`, `components/trade/OutcomeTrade*`) works from that same `seer` and reads the
   rest from the chain, so never add contest ids or lists to it. It shows only where each outcome on the page is a market
   of its own (`areOwnMarkets`), paid for in the chain's own collateral and not paid out: the manager wants it, and limit

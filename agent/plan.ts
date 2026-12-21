@@ -107,6 +107,8 @@ export interface Plan {
   /** Selling out of a nested contest: the collateral that comes back, and what stays and why. */
   back?: { least: string; about: string };
   stays?: string[];
+  /** Sending the ETH home although something stays, as the person chose: the most that can still pay. */
+  leaves?: string;
   id: string;
 }
 
@@ -277,7 +279,7 @@ export interface Phase {
   title: (markets: PlannedMarket[]) => string;
 }
 type More = Pick<Plan, "slippageBps" | "leftOut" | "notes"> &
-  Partial<Pick<Plan, "limit" | "used" | "predictions" | "back" | "stays">> & { maxFee?: bigint; before?: Omit<Step, "tx">[] };
+  Partial<Pick<Plan, "limit" | "used" | "predictions" | "back" | "stays" | "leaves">> & { maxFee?: bigint; before?: Omit<Step, "tx">[] };
 
 /** Groups markets into transactions, phase after phase, and adds the steps that have to come first. */
 export async function finish(at: Situation, kind: PlanKind, phases: Phase[], more: More): Promise<Plan> {
@@ -340,6 +342,7 @@ export async function finish(at: Situation, kind: PlanKind, phases: Phase[], mor
     notes: more.notes,
     back: more.back,
     stays: more.stays,
+    leaves: more.leaves,
   };
   const tidy = JSON.parse(JSON.stringify(plan)) as Omit<Plan, "id">;
   return { ...tidy, id: planId(tidy) };

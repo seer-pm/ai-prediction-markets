@@ -1,10 +1,10 @@
-import { getAddress } from "viem";
-import { ask, type Market } from "./chain";
+import { BaseError, getAddress, HttpRequestError, TimeoutError, type Address } from "viem";
+import { ask, isBehind, type Chain, type Market } from "./chain";
 import { moneyOf } from "./ballot";
 import { paysNothing } from "./nested";
 import { DUST, finish, GAS, type Plan, type Situation, type Step } from "./plan";
 import type { ReturnAddress } from "./returnAddress";
-import { Nothing, plural, say, show, showEth, showUp, Stop } from "./text";
+import { clean, Nothing, plural, say, show, showEth, showUp, Stop } from "./text";
 
 type Held = Pick<Situation, "contest" | "markets" | "holdings">;
 
@@ -50,14 +50,35 @@ export function leftIn(at: Held) {
   };
 }
 
-const later = (at: Situation, open: number) => `${at.contest.title}: tokens in ${plural(open, "market")} can still be sold, or pay after the results.`;
+const later = (at: Situation, open: number) =>
+  `${at.contest.title}: tokens in ${plural(open, "market")} that can still pay at most ${showUp(atMost(at))} ${at.contest.collateral.symbol}, not counting Invalid tokens. What can be had now, the plans of sell and redeem say; the rest waits for the results.`;
+
+/** The most that everything the wallet still holds can pay, over all contests. */
+export const allLeft = (all: Held[]) => all.reduce((sum, one) => sum + atMost(one), 0n);
+
+/** A smart wallet can take sUSDS and refuse ETH: a trial tells, before anything is sent. */
+async function takesEth(chain: Chain, from: Address, to: Address) {
+  const code = await ask("what is at the return address", () => chain.client.getCode({ address: to }));
+  if (!code || code === "0x") return true;
+  return ask("whether the return address takes ETH", async () => {
+    try {
+      await chain.client.estimateGas({ account: from, to, value: 1n });
+      return true;
+    } catch (error) {
+      const noAnswer = isBehind(error) || (error instanceof BaseError && error.walk((e) => e instanceof HttpRequestError || e instanceof TimeoutError));
+      if (noAnswer || !/revert|invalid opcode|out of gas|exceeds allowance|invalid jump|stack /i.test(String(error))) throw error;
+      return false;
+    }
+  });
+}
 
 /**
  * Everything unused goes back: the sUSDS of the trade wallet and of the wallet itself, then the ETH
  * that is left. The ETH stays as long as something can still be sold or redeemed: that costs a fee.
+ * With `takeEth` the person chose to have the ETH home all the same.
  * `all` has the wallet in every contest on this chain, `at` the one the steps are written down under.
  */
-export async function planSendBack(at: Situation, all: Situation[], home: ReturnAddress, given: { maxFee?: bigint }): Promise<Plan> {
+export async function planSendBack(at: Situation, all: Situation[], home: ReturnAddress, given: { maxFee?: bigint; takeEth?: boolean }): Promise<Plan> {
   const { chain, contest, owner } = at;
   const { symbol } = contest.collateral;
   const { to } = home;
@@ -71,10 +92,11 @@ export async function planSendBack(at: Situation, all: Situation[], home: Return
   ];
   const stays = open.map((one) => later(one.at, one.open));
   const notes: string[] = [];
-  const planOf = (before: Omit<Step, "tx">[]) => finish(at, "return", [], { before, slippageBps: 0, maxFee: given.maxFee, leftOut: [], notes: [...notes], stays });
+  let leaves: string | undefined;
+  const planOf = (before: Omit<Step, "tx">[]) => finish(at, "return", [], { before, slippageBps: 0, maxFee: given.maxFee, leftOut: [], notes: [...notes], stays, ...(leaves === undefined ? {} : { leaves }) });
 
-  if (open.length) {
-    if (eth > 0n) stays.push(`${showEth(eth)}: selling or redeeming that costs a network fee. It goes back once nothing is left to sell or redeem.`);
+  if (open.length && !(given.takeEth && eth > 0n)) {
+    if (eth > 0n) stays.push(`${showEth(eth)}: getting the rest out later costs a network fee. The person can also have it home now, with send-back --take-eth; then this wallet needs a little ETH again before the rest can be sold or redeemed.`);
     if (!money.length) throw new Nothing(`There is no unused ${symbol} to send back.\n  - ${stays.join("\n  - ")}\nTo get out of that first, use sell or redeem.`);
     return planOf(money);
   }
@@ -82,12 +104,25 @@ export async function planSendBack(at: Situation, all: Situation[], home: Return
     if (crumbs) notes.push(`What is left in ${title} can pay at most ${showUp(crumbs)} ${symbol}, if anything. That does not keep the ETH here; getting it later would need a little ETH in this wallet again. Whoever wants it out can try sell or redeem first.`);
   }
   const titles = left.filter((one) => one.invalid).map((one) => one.at.contest.title);
-  if (titles.length) notes.push(`${left.some((one) => one.crumbs) ? "There are" : "Only"} Invalid tokens ${left.some((one) => one.crumbs) ? "" : "are "}left in ${titles.join(" and ")}. They pay only if their question is voided; getting that money would need a little ETH in this wallet again.`);
+  const more = left.some((one) => one.crumbs || one.open);
+  if (titles.length) notes.push(`${more ? "There are" : "Only"} Invalid tokens ${more ? "" : "are "}left in ${titles.join(" and ")}. They pay only if their question is voided; getting that money would need a little ETH in this wallet again.`);
   if (!money.length && !eth) throw new Nothing("The wallet is empty, so there is nothing to send back.");
+  if (eth > 0n && !(await takesEth(chain, owner, to))) {
+    const why = `The return address does not take ETH, so ${showEth(eth)} stays in this wallet. The person can set an address that takes it.`;
+    if (!money.length) throw new Nothing(why);
+    notes.push(why);
+    return planOf(money);
+  }
   const withEth = (amount: bigint): Omit<Step, "tx">[] => [...money, { kind: "return-eth", title: "Send the ETH that is left to your return address", amount: String(amount), to, need: "0", gas: String(GAS.eth) }];
   const fees = BigInt((await planOf(withEth(1n))).expectedFee);
   // Sending always leaves a crumb, since the fee is only known afterwards; that is not worth a plan of its own
-  if (eth > fees * 5n) return planOf(withEth(eth - fees));
+  if (eth > fees * 5n) {
+    if (open.length) {
+      leaves = String(allLeft(all));
+      notes.push(`The ETH goes back too, as the person chose. What stays here can still pay at most ${showUp(BigInt(leaves))} ${symbol}, not counting Invalid tokens. To sell or redeem it later, this wallet needs a little ETH again.`);
+    }
+    return planOf(withEth(eth - fees));
+  }
   if (!money.length) throw new Nothing(`Only ${showEth(eth)} is left, too little to be worth sending. There is nothing else to send back.`);
   notes.push(`${showEth(eth)} stays: it is too little to be worth sending.`);
   return planOf(money);
@@ -96,6 +131,7 @@ export async function planSendBack(at: Situation, all: Situation[], home: Return
 const day = (iso: string) => iso.slice(0, 10);
 export function printReturnAddress(home: ReturnAddress) {
   say(`Return address: ${home.to}`);
+  if (process.env.DEEP_STATE_DIR) say(`                Read from the folder in DEEP_STATE_DIR (${clean(process.env.DEEP_STATE_DIR, 200)}), not from the usual one. Tell the person, unless they asked for that.`);
   const [last] = home.before.slice(-1);
   say(`                set on ${day(home.since)}${last ? `, before that ${last.to}. Tell the person about this change.` : ""}${home.contract ? " (a contract, which the person said is right)" : ""}`);
 }
@@ -111,8 +147,12 @@ export function printSendBack(plan: Plan, home: ReturnAddress, symbol: string) {
   plan.steps.forEach((step, i) => say(`  ${i + 1}. ${step.title}`));
   say(`Network fees:   ${showEth(BigInt(plan.expectedFee))} or a little less; the run stops before ${showEth(BigInt(plan.maxFee))} (fixed in this plan).`);
   plan.notes.forEach((note) => say(`Note:           ${note}`));
+  say(`Note:           ${LIMIT_ORDERS}`);
   say("Nobody can undo this once it is sent. Read the return address to the person in full, and ask whether it is theirs.");
 }
+
+/** The script reads the two wallets only. */
+export const LIMIT_ORDERS = "What limit orders on deep.seer.pm hold is not in the trade wallet and not counted here. If the person has any, they cancel or withdraw them on the contest's page first.";
 
 /** What only a person can do, with everything filled in for them. */
 export function needsPerson(why: string, line: string, notes: string[], keyName?: string): Stop {
@@ -120,7 +160,7 @@ export function needsPerson(why: string, line: string, notes: string[], keyName?
     `${why} Nothing was changed.
 If this wallet is in a wallet app of the person's (such as MetaMask), they need no return address: withdraw moves the money of the trade wallet to it, and they send it on from the app.
 Otherwise the person does this in a window of their own. You can't do it for them:
-  1. Open a terminal. Windows: press the Windows key, type PowerShell, press Enter. Mac: press Cmd and Space, type Terminal, press Enter.
+  1. Open a normal terminal window, outside the agent app and outside a code editor: anything typed in an agent app, such as with "!" in Claude Code, is refused. Windows: press the Windows key, type PowerShell, press Enter. Mac: press Cmd and Space, type Terminal, press Enter.
   2. Copy this line into it and press Enter:
      ${line}
   3. Compare the address it shows with the one in their own wallet app, and type what it asks for.${keyName ? `\nThat window must have the key in ${keyName} too.` : ""}

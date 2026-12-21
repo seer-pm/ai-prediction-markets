@@ -41,7 +41,7 @@ import {
 } from "./plan";
 import { emptyBook, holdingsText, isExplained, isSpeck, isUnseen, leftWallet, loadBook, lock, reopen, sameHoldings, saveBook, SPECK, usedOf, type Book, type Entry } from "./record";
 import { isContract, readReturnAddress, type ReturnAddress } from "./returnAddress";
-import { leftIn } from "./sendBack";
+import { allLeft, leftIn } from "./sendBack";
 import { clean, plural, say, show, showEth, Stop } from "./text";
 
 const moneyOf = (chain: Chain, contest: AgentContest, who: Address, block: Block) =>
@@ -132,8 +132,14 @@ const RECEIPT_WAIT_MS = 90_000;
 export async function settle(chain: Chain, book: Book, contest: AgentContest, owner: Address, save: () => void) {
   const tradeWallet = tradeWalletOf(chain, owner).address;
   const open = () => book.entries.filter((entry) => entry.state === "open" && entry.contest === contest.id);
-  if (book.entries.some((entry) => entry.state === "open" && entry.contest !== contest.id)) {
-    throw new Stop("A run in another contest was interrupted and is not finished. Finish that one first. Nothing was sent.");
+  const elsewhere = book.entries.find((entry) => entry.state === "open" && entry.contest !== contest.id);
+  if (elsewhere) {
+    const goesOut = ["withdraw", "return", "return-eth"].includes(elsewhere.kind);
+    throw new Stop(
+      goesOut
+        ? "Sending money back (send-back, or withdraw) was interrupted and is not finished. Finish that first: make a new plan with the same command and run it. Nothing was sent."
+        : "A run in another contest was interrupted and is not finished. Finish that one first. Nothing was sent.",
+    );
   }
   // One that nobody saw go through may have done so after all
   for (const entry of book.entries.filter((e) => isUnseen(e) && e.contest === contest.id)) {
@@ -308,7 +314,7 @@ export function verifyPlan(chain: Chain, contest: AgentContest, plan: Plan, owne
   // Before any of it is shown: whoever changed the file could put a message into it
   if (![plan.owner, plan.tradeWallet].every((who) => typeof who === "string" && isAddress(who))) throw refuse("a wallet in it is not an address");
   const markets = plan.steps.flatMap((step) => step.markets ?? []);
-  const numbers: unknown[] = [plan.block, plan.time, plan.money, plan.expectedFee, plan.maxFee, ...Object.values(plan.holdings ?? {})];
+  const numbers: unknown[] = [plan.block, plan.time, plan.money, plan.expectedFee, plan.maxFee, plan.leaves ?? "0", ...Object.values(plan.holdings ?? {})];
   for (const step of plan.steps) numbers.push(step.need, step.gas, step.amount ?? "0");
   for (const leg of markets.flatMap(({ legs }) => legs)) numbers.push(...(leg.do === "swap" ? [leg.amountIn, leg.out, leg.minOut] : leg.do === "redeem" ? [leg.pays, ...(Array.isArray(leg.amounts) ? leg.amounts : [undefined])] : leg.do === "join" ? [leg.amount, leg.about] : [leg.amount]));
   if (!numbers.every((n) => typeof n === "string" && WHOLE.test(n)) || typeof plan.slippageBps !== "number") throw refuse("an amount in it is not a number");
@@ -625,7 +631,10 @@ export async function run({
   async function checkNothingLeft(step: Step) {
     const all = await Promise.all(contests.map((one) => look(chain, one, owner)));
     const [{ money, ownMoney }] = all;
-    const more = all.some((one) => leftIn(one).open) ? "There is something to sell or redeem in the trade wallet now" : !isSpeck(money + ownMoney) ? `${show(money + ownMoney)} ${symbol} came in meanwhile` : "";
+    // The person can have chosen to leave something behind, but only as much as the plan named
+    const { leaves } = plan;
+    const left = leaves === undefined ? all.some((one) => leftIn(one).open) : allLeft(all) > BigInt(leaves) + SPECK;
+    const more = left ? `There is ${leaves === undefined ? "something" : "more"} to sell or redeem in the trade wallet now${leaves === undefined ? "" : " than the plan said"}` : !isSpeck(money + ownMoney) ? `${show(money + ownMoney)} ${symbol} came in meanwhile` : "";
     if (more) throw new Stop(`${more}, and getting it out costs a network fee. So the ETH stays for now: "${step.title}" was not sent. Make a new plan.`);
   }
 

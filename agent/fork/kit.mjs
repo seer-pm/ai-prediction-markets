@@ -218,14 +218,27 @@ export async function startRelay(target) {
   return relay;
 }
 
+/**
+ * The script with its built-in public node replaced by one here, so that no test asks the real one.
+ * `stop` removes the copy.
+ */
+export function withPublicNode(url) {
+  const folder = mkdtempSync(join(tmpdir(), 'deep-agent-script-'));
+  const parts = readFileSync(SCRIPT, 'utf8').split('https://mainnet.optimism.io');
+  assert.ok(parts.length > 1, 'the address of the public node is where it was');
+  const script = join(folder, 'deep.mjs');
+  writeFileSync(script, parts.join(url));
+  return { script, stop: () => rmSync(folder, { recursive: true, force: true }) };
+}
+
 /** One person: a throwaway key, a folder for files, and a folder for the script's record. */
-export function person(rpcUrl) {
+export function person(rpcUrl, usual = SCRIPT) {
   const key = `0x${randomBytes(32).toString('hex')}`;
   const { address } = privateKeyToAccount(key);
   const folder = mkdtempSync(join(tmpdir(), 'deep-agent-'));
   const state = join(folder, 'state');
   /** Starts the script; `.done` gives { code, out, files }. Its output must never hold the key. */
-  const start = (args, { env = {}, rpc = rpcUrl, withKey = true, script = SCRIPT } = {}) => {
+  const start = (args, { env = {}, rpc = rpcUrl, withKey = true, script = usual } = {}) => {
     const child = spawn(process.execPath, [script, ...args], {
       cwd: folder,
       env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, TEMP: process.env.TEMP, DEEP_STATE_DIR: state, DEEP_RPC_URL: rpc, ...(withKey ? { MY_KEY: key } : {}), ...env },

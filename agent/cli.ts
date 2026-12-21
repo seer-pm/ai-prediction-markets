@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
 import type { ZcashRow } from "@/types";
@@ -18,9 +18,9 @@ import { planNestedRedeem, planNestedSell, planNestedTrade } from "./nested";
 import { printNestedMarkets, printNestedPlan, printNestedPositions } from "./nestedText";
 import { bookPath, isExplained, isUnseen, leftWallet, loadBook, lock, restate, saveBook, usedOf, type Book, type Lock } from "./record";
 import { legsOf, siteUrl, submitScore } from "./score";
-import { isContract, isUnused, readReturnAddress, saveReturnAddress, targetOf } from "./returnAddress";
+import { agentApp, isContract, readReturnAddress, saveReturnAddress, targetOf, wasUsed } from "./returnAddress";
 import { accountedFor, hasUnprovenTrade, look, returnAddressOf, run, settle } from "./send";
-import { needsPerson, planSendBack, printReturnAddress, printSendBack } from "./sendBack";
+import { LIMIT_ORDERS, needsPerson, planSendBack, printReturnAddress, printSendBack } from "./sendBack";
 import { clean, hide, looksLikeKey, Nothing, plural, readAmount, say, show, showEth, Stop, typed } from "./text";
 import { VERSION } from "./version";
 
@@ -39,11 +39,13 @@ Planning (writes a plan file with the unsigned transactions, sends nothing)
   sell <id> <wallet> [--project "<title or repository>"]
   redeem <id> <wallet>
   withdraw <id> <wallet> [--amount <sUSDS>]           from the trade wallet to the wallet
-  send-back <wallet>                                  everything unused to the return address: sUSDS, then the ETH left
+  send-back <wallet> [--take-eth]                     everything unused to the return address: sUSDS, then the ETH left.
+                                                      --take-eth: the ETH also when something stays in a contest
 
 The return address (the person's own wallet: send-back sends there and nowhere else)
   return-address <wallet>           which one it is
-  return-address 0x... <key>        sets it, while the wallet is unused; later only the person can, in a terminal
+  return-address 0x... <key>        sets it, while the wallet is unused; later only the person can, in a
+                                    terminal window of their own
 
 Sending (real money)
   run <plan.json> --confirm --limit <sUSDS> <key>     --limit only for a plan that trades
@@ -62,7 +64,7 @@ Other options
 
 /** Options with a value, and those without. Anything else is a mistake worth stopping for. */
 const WITH_VALUE = ["template", "limit", "address", "key-env", "key-file", "new-key-file", "project", "amount", "slippage", "max-fee", "already-spent", "out", "rpc-env", "return-to"];
-const ALONE = ["confirm", "no-return-address", "contract-ok"];
+const ALONE = ["confirm", "no-return-address", "contract-ok", "take-eth"];
 
 interface Args {
   command: string;
@@ -266,11 +268,19 @@ async function wallet(args: Args) {
     const target = returnTo ? await targetOf(chain, what, returnTo, { contractOk: !!contractOk }) : undefined;
     const key = generatePrivateKey();
     hide(key.slice(2));
+    try {
+      mkdirSync(dirname(resolve(file)), { recursive: true, mode: 0o700 });
+    } catch (error) {
+      throw new Stop(`No wallet was made: the folder ${dirname(resolve(file))} can't be made (${(error as NodeJS.ErrnoException).code}).`);
+    }
     writeNew(file, `${key}\n`, 0o600);
     args.options["key-file"] = file;
     say(`Made a new wallet. Its key is only in ${resolve(file)}: whoever has that file has the money, and without it the money is lost.\n`);
     if (target) {
-      printReturnAddress(await saveReturnAddress(chain.info.id, signerOf(args)!, target, undefined));
+      const saved = await saveReturnAddress(chain.info.id, signerOf(args)!, target, undefined).catch((error: Error) => {
+        throw new Stop(`${error.message}\nSo the new wallet has no return address yet. Before anybody sends money to it, set it: return-address ${target.to}${target.contract ? " --contract-ok" : ""} --key-file ${quoted(resolve(file))}`);
+      });
+      printReturnAddress(saved);
       target.notes.forEach((note) => say(`Note:           ${note}`));
       say("Read this address to the person in full before they send money, and ask whether it is theirs. The money goes back there and nowhere else. If it is wrong, set it again now: return-address <address>\n");
     }
@@ -381,6 +391,7 @@ function printPlan(plan: Plan, contest: AgentContest, tradeWalletExists: boolean
   say(`Network fees:  ${showEth(BigInt(plan.expectedFee))} or a little less, not part of the limit; the run stops before ${showEth(BigInt(plan.maxFee))} (fixed in this plan).`);
   if (plan.leftOut.length) say(`Left out:\n  - ${plan.leftOut.map((line) => clean(line, 240)).join("\n  - ")}`);
   plan.notes.forEach((note) => say(`Note:          ${note}`));
+  if (plan.kind === "withdraw") say(`Note:          ${LIMIT_ORDERS}`);
   if (plan.kind === "trade") say("All of this money can be lost. The numbers are yours; this script gives no advice.");
 }
 
@@ -475,7 +486,7 @@ async function sendBack(args: Args) {
   const all = await Promise.all(CONTESTS.filter((one) => one.chainId === chain.info.id).map((one) => look(chain, one, owner)));
   // Written down under the contest that most of the money left this wallet for, so that it counts as back there
   const at = byMoneyOut(chain.info.id, owner, all);
-  const plan = await planSendBack(at, all, home, { maxFee: options["max-fee"] === undefined ? undefined : readAmount(options["max-fee"], "--max-fee") });
+  const plan = await planSendBack(at, all, home, { takeEth: !!options["take-eth"], maxFee: options["max-fee"] === undefined ? undefined : readAmount(options["max-fee"], "--max-fee") });
   printSendBack(plan, home, at.contest.collateral.symbol);
   writePlan(args, plan);
 }
@@ -510,11 +521,15 @@ async function returnAddress(args: Args) {
     say("It is that already. Nothing was changed.");
     return;
   }
-  const atTerminal = !(await isUnused(chain, what, owner));
+  const used = await wasUsed(chain, what, owner);
+  const atTerminal = used !== "unused";
   if (atTerminal) {
-    if (!process.stdin.isTTY || !process.stdout.isTTY) {
+    const app = agentApp();
+    if (!process.stdin.isTTY || !process.stdout.isTTY || app) {
       const line = `${process.env.DEEP_STATE_DIR ? stateDirIs(resolve(process.env.DEEP_STATE_DIR)) : ""}node ${quoted(resolve(process.argv[1]))} return-address ${target.to}${target.contract ? " --contract-ok" : ""} ${options["key-env"] ? `--key-env ${options["key-env"]}` : `--key-file ${quoted(resolve(options["key-file"]))}`}`;
-      throw needsPerson(`This wallet has been used${home ? "" : saved ? ", and its return address can't be read" : " and has no return address"}, so only the person can set ${home ? "another" : "the"} return address.`, line, target.notes, options["key-env"]);
+      const why = used === "used" ? "This wallet has been used" : "It can't be checked now whether this wallet was used: a node gave no answer, or an old one. Trying again in a minute may help. Until then it counts as used";
+      const state = home ? "" : saved ? ", and its return address can't be read" : " and has no return address";
+      throw needsPerson(`${app && process.stdin.isTTY ? `${app} started this command, so it can't tell who is typing. ` : ""}${why}${state}, so only the person can set ${home ? "another" : "the"} return address.`, line, target.notes, options["key-env"]);
     }
     say(`This wallet:             ${owner}`);
     say(`Return address so far:   ${home?.to ?? "not known"}`);
@@ -614,6 +629,7 @@ function record(at: Situation) {
   const { chain, contest: what, owner } = at;
   const { symbol } = what.collateral;
   say(`\nIn the trade wallet: ${show(at.money)} ${symbol}. In your own wallet: ${show(at.ownMoney)} ${symbol}.`);
+  if (!isNested(what)) say(LIMIT_ORDERS);
   let book: Book;
   try {
     book = loadBook(chain.info.id, owner);
