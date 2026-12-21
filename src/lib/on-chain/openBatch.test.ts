@@ -92,3 +92,11 @@ it("still goes on with the new key when a provider that is past both permissions
   expect(wallet.grant).toHaveBeenCalledTimes(1);
   expect(notedBatch(EXECUTOR)).toBeUndefined();
 }, 20_000);
+
+it("goes on a week later, though another transaction of the retired key took the nonce back then", async () => {
+  // The batch never landed; the next run swept that key's gas, and its own permission was refused
+  played.txs = [{ nonce: 0, hash: hash(0x5eeb), block: 5200 }];
+  played.first.height = played.second.height = 5200 + 302_400;
+  await start();
+  expect(notedBatch(EXECUTOR)).toBeUndefined();
+});
