@@ -86,7 +86,8 @@ function readArgs(argv: string[]): Args {
   if (keyTyped(argv)) {
     throw new Stop("That looks like a private key on the command line. Other programs can see it there and it stays in the history. Put it in an environment variable or a file and give its name with --key-env or --key-file. If it is a real key, treat it as known to others.");
   }
-  const [command = "help", ...rest] = argv;
+  const [first = "help", ...rest] = argv;
+  const command = ["--help", "-h"].includes(first) ? "help" : first;
   const args: Args = { command, words: [], options: {} };
   for (let i = 0; i < rest.length; i++) {
     const match = /^--([a-z-]+)(?:=(.*))?$/s.exec(rest[i]);
@@ -287,7 +288,7 @@ async function wallet(args: Args) {
   }
   const missing = [
     ...(at.ownMoney + at.money > 0n ? [] : [`${what.collateral.symbol} (${what.collateral.address})`]),
-    ...(eth > 0n ? [] : ["a little ETH for network fees"]),
+    ...(eth >= 10n ** 13n ? [] : ["a little ETH for network fees"]),
   ];
   say(missing.length ? `\nTo take part, this wallet still needs ${missing.join(" and ")}, on ${chain.info.name}.` : `\nIt has both things it takes to take part: ${what.collateral.symbol}, and ETH for network fees.`);
   say("Use a separate wallet that holds only what you are ready to lose.");
@@ -369,7 +370,7 @@ function printPlan(plan: Plan, contest: AgentContest, tradeWalletExists: boolean
   } else if (plan.kind !== "withdraw") {
     const worth = Number(-cost) / 1e18 + lost;
     const less = swaps.length && worth > 0 ? lost / worth : 0;
-    say(`Comes back:    about ${show(-cost)} ${symbol}, into the trade wallet${swaps.length ? `: ${percent(less)} less than it is worth at today's prices` : ""}. Use withdraw to move it to your own wallet.`);
+    say(`Comes back:    about ${show(-cost)} ${symbol}, into the trade wallet${swaps.length ? `: ${percent(less)} less than it is worth at today's prices` : ""}. From there, send-back sends it to your return address, or withdraw to this wallet.`);
     if (less > 0.1) say("Note:          this sale gives far less than today's value, because it is big for its market.");
   }
   if (swaps.length) say(`Trading cost:  about ${lost.toFixed(4)} ${symbol} in pool fees and price movement (part of the figure above).`);
@@ -509,10 +510,11 @@ async function returnAddress(args: Args) {
     say("It is that already. Nothing was changed.");
     return;
   }
-  if (!(await isUnused(chain, what, owner))) {
+  const atTerminal = !(await isUnused(chain, what, owner));
+  if (atTerminal) {
     if (!process.stdin.isTTY || !process.stdout.isTTY) {
-      const line = `node ${quoted(resolve(process.argv[1]))} return-address ${target.to}${target.contract ? " --contract-ok" : ""} ${options["key-env"] ? `--key-env ${options["key-env"]}` : `--key-file ${quoted(resolve(options["key-file"]))}`}`;
-      throw needsPerson(`This wallet has been used${home ? "" : saved ? ", and its return address can't be read" : " and has no return address"}, so only the person can set ${home ? "another" : "the"} return address.`, line, [...(options["key-env"] ? [options["key-env"]] : []), ...(process.env.DEEP_STATE_DIR ? ["DEEP_STATE_DIR"] : [])]);
+      const line = `${process.env.DEEP_STATE_DIR ? stateDirIs(resolve(process.env.DEEP_STATE_DIR)) : ""}node ${quoted(resolve(process.argv[1]))} return-address ${target.to}${target.contract ? " --contract-ok" : ""} ${options["key-env"] ? `--key-env ${options["key-env"]}` : `--key-file ${quoted(resolve(options["key-file"]))}`}`;
+      throw needsPerson(`This wallet has been used${home ? "" : saved ? ", and its return address can't be read" : " and has no return address"}, so only the person can set ${home ? "another" : "the"} return address.`, line, target.notes, options["key-env"]);
     }
     say(`This wallet:             ${owner}`);
     say(`Return address so far:   ${home?.to ?? "not known"}`);
@@ -524,11 +526,18 @@ async function returnAddress(args: Args) {
     reader.close();
     if (answer.trim().toLowerCase() !== target.to.slice(-6).toLowerCase()) throw new Stop("That is not the end of the new address. Nothing was changed.");
   }
-  printReturnAddress(await saveReturnAddress(chain.info.id, signer, target, home));
+  const now = await saveReturnAddress(chain.info.id, signer, target, home);
+  if (atTerminal) {
+    say(`\nReturn address: ${now.to}\nDone. Close this window and tell your agent that the return address is set. Money from this wallet goes back there and nowhere else.`);
+    return;
+  }
+  printReturnAddress(now);
   target.notes.forEach((note) => say(`Note:           ${note}`));
   say("Money from this wallet goes back there and nowhere else. Read it to the person in full, and ask whether it is theirs.");
 }
 const quoted = (path: string) => `"${path}"`;
+/** For the one line that a person copies into a terminal: where this run found the record. */
+const stateDirIs = (path: string) => (process.platform === "win32" ? `$env:DEEP_STATE_DIR=${quoted(path)}; ` : `DEEP_STATE_DIR=${quoted(path)} `);
 
 interface Lost {
   ok: false;

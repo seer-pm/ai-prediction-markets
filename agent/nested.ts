@@ -26,7 +26,7 @@ import {
   type PlannedMarket,
   type Situation,
 } from "./plan";
-import { clean, Nothing, plural, show, Stop } from "./text";
+import { clean, Nothing, plural, show, showUp, Stop } from "./text";
 
 /**
  * Round 3's contest: sUSDS turns into bundle tokens, those into a token of each repository, and those
@@ -223,7 +223,7 @@ function whatStays({ top, joined, topTokens, back }: ReturnType<typeof joinUp>):
     const fewest = tokens.slice(0, -1).reduce((a, t, i) => (t.about < tokens[a].about ? i : a), 0);
     const why = tokens[tokens.length - 1].about < tokens[fewest].about
       ? `the trade wallet has only ${show(tokens[tokens.length - 1].about, 2)} of its Invalid token`
-      : tokens[fewest].about < DUST ? `there is no ${bundle.names[fewest]} token` : `${bundle.names[fewest]} has the fewest, ${show(tokens[fewest].about, 2)}`;
+      : tokens[fewest].about < DUST ? `there is no ${bundle.names[fewest]} token` : `${bundle.names[fewest]} has the fewest after this sale: ${show(tokens[fewest].about, 2)}, with what was there before`;
     lines.push(`${amounts} tokens of ${left.length === tokens.length - 1 ? "each of the" : "each of"} ${repositories(left.length)} in ${bundle.title}. The bundle only turns back whole, with one token of every repository in it, and ${why}.`);
   }
   const over = topTokens.slice(0, -1).map(({ about }, b) => ({ name: top.names[b], left: above(about, back.about), about })).filter((t) => t.left >= DUST);
@@ -265,7 +265,7 @@ export async function planNestedSell(at: Situation, given: { only?: Market[]; sl
     sum(sale.legs.map((leg) => (leg.do === "merge" ? BigInt(leg.amount) : leg.do === "swap" ? BigInt(atLeast ? leg.minOut : leg.out) : 0n)));
   const leftOut = [...new Set(failed.map(({ row }) => `${row.repo}: no pool takes what you hold`))];
   const invalid = sum(chosen.map((market, i) => heldIn(market)[2] - (merges.find((m) => m.marketId === chosen[i].id)?.amount ?? 0n)));
-  const invalidNote = `${show(invalid, 2)} Invalid tokens of ${repositories(chosen.length)}: nobody buys them. They pay only if their question is voided.`;
+  const invalidNote = `${show(invalid, 2)} Invalid tokens of ${repositories(chosen.length)}: nobody buys them. They pay only if their question is voided, and then in the repository's own token.`;
 
   if (given.only) {
     if (!sales.length) {
@@ -303,6 +303,9 @@ export async function planNestedSell(at: Situation, given: { only?: Market[]; sl
     if (stays.length) throw new Nothing(`There is nothing to sell, and what is there cannot turn back into ${contest.collateral.symbol} now:\n  - ${stays.join("\n  - ")}\nIt pays, if it does, once the contest has its results.`);
     throw new Nothing(notes[0] ?? (held.length ? "What the trade wallet holds there is too little to sell, or only Invalid tokens, which nobody buys." : "The trade wallet holds no tokens there, so there is nothing to sell."));
   }
+  // After the results each level is shared out between its tokens, so no more than its largest rest
+  const rest = most(joining.topTokens.slice(0, -1).map(({ about }, b) => above(about, joining.back.about) + most(joining.joined[b].tokens.slice(0, -1).map((t) => above(t.about, joining.joined[b].joins.about)))));
+  if (stays.length) stays.push(`All of that together can pay at most ${showUp(rest)} ${contest.collateral.symbol} after the results, and maybe nothing.`);
   if (invalid >= DUST) stays.push(invalidNote);
   return finish(at, "sell", phases, {
     slippageBps: given.slippageBps,
@@ -317,21 +320,29 @@ export async function planNestedSell(at: Situation, given: { only?: Market[]; sl
 /** More outcomes than this in one redeeming would pass the chain's limit for a transaction. */
 const REDEEM_AT_ONCE = 30;
 
+/** Whether a token is certain to pay nothing, by the results that are there, on its own level or above. */
+export function paysNothing({ contest, markets }: Pick<Situation, "contest" | "markets">) {
+  const levels = levelsOf(contest);
+  const byId = new Map(markets.map((market) => [market.id.toLowerCase(), market]));
+  const isWorthless = (token: string): boolean => {
+    if (!levels) return false;
+    for (const splitter of [levels.top, ...levels.bundles]) {
+      const slot = splitter.tokens.indexOf(token as Address);
+      if (slot < 0) continue;
+      const market = byId.get(splitter.id)!;
+      return (market.resolved && market.payouts[slot] === 0n) || (splitter !== levels.top && isWorthless(moneyOf(contest, splitter.id)));
+    }
+    return false;
+  };
+  return isWorthless;
+}
+
 /** Turns what has a result into what it pays, level by level. Tokens that pay nothing are left alone. */
 export async function planNestedRedeem(at: Situation, given: { maxFee?: bigint }): Promise<Plan> {
   const held: Record<string, bigint> = { ...at.holdings };
   const byId = new Map(at.markets.map((market) => [market.id.toLowerCase(), market]));
-  const { top, bundles } = levelsOf(at.contest)!;
-  /** What a token pays by the results that are there: 0n only if it is certain to pay nothing. */
-  const isWorthless = (token: string): boolean => {
-    for (const splitter of [top, ...bundles]) {
-      const slot = splitter.tokens.indexOf(token as Address);
-      if (slot < 0) continue;
-      const market = byId.get(splitter.id)!;
-      return (market.resolved && market.payouts[slot] === 0n) || (splitter !== top && isWorthless(moneyOf(at.contest, splitter.id)));
-    }
-    return false;
-  };
+  const { top } = levelsOf(at.contest)!;
+  const isWorthless = paysNothing(at);
   const redeem = (market: Market): PlannedMarket[] => {
     const money = moneyOf(at.contest, market.id).toLowerCase();
     const total = sum(market.payouts);

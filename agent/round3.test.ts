@@ -13,6 +13,8 @@ import { historyTime } from "./history";
 import { joinUp } from "./nested";
 import { collateralNeed, DUST, type PlannedMarket, type Situation } from "./plan";
 import { legsOf } from "./score";
+import { atStake } from "./nestedText";
+import { leftIn } from "./sendBack";
 
 const contest = CONTESTS.find(({ id }) => id === "round3")!;
 const zcash = CONTESTS.find(({ id }) => id === "zcash-q4")!;
@@ -135,4 +137,60 @@ describe("joining upwards", () => {
 it("says how long reading the chain's history takes", () => {
   const time = (blocks: number) => historyTime({ info: CHAINS[10] } as unknown as Chain, BigInt(blocks));
   expect([time(20_000), time(1_050_000), time(3_500_000)]).toEqual(["about a minute", "about a minute", "about 2 minutes"]);
+});
+
+it("says what the trades win and lose against holding each repository's own token", () => {
+  const e18 = (n: number) => String(BigInt(Math.round(n * 1e6)) * 10n ** 12n);
+  const swap = (action: "buy" | "sell", side: "UP" | "DOWN", amountIn: number, out: number) => ({ do: "swap" as const, action, side, amountIn: e18(amountIn), out: e18(out), minOut: "0", fee: 0, priceBefore: 0, priceAfter: 0 });
+  const market = (probability: number, legs: PlannedMarket["legs"]): PlannedMarket => ({ market: top.id, number: 1, project: "", probability, tokens: [], legs });
+  // 10 sets, the 10 Down sold for 2, 2.5 Up bought with that: 12.5 Up for 10. At 0.9 they are worth 11.25; at 0 nothing
+  const up = market(0.9, [{ do: "mint", amount: e18(10) }, swap("sell", "DOWN", 10, 2), swap("buy", "UP", 2, 2.5)]);
+  // 8 Down bought for 4: at a score of 0.25 they are worth 6; at 1 nothing
+  const down = market(0.25, [swap("buy", "DOWN", 4, 8)]);
+  const both = atStake([up, down], 10);
+  expect(both.right).toBeCloseTo((1.25 + 2) / 10, 9);
+  expect(both.worst).toBeCloseTo((-10 - 4) / 10, 9);
+  expect(atStake([market(0.5, [])], 10)).toEqual({ right: 0, worst: 0 });
+});
+
+describe("what is still in the contest, for sending the ETH back", () => {
+  const repo = ORIGINALITY_R3_V3_MARKETS[0].address.toLowerCase();
+  const TOKENS = ["0xd0", "0xd1", "0xd2"];
+  const ONE = 10n ** 18n;
+  const left = (held: number, { invalidOf, more, ...changes }: { invalidOf?: number; more?: Record<string, bigint>; own?: bigint[]; bundle?: bigint[]; top?: bigint[] } = {}) => {
+    const market = (id: string, tokens: string[], payouts?: bigint[]) => ({ id, tokens, payouts: payouts ?? tokens.map(() => 0n), resolved: !!payouts }) as unknown as Market;
+    const markets = [market(repo, TOKENS, changes.own), ...bundles.map((b, i) => market(b.id, b.tokens, i === 0 ? changes.bundle : undefined)), market(top.id, top.tokens, changes.top)];
+    return leftIn({ contest, markets, holdings: { [TOKENS[held]]: 2n * ONE, ...(invalidOf ? { [bundles[0].tokens.at(-1)!]: ONE } : {}), ...more } } as unknown as Situation);
+  };
+  const paysOnly = (n: number, slot: number) => Array.from({ length: n }, (_, i) => (i === slot ? 1n : 0n));
+  const { slot } = ORIGINALITY_R3_V3_MARKETS[0];
+
+  it("Up or Down can still be sold or pay; Invalid alone can't be sold", () => {
+    expect([left(0), left(1)]).toEqual([{ open: 1, invalid: false, crumbs: 0n }, { open: 1, invalid: false, crumbs: 0n }]);
+    expect([left(2), left(2, { invalidOf: 1 })]).toEqual([{ open: 0, invalid: true, crumbs: 0n }, { open: 0, invalid: true, crumbs: 0n }]);
+  });
+  it("with a result, only what is paid counts", () => {
+    expect(left(1, { own: paysOnly(3, 1) })).toEqual({ open: 1, invalid: false, crumbs: 0n });
+    expect(left(0, { own: paysOnly(3, 1) })).toEqual({ open: 0, invalid: false, crumbs: 0n });
+    expect(left(2, { own: paysOnly(3, 2) })).toEqual({ open: 1, invalid: false, crumbs: 0n });
+  });
+  it("a repository that is certain to be paid nothing is not waited for, on either level", () => {
+    const n = bundles[0].tokens.length;
+    expect(left(1, { bundle: paysOnly(n, slot) }).open).toBe(1);
+    expect(left(1, { bundle: paysOnly(n, slot ? 0 : 1) })).toEqual({ open: 0, invalid: false, crumbs: 0n });
+    expect(left(1, { top: paysOnly(4, 0) }).open).toBe(1);
+    expect(left(1, { top: paysOnly(4, 1) })).toEqual({ open: 0, invalid: false, crumbs: 0n });
+  });
+  it("counts what it can pay at the very most, level by level; under one sUSDS it is crumbs", () => {
+    const [a, b] = bundles;
+    // 2 of Up; as much again in the repository's own token and in its bundle's: at most 2 + 2 + 2
+    const held = (up: bigint, own: bigint, bundle: bigint, other: bigint) => ({ [TOKENS[0]]: 0n, [TOKENS[1]]: up, [a.tokens[slot]]: own, [top.tokens[0]]: bundle, [b.tokens[3]]: other });
+    expect(left(0, { more: held(ONE / 4n, ONE / 4n, ONE / 4n, 0n) })).toEqual({ open: 0, invalid: false, crumbs: (ONE * 3n) / 4n });
+    // Another bundle's tokens do not come on top: the bundles share what is paid
+    expect(left(0, { more: held(ONE / 4n, ONE / 4n, ONE / 4n, ONE / 2n) }).crumbs).toBe((ONE * 3n) / 4n);
+    expect(left(0, { more: held(ONE / 2n, ONE / 4n, ONE / 4n, 0n) })).toMatchObject({ crumbs: 0n, open: 3 });
+    // With a result it is worth what was paid: a third of its bundle's token
+    const third = a.tokens.map((_, i) => (i === slot ? 1n : i === 5 ? 2n : 0n));
+    expect(left(0, { more: held(ONE, 0n, 0n, 0n), bundle: third }).crumbs).toBe(ONE / 3n);
+  });
 });

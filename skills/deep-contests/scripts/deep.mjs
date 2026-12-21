@@ -34669,6 +34669,7 @@ function typed(amount) {
   const step = 10n ** 12n;
   return formatUnits((amount + step - 1n) / step * step, 18);
 }
+var showUp = (amount) => show(amount + 10n ** 16n - 1n, 2);
 var showEth = (amount) => `${show(amount, 8)} ETH`;
 function readAmount(text, flag, decimals = 18) {
   if (!text || !/^\d+(\.\d+)?$/.test(text)) {
@@ -37423,7 +37424,7 @@ function whatStays({ top, joined, topTokens, back }) {
     const [low2, high] = [least(left.map((t) => t.left)), most(left.map((t) => t.left))];
     const amounts = show(low2, 2) === show(high, 2) ? show(high, 2) : `${show(low2, 2)} to ${show(high, 2)}`;
     const fewest = tokens.slice(0, -1).reduce((a, t, i) => t.about < tokens[a].about ? i : a, 0);
-    const why = tokens[tokens.length - 1].about < tokens[fewest].about ? `the trade wallet has only ${show(tokens[tokens.length - 1].about, 2)} of its Invalid token` : tokens[fewest].about < DUST ? `there is no ${bundle.names[fewest]} token` : `${bundle.names[fewest]} has the fewest, ${show(tokens[fewest].about, 2)}`;
+    const why = tokens[tokens.length - 1].about < tokens[fewest].about ? `the trade wallet has only ${show(tokens[tokens.length - 1].about, 2)} of its Invalid token` : tokens[fewest].about < DUST ? `there is no ${bundle.names[fewest]} token` : `${bundle.names[fewest]} has the fewest after this sale: ${show(tokens[fewest].about, 2)}, with what was there before`;
     lines.push(`${amounts} tokens of ${left.length === tokens.length - 1 ? "each of the" : "each of"} ${repositories2(left.length)} in ${bundle.title}. The bundle only turns back whole, with one token of every repository in it, and ${why}.`);
   }
   const over = topTokens.slice(0, -1).map(({ about }, b) => ({ name: top.names[b], left: above(about, back.about), about })).filter((t) => t.left >= DUST);
@@ -37459,7 +37460,7 @@ async function planNestedSell(at, given) {
   const gives = (sale2, atLeast) => sum(sale2.legs.map((leg) => leg.do === "merge" ? BigInt(leg.amount) : leg.do === "swap" ? BigInt(atLeast ? leg.minOut : leg.out) : 0n));
   const leftOut = [...new Set(failed.map(({ row }) => `${row.repo}: no pool takes what you hold`))];
   const invalid = sum(chosen.map((market, i) => heldIn(market)[2] - (merges.find((m) => m.marketId === chosen[i].id)?.amount ?? 0n)));
-  const invalidNote = `${show(invalid, 2)} Invalid tokens of ${repositories2(chosen.length)}: nobody buys them. They pay only if their question is voided.`;
+  const invalidNote = `${show(invalid, 2)} Invalid tokens of ${repositories2(chosen.length)}: nobody buys them. They pay only if their question is voided, and then in the repository's own token.`;
   if (given.only) {
     if (!sales.length) {
       if (leftOut.length) throw new Stop(`Nothing can be sold now.
@@ -37499,6 +37500,8 @@ async function planNestedSell(at, given) {
 It pays, if it does, once the contest has its results.`);
     throw new Nothing(notes[0] ?? (held.length ? "What the trade wallet holds there is too little to sell, or only Invalid tokens, which nobody buys." : "The trade wallet holds no tokens there, so there is nothing to sell."));
   }
+  const rest = most(joining.topTokens.slice(0, -1).map(({ about }, b) => above(about, joining.back.about) + most(joining.joined[b].tokens.slice(0, -1).map((t) => above(t.about, joining.joined[b].joins.about)))));
+  if (stays.length) stays.push(`All of that together can pay at most ${showUp(rest)} ${contest2.collateral.symbol} after the results, and maybe nothing.`);
   if (invalid >= DUST) stays.push(invalidNote);
   return finish(at, "sell", phases, {
     slippageBps: given.slippageBps,
@@ -37510,19 +37513,26 @@ It pays, if it does, once the contest has its results.`);
   });
 }
 var REDEEM_AT_ONCE = 30;
-async function planNestedRedeem(at, given) {
-  const held = { ...at.holdings };
-  const byId = new Map(at.markets.map((market) => [market.id.toLowerCase(), market]));
-  const { top, bundles } = levelsOf(at.contest);
+function paysNothing({ contest: contest2, markets }) {
+  const levels = levelsOf(contest2);
+  const byId = new Map(markets.map((market) => [market.id.toLowerCase(), market]));
   const isWorthless = (token) => {
-    for (const splitter of [top, ...bundles]) {
+    if (!levels) return false;
+    for (const splitter of [levels.top, ...levels.bundles]) {
       const slot = splitter.tokens.indexOf(token);
       if (slot < 0) continue;
       const market = byId.get(splitter.id);
-      return market.resolved && market.payouts[slot] === 0n || splitter !== top && isWorthless(moneyOf(at.contest, splitter.id));
+      return market.resolved && market.payouts[slot] === 0n || splitter !== levels.top && isWorthless(moneyOf(contest2, splitter.id));
     }
     return false;
   };
+  return isWorthless;
+}
+async function planNestedRedeem(at, given) {
+  const held = { ...at.holdings };
+  const byId = new Map(at.markets.map((market) => [market.id.toLowerCase(), market]));
+  const { top } = levelsOf(at.contest);
+  const isWorthless = paysNothing(at);
   const redeem = (market) => {
     const money = moneyOf(at.contest, market.id).toLowerCase();
     const total = sum(market.payouts);
@@ -37619,6 +37629,24 @@ function resultOf(market, held, contest2) {
   const bet = above2(up, down) > SMALL ? "better the higher the score" : above2(down, up) > SMALL ? "better the lower the score" : "the same at every score";
   return `you then hold ${parts.join(" + ") || "no Up or Down"} (${bet})${own > SMALL ? `, and ${show(own, 2)} of its tokens unused` : ""}`;
 }
+function atStake(markets, repositories3) {
+  const total = { right: 0, worst: 0 };
+  for (const market of markets) {
+    let [up, down] = [0n, 0n];
+    for (const leg of market.legs) {
+      if (leg.do === "mint") [up, down] = [up + BigInt(leg.amount), down + BigInt(leg.amount)];
+      if (leg.do !== "swap") continue;
+      const change = leg.action === "buy" ? BigInt(leg.out) : -BigInt(leg.amountIn);
+      if (leg.side === "UP") up += change;
+      else down += change;
+    }
+    const [u, d, paid] = [up, down, costOf(market)].map((amount) => Number(amount) / 1e18);
+    const at = (score2) => (u * score2 + d * (1 - score2) - paid) / repositories3;
+    total.right += at(market.probability);
+    total.worst += Math.min(at(0), at(1));
+  }
+  return total;
+}
 function printNestedPlan(plan, contest2, tradeWalletExists, closing2) {
   const { symbol } = contest2.collateral;
   const everything = plan.steps.flatMap((step) => step.markets ?? []);
@@ -37626,7 +37654,7 @@ function printNestedPlan(plan, contest2, tradeWalletExists, closing2) {
   const held = heldAfter(plan, contest2);
   say(`PLAN ${plan.id.slice(0, 8)}: ${plan.kind} in ${contest2.title}. Nothing has been sent.`);
   say(`Wallet ${plan.owner}, trade wallet ${plan.tradeWallet}${tradeWalletExists ? "" : " (made by this plan)"}.`);
-  if (plan.kind === "trade") say(`The contest closes ${closing2}.`);
+  if (plan.kind === "trade") say(`For this script the contest closes ${closing2}.`);
   if (markets.length) say("\nEach repository trades in its own token, so the amounts below are not dollars.");
   byBundle(markets, ({ market }) => market, (market) => {
     say(`  ${String(market.number).padStart(2)}. ${clean2(market.project)}${market.probability === void 0 ? "" : `  [your number ${percent(market.probability)}]`}`);
@@ -37649,16 +37677,20 @@ Transactions: ${plan.steps.length}`);
     say(`Goes in:       ${show(goesIn)} ${symbol}, and that is the most it can take.${goesIn ? ` It is turned into the bundles once, and gives every repository in an opened bundle ${show(goesIn, 2)} of its own token to trade with.` : " It trades with tokens you hold already."}${goesIn < above2(BigInt(plan.limit), BigInt(plan.used)) * 99n / 100n ? " Your numbers need no more than that." : ""}`);
     say(`Limit:         ${show(BigInt(plan.limit))} ${symbol} for this contest in all; ${show(BigInt(plan.used))} used before this plan.`);
     say(`Trading cost:  ${cost}.`);
-    say(`What it pays:  after the results, if N repositories are evaluated, each token of one of them pays 1/N ${symbol}, shared between its Up and Down by the score. Tokens of a repository that is not evaluated pay nothing. So one repository moves your result by a small part of what went in.`);
+    say(`What it pays:  after the results, if N repositories are evaluated, each token of one of them pays 1/N ${symbol}, shared between its Up and Down by the score. Tokens of a repository that is not evaluated pay nothing.`);
+    const all = levelsOf(contest2).bundles.reduce((n2, { tokens }) => n2 + tokens.length - 1, 0);
+    const { right, worst } = atStake(markets, all);
+    const about = (n2) => `${Math.abs(n2) < 0.01 ? "less than 0.01" : `about ${Math.abs(n2).toFixed(2)}`} ${symbol}`;
+    say(`On your numbers: if all ${all} repositories are evaluated, these trades win ${about(Math.max(right, 0))} in all if every number is exactly right, and lose ${about(worst)} if every score ends at its wrong end (0% or 100%). The rest of what goes in is spread over all repositories, whatever your numbers are. With fewer evaluated, each of those counts for more.`);
     say(`Getting out:   sell turns it back into ${symbol} only as far as you hold tokens of every repository in all three bundles, so the one with the fewest decides. Prices may be worse then.`);
   } else if (plan.back) {
     const [least2, about] = [BigInt(plan.back.least), BigInt(plan.back.about)];
-    say(`Comes back now: ${about ? `about ${show(about)} ${symbol}${least2 < about ? ` (at least ${show(least2)})` : ""}, into the trade wallet. Use withdraw to move it to your own wallet.` : `no ${symbol}.`}`);
+    say(`Comes back now: ${about ? `about ${show(about)} ${symbol}${least2 < about ? ` (at least ${show(least2)})` : ""}, into the trade wallet. From there, send-back sends it to your return address, or withdraw to this wallet.` : `no ${symbol}.`}`);
     if (plan.stays?.length) say(`Stays:
   - ${plan.stays.map((line) => clean2(line, 600)).join("\n  - ")}
   What stays is not money yet. It pays, if it does, once the contest has its results: use redeem then.`);
     else if (plan.kind === "sell") say("Stays:          nothing.");
-    if (swaps.length) say(`Trading cost:  ${cost}.`);
+    if (swaps.length) say(`Trading cost:  ${cost}. It is taken off already in what comes back.`);
   }
   say(`Network fees:  ${showEth(BigInt(plan.expectedFee))} or a little less, not part of the limit; the run stops before ${showEth(BigInt(plan.maxFee))} (fixed in this plan).`);
   if (plan.leftOut.length) say(`Left out:
@@ -37694,7 +37726,8 @@ async function printNestedPositions(at) {
   });
   const idle = bundles.flatMap((bundle) => {
     const amounts = bundle.tokens.slice(0, -1).map(holding).filter((amount) => amount > SMALL);
-    return amounts.length ? [`${bundle.title}: tokens of ${repositories2(amounts.length)}, ${show(amounts.reduce((a, b) => b < a ? b : a), 2)} to ${show(amounts.reduce((a, b) => b > a ? b : a), 2)} of each`] : [];
+    const [low2, high] = [amounts.reduce((a, b) => b < a ? b : a, amounts[0]), amounts.reduce((a, b) => b > a ? b : a, 0n)].map((amount) => show(amount ?? 0n, 2));
+    return amounts.length ? [`${bundle.title}: tokens of ${repositories2(amounts.length)}, ${low2 === high ? "" : `${low2} to `}${high} of each`] : [];
   });
   const whole = top.tokens.slice(0, -1).flatMap((token, b) => holding(token) > SMALL ? [`${show(holding(token))} ${top.names[b]}`] : []);
   if (dead.length) say(`  ${live.length ? "Besides, " : ""}Invalid or losing tokens of ${repositories2(dead.length)}, ${show(dead.flatMap(({ tokens }) => tokens.map(holding)).reduce((a, b) => a + b, 0n), 2)} in all. Nobody buys those; Invalid tokens pay only if their question is voided.`);
@@ -38106,10 +38139,31 @@ function historyTime(chain, blocks) {
 var usedBy = (moves) => runningTotal(0n, moves.trades.map(({ cost }) => cost));
 
 // agent/sendBack.ts
-function leftIn({ markets, holdings }) {
+function atMost({ contest: contest2, markets, holdings }) {
+  const paidInto = /* @__PURE__ */ new Map();
+  for (const market of markets) {
+    const money = moneyOf(contest2, market.id).toLowerCase();
+    paidInto.set(money, [...paidInto.get(money) ?? [], market]);
+  }
+  const payable = (token) => (paidInto.get(token) ?? []).reduce((sum2, market) => {
+    const each = market.tokens.map((held) => (holdings[held] ?? 0n) + payable(held));
+    const total = market.payouts.reduce((a, b) => a + b, 0n);
+    if (market.resolved && total) return sum2 + each.reduce((a, held, i) => a + held * market.payouts[i] / total, 0n);
+    return sum2 + each.slice(0, -1).reduce((a, b) => b > a ? b : a, 0n);
+  }, 0n);
+  return payable(contest2.collateral.address.toLowerCase());
+}
+var SMALL2 = 10n ** 18n;
+function leftIn(at) {
+  const { contest: contest2, markets: all, holdings } = at;
+  const isWorthless = paysNothing(at);
+  const markets = all.filter((market) => !isWorthless(moneyOf(contest2, market.id).toLowerCase()));
   const has = (market, wanted) => market.tokens.some((token, i) => (holdings[token] ?? 0n) >= DUST && wanted(i));
+  const open = markets.filter((market) => has(market, (i) => market.resolved ? market.payouts[i] > 0n : i < market.tokens.length - 1)).length;
+  const most2 = atMost(at);
   return {
-    open: markets.filter((market) => has(market, (i) => market.resolved ? market.payouts[i] > 0n : i < market.tokens.length - 1)).length,
+    open: most2 < SMALL2 ? 0 : open,
+    crumbs: most2 < SMALL2 && open ? most2 : 0n,
     invalid: markets.some((market) => !market.resolved && has(market, (i) => i === market.tokens.length - 1))
   };
 }
@@ -38136,8 +38190,11 @@ async function planSendBack(at, all, home, given) {
 To get out of that first, use sell or redeem.`);
     return planOf(money);
   }
+  for (const { at: { contest: { title } }, crumbs } of left) {
+    if (crumbs) notes.push(`What is left in ${title} can pay at most ${showUp(crumbs)} ${symbol}, if anything. That does not keep the ETH here; getting it later would need a little ETH in this wallet again. Whoever wants it out can try sell or redeem first.`);
+  }
   const titles = left.filter((one) => one.invalid).map((one) => one.at.contest.title);
-  if (titles.length) notes.push(`Only Invalid tokens are left in ${titles.join(" and ")}. They pay only if their question is voided; getting that money would need a little ETH in this wallet again.`);
+  if (titles.length) notes.push(`${left.some((one) => one.crumbs) ? "There are" : "Only"} Invalid tokens ${left.some((one) => one.crumbs) ? "" : "are "}left in ${titles.join(" and ")}. They pay only if their question is voided; getting that money would need a little ETH in this wallet again.`);
   if (!money.length && !eth) throw new Nothing("The wallet is empty, so there is nothing to send back.");
   const withEth = (amount) => [...money, { kind: "return-eth", title: "Send the ETH that is left to your return address", amount: String(amount), to, need: "0", gas: String(GAS.eth) }];
   const fees = BigInt((await planOf(withEth(1n))).expectedFee);
@@ -38167,7 +38224,7 @@ Transactions: ${plan.steps.length}`);
   plan.notes.forEach((note) => say(`Note:           ${note}`));
   say("Nobody can undo this once it is sent. Read the return address to the person in full, and ask whether it is theirs.");
 }
-function needsPerson(why, line, env) {
+function needsPerson(why, line, notes, keyName) {
   return new Stop(
     `${why} Nothing was changed.
 If this wallet is in a wallet app of the person's (such as MetaMask), they need no return address: withdraw moves the money of the trade wallet to it, and they send it on from the app.
@@ -38175,8 +38232,10 @@ Otherwise the person does this in a window of their own. You can't do it for the
   1. Open a terminal. Windows: press the Windows key, type PowerShell, press Enter. Mac: press Cmd and Space, type Terminal, press Enter.
   2. Copy this line into it and press Enter:
      ${line}
-  3. Compare the address it shows with the one in their own wallet app, and type what it asks for.${env.length ? `
-That window must know ${env.join(" and ")} too.` : ""}`
+  3. Compare the address it shows with the one in their own wallet app, and type what it asks for.${keyName ? `
+That window must have the key in ${keyName} too.` : ""}
+${notes.map((note) => `Note: ${note}`).join("\n")}
+If somebody else gave the person this address or asked for the change, they should stop here. They can also leave the return address as it is and send the money on from there.`
   );
 }
 
@@ -38838,7 +38897,7 @@ Make a new plan for the rest.`);
 }
 
 // agent/version.ts
-var VERSION = "0.1.0";
+var VERSION = "0.2.0";
 
 // agent/cli.ts
 var HELP = `deep ${VERSION}: take part in a prediction contest on deep.seer.pm from the command line.
@@ -38892,7 +38951,8 @@ function readArgs(argv) {
   if (keyTyped(argv)) {
     throw new Stop("That looks like a private key on the command line. Other programs can see it there and it stays in the history. Put it in an environment variable or a file and give its name with --key-env or --key-file. If it is a real key, treat it as known to others.");
   }
-  const [command = "help", ...rest] = argv;
+  const [first = "help", ...rest] = argv;
+  const command = ["--help", "-h"].includes(first) ? "help" : first;
   const args = { command, words: [], options: {} };
   for (let i = 0; i < rest.length; i++) {
     const match = /^--([a-z-]+)(?:=(.*))?$/s.exec(rest[i]);
@@ -39089,7 +39149,7 @@ async function wallet(args) {
   }
   const missing = [
     ...at.ownMoney + at.money > 0n ? [] : [`${what.collateral.symbol} (${what.collateral.address})`],
-    ...eth > 0n ? [] : ["a little ETH for network fees"]
+    ...eth >= 10n ** 13n ? [] : ["a little ETH for network fees"]
   ];
   say(missing.length ? `
 To take part, this wallet still needs ${missing.join(" and ")}, on ${chain.info.name}.` : `
@@ -39165,7 +39225,7 @@ Transactions: ${plan.steps.length}`);
   } else if (plan.kind !== "withdraw") {
     const worth = Number(-cost) / 1e18 + lost;
     const less = swaps.length && worth > 0 ? lost / worth : 0;
-    say(`Comes back:    about ${show(-cost)} ${symbol}, into the trade wallet${swaps.length ? `: ${percent2(less)} less than it is worth at today's prices` : ""}. Use withdraw to move it to your own wallet.`);
+    say(`Comes back:    about ${show(-cost)} ${symbol}, into the trade wallet${swaps.length ? `: ${percent2(less)} less than it is worth at today's prices` : ""}. From there, send-back sends it to your return address, or withdraw to this wallet.`);
     if (less > 0.1) say("Note:          this sale gives far less than today's value, because it is big for its market.");
   }
   if (swaps.length) say(`Trading cost:  about ${lost.toFixed(4)} ${symbol} in pool fees and price movement (part of the figure above).`);
@@ -39297,10 +39357,11 @@ async function returnAddress(args) {
     say("It is that already. Nothing was changed.");
     return;
   }
-  if (!await isUnused(chain, what, owner)) {
+  const atTerminal = !await isUnused(chain, what, owner);
+  if (atTerminal) {
     if (!process.stdin.isTTY || !process.stdout.isTTY) {
-      const line = `node ${quoted(resolve(process.argv[1]))} return-address ${target.to}${target.contract ? " --contract-ok" : ""} ${options["key-env"] ? `--key-env ${options["key-env"]}` : `--key-file ${quoted(resolve(options["key-file"]))}`}`;
-      throw needsPerson(`This wallet has been used${home ? "" : saved ? ", and its return address can't be read" : " and has no return address"}, so only the person can set ${home ? "another" : "the"} return address.`, line, [...options["key-env"] ? [options["key-env"]] : [], ...process.env.DEEP_STATE_DIR ? ["DEEP_STATE_DIR"] : []]);
+      const line = `${process.env.DEEP_STATE_DIR ? stateDirIs(resolve(process.env.DEEP_STATE_DIR)) : ""}node ${quoted(resolve(process.argv[1]))} return-address ${target.to}${target.contract ? " --contract-ok" : ""} ${options["key-env"] ? `--key-env ${options["key-env"]}` : `--key-file ${quoted(resolve(options["key-file"]))}`}`;
+      throw needsPerson(`This wallet has been used${home ? "" : saved ? ", and its return address can't be read" : " and has no return address"}, so only the person can set ${home ? "another" : "the"} return address.`, line, target.notes, options["key-env"]);
     }
     say(`This wallet:             ${owner}`);
     say(`Return address so far:   ${home?.to ?? "not known"}`);
@@ -39312,11 +39373,19 @@ async function returnAddress(args) {
     reader.close();
     if (answer.trim().toLowerCase() !== target.to.slice(-6).toLowerCase()) throw new Stop("That is not the end of the new address. Nothing was changed.");
   }
-  printReturnAddress(await saveReturnAddress(chain.info.id, signer, target, home));
+  const now = await saveReturnAddress(chain.info.id, signer, target, home);
+  if (atTerminal) {
+    say(`
+Return address: ${now.to}
+Done. Close this window and tell your agent that the return address is set. Money from this wallet goes back there and nowhere else.`);
+    return;
+  }
+  printReturnAddress(now);
   target.notes.forEach((note) => say(`Note:           ${note}`));
   say("Money from this wallet goes back there and nowhere else. Read it to the person in full, and ask whether it is theirs.");
 }
 var quoted = (path) => `"${path}"`;
+var stateDirIs = (path) => process.platform === "win32" ? `$env:DEEP_STATE_DIR=${quoted(path)}; ` : `DEEP_STATE_DIR=${quoted(path)} `;
 function refuseUnexplained({ chain, contest: contest2, owner, sent }, book, { used, elsewhere, cutOff }) {
   const { symbol } = contest2.collateral;
   const why = elsewhere ? `${show(elsewhere, 6)} ${symbol} that left your own wallet for this contest is not in the trade wallet or in the contest any more: it was used for something else, or an earlier deposit can't be confirmed.` : cutOff ? "An earlier trade of this script was cut off. Most likely it never went out, because this wallet used its transaction number for something else. The node can't confirm that." : "Part of the limit may be used already: there were trades from the website or another computer, or the record was lost.";

@@ -15,7 +15,7 @@ const opts = { skip, timeout: 15 * 60_000 };
 const KEY = ['--key-env', 'MY_KEY'];
 const ETH = 10n ** 16n;
 const newAddress = () => privateKeyToAccount(generatePrivateKey()).address;
-let chain, relay, me, home, start, snapshot, numbers;
+let chain, relay, me, home, start, snapshot, numbers, scores;
 before(async () => {
   if (skip) return;
   chain = await startChain({ contest: 'round3' });
@@ -23,6 +23,9 @@ before(async () => {
   const first = person(chain.url);
   numbers = await numbersFrom(first, (i) => (i < 2 ? 0.05 : undefined));
   first.clean();
+  const second = person(chain.url);
+  scores = await numbersFrom(second, (i) => (i % 14 === 3 ? 0.5 : undefined), 'round3');
+  second.clean();
   snapshot = await chain.rpc('evm_snapshot');
 });
 after(() => {
@@ -103,7 +106,7 @@ test('the address of the wallet itself, or of its trade wallet, is refused', opt
 async function atTerminal(line, typed) {
   const asTerminal = `--import=data:text/javascript,${encodeURIComponent('process.stdin.isTTY=true;process.stdout.isTTY=true')}`;
   const [shell, args] = process.platform === 'win32' ? ['powershell.exe', ['-NoProfile', '-Command', line]] : ['sh', ['-c', line]];
-  const child = spawn(shell, args, { cwd: me.folder, env: { ...process.env, NODE_OPTIONS: asTerminal, DEEP_STATE_DIR: me.state, DEEP_RPC_URL: relay.url, MY_KEY: me.key } });
+  const child = spawn(shell, args, { cwd: me.folder, env: { ...process.env, NODE_OPTIONS: asTerminal, DEEP_STATE_DIR: '', HOME: me.folder, USERPROFILE: me.folder, DEEP_RPC_URL: relay.url, MY_KEY: me.key } }); // the line itself says where the record is
   let out = '';
   child.stdout.on('data', (d) => (out += d));
   child.stderr.on('data', (d) => (out += d));
@@ -112,7 +115,7 @@ async function atTerminal(line, typed) {
   assert.ok(!out.includes(me.key.slice(2)));
   return { code, out };
 }
-const lineIn = (out) => /\n {5}(node .+)\n/.exec(out)[1].trim();
+const lineIn = (out) => /\n {5}(.*node .+)\n/.exec(out)[1].trim();
 
 for (const [name, change] of [
   ['with the file as it was', () => {}],
@@ -140,6 +143,7 @@ for (const [name, change] of [
     assert.doesNotMatch((await deep(['return-address'])).out, new RegExp(other));
     const done = ok(await atTerminal(line, other.slice(-6)));
     assert.match(done.out, new RegExp(`The new return address: {2}${other}`));
+    assert.match(done.out, /Done\. Close this window and tell your agent that the return address is set/);
     const { out, plan } = await me.plan(['send-back']);
     assert.ok(plan.steps.every(({ to, kind }) => kind === 'withdraw' || to === other));
     if (name.includes('as it was')) assert.ok(out.includes(`before that ${home}`), out);
@@ -192,6 +196,26 @@ test('after a partial sale the sUSDS goes back and the ETH stays; after the rest
   assert.equal((await sent()).length, count);
   // It counts as back: the whole limit is there again but for what was lost
   assert.ok(N(me.book().entries.filter((e) => e.kind === 'withdraw').reduce((sum, e) => sum + BigInt(e.amount), 0n)) > 20);
+});
+
+test('Round 3: the crumbs that a whole sale leaves do not keep the ETH there, open positions do', opts, async () => {
+  await setHome();
+  await fund();
+  me.file('scores.csv', scores);
+  ok(await me.run((await me.plan(['plan', 'round3', 'scores.csv', '--limit', '30'])).file, 30));
+  const early = await me.plan(['send-back']);
+  assert.deepEqual(early.plan.steps.map((s) => s.kind), ['return']);
+  assert.match(early.out, /Round 3 .*can still be sold, or pay after the results/);
+  const sale = await me.plan(['sell', 'round3']);
+  assert.match(sale.out, /All of that together can pay at most 0\.\d+ sUSDS after the results, and maybe nothing/);
+  ok(await me.run(sale.file));
+  const { out, plan, file } = await me.plan(['send-back']);
+  assert.deepEqual(plan.steps.map((s) => s.kind), ['withdraw', 'return', 'return-eth']);
+  assert.match(out, /What is left in Round 3 .* can pay at most 0\.\d+ sUSDS, if anything\. That does not keep the ETH here/);
+  assert.match(out, /There are Invalid tokens left in Round 3/);
+  ok(await me.run(file));
+  const [money, eth] = await sentHome();
+  assert.ok(money > units(38) && eth > (ETH * 98n) / 100n, `${N(money)} sUSDS, ${N(eth)} ETH`);
 });
 
 for (const when of ['before', 'after']) {

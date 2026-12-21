@@ -106,10 +106,18 @@ for (const [when, n] of [['between plan and run', 0], ['after the sales, just be
     // Tokens left without the script, so it does not claim to know; and the next trade asks
     assert.match(out, /The script's record does not explain these positions/);
     const next = await tryPlan(LIMIT, 'next.json');
-    assert.match(next.out, /--already-spent/);
-    const figure = Number(/(?:history|record), ([\d.]+) sUSDS net/.exec(next.out)?.[1]);
-    assert.ok(figure >= 0, next.out);
-    assert.ok(Math.abs(figure - (await at.inContest(plan))) < 0.001, `it says ${figure}, and ${await at.inContest(plan)} is in`);
+    const really = await at.inContest(plan);
+    if (n) {
+      // The other tab used the number of this run's transaction, and the node can't say what became of that
+      assert.match(next.out, /An earlier transaction can't be accounted for[^]*--already-spent <amount>/);
+    } else {
+      const figure = Number(/history, ([\d.]+) sUSDS net/.exec(next.out)?.[1]);
+      assert.ok(Math.abs(figure - really) < 0.001, `it says ${figure}, and ${really} is in: ${next.out}`);
+    }
+    // The person's figure settles it, and the limit counts from there
+    const { plan: more } = await at.buy(LIMIT, { more: ['--already-spent', really.toFixed(4)] });
+    const adds = more.steps.reduce((sum, step) => sum + N(BigInt(step.need)), 0);
+    assert.ok(adds > 0 && adds + really <= LIMIT + 0.001, `${really} is in, and ${adds} is added`);
   });
 }
 

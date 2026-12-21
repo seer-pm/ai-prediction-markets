@@ -77,6 +77,30 @@ function resultOf(market: PlannedMarket, held: (token: string) => bigint, contes
   return `you then hold ${parts.join(" + ") || "no Up or Down"} (${bet})${own > SMALL ? `, and ${show(own, 2)} of its tokens unused` : ""}`;
 }
 
+/**
+ * What the trades themselves can win or lose, against holding each repository's own token instead, in
+ * the collateral and if every repository is evaluated: with all scores as the person's numbers say, and
+ * with each score at the end (0 or 1) that is worse for them.
+ */
+export function atStake(markets: PlannedMarket[], repositories: number) {
+  const total = { right: 0, worst: 0 };
+  for (const market of markets) {
+    let [up, down] = [0n, 0n];
+    for (const leg of market.legs) {
+      if (leg.do === "mint") [up, down] = [up + BigInt(leg.amount), down + BigInt(leg.amount)];
+      if (leg.do !== "swap") continue;
+      const change = leg.action === "buy" ? BigInt(leg.out) : -BigInt(leg.amountIn);
+      if (leg.side === "UP") up += change;
+      else down += change;
+    }
+    const [u, d, paid] = [up, down, costOf(market)].map((amount) => Number(amount) / 1e18);
+    const at = (score: number) => (u * score + d * (1 - score) - paid) / repositories;
+    total.right += at(market.probability!);
+    total.worst += Math.min(at(0), at(1));
+  }
+  return total;
+}
+
 export function printNestedPlan(plan: Plan, contest: AgentContest, tradeWalletExists: boolean, closing: string) {
   const { symbol } = contest.collateral;
   const everything = plan.steps.flatMap((step) => step.markets ?? []);
@@ -84,7 +108,7 @@ export function printNestedPlan(plan: Plan, contest: AgentContest, tradeWalletEx
   const held = heldAfter(plan, contest);
   say(`PLAN ${plan.id.slice(0, 8)}: ${plan.kind} in ${contest.title}. Nothing has been sent.`);
   say(`Wallet ${plan.owner}, trade wallet ${plan.tradeWallet}${tradeWalletExists ? "" : " (made by this plan)"}.`);
-  if (plan.kind === "trade") say(`The contest closes ${closing}.`);
+  if (plan.kind === "trade") say(`For this script the contest closes ${closing}.`);
   if (markets.length) say("\nEach repository trades in its own token, so the amounts below are not dollars.");
   byBundle(markets, ({ market }) => market, (market) => {
     say(`  ${String(market.number).padStart(2)}. ${clean(market.project)}${market.probability === undefined ? "" : `  [your number ${percent(market.probability)}]`}`);
@@ -109,14 +133,18 @@ export function printNestedPlan(plan: Plan, contest: AgentContest, tradeWalletEx
     say(`Goes in:       ${show(goesIn)} ${symbol}, and that is the most it can take.${goesIn ? ` It is turned into the bundles once, and gives every repository in an opened bundle ${show(goesIn, 2)} of its own token to trade with.` : " It trades with tokens you hold already."}${goesIn < (above(BigInt(plan.limit!), BigInt(plan.used!)) * 99n) / 100n ? " Your numbers need no more than that." : ""}`);
     say(`Limit:         ${show(BigInt(plan.limit!))} ${symbol} for this contest in all; ${show(BigInt(plan.used!))} used before this plan.`);
     say(`Trading cost:  ${cost}.`);
-    say(`What it pays:  after the results, if N repositories are evaluated, each token of one of them pays 1/N ${symbol}, shared between its Up and Down by the score. Tokens of a repository that is not evaluated pay nothing. So one repository moves your result by a small part of what went in.`);
+    say(`What it pays:  after the results, if N repositories are evaluated, each token of one of them pays 1/N ${symbol}, shared between its Up and Down by the score. Tokens of a repository that is not evaluated pay nothing.`);
+    const all = levelsOf(contest)!.bundles.reduce((n, { tokens }) => n + tokens.length - 1, 0);
+    const { right, worst } = atStake(markets, all);
+    const about = (n: number) => `${Math.abs(n) < 0.01 ? "less than 0.01" : `about ${Math.abs(n).toFixed(2)}`} ${symbol}`;
+    say(`On your numbers: if all ${all} repositories are evaluated, these trades win ${about(Math.max(right, 0))} in all if every number is exactly right, and lose ${about(worst)} if every score ends at its wrong end (0% or 100%). The rest of what goes in is spread over all repositories, whatever your numbers are. With fewer evaluated, each of those counts for more.`);
     say(`Getting out:   sell turns it back into ${symbol} only as far as you hold tokens of every repository in all three bundles, so the one with the fewest decides. Prices may be worse then.`);
   } else if (plan.back) {
     const [least, about] = [BigInt(plan.back.least), BigInt(plan.back.about)];
-    say(`Comes back now: ${about ? `about ${show(about)} ${symbol}${least < about ? ` (at least ${show(least)})` : ""}, into the trade wallet. Use withdraw to move it to your own wallet.` : `no ${symbol}.`}`);
+    say(`Comes back now: ${about ? `about ${show(about)} ${symbol}${least < about ? ` (at least ${show(least)})` : ""}, into the trade wallet. From there, send-back sends it to your return address, or withdraw to this wallet.` : `no ${symbol}.`}`);
     if (plan.stays?.length) say(`Stays:\n  - ${plan.stays.map((line) => clean(line, 600)).join("\n  - ")}\n  What stays is not money yet. It pays, if it does, once the contest has its results: use redeem then.`);
     else if (plan.kind === "sell") say("Stays:          nothing.");
-    if (swaps.length) say(`Trading cost:  ${cost}.`);
+    if (swaps.length) say(`Trading cost:  ${cost}. It is taken off already in what comes back.`);
   }
   say(`Network fees:  ${showEth(BigInt(plan.expectedFee))} or a little less, not part of the limit; the run stops before ${showEth(BigInt(plan.maxFee))} (fixed in this plan).`);
   if (plan.leftOut.length) say(`Left out:\n  - ${plan.leftOut.map((line) => clean(line, 240)).join("\n  - ")}`);
@@ -154,7 +182,8 @@ export async function printNestedPositions(at: Situation) {
   });
   const idle = bundles.flatMap((bundle) => {
     const amounts = bundle.tokens.slice(0, -1).map(holding).filter((amount) => amount > SMALL);
-    return amounts.length ? [`${bundle.title}: tokens of ${repositories(amounts.length)}, ${show(amounts.reduce((a, b) => (b < a ? b : a)), 2)} to ${show(amounts.reduce((a, b) => (b > a ? b : a)), 2)} of each`] : [];
+    const [low, high] = [amounts.reduce((a, b) => (b < a ? b : a), amounts[0]), amounts.reduce((a, b) => (b > a ? b : a), 0n)].map((amount) => show(amount ?? 0n, 2));
+    return amounts.length ? [`${bundle.title}: tokens of ${repositories(amounts.length)}, ${low === high ? "" : `${low} to `}${high} of each`] : [];
   });
   const whole = top.tokens.slice(0, -1).flatMap((token, b) => (holding(token) > SMALL ? [`${show(holding(token))} ${top.names[b]}`] : []));
   if (dead.length) say(`  ${live.length ? "Besides, " : ""}Invalid or losing tokens of ${repositories(dead.length)}, ${show(dead.flatMap(({ tokens }) => tokens.map(holding)).reduce((a, b) => a + b, 0n), 2)} in all. Nobody buys those; Invalid tokens pay only if their question is voided.`);

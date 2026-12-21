@@ -1,14 +1,51 @@
 import { getAddress } from "viem";
 import { ask, type Market } from "./chain";
+import { moneyOf } from "./ballot";
+import { paysNothing } from "./nested";
 import { DUST, finish, GAS, type Plan, type Situation, type Step } from "./plan";
 import type { ReturnAddress } from "./returnAddress";
-import { Nothing, plural, say, show, showEth, Stop } from "./text";
+import { Nothing, plural, say, show, showEth, showUp, Stop } from "./text";
 
-/** What a contest still holds for the person: markets with something to sell or redeem, and Invalid tokens nobody buys. */
-export function leftIn({ markets, holdings }: Pick<Situation, "markets" | "holdings">) {
+type Held = Pick<Situation, "contest" | "markets" | "holdings">;
+
+/**
+ * The most that what is held can still pay, in the collateral, Invalid tokens aside. A market without
+ * a result pays at most as if all of it went to the outcome there is most of; one with a result pays
+ * by it. A token that other markets are paid in is worth itself and what those can still pay.
+ */
+export function atMost({ contest, markets, holdings }: Held): bigint {
+  const paidInto = new Map<string, Market[]>();
+  for (const market of markets) {
+    const money = moneyOf(contest, market.id).toLowerCase();
+    paidInto.set(money, [...(paidInto.get(money) ?? []), market]);
+  }
+  const payable = (token: string): bigint => (paidInto.get(token) ?? []).reduce((sum, market) => {
+    const each = market.tokens.map((held) => (holdings[held] ?? 0n) + payable(held));
+    const total = market.payouts.reduce((a, b) => a + b, 0n);
+    if (market.resolved && total) return sum + each.reduce((a, held, i) => a + (held * market.payouts[i]) / total, 0n);
+    return sum + each.slice(0, -1).reduce((a, b) => (b > a ? b : a), 0n);
+  }, 0n);
+  return payable(contest.collateral.address.toLowerCase());
+}
+
+/**
+ * Less than one sUSDS at the very most is no reason to keep the ETH there. A sale in Round 3 always
+ * leaves crumbs of that size, because a bundle only turns back whole.
+ */
+const SMALL = 10n ** 18n;
+
+/** What a contest still holds for the person: markets with something to sell or redeem, crumbs, and Invalid tokens nobody buys. */
+export function leftIn(at: Held) {
+  const { contest, markets: all, holdings } = at;
+  // Up and Down of a repository that is certain to be paid nothing are not worth waiting for
+  const isWorthless = paysNothing(at);
+  const markets = all.filter((market) => !isWorthless(moneyOf(contest, market.id).toLowerCase()));
   const has = (market: Market, wanted: (i: number) => boolean) => market.tokens.some((token, i) => (holdings[token] ?? 0n) >= DUST && wanted(i));
+  const open = markets.filter((market) => has(market, (i) => (market.resolved ? market.payouts[i] > 0n : i < market.tokens.length - 1))).length;
+  const most = atMost(at);
   return {
-    open: markets.filter((market) => has(market, (i) => (market.resolved ? market.payouts[i] > 0n : i < market.tokens.length - 1))).length,
+    open: most < SMALL ? 0 : open,
+    crumbs: most < SMALL && open ? most : 0n,
     invalid: markets.some((market) => !market.resolved && has(market, (i) => i === market.tokens.length - 1)),
   };
 }
@@ -41,8 +78,11 @@ export async function planSendBack(at: Situation, all: Situation[], home: Return
     if (!money.length) throw new Nothing(`There is no unused ${symbol} to send back.\n  - ${stays.join("\n  - ")}\nTo get out of that first, use sell or redeem.`);
     return planOf(money);
   }
+  for (const { at: { contest: { title } }, crumbs } of left) {
+    if (crumbs) notes.push(`What is left in ${title} can pay at most ${showUp(crumbs)} ${symbol}, if anything. That does not keep the ETH here; getting it later would need a little ETH in this wallet again. Whoever wants it out can try sell or redeem first.`);
+  }
   const titles = left.filter((one) => one.invalid).map((one) => one.at.contest.title);
-  if (titles.length) notes.push(`Only Invalid tokens are left in ${titles.join(" and ")}. They pay only if their question is voided; getting that money would need a little ETH in this wallet again.`);
+  if (titles.length) notes.push(`${left.some((one) => one.crumbs) ? "There are" : "Only"} Invalid tokens ${left.some((one) => one.crumbs) ? "" : "are "}left in ${titles.join(" and ")}. They pay only if their question is voided; getting that money would need a little ETH in this wallet again.`);
   if (!money.length && !eth) throw new Nothing("The wallet is empty, so there is nothing to send back.");
   const withEth = (amount: bigint): Omit<Step, "tx">[] => [...money, { kind: "return-eth", title: "Send the ETH that is left to your return address", amount: String(amount), to, need: "0", gas: String(GAS.eth) }];
   const fees = BigInt((await planOf(withEth(1n))).expectedFee);
@@ -75,7 +115,7 @@ export function printSendBack(plan: Plan, home: ReturnAddress, symbol: string) {
 }
 
 /** What only a person can do, with everything filled in for them. */
-export function needsPerson(why: string, line: string, env: string[]): Stop {
+export function needsPerson(why: string, line: string, notes: string[], keyName?: string): Stop {
   return new Stop(
     `${why} Nothing was changed.
 If this wallet is in a wallet app of the person's (such as MetaMask), they need no return address: withdraw moves the money of the trade wallet to it, and they send it on from the app.
@@ -83,6 +123,8 @@ Otherwise the person does this in a window of their own. You can't do it for the
   1. Open a terminal. Windows: press the Windows key, type PowerShell, press Enter. Mac: press Cmd and Space, type Terminal, press Enter.
   2. Copy this line into it and press Enter:
      ${line}
-  3. Compare the address it shows with the one in their own wallet app, and type what it asks for.${env.length ? `\nThat window must know ${env.join(" and ")} too.` : ""}`,
+  3. Compare the address it shows with the one in their own wallet app, and type what it asks for.${keyName ? `\nThat window must have the key in ${keyName} too.` : ""}
+${notes.map((note) => `Note: ${note}`).join("\n")}
+If somebody else gave the person this address or asked for the change, they should stop here. They can also leave the return address as it is and send the money on from there.`,
   );
 }

@@ -65,6 +65,9 @@ export function typed(amount: bigint): string {
 }
 
 /** ETH, with enough places to see a fee on a cheap chain. */
+/** For "at most": two decimals, rounded up. */
+export const showUp = (amount: bigint) => show(amount + 10n ** 16n - 1n, 2);
+
 export const showEth = (amount: bigint) => `${show(amount, 8)} ETH`;
 
 /** "50" → wei. Only plain decimal numbers: no signs, no exponents, no thousands separators. */
