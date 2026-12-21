@@ -37,7 +37,7 @@ import { serveOriginalityOnChainData } from "../../../netlify/functions/utils/or
 import { executeOriginalityStrategy } from "@/hooks/useExecuteOriginalityStrategy";
 import { executeZcashStrategy } from "@/hooks/useExecuteZcashStrategy";
 import { toRows as toOriginalityRows } from "@/hooks/useProcessOriginalityPredictions";
-import { toRows as toZcashRows } from "@/hooks/useProcessZcashPredictions";
+import { zcashRows as toZcashRows } from "./zcashRows";
 import type { CallBatchesInput } from "@/types";
 import { CHAIN_ID, UNISWAP_ROUTER_ADDRESSES } from "@/utils/constants";
 import { ZCASH_ROUNDS } from "@/utils/zcashRounds";

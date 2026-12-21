@@ -30,6 +30,11 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
 - A new contest: give every row a `seer` (market, and the outcome's place in the market's on-chain list) in
   `src/infofi/live/build.ts`. That makes its direct Seer links; `src/infofi/seerLinks.test.tsx` fails for a contest in
   `DEEP_CONTESTS` without them. On another chain, also set the contest's `chainId`.
+- `skills/deep-contests/scripts/deep.mjs` is built from `agent/` and the maths it shares with the site in `src/`. After
+  changing either, or after a merge that touches them, run `npm run build:skill` and commit the result (never merge that
+  file by hand); the build fails otherwise. A new contest also needs an entry in `agent/contests.ts`, whose
+  `poolFee` is the tier in `src/utils/contestPools.ts`. Changes to what
+  the script sends need `npm run test:agent` with `ANVIL` set: a private chain copy, never the real one.
 - The Buy/Sell box (`src/lib/outcomeTrade`, `components/trade/OutcomeTrade*`) works from that same `seer` and reads the
   rest from the chain, so never add contest ids or lists to it. It shows only where a market is paid for in the chain's
   own collateral and has not paid out. A new chain needs an entry in `chains.ts`. After any change, run
@@ -41,6 +46,10 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
 - A run works its sizes out in plain numbers, and a wallet counts to the last unit: pass every amount a run sells, mints or
   spends through `exactAmount` (`src/lib/trade/exactAmount.ts`) with what the wallet has at that moment. `fullSale.test.ts`
   plays every contest type on an exact ledger; add a new contest type there.
+- To test a trade that is checked by a quote, move the pool twice: after the price is read, and again between the quote
+  and the trade. The price limit has to be in the trade itself, not only in the quote.
+- When a program drops a signed or pending item because an outside service says it is finished, set it aside instead of
+  deleting it. Test with that service wrong during planning, during the person's answer, and from the middle of a run.
 - Which pool is a contest's own is said in one place, `src/utils/contestPools.ts`; prices, sizes and quotes all go by it.
   Never pick a pool by how much is in it, and never work from a list the index may have cut off (it gives 100 items
   unless asked, 1,000 at most). A run passes the person's number to every quote (`ownPrice`), so that no trade goes past
