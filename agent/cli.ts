@@ -473,6 +473,7 @@ function writePlan({ options, command }: Args, plan: Plan) {
   const word = (text: string) => (/^[\w.:/\\-]+$/.test(text) ? text.replaceAll("\\", "/") : `"${text}"`);
   const key = options["key-env"] ? `--key-env ${options["key-env"]}` : options["key-file"] ? `--key-file ${word(options["key-file"])}` : "--key-env <NAME>";
   say(`To carry it out, after the person said yes:\n  node ${word(process.argv[1])} run ${word(path)} --confirm${plan.kind === "trade" ? ` --limit ${options.limit}` : ""} ${key}`);
+  if (process.env.DEEP_STATE_DIR) say(`DEEP_STATE_DIR is set (${clean(process.env.DEEP_STATE_DIR, 200)}): set it to the same folder for that command and every later one.`);
 }
 
 /** Everything unused, to the address the person chose. It can't be given here: a plan or a page could say anything. */

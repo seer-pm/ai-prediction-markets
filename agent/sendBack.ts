@@ -4,7 +4,7 @@ import { moneyOf } from "./ballot";
 import { paysNothing } from "./nested";
 import { DUST, finish, GAS, type Plan, type Situation, type Step } from "./plan";
 import type { ReturnAddress } from "./returnAddress";
-import { clean, Nothing, plural, say, show, showEth, showUp, Stop } from "./text";
+import { clean, Nothing, say, show, showEth, showUp, Stop } from "./text";
 
 type Held = Pick<Situation, "contest" | "markets" | "holdings">;
 
@@ -50,8 +50,8 @@ export function leftIn(at: Held) {
   };
 }
 
-const later = (at: Situation, open: number) =>
-  `${at.contest.title}: tokens in ${plural(open, "market")} that can still pay at most ${showUp(atMost(at))} ${at.contest.collateral.symbol}, not counting Invalid tokens. The plans of sell and redeem say what can be had now, if anything; the rest waits for the results.`;
+const later = (at: Situation) =>
+  `${at.contest.title}: what is left there can still pay at most ${showUp(atMost(at))} ${at.contest.collateral.symbol}, not counting Invalid tokens. The plans of sell and redeem say what can be had now, if anything; the rest waits for the results.`;
 
 /** The most that everything the wallet still holds can pay, over all contests. */
 export const allLeft = (all: Held[]) => all.reduce((sum, one) => sum + atMost(one), 0n);
@@ -90,7 +90,7 @@ export async function planSendBack(at: Situation, all: Situation[], home: Return
     ...(at.money > 0n ? [{ kind: "withdraw" as const, title: `Move ${show(at.money, 6)} ${symbol} from the trade wallet to your own wallet`, amount: String(at.money), need: "0", gas: String(GAS.transfer) }] : []),
     ...(total > 0n ? [{ kind: "return" as const, title: `Send ${show(total, 6)} ${symbol} to your return address`, amount: String(total), to, need: "0", gas: String(GAS.transfer) }] : []),
   ];
-  const stays = open.map((one) => later(one.at, one.open));
+  const stays = open.map((one) => later(one.at));
   const notes: string[] = [];
   let leaves: string | undefined;
   const planOf = (before: Omit<Step, "tx">[]) => finish(at, "return", [], { before, slippageBps: 0, maxFee: given.maxFee, leftOut: [], notes: [...notes], stays, ...(leaves === undefined ? {} : { leaves }) });

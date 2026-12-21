@@ -38198,7 +38198,7 @@ function leftIn(at) {
     invalid: markets.some((market) => !market.resolved && has(market, (i) => i === market.tokens.length - 1))
   };
 }
-var later = (at, open) => `${at.contest.title}: tokens in ${plural(open, "market")} that can still pay at most ${showUp(atMost(at))} ${at.contest.collateral.symbol}, not counting Invalid tokens. The plans of sell and redeem say what can be had now, if anything; the rest waits for the results.`;
+var later = (at) => `${at.contest.title}: what is left there can still pay at most ${showUp(atMost(at))} ${at.contest.collateral.symbol}, not counting Invalid tokens. The plans of sell and redeem say what can be had now, if anything; the rest waits for the results.`;
 var allLeft = (all) => all.reduce((sum2, one) => sum2 + atMost(one), 0n);
 async function takesEth(chain, from14, to) {
   const code = await ask("what is at the return address", () => chain.client.getCode({ address: to }));
@@ -38226,7 +38226,7 @@ async function planSendBack(at, all, home, given) {
     ...at.money > 0n ? [{ kind: "withdraw", title: `Move ${show(at.money, 6)} ${symbol} from the trade wallet to your own wallet`, amount: String(at.money), need: "0", gas: String(GAS.transfer) }] : [],
     ...total > 0n ? [{ kind: "return", title: `Send ${show(total, 6)} ${symbol} to your return address`, amount: String(total), to, need: "0", gas: String(GAS.transfer) }] : []
   ];
-  const stays = open.map((one) => later(one.at, one.open));
+  const stays = open.map((one) => later(one.at));
   const notes = [];
   let leaves;
   const planOf = (before) => finish(at, "return", [], { before, slippageBps: 0, maxFee: given.maxFee, leftOut: [], notes: [...notes], stays, ...leaves === void 0 ? {} : { leaves } });
@@ -39395,6 +39395,7 @@ Wrote ${resolve(path)} (good for ${PLAN_LIFETIME_SECONDS / 60} minutes; the unsi
   const key = options["key-env"] ? `--key-env ${options["key-env"]}` : options["key-file"] ? `--key-file ${word(options["key-file"])}` : "--key-env <NAME>";
   say(`To carry it out, after the person said yes:
   node ${word(process.argv[1])} run ${word(path)} --confirm${plan.kind === "trade" ? ` --limit ${options.limit}` : ""} ${key}`);
+  if (process.env.DEEP_STATE_DIR) say(`DEEP_STATE_DIR is set (${clean2(process.env.DEEP_STATE_DIR, 200)}): set it to the same folder for that command and every later one.`);
 }
 async function sendBack(args) {
   const { options, words } = args;
