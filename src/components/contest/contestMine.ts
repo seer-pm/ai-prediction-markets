@@ -14,6 +14,8 @@ export interface MineCell {
   /** Full precision, for the hover title */
   title?: string;
   tone?: "pos" | "neg";
+  /** The trade wallet holds this outcome */
+  held?: true;
 }
 /** By deep.js's row key (`rowKey`) */
 export type MineRows = Record<string, MineCell[]>;
@@ -54,7 +56,7 @@ export const diffCell = (
 /** A holding: only one above zero, so a row the wallet holds nothing of gets no "You" line */
 export const balanceCell = (b: bigint | null | undefined, on: MineOn, label = "Balance"): MineCell | null =>
   on.account && typeof b === "bigint" && b > 0n
-    ? { label, value: formatTokenAmount(b, DECIMALS), title: preciseTokenAmount(b, DECIMALS) }
+    ? { label, value: formatTokenAmount(b, DECIMALS), title: preciseTokenAmount(b, DECIMALS), held: true }
     : null;
 
 /**
@@ -76,11 +78,30 @@ export function mineRows<T>(
   return out;
 }
 
+/**
+ * How far the holdings among those rows can be trusted: a wallet whose balances are on their way, or
+ * could not be read, must never look like one that holds nothing. "off" without a connected wallet,
+ * "none" with one that has no trade wallet yet.
+ */
+export type HoldingsState = "off" | "none" | "loading" | "failed" | "read";
+
+/** `balances`: the page's own, one per outcome of its rows; undefined where none was read */
+export function holdingsState(
+  wallet: { isConnected: boolean; tradeExecutor?: string; hasNoTradeWallet: boolean; isCheckingExecutor: boolean },
+  isLoading: boolean,
+  balances: ReadonlyArray<bigint | undefined> | undefined,
+): HoldingsState {
+  if (!wallet.isConnected) return "off";
+  if (wallet.hasNoTradeWallet) return "none";
+  if (balances?.length && wallet.tradeExecutor && balances.every((b) => typeof b === "bigint")) return "read";
+  return isLoading || wallet.isCheckingExecutor ? "loading" : "failed";
+}
+
 /** Hands the panel's rows to the contest page; cleared when the panel goes away */
-export function usePublishMine(rows: MineRows | null) {
+export function usePublishMine(rows: MineRows | null, holdings: HoldingsState = "off") {
   const { publishMine } = useContest();
   useEffect(() => {
-    publishMine?.(rows);
-  }, [publishMine, rows]);
+    publishMine?.(rows, holdings);
+  }, [publishMine, rows, holdings]);
   useEffect(() => () => publishMine?.(null), [publishMine]);
 }

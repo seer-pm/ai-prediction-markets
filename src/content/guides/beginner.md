@@ -37,7 +37,7 @@ Open a contest from the [contests page](/). Each one asks one question about man
 
 Ended contests stay on the contests page with their results: Zcash · NU7, Zcash · Grants, Octant, Round 2 · L1, L2 and Originality, and Round 1.
 
-A contest page shows the question, how much has been traded and how much is in the pools, a chart of every outcome's price over time, and the ranking: the top 15 outcomes by their current price (**Show all** lists the rest), with a filter that searches every one. On the right is the trade card, where you get set up, load your file and start a run.
+A contest page shows the question, how much has been traded and how much is in the pools, a chart of every outcome's price over time, and the ranking: the top 15 outcomes by their current price (**Show all** lists the rest), with a filter that searches every one. In the open contests, **Mine** beside the filter shows only the outcomes your trade wallet holds. On the right is the trade card, where you get set up, load your file and start a run.
 
 ![A contest page: the question, the figures and the ranking, with the trade card on the right](/guide/contest-page.png)
 

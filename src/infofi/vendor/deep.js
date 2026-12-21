@@ -218,15 +218,38 @@ export function createDeep(env) {
     calcMax();
     var total = d.rows.reduce(function (t, r) { return t + (r.value || 0); }, 0) || 1;
     if (o.search && d.rows.length > 10) {
-      host.innerHTML = '<label class="dp-list-find"><span class="ef-sr-only">Filter ' + esc(unitWord(c)) + '</span><input class="ef-input" type="search" placeholder="Filter ' + esc(unitWord(c)) + '" autocomplete="off" spellcheck="false"></label><div></div>';
+      host.innerHTML = '<div class="dp-list-tools"><label class="dp-list-find"><span class="ef-sr-only">Filter ' + esc(unitWord(c)) + '</span><input class="ef-input" type="search" placeholder="Filter ' + esc(unitWord(c)) + '" autocomplete="off" spellcheck="false"></label>' +
+        (o.holdings ? '<button type="button" class="ef-btn ef-btn--neutral ef-btn--pill ef-btn--sm dp-mine" aria-pressed="false" hidden></button>' : '') + '</div><div></div>';
       body = host.lastChild;
+      if (o.holdings) $('.dp-mine', host).addEventListener('click', function () { o.holdings.on = !o.holdings.on; render(); });
       $('input', host).addEventListener('input', function (e) { query = e.target.value.trim().toLowerCase(); render(); });
     }
-    // Indices into d.rows that are drawn: the first `shown`, or every match for the filter
+    // Deep: "Mine" is on, and there is a wallet to go by
+    function mineOnly() { return !!o.holdings && o.holdings.on && o.holdings.state !== 'off' && body !== host; }
+    // Indices into d.rows that are drawn: the first `shown`, or every match for the filter and "Mine"
     function vis() {
-      var out = [];
-      d.rows.forEach(function (r, i) { if (query ? r.name.toLowerCase().indexOf(query) >= 0 : i < shown) out.push(i); });
+      var out = [], own = mineOnly();
+      if (own && o.holdings.state !== 'read') return out;
+      d.rows.forEach(function (r, i) { if ((query ? r.name.toLowerCase().indexOf(query) >= 0 : own || i < shown) && (!own || o.holdings.has(r))) out.push(i); });
       return out;
+    }
+    // Deep: why "Mine" lists nothing. Holdings on their way, or not read, are never called none
+    function noneText() {
+      var u = esc(unitWord(c)), h = o.holdings, w = h && h.isOld ? 'old trade wallet' : 'trade wallet';
+      if (!mineOnly()) return 'No ' + u + ' match "' + esc(query) + '".';
+      if (h.state === 'none') return 'You have no ' + w + ' yet, so you hold none of these ' + u + '.';
+      if (h.state === 'loading') return 'Reading what your ' + w + ' holds…';
+      if (h.state === 'failed') return 'What your ' + w + ' holds could not be read. Reload the page to try again.';
+      if (h.count) return query ? 'None of the ' + u + ' you hold match "' + esc(query) + '".' : 'What your ' + w + ' holds is not in this ranking.';
+      return 'Your ' + w + ' holds none of these ' + u + ' yet.';
+    }
+    function drawSwitch() {
+      var b = $('.dp-mine', host), h = o.holdings;
+      if (!b) return;
+      b.hidden = h.state === 'off';
+      b.setAttribute('aria-pressed', String(h.on));
+      b.textContent = 'Mine' + (h.state === 'read' && h.count ? ' · ' + h.count : '');
+      b.title = 'Show only the ' + unitWord(c) + ' your ' + (h.isOld ? 'old ' : '') + 'trade wallet holds';
     }
     function rowHTML(i, k) {
       var r = d.rows[i], w = Math.max(0.6, 100 * (r.value || 0) / max), yv = you && isNum(you[r.key]) ? you[r.key] : null;
@@ -252,7 +275,7 @@ export function createDeep(env) {
     function woodSVG(ix) {
       var n = ix.length, G = narrowTree() ? 28 : 56, x = 10, s = '', remaining = ix.reduce(function (t, i) { return t + (d.rows[i].value || 0); }, 0), sumAll = remaining || 1, top = 0, at = 0;
       ix.forEach(function (i) {
-        var r = d.rows[i], y = at + SLIM / 2, tw = 2 + 6 * remaining / (query ? sumAll : total), bw = 1.5 + 4.5 * (r.value || 0) / max;
+        var r = d.rows[i], y = at + SLIM / 2, tw = 2 + 6 * remaining / (query || mineOnly() ? sumAll : total), bw = 1.5 + 4.5 * (r.value || 0) / max;
         s += '<path class="dp-trunk" stroke-width="' + tw.toFixed(1) + '" d="M' + x + ' ' + top + 'V' + (y - 7) + '"/>';
         s += '<path class="dp-branch" data-i="' + i + '" stroke-width="' + bw.toFixed(1) + '" d="M' + x + ' ' + (y - 8) + 'Q' + x + ' ' + y + ' ' + (x + 8) + ' ' + y + 'H' + G + '"/>';
         remaining -= r.value || 0; top = y - 8; at += SLIM + (mineOf(r) ? MINE : 0);
@@ -267,11 +290,12 @@ export function createDeep(env) {
           '<p class="sa-notice">' + U.icon('info', { size: 16 }) + '<span>' + esc(c.label) + ' has ended and its per-' + esc(unitWord(c).replace(/ies$/, 'y').replace(/s$/, '')) + ' prices are not published, so the tree has no branches to draw.</span></p></div>';
         return;
       }
-      var ix = vis(), more = query ? 0 : d.rows.length - shown, fewer = !query && shown > limit && d.rows.length > limit, beyond = Math.max(0, (c.outcomeCount || d.count) - d.rows.length);
+      drawSwitch();
+      var ix = vis(), part = query || mineOnly(), more = part ? 0 : d.rows.length - shown, fewer = !part && shown > limit && d.rows.length > limit, beyond = Math.max(0, (c.outcomeCount || d.count) - d.rows.length);
       body.innerHTML = '<div class="dp-tree"><div class="dp-root"><span class="dp-root-dot" aria-hidden="true"></span><span><b>' + esc(c.label) + '</b><span class="dp-root-sub">' +
         (isNum(c.volumeUsd) ? usd(c.volumeUsd, c.valuesApproximate) + ' traded · ' : '') + esc(n0(c.outcomeCount || d.count)) + ' ' + esc(unitWord(c)) + '</span></span></div>' +
         (ix.length ? '<div class="dp-branches">' + woodSVG(ix) + '<ol class="dp-rows dp-rows--slim" aria-label="' + esc(c.label + ', ' + d.valueWord + ' per ' + unitWord(c).replace(/ies$/, 'y').replace(/s$/, '')) + '">' + ix.map(rowHTML).join('') + '</ol></div>'
-          : '<p class="dp-beyond">No ' + esc(unitWord(c)) + ' match "' + esc(query) + '".</p>') +
+          : '<p class="dp-beyond" role="status">' + noneText() + '</p>') +
         (more > 0 ? '<button type="button" class="ef-btn ef-btn--neutral ef-btn--pill ef-btn--sm dp-more" data-more>Show all ' + n0(d.rows.length) + '</button>' : '') +
         (fewer ? '<button type="button" class="ef-btn ef-btn--neutral ef-btn--pill ef-btn--sm dp-more" data-fewer>Show fewer</button>' : '') +
         '<p class="dp-beyond">' + (beyond > 0 ? n0(beyond) + ' more ' + esc(unitWord(c)) + ' trade in this contest; their prices are not listed here. ' : '') + 'Source: ' + esc(d.source) + '.</p></div>';
@@ -312,7 +336,7 @@ export function createDeep(env) {
     env.listen(window, 'resize', function () { var n = narrowTree(); if (n !== lastNarrow) { lastNarrow = n; render(); } });
     return {
       // soft: mark the row without unfolding the list to reach it
-      select: function (i, soft) { sel = i; if (i >= shown && !query && !soft) { shown = d.rows.length; render(); } else mark(i); },
+      select: function (i, soft) { sel = i; if (i >= shown && !query && !mineOnly() && !soft) { shown = d.rows.length; render(); } else mark(i); },
       setYou: function (map) { you = map; calcMax(); render(); },
       refresh: function () { render(); },
       data: d
@@ -975,7 +999,7 @@ export function createDeep(env) {
     }
     // Deep: the top 15, then "Show all"; the filter box searches every row
     var t = tree(host, c, { onSelect: function (r) { onPick(r); }, search: true, limit: 15,
-      mine: env.mine ? function (r) { return env.mine(c.id, r); } : null });
+      mine: env.mine ? function (r) { return env.mine(c.id, r); } : null, holdings: env.holdings });
     if (env.onTree) env.onTree(t);
     if (row0) t.select(d.rows.indexOf(row0), true);
     mount();
