@@ -128,6 +128,29 @@ describe("what became of a batch", () => {
     await expect(fate).resolves.toMatchObject({ status: "success" });
   });
 
+  it.each([["a week", 302_400], ["a year", 15_768_000]])("finds a holder from %s ago, in few questions", async (_, blocks) => {
+    played.txs.push({ nonce: 2, hash: hash(0x5eeb), block: 1200 });
+    first().height = 1000 + blocks;
+    second().state = "down";
+    await expect(fateOf({ ...batch, permittedAt: 1000 })).resolves.toBe("void");
+    expect(played.asked.filter((method) => method === "eth_getTransactionCount").length).toBeLessThan(35);
+  });
+
+  it("is open, not void, when the batch itself took the nonce a week ago and its receipt is no longer kept", async () => {
+    played.txs.push({ nonce: 2, hash: batch.hash, block: 1200 });
+    first().height = second().height = 303_400;
+    first().hidesReceipts = second().hidesReceipts = true;
+    await expect(fateOf({ ...batch, permittedAt: 1000 })).resolves.toBe("open");
+  });
+
+  it("finds a holder from before the block that was noted, as a node was behind when the batch was signed", async () => {
+    played.txs.push({ nonce: 2, hash: hash(0x5eeb), block: 4990 });
+    await expect(fateOf({ ...batch, permittedAt: 4992 })).resolves.toBe("void");
+    await expect(fateOf({ ...batch, permittedAt: 5000 })).resolves.toBe("void");
+    // A block that neither provider has yet
+    await expect(fateOf({ ...batch, permittedAt: 5010 })).resolves.toBe("void");
+  });
+
   it("finds a holder in few questions", async () => {
     played.txs.push({ nonce: 2, hash: hash(0x5eeb), block: 3000 });
     second().state = "down";
