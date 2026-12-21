@@ -1,0 +1,39 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const orders = vi.hoisted(() => ({ now: {} as { data?: object[]; isUnread?: boolean; isLooking?: boolean } }));
+vi.mock("@/hooks/useOrderBook", () => ({ usePlacedOrders: () => orders.now }));
+vi.mock("@/components/OptimismAction", () => ({ OptimismAction: ({ children }: { children: React.ReactNode }) => children }));
+vi.mock("@/stores/walletHoldStore", () => ({ useHoldWallet: () => {} }));
+
+import { RedeemL2Interface } from "./RedeemL2Interface";
+
+const progress = { current: undefined, reset: () => {} } as never;
+
+describe("the Redeem window, with something to redeem and no payout to show", () => {
+  afterEach(cleanup);
+  const show = (now: typeof orders.now) => {
+    orders.now = now;
+    render(
+      <RedeemL2Interface
+        open onOpenChange={() => {}} isError={false} error={null} isPending={false} isSuccess={false}
+        progress={progress} reset={() => {}} onRedeem={() => {}} isLoading={false} hasRedeemable
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Redeem" })).toBeTruthy();
+  };
+
+  it("names the limit orders it leaves out, and says when they could not be read, or are still being read", () => {
+    show({ data: [{}], isUnread: false });
+    expect(screen.getByText("1 limit order not included")).toBeTruthy();
+    cleanup();
+    show({ isUnread: true });
+    expect(screen.getByText("Your limit orders could not be read")).toBeTruthy();
+    cleanup();
+    show({ isLooking: true });
+    expect(screen.getByText("Still looking for your limit orders")).toBeTruthy();
+    cleanup();
+    show({ data: [], isUnread: false });
+    expect(screen.queryByText(/limit order/i)).toBeNull();
+  });
+});

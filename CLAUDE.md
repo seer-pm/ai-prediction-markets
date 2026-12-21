@@ -36,9 +36,14 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
   `poolFee` is the tier in `src/utils/contestPools.ts`. Changes to what
   the script sends need `npm run test:agent` with `ANVIL` set: a private chain copy, never the real one.
 - The Buy/Sell box (`src/lib/outcomeTrade`, `components/trade/OutcomeTrade*`) works from that same `seer` and reads the
-  rest from the chain, so never add contest ids or lists to it. It shows only where a market is paid for in the chain's
-  own collateral and has not paid out. A new chain needs an entry in `chains.ts`. After any change, run
-  `e2e/outcome-trade.test.mjs` (needs `ANVIL`).
+  rest from the chain, so never add contest ids or lists to it. It shows only where each outcome on the page is a market
+  of its own (`areOwnMarkets`), paid for in the chain's own collateral and not paid out: the manager wants it, and limit
+  orders, for that kind of contest only. Limit orders also need a Seer v4 pool with some money in it for the outcome,
+  which the app looks up itself. The contest's own v3 pool sets the price and must take the whole amount; without it
+  nothing trades here. A new chain needs an entry in `chains.ts`. After any change, run `e2e/outcome-trade.test.mjs`
+  (needs `ANVIL`).
+- A limit order's tokens sit in Seer's limit-order contract, not in the trade wallet. Whatever empties or counts a trade
+  wallet must say so (`LimitOrdersNotice`), also when the orders could not be read (`isUnread`): never show none then.
 - Optimism takes a data fee on top of a transaction's gas, and refuses one whose sender can't pay both; anvil does not.
   Anything that funds a key or reads "not enough ETH" is tested with `e2e/optimism-gas.mjs` over the chain copy. After a
   change to the Run page's hand-over, the trade card's steps, a run's gas or the ranking's "Mine", run

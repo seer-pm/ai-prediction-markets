@@ -41,12 +41,14 @@ export interface AmountInputProps
   error?: string;
   /** Formatted balance string, or undefined while loading. */
   balance?: string;
+  /** When the balance is in something else than the field */
+  balanceUnit?: string;
   balanceLoading?: boolean;
   onMax?: () => void;
 }
 
 export const AmountInput = forwardRef<HTMLInputElement, AmountInputProps>(function AmountInput(
-  { label, unit, hint, error, balance, balanceLoading, onMax, className, disabled, ...rest },
+  { label, unit, hint, error, balance, balanceUnit = unit, balanceLoading, onMax, className, disabled, ...rest },
   ref,
 ) {
   const id = useId();
@@ -67,7 +69,7 @@ export const AmountInput = forwardRef<HTMLInputElement, AmountInputProps>(functi
               ) : (
                 <span className="font-mono text-ink-2">
                   {balance}
-                  {unit ? ` ${unit}` : ""}
+                  {balanceUnit ? ` ${balanceUnit}` : ""}
                 </span>
               )}
             </span>

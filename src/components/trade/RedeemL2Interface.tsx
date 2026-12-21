@@ -1,5 +1,7 @@
 import { OptimismAction } from "@/components/OptimismAction";
 import { useHoldWallet } from "@/stores/walletHoldStore";
+import { LimitOrdersNotice } from "@/components/trade/LimitOrdersNotice";
+import { usePlacedOrders } from "@/hooks/useOrderBook";
 import { Button, Dialog, EmptyState, ErrorPanel, Panel } from "@/components/ui";
 import type { TxProgressState } from "@/hooks/useTxProgress";
 import { formatAmount } from "@/utils/format";
@@ -63,7 +65,8 @@ export const RedeemL2Interface: React.FC<RedeemL2InterfaceProps> = ({
   // Nothing to say once the run is idle and there is something to redeem — the
   // header already framed the action. Skipping the body keeps the dialog from
   // showing an empty band between two rules.
-  const hasBody = isError || status !== "idle" || isLoading || !hasRedeemable || showPayout;
+  const { data: orders, isUnread, isLooking } = usePlacedOrders();
+  const hasBody = isError || status !== "idle" || isLoading || !hasRedeemable || showPayout || !!orders?.length || isUnread || isLooking;
 
   // Clear the run on dismissal, so reopening starts from a clean slate rather
   // than the previous receipt.
@@ -113,6 +116,7 @@ export const RedeemL2Interface: React.FC<RedeemL2InterfaceProps> = ({
     >
       {hasBody && (
         <div className="space-y-4">
+          <LimitOrdersNotice what="redeemed" />
           {isError && !isWalletStop(error) && <ErrorPanel title="The redemption stopped" error={error} onDismiss={reset} />}
 
           {showPayout && payout && payout.amount === 0 && (

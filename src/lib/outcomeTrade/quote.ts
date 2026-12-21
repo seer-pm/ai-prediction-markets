@@ -62,6 +62,10 @@ export const isQuote = (answer: QuoteAnswer | undefined): answer is Quote => !!a
 export const tokensOf = ({ side, token, collateral }: Pick<Order, "side" | "token" | "collateral">) =>
   side === "buy" ? { tokenIn: collateral, tokenOut: token } : { tokenIn: token, tokenOut: collateral };
 
+/** The contract said no, as opposed to a read that failed */
+const isRefusal = (error: unknown) =>
+  error instanceof BaseError && !!error.walk((e) => e instanceof ContractFunctionRevertedError);
+
 /** What one pool pays for the whole amount, or null if it cannot take all of it. Throws when it cannot be asked. */
 async function askPool(order: Order, pool: Pool): Promise<bigint | null> {
   const { chain, side, amountIn } = order;
@@ -71,8 +75,10 @@ async function askPool(order: Order, pool: Pool): Promise<bigint | null> {
   try {
     if (pool.kind === "v4") {
       // An amount that empties the pool has the hook walk thousands of price steps. With gas of its own it is
-      // asked alone: folded into a multicall with the v3 pools, it could use up theirs.
-      const own = { gas: chain.maxTxGas };
+      // asked alone: folded into a multicall with the v3 pools, it could use up theirs. Every limit order in
+      // the way costs gas too (about 130,000), so what does not fit in one transaction must be refused
+      // here: a tenth is kept for what the trade adds around the swap.
+      const own = { gas: (chain.maxTxGas * 9n) / 10n };
       const [out] = await readContract(config, {
         ...own,
         address: chain.v4.quoter,
@@ -95,7 +101,7 @@ async function askPool(order: Order, pool: Pool): Promise<bigint | null> {
   } catch (error) {
     // The v4 quoter refuses an amount the pool cannot take in full. Anything else is a failed read, and
     // must not pass for a pool without liquidity.
-    if (error instanceof BaseError && error.walk((e) => e instanceof ContractFunctionRevertedError)) return null;
+    if (isRefusal(error)) return null;
     throw error;
   }
 }
@@ -115,6 +121,10 @@ async function largestOrder(order: Order, pool: Pool & { kind: "v3" }): Promise<
     abi: quoterV3,
     functionName: "quoteExactInputSingle",
     args: [{ ...params, amountIn: EVERYTHING }],
+  }).catch((error) => {
+    // Nothing at all on this side: the pool refuses a swap that moves no tokens
+    if (isRefusal(error)) return [0n] as const;
+    throw error;
   });
   if (!out) return 0n;
   const [amountIn] = await readContract(config, {
@@ -136,16 +146,14 @@ export async function quoteOrder(order: Order): Promise<QuoteAnswer> {
   const main = mainPool(pools);
   if (!main) return { refused: "empty" };
   const answers = await Promise.all(pools.map(async (pool) => ({ pool, out: await askPool(order, pool) })));
-  const tooLarge: Refusal = { refused: "tooLarge" };
   if (!answers.find(({ pool }) => pool === main)!.out) {
-    if (main.kind === "v4") return main.liquidity > 0n ? tooLarge : { refused: "empty" };
     const largest = await largestOrder(order, main);
-    return largest > 0n ? { ...tooLarge, largest } : { refused: "empty" };
+    return largest > 0n ? { refused: "tooLarge", largest } : { refused: "empty" };
   }
   const { pool, out } = answers.reduce((best, next) => ((next.out ?? 0n) > best.out! ? next : best)) as { pool: Pool; out: bigint };
   const average = order.side === "buy" ? Number(order.amountIn) / Number(out) : Number(out) / Number(order.amountIn);
   // A share never pays out more than one collateral
-  if (order.side === "buy" && average > 1) return tooLarge;
+  if (order.side === "buy" && average > 1) return { refused: "tooLarge" };
   const price = sharePrice(main.sqrtPriceX96, isToken0(order.token, order.collateral));
   const impact = priceImpact(order.side, price, order.amountIn, out);
   return { ...order, pool, out, minOut: minimumOut(out), price, average, impact };

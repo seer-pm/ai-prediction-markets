@@ -1,5 +1,6 @@
 import { OptimismAction } from "@/components/OptimismAction";
 import { useHoldWallet } from "@/stores/walletHoldStore";
+import { LimitOrdersNotice } from "@/components/trade/LimitOrdersNotice";
 import { Button, Dialog, EmptyState, ErrorPanel, Panel } from "@/components/ui";
 import type { TxProgressState } from "@/hooks/useTxProgress";
 import type { TxPhase } from "@/types";
@@ -104,6 +105,7 @@ export const SellAllTokensInterface: React.FC<SellAllTokensInterfaceProps> = ({
       }
     >
       <div className="space-y-4">
+        <LimitOrdersNotice what="sold" />
         {isError && !isWalletStop(error) && <ErrorPanel title="The sell run stopped" error={error} onDismiss={reset} />}
         {status === "succeeded" && runNotice}
 

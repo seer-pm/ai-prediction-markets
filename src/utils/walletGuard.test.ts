@@ -234,7 +234,7 @@ describe("no code goes around it", () => {
       "trade/SellAllTokensInterface",
       "trade/RedeemInterface",
       "trade/RedeemL2Interface",
-      "trade/OutcomeTradeConfirm",
+      "trade/TradeDialog",
       "ConvertInterface",
       "profile/ProfileDialog",
     ]) {
