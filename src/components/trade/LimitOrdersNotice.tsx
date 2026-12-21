@@ -6,7 +6,15 @@ import { usePlacedOrders } from "@/hooks/useOrderBook";
  * nothing while there are none.
  */
 export function LimitOrdersNotice({ what }: { what: string }) {
-  const { data } = usePlacedOrders();
+  const { data, isUnread } = usePlacedOrders();
+  if (isUnread) {
+    return (
+      <Panel title="Your limit orders could not be read">
+        If you have any, what they hold is not {what} here. This tries again by itself; you can also look under &ldquo;Your limit
+        orders&rdquo; on the contest&apos;s page.
+      </Panel>
+    );
+  }
   if (!data?.length) return null;
   return (
     <Panel title={`${data.length} limit order${data.length === 1 ? "" : "s"} not included`}>

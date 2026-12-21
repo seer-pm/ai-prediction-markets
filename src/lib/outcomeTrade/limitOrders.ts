@@ -55,6 +55,19 @@ export function priceBound(side: Side, spacing: number, outcomeIsToken0: boolean
   return side === "buy" ? Math.min(inPool, now) : Math.max(inPool, now);
 }
 
+/** From here on a price that moved is worth a warning: 0.05 is 5% */
+const BIG_MOVE = 0.05;
+
+/**
+ * The earlier price to hold the one now against, when it has since moved a lot the way that makes an
+ * order dear: up for a buy, down for a sale. One trade does that to a small pool, for a moment.
+ */
+export function movedFrom(side: Side, now: number, earlier: number[] = []) {
+  if (!earlier.length) return undefined;
+  const before = side === "buy" ? Math.min(...earlier) : Math.max(...earlier);
+  return (side === "buy" ? now > before * (1 + BIG_MOVE) : now < before * (1 - BIG_MOVE)) ? before : undefined;
+}
+
 /** Pools take orders in price steps. The one picked never pays more than asked for, nor sells for less. */
 export function tickFor(side: Side, price: number, spacing: number, outcomeIsToken0: boolean) {
   const middle = (outcomeIsToken0 ? 1 : -1) * (Math.log(price) / Math.log(1.0001));

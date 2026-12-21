@@ -20,6 +20,7 @@ export interface TradeChain {
   collateral: Token;
   /** The most gas one transaction may use */
   maxTxGas: bigint;
+  blockSeconds: number;
   /** Where a market's payouts are reported */
   conditionalTokens: Address;
   v3: { factory: Address; quoter: Address; router: Address };
@@ -40,6 +41,7 @@ const CHAINS: Record<number, TradeChain> = {
     id: CHAIN_ID,
     collateral,
     maxTxGas: OPTIMISM_MAX_TX_GAS,
+    blockSeconds: 2,
     conditionalTokens: CONDITIONAL_TOKENS[CHAIN_ID],
     v3: {
       factory: UNISWAP_FACTORY_ADDRESSES[CHAIN_ID],

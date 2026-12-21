@@ -1,10 +1,10 @@
 import { config } from "@/config/wagmi";
 import { CONTEST_FEE_TIER } from "@/utils/contestPools";
 import type { SeerRef } from "@/utils/seerLinks";
-import { readContracts } from "@wagmi/core";
+import { getBlockNumber, readContracts } from "@wagmi/core";
 import { parseAbi, zeroAddress, type Address } from "viem";
 import { tradeChain, type TradeChain } from "./chains";
-import { v4PoolId, v4PoolKey, type Pool } from "./pools";
+import { isToken0, sharePrice, v4PoolId, v4PoolKey, type Pool } from "./pools";
 
 const marketAbi = parseAbi([
   "function numOutcomes() view returns (uint256)",
@@ -86,6 +86,38 @@ export async function readMarket({ chainId: on, id, outcome = 0 }: SeerRef): Pro
     isSettled: denominator > 0n,
     outcomes: indexes.map((index, i) => ({ index, name: names[i], token: tokens[i][0] })),
   };
+}
+
+/** How far back an earlier price is looked up, in seconds: half an hour and six hours */
+const EARLIER = [1800, 21_600];
+
+/**
+ * Collateral per share in the contest's own pool at those moments, for a person to hold the price now
+ * against. One the pool did not exist at yet is left out; none at all is an error.
+ */
+export async function readEarlierPrices(chain: TradeChain, token: Address, collateral: Address): Promise<number[]> {
+  const chainId = chain.id as never;
+  const [[address], latest] = await Promise.all([
+    readContracts(config, {
+      allowFailure: false,
+      contracts: [{ address: chain.v3.factory, abi: factoryAbi, chainId, functionName: "getPool", args: [token, collateral, CONTEST_FEE_TIER] }],
+    }),
+    getBlockNumber(config, { chainId }),
+  ]);
+  const slots = await Promise.allSettled(
+    EARLIER.map((seconds) =>
+      readContracts(config, {
+        allowFailure: false,
+        blockNumber: latest - BigInt(Math.floor(seconds / chain.blockSeconds)),
+        contracts: [{ address, abi: poolAbi, chainId, functionName: "slot0" }],
+      }),
+    ),
+  );
+  const prices = slots.flatMap((slot) =>
+    slot.status === "fulfilled" && slot.value[0][0] > 0n ? [sharePrice(slot.value[0][0], isToken0(token, collateral))] : [],
+  );
+  if (!prices.length) throw new Error("The earlier prices could not be read.");
+  return prices;
 }
 
 /** The contest's own v3 pool of this pair and Seer's v4 one, as they are now: those that have a price */

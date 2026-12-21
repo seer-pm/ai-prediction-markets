@@ -36,6 +36,9 @@ export const abi = parseAbi([
   'function transfer(address, uint256) returns (bool)',
   'function wrappedOutcome(uint256) view returns (address, bytes)',
   'function getPool(address, address, uint24) view returns (address)',
+  'function tickBitmap(int16) view returns (uint256)',
+  'function getOrderId(PoolKey key, int24 tickLower, bool zeroForOne) view returns (uint232)',
+  'function getOrderLiquidity(uint232 orderId, address owner) view returns (uint256)',
   'function slot0() view returns (uint160, int24, uint16, uint16, uint16, uint8, bool)',
   'function exactInputSingle(Swap) payable returns (uint256)',
   'function performCreate2(uint256, bytes, bytes32) returns (address)',
@@ -139,6 +142,35 @@ export async function startChain(anvilPath, block) {
       await rpcCall('evm_mine');
       assert.equal(BigInt(await read(V3_FACTORY, 'getPool', [a, b, 100])), 0n);
     },
+    /** Takes all liquidity out of the pair's v3 pool and leaves its price: liquidity at slot 4, the price steps in use at 6 */
+    emptyV3Pool: async (a, b) => {
+      const address = await read(V3_FACTORY, 'getPool', [a, b, 100]);
+      const words = Array.from({ length: 6934 }, (_, i) => i - 3467);
+      const used = await client.multicall({
+        allowFailure: false, batchSize: 2 ** 16,
+        contracts: words.map((word) => ({ address, abi, functionName: 'tickBitmap', args: [word] })),
+      });
+      const zero = `0x${'0'.repeat(64)}`;
+      const slots = words.filter((_, i) => used[i] > 0n)
+        .map((word) => keccak256(encodeAbiParameters([{ type: 'int16' }, { type: 'uint256' }], [word, 6n])));
+      for (const slot of [`0x${'4'.padStart(64, '0')}`, ...slots]) await rpcCall('anvil_setStorageAt', [address, slot, zero]);
+      await rpcCall('evm_mine');
+    },
+    /** The limit-order pool has no money at this price any more: pools[id].liquidity, at slot 6 + 3 */
+    drainV4Pool: async (key) => {
+      const id = keccak256(encodeAbiParameters(['address', 'address', 'uint24', 'int24', 'address'].map((type) => ({ type })), Object.values(key)));
+      const state = BigInt(keccak256(encodeAbiParameters([{ type: 'bytes32' }, { type: 'uint256' }], [id, 6n])));
+      await rpcCall('anvil_setStorageAt', [POOL_MANAGER, `0x${(state + 3n).toString(16).padStart(64, '0')}`, `0x${'0'.repeat(64)}`]);
+      await rpcCall('evm_mine');
+    },
+    /** What the app asks of the hook to find `owner`'s orders by their numbers, fetched before: the copy gets each value one by one */
+    fetchOrders: async (key, owner) => {
+      const asks = [
+        ...Array.from({ length: 1000 }, (_, i) => ['getOrderLiquidity', [BigInt(i + 1), owner]]),
+        ...[true, false].flatMap((zeroForOne) => Array.from({ length: 3072 }, (_, i) => ['getOrderId', [key, -92_160 + i * 60, zeroForOne]])),
+      ];
+      for (let i = 0; i < asks.length; i += 100) await Promise.all(asks.slice(i, i + 100).map(([name, args]) => read(HOOK, name, args)));
+    },
     /** Opens Seer's limit-order pool for the pair at `sqrtPriceX96` and puts liquidity around it */
     openV4Pool: async (account, a, b, sqrtPriceX96, liquidity, reach = 6000) => {
       const [currency0, currency1] = a.toLowerCase() < b.toLowerCase() ? [a, b] : [b, a];
@@ -176,7 +208,7 @@ export async function openSite(browser, kit, chain, { view, user, dist = 'dist',
   // The site's own data is read from the live site, never written
   await context.route(`${SITE}/.netlify/functions/**`, (route) => (route.request().method() === 'GET' ? route.continue() : route.abort()));
   const ask = async (body) => (await fetch(chain.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })).json();
-  const net = { down: false, receipts: undefined };
+  const net = { down: false, receipts: undefined, search: undefined, hook: undefined };
   await context.route('**/*', async (route) => {
     const req = route.request();
     if (req.method() !== 'POST') return route.fallback();
@@ -186,6 +218,12 @@ export async function openSite(browser, kit, chain, { view, user, dist = 'dist',
     if (calls[0]?.jsonrpc !== '2.0') return route.fallback();
     if (net.down) return route.abort();
     if ([1, 8453].includes(kit.chainFromUrl(req.url()))) return route.fallback();
+    // As a provider that refuses the search for a wallet's orders, or every read of the limit-order contract
+    const text = JSON.stringify(body).toLowerCase();
+    const asksHook = calls.some((call) => call.method === 'eth_call') && text.includes(HOOK.slice(2));
+    if ((net.search === 'refused' && calls[0].method === 'eth_getLogs') || (net.hook === 'down' && asksHook)) {
+      return route.fulfill({ json: calls.map(({ id }) => ({ jsonrpc: '2.0', id, error: { code: -32614, message: 'eth_getLogs is limited to a 10,000 range' } })) });
+    }
     try {
       const answer = await ask(body);
       if (net.receipts === 'hidden') {

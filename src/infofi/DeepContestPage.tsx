@@ -440,7 +440,8 @@ export function DeepContestPage({
         createPortal(
           <>
             {!finished && picked && areOwnMarkets(rows) && <OutcomeTrade picked={picked} />}
-            {rows.length > 0 && <LimitOrders rows={rows} />}
+            {/* Without figures too: an order has to be found, and cancelled, whatever the page can show */}
+            {(shown || error) && <LimitOrders rows={rows} />}
           </>,
           oneHost,
         )}

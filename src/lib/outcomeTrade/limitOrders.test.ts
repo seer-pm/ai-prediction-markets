@@ -2,7 +2,7 @@ import { decodeFunctionData, erc20Abi, parseUnits, type Address } from "viem";
 import { describe, expect, it } from "vitest";
 import { tradeChain } from "./chains";
 import {
-  describeOrder, holdsShares, hookAbi, isBetter, isWaiting, orderAmounts, placeCalls, planOrder, priceBound, stepPrice, takeBackCalls, tickFor,
+  describeOrder, holdsShares, hookAbi, isBetter, isWaiting, movedFrom, orderAmounts, placeCalls, planOrder, priceBound, stepPrice, takeBackCalls, tickFor,
 } from "./limitOrders";
 import { v4PoolKey, type Side } from "./pools";
 
@@ -121,4 +121,16 @@ it("leaves out what it cannot describe or place", () => {
 it("matches what the hook itself paid out", () => {
   const { amount0, amount1 } = orderAmounts(-2520, 60, parseUnits("3780", 18));
   expect(num(amount1) / num(amount0)).toBeCloseTo(stepPrice(-2520, 60, true), 9);
+});
+
+describe("a price that moved", () => {
+  it("is told when it went the way that makes an order dear, by more than 5%", () => {
+    expect(movedFrom("buy", 0.788, [0.52, 0.497])).toBe(0.497);
+    expect(movedFrom("buy", 0.52, [0.5, 0.51])).toBeUndefined();
+    expect(movedFrom("buy", 0.3, [0.497])).toBeUndefined();
+    expect(movedFrom("sell", 0.02, [0.45, 0.497])).toBe(0.497);
+    expect(movedFrom("sell", 0.48, [0.5, 0.49])).toBeUndefined();
+    expect(movedFrom("sell", 0.788, [0.497])).toBeUndefined();
+    expect(movedFrom("buy", 0.788, undefined)).toBeUndefined();
+  });
 });

@@ -33,11 +33,12 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
 - The Buy/Sell box (`src/lib/outcomeTrade`, `components/trade/OutcomeTrade*`) works from that same `seer` and reads the
   rest from the chain, so never add contest ids or lists to it. It shows only where each outcome on the page is a market
   of its own (`areOwnMarkets`), paid for in the chain's own collateral and not paid out: the manager wants it, and limit
-  orders, for that kind of contest only. Limit orders also need a Seer v4 pool with liquidity for the outcome, which the
-  app looks up itself. A new chain needs an entry in `chains.ts`. After any change, run `e2e/outcome-trade.test.mjs`
+  orders, for that kind of contest only. Limit orders also need a Seer v4 pool with some money in it for the outcome,
+  which the app looks up itself. The contest's own v3 pool sets the price and must take the whole amount; without it
+  nothing trades here. A new chain needs an entry in `chains.ts`. After any change, run `e2e/outcome-trade.test.mjs`
   (needs `ANVIL`).
 - A limit order's tokens sit in Seer's limit-order contract, not in the trade wallet. Whatever empties or counts a trade
-  wallet must say so (`LimitOrdersNotice`).
+  wallet must say so (`LimitOrdersNotice`), also when the orders could not be read (`isUnread`): never show none then.
 - A run works its sizes out in plain numbers, and a wallet counts to the last unit: pass every amount a run sells, mints or
   spends through `exactAmount` (`src/lib/trade/exactAmount.ts`) with what the wallet has at that moment. `fullSale.test.ts`
   plays every contest type on an exact ledger; add a new contest type there.

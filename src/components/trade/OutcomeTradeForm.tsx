@@ -7,7 +7,8 @@ import { useTokenBalance } from "@/hooks/useTokenBalance";
 import { useTradeWalletStatus } from "@/hooks/useTradeWalletStatus";
 import { tradeChain, type TradeChain } from "@/lib/outcomeTrade/chains";
 import type { Outcome, TradeMarket } from "@/lib/outcomeTrade/market";
-import { HIGH_IMPACT, type Side } from "@/lib/outcomeTrade/pools";
+import type { LimitPool } from "@/lib/outcomeTrade/orderBook";
+import type { Side } from "@/lib/outcomeTrade/pools";
 import { isQuote, type Order, type Refusal } from "@/lib/outcomeTrade/quote";
 import { safeParseUnits } from "@/utils/format";
 import { formatCut } from "@/utils/susdsPool";
@@ -46,14 +47,12 @@ const stillNeeds = ({ isConnected, isCreated, isUseOldWallet, isCheckingExecutor
           ? "Your old trade wallet can't buy or sell here."
           : undefined;
 
-const refusalText = ({ refused, largest, isPastMain }: Refusal, side: Side, name: string, unit: string) => {
+const refusalText = ({ refused, largest }: Refusal, side: Side, name: string, unit: string) => {
   const [verb, done] = side === "buy" ? ["pay", "bought"] : ["sell", "sold"];
   if (refused === "empty" || (largest !== undefined && largest < parseUnits(SMALLEST, DECIMALS)))
     return `${name} has no liquidity right now, so it can't be ${done}.`;
   return `There is not enough liquidity for this amount. ${
-    largest === undefined ? "Try a smaller one." : `The most you can ${verb} now is ${formatCut(largest, DECIMALS)} ${unit}${
-          isPastMain ? `, at less than ${HIGH_IMPACT * 100}% worse than the price now` : ""
-        }.`
+    largest === undefined ? "Try a smaller one." : `The most you can ${verb} now is ${formatCut(largest, DECIMALS)} ${unit}.`
   }`;
 };
 
@@ -68,7 +67,12 @@ export default function OutcomeTradeForm({ picked, market }: { picked: PickedOut
   const outcome = market.outcomes.find((o) => o.index === index) ?? market.outcomes[0];
   const needs = stillNeeds(wallet);
   // Asked of the chain, so limit orders show up by themselves where a pool for them has been opened
-  const { data: limitPool } = useLimitPool(chain, outcome.token);
+  const { data: poolNow } = useLimitPool(chain, outcome.token);
+  // A pool that runs dry must not take an open window, or what was typed, away with it
+  const [last, setLast] = useState<{ token: Address; pool: LimitPool }>();
+  if (poolNow && last?.pool !== poolNow) setLast({ token: outcome.token, pool: poolNow });
+  const isGone = poolNow === null && kind === "limit" && last?.token === outcome.token;
+  const limitPool = isGone ? last.pool : poolNow;
   const isLimit = kind === "limit" && !!limitPool;
   const about = picked.name;
   const shared = { chain, side, outcome, about, account, tradeExecutor, canTrade, needs: needs && <p className="dp-one-note">{needs}</p> };
@@ -94,7 +98,7 @@ export default function OutcomeTradeForm({ picked, market }: { picked: PickedOut
       </div>
       {isLimit ? (
         <Suspense fallback={<p className="dp-one-note" role="status">Loading…</p>}>
-          <LimitOrderForm key={key} {...shared} pool={limitPool} />
+          <LimitOrderForm key={key} {...shared} pool={limitPool} isGone={isGone} />
         </Suspense>
       ) : (
         <MarketOrderForm key={key} {...shared} />

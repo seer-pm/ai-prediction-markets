@@ -1,9 +1,10 @@
 import { AmountInput, Button } from "@/components/ui";
 import { usePlaceOrder } from "@/hooks/useLimitOrders";
+import { useEarlierPrices } from "@/hooks/useOrderBook";
 import { useRecheckAmount } from "@/hooks/useRecheckAmount";
 import { useTokenBalance } from "@/hooks/useTokenBalance";
 import type { TradeChain } from "@/lib/outcomeTrade/chains";
-import { isBetter, isWaiting, planOrder, priceBound, type LimitPlan } from "@/lib/outcomeTrade/limitOrders";
+import { isBetter, isWaiting, movedFrom, planOrder, priceBound, type LimitPlan } from "@/lib/outcomeTrade/limitOrders";
 import type { Outcome } from "@/lib/outcomeTrade/market";
 import type { LimitPool } from "@/lib/outcomeTrade/orderBook";
 import { isToken0, type Side } from "@/lib/outcomeTrade/pools";
@@ -31,10 +32,12 @@ interface Props {
   /** What the card's own steps still have to do first, in the button's place */
   needs?: ReactNode;
   pool: LimitPool;
+  /** The pool takes no orders any more: `pool` is how it last was */
+  isGone: boolean;
 }
 
 /** Buy or sell at a price that is not there yet: Seer's two fields, the price and the shares */
-export default function LimitOrderForm({ chain, side, outcome, about, account, tradeExecutor, canTrade, needs, pool }: Props) {
+export default function LimitOrderForm({ chain, side, outcome, about, account, tradeExecutor, canTrade, needs, pool, isGone }: Props) {
   const formId = useId();
   const [confirming, setConfirming] = useState<LimitPlan>();
   const { symbol, address: collateral } = chain.collateral;
@@ -42,6 +45,10 @@ export default function LimitOrderForm({ chain, side, outcome, about, account, t
   const { tickSpacing } = pool.key;
   const now = pool.price;
   const bound = priceBound(side, tickSpacing, outcomeIsToken0, pool.tick, now);
+  const earlier = useEarlierPrices(chain, outcome.token);
+  const before = movedFrom(side, now, earlier.data);
+  // Never names a price that only a sudden move has made possible
+  const named = before === undefined ? bound : side === "buy" ? Math.min(bound, before) : Math.max(bound, before);
 
   const {
     register, handleSubmit, formState: { errors, isValid }, watch, setValue, trigger, getValues,
@@ -62,7 +69,7 @@ export default function LimitOrderForm({ chain, side, outcome, about, account, t
   // The price in the pool moves on its own, and what is typed may not be waiting any more
   useEffect(() => {
     if (getValues("price")) void trigger("price");
-  }, [pool.tick, now, getValues, trigger]);
+  }, [pool.tick, now, before, getValues, trigger]);
 
   const priceError = (value: string) => {
     const asked = Number(value);
@@ -71,8 +78,8 @@ export default function LimitOrderForm({ chain, side, outcome, about, account, t
     const test = plan(parseUnits("1", 18), asked);
     if (test && waits(test)) return true;
     return side === "buy"
-      ? `To wait for a better price, go down to ${formatWeight(roundTo4(bound, side))} or less.`
-      : `To wait for a better price, go up to ${formatWeight(roundTo4(bound, side))} or more.`;
+      ? `To wait for a better price, go down to ${formatWeight(roundTo4(named, side))} or less.`
+      : `To wait for a better price, go up to ${formatWeight(roundTo4(named, side))} or more.`;
   };
   const tooMuch = (value: string) => {
     const parsed = safeParseUnits(value, 18);
@@ -97,7 +104,7 @@ export default function LimitOrderForm({ chain, side, outcome, about, account, t
         noValidate
         className="grid grid-cols-1 gap-3"
         onSubmit={handleSubmit(() => {
-          if (!needs && shown) setConfirming(shown);
+          if (!needs && shown && !isGone) setConfirming(shown);
         })}
       >
         <AmountInput
@@ -126,9 +133,16 @@ export default function LimitOrderForm({ chain, side, outcome, about, account, t
           {...register("amount", { required: "Enter an amount.", validate: tooMuch })}
         />
       </form>
+      {isGone ? (
+        <p className="dp-one-note" role="status">
+          This outcome takes no limit orders right now: its pool has too little money in it. This looks again by itself.
+        </p>
+      ) : (
+        <PriceMoved side={side} now={now} before={before} isUnread={earlier.isError && !earlier.data} />
+      )}
       {shown && <PlanFigures plan={shown} name={outcome.name} symbol={symbol} now={now} />}
       {needs ?? (
-        <Button type="submit" form={formId} fullWidth disabled={!isValid || !shown}>
+        <Button type="submit" form={formId} fullWidth disabled={!isValid || !shown || isGone}>
           Place limit order
         </Button>
       )}
@@ -141,11 +155,24 @@ export default function LimitOrderForm({ chain, side, outcome, about, account, t
           account={account}
           tradeExecutor={tradeExecutor}
           now={now}
+          before={before}
           onDone={() => setValue("amount", "")}
           onClose={() => setConfirming(undefined)}
         />
       )}
     </>
+  );
+}
+
+/** A small pool's price can jump for a moment, and an order placed by it would stay */
+function PriceMoved({ side, now, before, isUnread }: { side: Side; now: number; before?: number; isUnread?: boolean }) {
+  if (before === undefined && !isUnread) return null;
+  return (
+    <p className="text-body text-short" role="status">
+      {before === undefined
+        ? "What the price was earlier today could not be read. Check your limit price before you place the order."
+        : `The price ${side === "buy" ? "rose" : "fell"} to ${formatWeight(now)} from ${formatWeight(before)} within the last 6 hours. One trade can move a small pool for a moment, so check that your limit price is one you want.`}
+    </p>
   );
 }
 
@@ -171,7 +198,7 @@ function PlanFigures({ plan, name, symbol, now }: { plan: LimitPlan; name: strin
 }
 
 function LimitOrderConfirm({
-  chain, plan, name, about, account, tradeExecutor, now, onDone, onClose,
+  chain, plan, name, about, account, tradeExecutor, now, before, onDone, onClose,
 }: {
   chain: TradeChain;
   plan: LimitPlan;
@@ -180,6 +207,7 @@ function LimitOrderConfirm({
   account: Address;
   tradeExecutor: Address;
   now: number;
+  before?: number;
   onDone: () => void;
   onClose: () => void;
 }) {
@@ -205,6 +233,7 @@ function LimitOrderConfirm({
       }
     >
       <PlanFigures plan={plan} name={name} symbol={symbol} now={now} />
+      <PriceMoved side={plan.side} now={now} before={before} />
       <p className="text-body text-ink-3">
         It waits until the price {isBuy ? "falls" : "rises"} past {formatWeight(plan.price)}. Until then Seer&apos;s limit-order
         contract holds the {isBuy ? symbol : "shares"}, not your trade wallet. You can cancel it while it waits.

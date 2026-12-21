@@ -24,7 +24,11 @@ interface Props {
 
 export default function LimitOrderList({ rows, placed, open, onOpen }: Props) {
   const { account, tradeExecutor } = useTradeWalletStatus();
-  const { data: names, isError } = useOutcomeNames(rows);
+  const { data: names, isError } = useOutcomeNames(
+    rows,
+    // Those of the order in the open window too: it may be off the list by now
+    [...placed, ...(open ? [open] : [])].flatMap((order) => describeOrder(tradeChain(order.chainId)!, order) ?? []),
+  );
 
   const named = (placed: PlacedOrder): Named[] => {
     const order = describeOrder(tradeChain(placed.chainId)!, placed);

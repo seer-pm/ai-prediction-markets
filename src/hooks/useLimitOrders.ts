@@ -51,7 +51,10 @@ async function placeOrder({ account, tradeExecutor, chain, plan, name }: PlacePr
       "Another run or trade probably moved it. Go back and enter a new amount.",
     );
   }
-  if (!pool || !isWaiting(plan.tick, key.tickSpacing, zeroForOne, pool.tick) || !isBetter(side, plan.price, pool.price)) {
+  if (!pool) {
+    throw new TradeError("This outcome takes no limit orders right now, so no order was placed.", "Its pool has too little money in it. Try again later.");
+  }
+  if (!isWaiting(plan.tick, key.tickSpacing, zeroForOne, pool.tick) || !isBetter(side, plan.price, pool.price)) {
     throw new TradeError("The price has reached your limit already, so no order was placed.", "Go back and set a new price.");
   }
   const shares = side === "buy" ? plan.get : plan.pay;
