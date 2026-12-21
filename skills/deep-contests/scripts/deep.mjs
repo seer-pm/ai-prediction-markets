@@ -38198,7 +38198,7 @@ function leftIn(at) {
     invalid: markets.some((market) => !market.resolved && has(market, (i) => i === market.tokens.length - 1))
   };
 }
-var later = (at, open) => `${at.contest.title}: tokens in ${plural(open, "market")} that can still pay at most ${showUp(atMost(at))} ${at.contest.collateral.symbol}, not counting Invalid tokens. What can be had now, the plans of sell and redeem say; the rest waits for the results.`;
+var later = (at, open) => `${at.contest.title}: tokens in ${plural(open, "market")} that can still pay at most ${showUp(atMost(at))} ${at.contest.collateral.symbol}, not counting Invalid tokens. The plans of sell and redeem say what can be had now, if anything; the rest waits for the results.`;
 var allLeft = (all) => all.reduce((sum2, one) => sum2 + atMost(one), 0n);
 async function takesEth(chain, from14, to) {
   const code = await ask("what is at the return address", () => chain.client.getCode({ address: to }));

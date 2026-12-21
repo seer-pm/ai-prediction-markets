@@ -291,7 +291,7 @@ test('after a partial sale the sUSDS goes back and the ETH stays; after the rest
   await traded();
   const first = await me.plan(['send-back']);
   assert.ok(first.out.includes(home) && first.out.includes('Nobody can undo this'), first.out);
-  assert.match(first.out, /tokens in 2 markets that can still pay at most \d\d\.\d\d sUSDS, not counting Invalid tokens\. What can be had now, the plans of sell and redeem say; the rest waits for the results/);
+  assert.match(first.out, /tokens in 2 markets that can still pay at most \d\d\.\d\d sUSDS, not counting Invalid tokens\. The plans of sell and redeem say what can be had now, if anything; the rest waits for the results/);
   assert.match(first.out, /ETH: getting the rest out later costs a network fee\. The person can also have it home now, with send-back --take-eth/);
   assert.deepEqual(first.plan.steps.map((s) => s.kind), ['withdraw', 'return']);
   const unused = (await chain.balance(SUSDS, me.address)) + (await chain.balance(SUSDS, first.plan.tradeWallet));

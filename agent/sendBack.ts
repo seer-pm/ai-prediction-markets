@@ -51,7 +51,7 @@ export function leftIn(at: Held) {
 }
 
 const later = (at: Situation, open: number) =>
-  `${at.contest.title}: tokens in ${plural(open, "market")} that can still pay at most ${showUp(atMost(at))} ${at.contest.collateral.symbol}, not counting Invalid tokens. What can be had now, the plans of sell and redeem say; the rest waits for the results.`;
+  `${at.contest.title}: tokens in ${plural(open, "market")} that can still pay at most ${showUp(atMost(at))} ${at.contest.collateral.symbol}, not counting Invalid tokens. The plans of sell and redeem say what can be had now, if anything; the rest waits for the results.`;
 
 /** The most that everything the wallet still holds can pay, over all contests. */
 export const allLeft = (all: Held[]) => all.reduce((sum, one) => sum + atMost(one), 0n);
