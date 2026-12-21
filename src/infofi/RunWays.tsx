@@ -1,13 +1,20 @@
 import { useRef, type KeyboardEvent } from "react";
-import type { RunWay } from "@/utils/agentContests";
+import { agentCanJoin, agentContest, type RunWay } from "@/utils/agentContests";
 
 const WAYS: RunWay[] = ["agent", "csv"];
 
 /** The Run page's two choices: a pair of tabs, arrow keys included */
-export function RunWays({ way, agentReady, onPick }: { way: RunWay; agentReady: boolean; onPick: (way: RunWay) => void }) {
+export function RunWays({ way, contestId, onPick }: { way: RunWay; contestId: string; onPick: (way: RunWay) => void }) {
   const tabs = useRef<Partial<Record<RunWay, HTMLButtonElement | null>>>({});
   const TEXT: Record<RunWay, [string, string]> = {
-    agent: ["Use your agent", agentReady ? "It trades for you, from your own computer." : "Not for this contest yet."],
+    agent: [
+      "Use your agent",
+      agentCanJoin(contestId)
+        ? "It trades for you, from your own computer."
+        : agentContest(contestId)
+          ? "Closed for new trades."
+          : "Not for this contest yet.",
+    ],
     csv: ["Upload a CSV", "You check your numbers and run them here."],
   };
   const onKeyDown = (e: KeyboardEvent) => {

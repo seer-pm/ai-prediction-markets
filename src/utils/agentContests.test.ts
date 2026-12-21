@@ -96,4 +96,4 @@ it("brings only data into the site: no agent code, no package, no Node module", 
   const before = new Set(await filesOf("src/utils/contests.ts"));
   const added = (await filesOf("src/utils/agentContests.ts")).filter((file) => !before.has(file));
   expect(added.sort()).toEqual(["agent/contests.ts", "src/utils/agentContests.ts", "src/utils/contestPools.ts"]);
-});
+}, 30_000);

@@ -221,7 +221,7 @@ export function DeepRunPage({ active, navigate, onOpenContest }: Props) {
         )}
         {contest && (
           <>
-            <RunWays way={way} agentReady={agentCanJoin(contest.id)} onPick={pickWay} />
+            <RunWays way={way} contestId={contest.id} onPick={pickWay} />
             <div role="tabpanel" id="rn-with-agent" aria-labelledby="rn-way-agent" hidden={way !== "agent"}>
               <RunAgentView contest={contest} onPickContest={pickContest} onUpload={() => pickWay("csv")} />
             </div>

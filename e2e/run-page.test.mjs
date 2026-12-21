@@ -146,6 +146,7 @@ for (const { name: viewName, ...options } of VIEWS) {
     try {
       await closed.page.getByText(/takes no new trades in Zcash · Grants Round 2 since 29 Dec 2026, 20:00 UTC/).waitFor();
       assert.equal(await closed.page.locator('.rn-copy').count(), 0);
+      assert.match(await closed.tab('Use your agent').innerText(), /Closed for new trades/);
       await closed.shot('zcash-q4-closed');
       closed.errors.check();
     } finally { await closed.context.close(); }
