@@ -24,8 +24,9 @@ vi.mock("@wagmi/core", () => ({
         ? (chain.permittedOn[address] ?? chain.permitted)
         : chain.expire,
   getAccount: () => ({ address: chain.connected }),
+  // The people's own wallets hold plenty unless a test says otherwise
   getBalance: async (_config: unknown, { address }: { address: string }) => ({
-    value: chain.balances[address.toLowerCase()] ?? 0n,
+    value: chain.balances[address.toLowerCase()] ?? ([OWNER, OWNER_B].includes(address) ? 10n ** 18n : 0n),
   }),
   estimateFeesPerGas: async () => ({ maxFeePerGas: 1n }),
 }));
@@ -62,6 +63,7 @@ vi.mock("viem", async (importOriginal) => ({
 }));
 
 import { useOwnTradeStore } from "@/stores/ownTradeStore";
+import { describeError } from "@/utils/errors";
 import { DISCONNECTED, WalletStopError } from "@/utils/walletGuard";
 import {
   SessionKeyManager,
@@ -346,7 +348,42 @@ describe("a run's gas", () => {
     chain.topUp.mockRejectedValueOnce(stop);
     await expect(fundSessionKey(OWNER, 1n, vi.fn())).rejects.toBe(stop);
     chain.topUp.mockRejectedValueOnce(new Error("User rejected the request."));
-    await expect(fundSessionKey(OWNER, 1n, vi.fn())).rejects.toThrow("Failed to fund session key");
+    const refused = await fundSessionKey(OWNER, 1n, vi.fn()).catch((e) => e);
+    expect(refused.message).toBe("The gas top-up was not sent.");
+    expect(describeError(refused).headline).toBe("You cancelled the request in your wallet.");
+  });
+
+  it("says how much ETH is missing and where it goes, without asking for what the wallet cannot pay", async () => {
+    reset();
+    chain.balances[OWNER] = 20_000_000_000_000n;
+    const stopped = await fundSessionKey(OWNER, 50_000_000_000_000n, vi.fn()).catch((e) => e);
+    expect(chain.topUp).not.toHaveBeenCalled();
+    expect(stopped.message).toBe("Not enough ETH on Optimism to pay for gas.");
+    // 0.00003 is missing; half more, because fees move
+    expect(stopped.recovery).toContain(`Send at least 0.000045 ETH on Optimism to your connected wallet, ${OWNER}.`);
+
+    // The ETH arrives: the same page goes on
+    chain.balances[OWNER] = 90_000_000_000_000n;
+    await fundSessionKey(OWNER, 50_000_000_000_000n, vi.fn());
+    expect(chain.topUp).toHaveBeenCalledTimes(1);
+  });
+
+  it("says so as well when the wallet itself refused for want of ETH, also at the permission", async () => {
+    reset();
+    chain.balances[OWNER] = 5n; // pays the top-up of 1, not the fee
+    chain.topUp.mockRejectedValueOnce(new Error("User rejected the request."));
+    await expect(fundSessionKey(OWNER, 1n, vi.fn())).rejects.toThrow("Not enough ETH on Optimism");
+    // A wallet that reckons with a higher fee than the site: the amount is still said
+    chain.balances[OWNER] = 10n ** 18n;
+    chain.topUp.mockRejectedValueOnce(new Error("insufficient funds for gas * price + value"));
+    const refused = await fundSessionKey(OWNER, 50_000_000_000_000n, vi.fn()).catch((e) => e);
+    expect(refused.recovery).toMatch(/^Send at least 0\.0000\d+ ETH on Optimism to your connected wallet/);
+    chain.balances[OWNER] = 5n;
+    chain.expire = 0n;
+    chain.grant.mockImplementationOnce(() => {
+      throw new Error("User rejected the request.");
+    });
+    await expect(authorizeSessionKey(EXECUTOR, vi.fn())).rejects.toThrow("Not enough ETH on Optimism");
   });
 });
 

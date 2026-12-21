@@ -199,6 +199,10 @@ A contest has dozens of markets, and the run trades each of them. They are packe
 
 The dialog says why: for example, prices moved while the trade was being sent, quotes could not be fetched, or the batch was too large. What already ran stays done, and the rest of your amount stays in your trade wallet. Run the strategy again to finish.
 
+### The run stopped because there is not enough ETH. What now?
+
+The dialog says how much ETH to send, and to which address: your own connected wallet, on OP Mainnet. Send it there, then start the run again in the same window; there is no need to reload the page. ETH the run does not use goes back to that wallet.
+
 ### Why do I get "not enough" for a small amount?
 
 The amount you enter is shared across all the markets that trade, and each needs enough to quote. The dialog states the minimum for that contest.

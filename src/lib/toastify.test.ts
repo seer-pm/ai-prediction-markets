@@ -12,6 +12,7 @@ const chain = vi.hoisted(() => ({
   estimateFeesPerGas: vi.fn(),
   authorizeSessionKey: vi.fn(),
   fundSessionKey: vi.fn(),
+  dataFee: vi.fn(),
   prepareTransactionRequest: vi.fn(),
   signTransaction: vi.fn(),
   sendRawTransaction: vi.fn(),
@@ -37,6 +38,7 @@ vi.mock("./on-chain/sessionKey", () => ({
   fundSessionKey: chain.fundSessionKey,
   readOwner: async () => OWNER,
 }));
+vi.mock("./on-chain/runGas", () => ({ dataFee: chain.dataFee }));
 vi.mock("viem", async (importOriginal) => ({
   ...(await importOriginal<typeof import("viem")>()),
   createWalletClient: () => ({
@@ -67,7 +69,8 @@ beforeEach(() => {
   // `restoreMocks` clears implementations between tests, so every edge is re-armed here.
   chain.estimateFeesPerGas.mockResolvedValue({ maxFeePerGas: 10n, maxPriorityFeePerGas: 1n });
   chain.authorizeSessionKey.mockResolvedValue({ address: "0x00000000000000000000000000000000000000aa" });
-  chain.fundSessionKey.mockResolvedValue(undefined);
+  chain.fundSessionKey.mockReset().mockResolvedValue(undefined);
+  chain.dataFee.mockResolvedValue(7n);
   chain.simulateContract.mockReset().mockResolvedValue({ request: {} });
   // The node answering reads is one block behind the one that returned the receipt.
   chain.getBlockNumber.mockReset().mockResolvedValue(99n);
@@ -262,7 +265,7 @@ describe("nonce", () => {
 });
 
 describe("funds", () => {
-  it("funds every batch at the full gas limit and the fee cap the batches are signed with", async () => {
+  it("funds every batch at the full gas limit and the fee cap the batches are signed with, and the data fee", async () => {
     const { toastifyBatchTxSessionKey } = await load();
 
     await toastifyBatchTxSessionKey(EXECUTOR, [batch("mint"), batch("split")], vi.fn());
@@ -271,8 +274,11 @@ describe("funds", () => {
     const feeCap = 15n;
     expect(chain.fundSessionKey.mock.calls[0].slice(0, 2)).toEqual([
       OWNER,
-      OPTIMISM_MAX_TX_GAS * 2n * feeCap,
+      OPTIMISM_MAX_TX_GAS * 2n * feeCap + 7n,
     ]);
+    // Asked for the two transactions as they go out, not for the gas alone
+    expect(chain.dataFee.mock.calls[0][0]).toHaveLength(2);
+    expect(chain.dataFee.mock.calls[0][0][0]).toBeGreaterThan(200);
     expect(chain.prepareTransactionRequest.mock.calls[0][0]).toMatchObject({
       gas: OPTIMISM_MAX_TX_GAS,
       maxFeePerGas: feeCap,
@@ -291,6 +297,43 @@ describe("funds", () => {
     // Only the up-front funding: no second wallet prompt.
     expect(chain.fundSessionKey).toHaveBeenCalledTimes(1);
     expect(sentBytes()).toEqual(["0x05aa", "0x05aa"]);
+  });
+});
+
+describe("a node that has yet to see the gas", () => {
+  const refusal = new Error("insufficient funds for gas * price + value");
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  it("is waited for after the second top-up, which is the only one: the run then goes on by itself", async () => {
+    let toppedUpAt = Infinity;
+    chain.fundSessionKey.mockImplementation(async () => {
+      if (chain.fundSessionKey.mock.calls.length === 2) toppedUpAt = Date.now();
+    });
+    chain.sendRawTransaction.mockImplementation(async () => {
+      if (Date.now() < toppedUpAt + 2500) throw refusal;
+      return "0x";
+    });
+    const { toastifyBatchTxSessionKey } = await load();
+    const run = toastifyBatchTxSessionKey(EXECUTOR, [batch("mint")], vi.fn());
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(await run).toMatchObject({ status: true });
+    expect(chain.fundSessionKey).toHaveBeenCalledTimes(2);
+    // Twice the first at most, and one signed transaction, so nothing can go out a second time
+    expect(chain.fundSessionKey.mock.calls[1][1]).toBe(2n * chain.fundSessionKey.mock.calls[0][1]);
+    expect(new Set(sentBytes()).size).toBe(1);
+  });
+
+  it("is given up on in the end, in words that do not send the person for more ETH", async () => {
+    chain.sendRawTransaction.mockRejectedValue(refusal);
+    const { toastifyBatchTxSessionKey } = await load();
+    const run = toastifyBatchTxSessionKey(EXECUTOR, [batch("mint")], vi.fn());
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(await run).toMatchObject({
+      status: false,
+      error: { message: "The network has not taken the gas top-up yet." },
+    });
+    expect(chain.fundSessionKey).toHaveBeenCalledTimes(2);
   });
 });
 
