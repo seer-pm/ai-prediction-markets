@@ -1,12 +1,13 @@
 import { TradeExecutorAbi } from "@/abis/TradeExecutorAbi";
 import { queryClient } from "@/config/queryClient";
 import { config } from "@/config/wagmi";
+import { spareGas } from "@/lib/on-chain/spareGas";
 import { toastifyTx } from "@/lib/toastify";
 import { useOwnTradeStore } from "@/stores/ownTradeStore";
 import { TradeError, UnconfirmedError } from "@/utils/errors";
 import { writeContract } from "@/utils/onOptimism";
 import { withNote } from "@/utils/walletGuard";
-import type { Address, Hex, TransactionReceipt } from "viem";
+import { encodeFunctionData, type Address, type Hex, type TransactionReceipt } from "viem";
 
 /** A read before anything was sent, and the reader should know that nothing was. */
 export const readable = <T,>(done: string, read: Promise<T>) =>
@@ -41,13 +42,9 @@ export async function sendBatch({
 }): Promise<TransactionReceipt> {
   const result = await toastifyTx(
     async () => {
-      const hash = await writeContract(config, {
-        account,
-        address: tradeExecutor,
-        abi: TradeExecutorAbi,
-        functionName: "batchExecute",
-        args: [calls],
-      });
+      const batch = { abi: TradeExecutorAbi, functionName: "batchExecute", args: [calls] } as const;
+      const gas = await spareGas({ account, to: tradeExecutor, data: encodeFunctionData(batch) });
+      const hash = await writeContract(config, { account, address: tradeExecutor, gas, ...batch });
       useOwnTradeStore.getState().noteSent();
       return hash;
     },

@@ -269,8 +269,15 @@ for (const view of VIEWS) {
         await failed('The price moved, so nothing was traded.', '5-price-moved');
         assert.equal(ui.sent.length, 0);
         await dialog.locator('dl > div', { hasText: 'At least' }).filter({ hasNotText: was }).waitFor();
+        // The rival's trade is in the latest block, where an estimate leaves out a write that ours has to pay for
         await confirm.click();
         await done.waitFor();
+        const { hash, gas } = ui.sent[0];
+        const [receipt, block] = [await chain.client.getTransactionReceipt({ hash }), await chain.client.getBlock()];
+        assert.ok(gas > (receipt.gasUsed * 5n) / 4n && gas < block.gasLimit, `a limit of ${gas} for ${receipt.gasUsed} used`);
+        const at = (blockNumber) => chain.client.getBalance({ address: user, blockNumber });
+        const paid = (await at(receipt.blockNumber - 1n)) - (await at(receipt.blockNumber));
+        assert.equal(paid, receipt.gasUsed * receipt.effectiveGasPrice, 'only the gas that was used is paid for');
       });
 
       await step('fails: the price moves while the wallet asks, and the minimum stops it', async () => {
@@ -663,6 +670,61 @@ for (const view of VIEWS) {
         const end = await balances();
         assert.ok(end[tokens[YES]] >= shares(10) - 1000n, `the shares asked for: ${end[tokens[YES]]}`);
         near(end[SUSDS], Number(formatUnits(placed[SUSDS], 18)), 1e-9, 'and nothing more was paid');
+      });
+
+      // An estimate as of a block in which someone else traded leaves out writes that the real transaction pays for
+      await step('someone else trades in the same pools just before every press: limit orders and trades go through with gas to spare', async () => {
+        let pool;
+        const rival = async () => {
+          if (pool) await chain.tradeV4(other, pool, SUSDS, shares(1));
+          await chain.tradeV3(other, SUSDS, tokens[YES], shares('0.2'));
+        };
+        const press = async (what, isDone) => {
+          await rival();
+          ui.sent.length = 0;
+          await confirm.click();
+          await isDone.waitFor();
+          assert.equal(ui.sent.length, 1);
+          const { to, data, hash, gas } = ui.sent[0];
+          const { gasUsed, blockNumber, status } = await chain.client.getTransactionReceipt({ hash });
+          const bare = BigInt(await chain.rpcCall('eth_estimateGas', [{ from: user, to, data }, `0x${(blockNumber - 1n).toString(16)}`]));
+          t.diagnostic(`${what}: ${gasUsed} used, limit ${gas}, the bare estimate was ${bare}`);
+          assert.equal(status, 'success');
+          assert.ok(gas > (gasUsed * 5n) / 4n && gas <= 2n ** 24n, `${what}: a limit of ${gas} for ${gasUsed} used`);
+          await closeDone();
+        };
+        const swap = async (side, text) => {
+          await pick(side);
+          await review(text);
+          await press(`${side}, ${pool ? 'v4' : 'v3'}`, done);
+        };
+        await openBox();
+        await swap('Buy', '5');
+        await swap('Sell', '3');
+        pool = await openPool();
+        await reload();
+        await openBox();
+        const price = ((await shareNow()) - 0.04).toFixed(3);
+        await swap('Buy', '5');
+        await swap('Sell', '3');
+        const placed = dialog.getByText('Order placed');
+        const back = dialog.locator('[role=status]', { hasText: 'Back in your trade wallet' });
+        const close = async (verb) => {
+          await orders.getByRole('button', { name: verb, exact: true }).click();
+          await dialog.locator('dl').waitFor();
+          await press(verb, back);
+        };
+        await limit('Buy', YES, price, '10');
+        await press('Place', placed);
+        await close('Cancel');
+        await orders.waitFor({ state: 'detached' });
+        await limit('Buy', YES, price, '10');
+        await press('Place again', placed);
+        await chain.tradeV4(other, pool, tokens[YES], shares(300));
+        await reload();
+        await showOrders();
+        await orders.getByText('Filled').waitFor({ timeout: 60_000 });
+        await close('Withdraw');
       });
 
       await step('limit sell: placed with Max, filled by someone else, withdrawn', async () => {

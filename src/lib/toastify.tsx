@@ -30,6 +30,7 @@ import { Spinner } from "@/components/ui/Spinner";
 import { TxLink } from "@/components/ui/TxLink";
 import { CheckCircleIcon, CloseCircleIcon } from "./icons";
 import { authorizeSessionKey, fundSessionKey, readOwner } from "./on-chain/sessionKey";
+import { dataFee } from "./on-chain/runGas";
 import { createSessionWallet } from "./on-chain/sessionWallet";
 
 export const DEFAULT_TOAST_OPTIONS = {
@@ -497,6 +498,11 @@ async function simulateWithRetry<T>(simulate: (blockNumber: bigint) => Promise<T
 export const UNWIND_MIN_PERMISSION_SECONDS = 5 * 60;
 
 const SEND_ATTEMPTS = 3;
+/** How often a batch may be refused for want of gas, and which refusal has the key topped up again */
+const FUNDS_REFUSALS = 7;
+const REFUSALS_BEFORE_TOP_UP = 4;
+/** What signing adds to a transaction, in bytes, and some */
+const ENVELOPE_BYTES = 200;
 // Providers word this differently; the old exact-string match missed every one but drpc's.
 const INSUFFICIENT_GAS_FUNDS = /insufficient funds|exceeds the balance of the account/i;
 // The node already holds this exact transaction, or its nonce is spent — by it, if we sent it before.
@@ -559,6 +565,9 @@ export const toastifyBatchTxSessionKey = async (
   const fund = (gasCost: bigint) => fundSessionKey(owner, gasCost, onStateChange).catch(stopped);
 
   const sessionWallet = createSessionWallet(sessionAccount);
+  const buildBatchArgs = (calls: Execution[]) => calls.map(({ to, data }) => ({ to, data }));
+  const encodeBatch = (calls: Execution[]) =>
+    encodeFunctionData({ abi: TradeExecutorAbi, functionName: "batchExecute", args: [buildBatchArgs(calls)] });
 
   // Every batch is signed with the full 2^24 gas limit, and a node accepts it only if the key can
   // pay that limit at the signed fee cap — not what it will actually use. Funding per batch below
@@ -572,13 +581,15 @@ export const toastifyBatchTxSessionKey = async (
   // No batch can use more than the cap, so `n` caps cover the spend of the first n−1 batches plus
   // the reservation of the last.
   const perBatch = gasPerBatch > OPTIMISM_MAX_TX_GAS ? gasPerBatch : OPTIMISM_MAX_TX_GAS;
-  const maxGasCost = perBatch * BigInt(input.length) * maxFeePerGas;
+  const gasCost = perBatch * BigInt(input.length) * maxFeePerGas;
+  const sizes = input
+    .filter(({ calls }) => calls.length)
+    .map(({ calls }) => encodeBatch(calls as Execution[]).length / 2 + ENVELOPE_BYTES);
+  const maxGasCost = gasCost + (await dataFee(sizes, gasCost));
 
   await fund(maxGasCost);
 
   let lastReceipt: TransactionReceipt | undefined;
-
-  const buildBatchArgs = (calls: Execution[]) => calls.map(({ to, data }) => ({ to, data }));
 
   // A yes/no on the calls only. The send signs its own transaction, so nothing from the simulation
   // (its pinned block included) ever reaches the chain.
@@ -642,11 +653,7 @@ export const toastifyBatchTxSessionKey = async (
     const serializedTransaction = await sessionWallet.signTransaction(
       await sessionWallet.prepareTransactionRequest({
         to: tradeExecutor,
-        data: encodeFunctionData({
-          abi: TradeExecutorAbi,
-          functionName: "batchExecute",
-          args: [buildBatchArgs(calls)],
-        }),
+        data: encodeBatch(calls),
         value: 0n,
         gas: OPTIMISM_MAX_TX_GAS,
         nonce,
@@ -672,6 +679,7 @@ export const toastifyBatchTxSessionKey = async (
     // nonce we read was stale, and re-signing with a fresh one cannot duplicate anything.
     let mayHaveSent = false;
     let lastError: unknown;
+    let refusals = 0;
 
     for (let attempt = 0; attempt < SEND_ATTEMPTS; attempt++) {
       if (attempt > 0) {
@@ -720,12 +728,20 @@ export const toastifyBatchTxSessionKey = async (
       if (INSUFFICIENT_GAS_FUNDS.test(text)) {
         // The run was funded for every batch at its cap, so this is first taken to be a node that
         // has not seen the top-up — resent, not refunded, because a refund is a wallet prompt. Only
-        // a second refusal funds again. The same signed bytes stay valid either way.
-        await waitForSentBlock();
-        if (attempt > 0) {
-          await fund(maxGasCost * 2n);
+        // after some seconds of that is it funded again. The same signed bytes stay valid either way.
+        if (refusals++ === FUNDS_REFUSALS) {
+          throw new TradeError(
+            "The network has not taken the gas top-up yet.",
+            "The run stopped there, and its ETH goes back to your wallet. Try again in a minute.",
+          );
         }
+        if (refusals === REFUSALS_BEFORE_TOP_UP) await fund(maxGasCost * 2n);
+        // After the top-up, not before it: sent straight after, the batch is refused by a node that has
+        // yet to see the ETH, and a run stopped as "not enough ETH" that had just been given it.
+        await waitForSentBlock();
+        await new Promise((resolve) => setTimeout(resolve, 1000 * Math.min(refusals, 3)));
         onStateChange(progress);
+        attempt--; // refused, never taken: not one of the tries at sending it
         continue;
       }
       if (attempt < SEND_ATTEMPTS - 1) {

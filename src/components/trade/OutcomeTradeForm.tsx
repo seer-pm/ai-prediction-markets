@@ -16,6 +16,7 @@ import { lazy, Suspense, useId, useState, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { formatUnits, parseUnits, type Address } from "viem";
 import type { PickedOutcome } from "./OutcomeTrade";
+import { OldWalletNotice } from "./OldWalletNotice";
 import { OutcomeTradeConfirm } from "./OutcomeTradeConfirm";
 import { QuoteFigures } from "./QuoteFigures";
 
@@ -39,12 +40,12 @@ const DECIMALS = 18;
 const stillNeeds = ({ isConnected, isCreated, isUseOldWallet, isCheckingExecutor }: ReturnType<typeof useTradeWalletStatus>) =>
   !isConnected
     ? "Connect your wallet first. The step is at the top of this card."
-    : isCheckingExecutor
-      ? "Looking up your trade wallet…"
-      : !isCreated
-        ? "Create your trade wallet first. The step is at the top of this card."
-        : isUseOldWallet
-          ? "Your old trade wallet can't buy or sell here."
+    : isUseOldWallet
+      ? <OldWalletNotice />
+      : isCheckingExecutor
+        ? "Looking up your trade wallet…"
+        : !isCreated
+          ? "Create your trade wallet first. The step is at the top of this card."
           : undefined;
 
 const refusalText = ({ refused, largest }: Refusal, side: Side, name: string, unit: string) => {
@@ -75,7 +76,7 @@ export default function OutcomeTradeForm({ picked, market }: { picked: PickedOut
   const limitPool = isGone ? last.pool : poolNow;
   const isLimit = kind === "limit" && !!limitPool;
   const about = picked.name;
-  const shared = { chain, side, outcome, about, account, tradeExecutor, canTrade, needs: needs && <p className="dp-one-note">{needs}</p> };
+  const shared = { chain, side, outcome, about, account, tradeExecutor, canTrade, needs: needs && <div className="dp-one-note">{needs}</div> };
   // Another side or outcome is another form: nothing typed for one carries over to the next
   const key = `${side}-${outcome.index}`;
 

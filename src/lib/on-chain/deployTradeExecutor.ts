@@ -2,41 +2,18 @@ import { CreateCallAbi } from "@/abis/CreateCallAbi";
 import { OldTradeExecutorBytecode, TradeExecutorBytecode } from "@/abis/TradeExecutorAbi";
 import { config } from "@/config/wagmi";
 import { formatBytecode } from "@/utils/common";
-import { CHAIN_ID, CREATE_FACTORIES, SALT_KEY } from "@/utils/constants";
+import { CHAIN_ID, CREATE_FACTORIES } from "@/utils/constants";
 import { writeContract } from "@/utils/onOptimism";
 import { getBytecode } from "@wagmi/core";
-import { Address, encodeAbiParameters, encodePacked, Hex, keccak256 } from "viem";
+import { Address, encodeAbiParameters, Hex } from "viem";
 import { toastifyTx } from "../toastify";
+import { generateSalt, predictFactoryAddress } from "./tradeWalletAddress";
 
 interface FactoryDeployParams {
   factoryAddress: Address;
   ownerAddress: Address;
   bytecode: Hex;
   constructorData: Hex;
-}
-
-function generateSalt(ownerAddress: Address): Hex {
-  return keccak256(encodePacked(["string", "address"], [SALT_KEY, ownerAddress]));
-}
-
-function predictFactoryAddress({
-  factoryAddress,
-  salt,
-  deploymentData,
-}: {
-  factoryAddress: Address;
-  salt: Address;
-  deploymentData: Hex;
-}): Address {
-  const initCodeHash = keccak256(deploymentData);
-
-  const create2Input = encodePacked(
-    ["bytes1", "address", "bytes32", "bytes32"],
-    ["0xff", factoryAddress, salt, initCodeHash]
-  );
-
-  const hash = keccak256(create2Input);
-  return `0x${hash.slice(-40)}` as Address;
 }
 
 async function checkContractCreated({

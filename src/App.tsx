@@ -86,7 +86,7 @@ const AppContent: React.FC = () => {
   useDropRequestOnceConnected(isConnected);
   useHoldPressesAfterSwitch();
   const requestTab = useContestTabStore((state) => state.requestTab);
-  const requestUpload = useRunRequestStore((state) => state.requestUpload);
+  const requestRun = useRunRequestStore((state) => state.requestRun);
 
   const [route, setRoute] = useState<Route>(routeFromLocation);
   /**
@@ -216,7 +216,7 @@ const AppContent: React.FC = () => {
                     active={route.view === "run"}
                     navigate={navigate}
                     onOpenContest={(id, options) => {
-                      if (options?.upload) requestUpload(id);
+                      if (options?.run) requestRun(id, options.file);
                       openContest(id);
                     }}
                   />

@@ -2,6 +2,7 @@ import { NetworkNote } from "@/components/OptimismAction";
 import { Button, Card, ErrorPanel, Skeleton } from "@/components/ui";
 import { CheckIcon } from "@/components/ui/icons";
 import { DepositInterface } from "@/components/trade/DepositInterface";
+import { OldWalletNotice } from "@/components/trade/OldWalletNotice";
 import { useCreateTradeExecutor } from "@/hooks/useCreateTradeExecutor";
 import { useOtherNetwork } from "@/hooks/useOtherNetwork";
 import {
@@ -63,13 +64,15 @@ const STEP_IDS = STEPS.map((s) => s.id);
  * disappears entirely once you are through. Being on another network is said on the first step.
  */
 export function ReadinessRail({ variant = "rail" }: { variant?: "rail" | "card" }) {
-  const { step, account, tradeExecutor, isConnected, isCheckingExecutor } =
+  const { step, account, tradeExecutor, isConnected, isCheckingExecutor, isUseOldWallet } =
     useTradeWalletStatus();
   const { open } = useAppKit();
   const createTradeExecutor = useCreateTradeExecutor();
   const [depositOpen, setDepositOpen] = useState(false);
   const { isElsewhere, network, problem, askToSwitch, label } = useOtherNetwork();
 
+  // The steps would be about a wallet that can't trade anyway
+  if (isConnected && isUseOldWallet) return <OldWalletNotice />;
   if (step === "ready") return null;
 
   // Both steps left need the wallet on Optimism, so on another network that comes first: the same

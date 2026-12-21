@@ -1,7 +1,7 @@
 import { ContestBar } from "@/components/contest/ContestBar";
 import { ContestChart } from "@/components/contest/ContestChart";
 import { ContestVolumeRefresh } from "@/components/contest/ContestVolumeRefresh";
-import { balanceCell, diffCell, mineRows, targetCell, usePublishMine } from "@/components/contest/contestMine";
+import { balanceCell, diffCell, holdingsState, mineRows, targetCell, usePublishMine } from "@/components/contest/contestMine";
 import { OldPricesNotice } from "@/components/contest/OldPricesNotice";
 import { useContest } from "@/components/contest/contestState";
 import { SubmitPredictionsButton } from "@/components/predictions/SubmitPredictionsButton";
@@ -66,7 +66,8 @@ const ZcashGrantsMarkets = ({ roundId }: { roundId: ZcashRoundId }) => {
   const parseCsv = useCallback((text: string) => parseZcashCSV(text, roundId), [roundId]);
   const [predictions, setPredictions] = useLocalStorage<ZcashRow[]>(round.storageKey, []);
   const { finished } = useContest();
-  const { account, tradeExecutor, canTrade } = useTradeWalletStatus();
+  const wallet = useTradeWalletStatus();
+  const { account, tradeExecutor, canTrade } = wallet;
 
   const [isSellAllDialogOpen, setIsSellAllDialogOpen] = useState(false);
   const [isTradeDialogOpen, setIsTradeDialogOpen] = useState(false);
@@ -110,7 +111,11 @@ const ZcashGrantsMarkets = ({ roundId }: { roundId: ZcashRoundId }) => {
       diffCell(r.yesDifference, on, "Difference YES"),
     ]);
   }, [tableData, account, predictions.length]);
-  usePublishMine(mine);
+  usePublishMine(mine, holdingsState(
+    wallet,
+    isLoading || isLoadingBalances,
+    tableData?.flatMap((r) => [r.yesBalance, r.noBalance]),
+  ));
 
   // Raw market data for redeem scope (React Query dedupes with useProcessZcashPredictions).
   const { data: zcashMarketData } = useZcashMarketsData(roundId);

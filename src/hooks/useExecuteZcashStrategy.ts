@@ -2,7 +2,8 @@ import { queryClient, TRADE_RUN_MUTATION_KEY } from "@/config/queryClient";
 import { withdrawFundSessionKey, withRunLock } from "@/lib/on-chain/sessionKey";
 import { toastifyBatchTxSessionKey, toastSuccess } from "@/lib/toastify";
 import { getSellFromBalanceZcashQuotes, getZcashQuotes } from "@/lib/trade/getZcashQuote";
-import { leftOut, nothingPricedError, wasHeldBack } from "@/lib/trade/settleWithRetry";
+import { leftOut, nothingPricedError } from "@/lib/trade/settleWithRetry";
+import { settleZcashPresale } from "@/lib/trade/zcashRows";
 import { allocateZcashBudget, getZcashMinMint } from "@/utils/zcashBudget";
 import {
   CallBatchesInput,
@@ -15,12 +16,10 @@ import { noTradeError } from "@/utils/errors";
 import { safeParseUnits } from "@/utils/format";
 import { refreshAfterOwnTrade } from "@/utils/freshData";
 import { getQuoteTradeCalls, getQuoteTrades, inBatches, NOT_SOLD_SEE_DIALOG, saleNames, salesOnlySeeDialog, type RunReceipt, ZCASH_SIDES } from "@/utils/trade";
-import { NO_INDEX, YES_INDEX } from "@/utils/zcashMarkets";
 import { useMutation } from "@tanstack/react-query";
-import { Address, formatUnits } from "viem";
+import { Address } from "viem";
 import { splitFromRouter } from "./useExecuteL2Strategy";
 import { useTxProgress } from "./useTxProgress";
-
 
 /**
  * Build the calls for one run.
@@ -79,17 +78,6 @@ export const executeZcashStrategy = async ({
   /** The sale from balance, once at least one position of it was sold */
   let sale: RunReceipt | undefined;
 
-  const sellTokenMapping = sellFromBalanceQuotes.reduce(
-    (acc, result) => {
-      acc[result.sellToken.toLowerCase()] = {
-        sellAmount: BigInt(result.sellAmount),
-        value: BigInt(result.value),
-      };
-      return acc;
-    },
-    {} as { [key: string]: { sellAmount: bigint; value: bigint } },
-  );
-
   if (sellFromBalanceQuotes.length) {
     const sells = getQuoteTrades(
       tradeExecutor,
@@ -119,27 +107,7 @@ export const executeZcashStrategy = async ({
 
   // 2. Fold the pre-sale into each row: the tokens are gone and the pools have already moved, so
   //    the remaining headroom shrinks by exactly what was sold.
-  const proceedsByMarket: { [marketId: string]: bigint } = {};
-  const settledTableData = tableData.map((initialRow) => {
-    const row = { ...initialRow };
-    if (wasHeldBack(initialRow, presaleFailed)) row.heldBack = true;
-    for (const index of [YES_INDEX, NO_INDEX]) {
-      const token = row.wrappedTokens[index]?.toLowerCase();
-      const data = token ? sellTokenMapping[token] : undefined;
-      if (!data) continue;
-
-      const sold = Number(formatUnits(data.sellAmount, DECIMALS));
-      if (index === YES_INDEX) {
-        row.volumeUntilYesPrice = Math.max(0, row.volumeUntilYesPrice - sold);
-        row.yesBalance = row.yesBalance ? row.yesBalance - data.sellAmount : row.yesBalance;
-      } else {
-        row.volumeUntilNoPrice = Math.max(0, row.volumeUntilNoPrice - sold);
-        row.noBalance = row.noBalance ? row.noBalance - data.sellAmount : row.noBalance;
-      }
-      proceedsByMarket[row.marketId] = (proceedsByMarket[row.marketId] ?? 0n) + data.value;
-    }
-    return row;
-  });
+  const { settledTableData, proceedsByMarket } = settleZcashPresale(tableData, sellFromBalanceQuotes, presaleFailed);
 
   // 3. Divide the mint amount equally across the markets the user predicted and that still have a
   //    move to make. Each row's own pre-sale proceeds are added on top of its slice.

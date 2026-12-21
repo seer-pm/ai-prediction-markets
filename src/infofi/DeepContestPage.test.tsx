@@ -3,11 +3,12 @@
  * the winner's trade card. They must reach the page while the live data loads, with real rows, with
  * no rows, and when the winner's page cannot be drawn (audit D8, D10).
  */
-import { cleanup, render, waitFor } from "@testing-library/react";
+import { act, cleanup, render, waitFor } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ContestBar } from "@/components/contest/ContestBar";
 import { ContestChart } from "@/components/contest/ContestChart";
-import { rowKey, usePublishMine, type MineRows } from "@/components/contest/contestMine";
+import { rowKey, usePublishMine, type HoldingsState, type MineRows } from "@/components/contest/contestMine";
 import raw from "./live/__fixtures__/deep-raw-2026-12-10.json";
 import { buildDeepLive } from "./live/build";
 import type { DeepLive } from "./live";
@@ -176,6 +177,66 @@ describe("DeepContestPage drawing", () => {
     hit!.click();
     expect(hit!.getAttribute("aria-pressed")).toBe("true");
     expect(document.querySelector("#dp-tradebar-label")?.textContent).toContain(needle);
+  });
+
+  it("shows only what the trade wallet holds on \"Mine\", with the filter, across a redraw, and never calls unread holdings none", async () => {
+    const d = live();
+    env.data = d;
+    const sorted = [...d.DT.originality].sort((a, b) => b.up - a.up);
+    const [first, last] = [sorted[0], sorted[sorted.length - 1]]; // the last is well below the top 15
+    const held = (name: string) => ({ [rowKey(name)]: [{ label: "UP", value: "5", held: true as const }] });
+    const both: MineRows = { ...held(first.repo), ...held(last.repo), [rowKey(sorted[1].repo)]: [{ label: "Your target", value: "0.5" }] };
+    let publish: (rows: MineRows | null, state: HoldingsState) => void = () => {};
+    const Mine = () => {
+      const [now, set] = useState<[MineRows | null, HoldingsState]>([null, "off"]);
+      publish = (...next) => act(() => set(next));
+      usePublishMine(...now);
+      return <Panel />;
+    };
+    const { container, rerender } = page("round3", true, Mine);
+    const names = () => [...container.querySelectorAll("#dp-tree .dp-nm")].map((n) => n.getAttribute("title"));
+    const button = () => container.querySelector<HTMLButtonElement>("#dp-tree .dp-mine")!;
+    const says = () => container.querySelector("#dp-tree [role=status]")?.textContent;
+    await waitFor(() => expect(names()).toHaveLength(15));
+    expect(button().hidden).toBe(true); // no wallet
+
+    publish({}, "loading");
+    expect(button().hidden).toBe(false);
+    button().click();
+    expect(says()).toBe("Reading what your trade wallet holds…");
+    publish({}, "failed");
+    expect(says()).toMatch(/could not be read/);
+    publish({}, "none");
+    expect(says()).toBe("You have no trade wallet yet, so you hold none of these repositories.");
+    publish({}, "read");
+    expect(says()).toBe("Your trade wallet holds none of these repositories yet.");
+    publish(both, "read");
+    expect(names()).toEqual([first.repo, last.repo]);
+    expect(button().textContent).toBe("Mine · 2");
+    expect(button().getAttribute("aria-pressed")).toBe("true");
+    expect(container.querySelector(`#dp-tree .dp-li:last-child .dp-rank`)?.textContent).toBe(String(sorted.length)); // its real rank
+
+    // The pool figures land: the page is drawn again
+    env.data = live();
+    rerender(<DeepContestPage contestId="round3" finished={false} Component={Mine} active navigate={() => {}} />);
+    await waitFor(() => expect(names()).toEqual([first.repo, last.repo]));
+
+    const filter = (text: string) => {
+      const box = container.querySelector<HTMLInputElement>('.dp-list-find input[type="search"]')!;
+      box.value = text;
+      box.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    filter(last.repo.split("/").pop()!);
+    expect(names()).toEqual([last.repo]);
+    filter("nothing-like-this");
+    expect(says()).toMatch(/None of the repositories you hold match/);
+    filter("");
+    button().click();
+    expect(names()).toHaveLength(15);
+
+    button().click();
+    publish(null, "off"); // the wallet is disconnected
+    expect(names()).toHaveLength(15);
   });
 
   it("puts the panel's prices-over-time chart above the ranking, and keeps it there when new data redraws the page", async () => {

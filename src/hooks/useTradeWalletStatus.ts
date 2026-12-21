@@ -53,6 +53,8 @@ export function useTradeWalletStatus() {
     isConnecting,
     tradeExecutor,
     isCreated,
+    /** Looked up and not there; a lookup that failed leaves this false */
+    hasNoTradeWallet: executor?.isCreated === false,
     isCheckingExecutor,
     balance,
     balanceData,

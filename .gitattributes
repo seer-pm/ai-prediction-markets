@@ -1,0 +1,2 @@
+# People check the skill's script by its hash, so it has the same bytes on every computer
+skills/** text eol=lf

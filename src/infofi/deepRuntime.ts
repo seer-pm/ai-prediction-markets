@@ -1,3 +1,4 @@
+import type { HoldingsState } from "@/components/contest/contestMine";
 import { createDeep } from "./vendor/deep.js";
 import { standalone } from "./vendor/standalone.js";
 import "./vendor/chartkit.js";
@@ -42,6 +43,18 @@ export interface PageEnv {
    * is drawn a line taller.
    */
   mine?: (contestId: string, row: { key: string; name: string }) => { html: string; text: string } | null;
+  /**
+   * What the trade wallet holds, for the ranking's "Mine" switch (contest page). `on`, whether it is
+   * pressed, lives here so that it survives a redraw of the page.
+   */
+  holdings?: {
+    on: boolean;
+    state: HoldingsState;
+    /** The deprecated trade wallet is the one in use */
+    isOld: boolean;
+    has: (row: { key: string }) => boolean;
+    count: number;
+  };
   /** The ranking, once drawn: `refresh()` redraws its rows */
   onTree?: (tree: { refresh: () => void }) => void;
 }

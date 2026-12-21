@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { MineRows } from "./contestMine";
+import type { HoldingsState, MineRows } from "./contestMine";
 
 export interface ContestState {
   /** True once the contest has ended and its markets are no longer traded. */
@@ -15,7 +15,9 @@ export interface ContestState {
    * The contest page's ranking: the reader's own figures per row (balance, target, difference),
    * drawn as a line under each row. Absent outside the contest page.
    */
-  publishMine?: (rows: MineRows | null) => void;
+  publishMine?: (rows: MineRows | null, holdings?: HoldingsState) => void;
+  /** Brings the trade card into view: on a phone it is in a sheet that starts closed. */
+  showCard?: () => void;
   /** Beside the page's "traded" figure: where the volume refresh button renders. */
   refreshSlot?: HTMLElement | null;
   /** Above the page's ranking: where the contest's prices-over-time chart renders (ContestChart). */
