@@ -1,8 +1,7 @@
 import { Button, Card } from "@/components/ui";
 import { ExportWeightsButton } from "./ExportWeightsButton";
 import { TrashIcon, UploadIcon } from "@/components/ui/icons";
-import { useRunRequestStore } from "@/stores/runRequestStore";
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useContest } from "./contestState";
 
@@ -48,17 +47,8 @@ export function ContestBar({
   exportDisabled,
   exportLabel,
 }: ContestBarProps) {
-  const { rail, contestId } = useContest();
+  const { rail } = useContest();
   const hasPredictions = predictionCount > 0;
-
-  // The Run page asked for this contest's upload dialog. Consumed on arrival so it fires once.
-  const uploadFor = useRunRequestStore((s) => s.uploadFor);
-  const clearUpload = useRunRequestStore((s) => s.clearUpload);
-  useEffect(() => {
-    if (!contestId || uploadFor !== contestId) return;
-    clearUpload();
-    onUpload();
-  }, [contestId, uploadFor, clearUpload, onUpload]);
 
   const fileActions = (
     <>

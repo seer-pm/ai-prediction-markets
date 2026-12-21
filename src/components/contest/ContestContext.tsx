@@ -1,27 +1,19 @@
 import { useMemo, type ReactNode } from "react";
-import type { MineRows } from "./contestMine";
-import { ContestContext } from "./contestState";
+import { ContestContext, type ContestState } from "./contestState";
 
 export function ContestProvider({
   finished,
   contestId,
   rail,
   publishMine,
+  showCard,
   refreshSlot,
   chartSlot,
   children,
-}: {
-  finished: boolean;
-  contestId?: string;
-  rail?: HTMLElement | null;
-  publishMine?: (rows: MineRows | null) => void;
-  refreshSlot?: HTMLElement | null;
-  chartSlot?: HTMLElement | null;
-  children: ReactNode;
-}) {
+}: ContestState & { children: ReactNode }) {
   const value = useMemo(
-    () => ({ finished, contestId, rail, publishMine, refreshSlot, chartSlot }),
-    [finished, contestId, rail, publishMine, refreshSlot, chartSlot],
+    () => ({ finished, contestId, rail, publishMine, showCard, refreshSlot, chartSlot }),
+    [finished, contestId, rail, publishMine, showCard, refreshSlot, chartSlot],
   );
   return <ContestContext.Provider value={value}>{children}</ContestContext.Provider>;
 }

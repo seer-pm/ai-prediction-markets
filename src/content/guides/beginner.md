@@ -104,7 +104,7 @@ Below it, **Where you disagree most** lists the outcomes with the biggest gaps a
 
 ![Where you disagree most: market price, your number, and buy or sell](/guide/run-gaps.png)
 
-Click **Continue to the run**. Step 3 sums up what the run does and shows any set-up step you still need. **Run it in the contest** opens the contest with its upload dialog, where you load the same file.
+Click **Continue to the run**. Step 3 sums up what the run does and shows any set-up step you still need. **Run it in the contest** opens the contest with your file loaded, ready for **Start trading**. If the contest can't read the file, or you only tried the example rows, its upload dialog opens instead.
 
 ### On a contest page
 

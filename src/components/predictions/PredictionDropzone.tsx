@@ -2,6 +2,7 @@ import { Button } from "@/components/ui";
 import { CheckIcon, UploadIcon } from "@/components/ui/icons";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { cn } from "@/utils/cn";
+import { readPredictions } from "@/utils/readPredictions";
 import { useCallback, useRef, useState } from "react";
 
 interface PredictionDropzoneProps<T> {
@@ -14,6 +15,8 @@ interface PredictionDropzoneProps<T> {
   storageKey: string;
   /** How many predictions the tab holds now; 0 means no file is loaded, whatever name is stored. */
   loadedCount: number;
+  /** What was wrong with a file that did not come through here, until another one is dropped */
+  problem?: string;
   /** Compact form for the empty-table state; full form for the dialog. */
   compact?: boolean;
   className?: string;
@@ -29,12 +32,13 @@ export function PredictionDropzone<T>({
   onDataParsed,
   storageKey,
   loadedCount,
+  problem,
   compact = false,
   className,
 }: PredictionDropzoneProps<T>) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState(problem);
   const [fileName, setFileName] = useLocalStorage(`${storageKey}-file`, "");
   const hasFile = loadedCount > 0;
 
@@ -43,11 +47,7 @@ export function PredictionDropzone<T>({
       if (!file) return;
       setError(undefined);
       try {
-        const rows = parseFn(await file.text());
-        if (rows.length === 0) {
-          setError("That file parsed to zero rows. Check the column headers and try again.");
-          return;
-        }
+        const rows = readPredictions(parseFn, await file.text());
         setFileName(file.name);
         onDataParsed(rows);
       } catch (cause) {

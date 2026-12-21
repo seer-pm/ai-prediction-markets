@@ -16,6 +16,8 @@ export interface ContestState {
    * drawn as a line under each row. Absent outside the contest page.
    */
   publishMine?: (rows: MineRows | null) => void;
+  /** Brings the trade card into view: on a phone it is in a sheet that starts closed. */
+  showCard?: () => void;
   /** Beside the page's "traded" figure: where the volume refresh button renders. */
   refreshSlot?: HTMLElement | null;
   /** Above the page's ranking: where the contest's prices-over-time chart renders (ContestChart). */

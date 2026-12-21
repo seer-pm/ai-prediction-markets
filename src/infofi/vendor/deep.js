@@ -1453,11 +1453,11 @@ export function createDeep(env) {
   function pageRun() {
     var withCsv = CONTESTS.filter(function (c) { return c.csv; });
     var id = K.qs('id'), c = withCsv.filter(function (x) { return x.id === id; })[0] || withCsv.filter(function (x) { return x.status === 'live'; })[0] || withCsv[0];
-    var strat = DP.strategy || {}, sel = $('#rn-contest'), state = { you: null, step: 1 };
+    var strat = DP.strategy || {}, sel = $('#rn-contest'), state = { you: null, step: 1, file: null };
     if (id && c.id !== id) { var nt = $('#rn-notice'); nt.hidden = false; nt.innerHTML = U.icon('info', { size: 16 }) + '<span>' + esc((contest(id) ? contest(id).label + ' takes no prediction file.' : 'No contest called "' + id + '".') + ' Showing ' + c.label + '.') + '</span>'; }
     sel.innerHTML = withCsv.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x === c ? ' selected' : '') + '>' + esc(x.label + (x.status === 'live' ? ' · live' : ' · ended')) + '</option>'; }).join('');
     sel.addEventListener('change', function () {
-      c = contest(sel.value); state.you = null;
+      c = contest(sel.value); state.you = null; state.file = null;
       try { var u = new URL(window.location.href); u.searchParams.set('id', c.id); history.replaceState(null, '', u); } catch (e) { /* file:// may refuse */ }
       render();
     });
@@ -1486,11 +1486,12 @@ export function createDeep(env) {
       $('#rn-gaps').innerHTML = '';
       setStep(1);
     }
-    function useFile(name, text) {
+    // Deep: the reader's own file goes along to the contest; the example rows are nobody's predictions
+    function useFile(name, text, example) {
       var res = parseCSV(text, c), err = $('#rn-err');
       if (res.error) { err.hidden = false; err.innerHTML = U.icon('alert', { size: 14 }) + '<span>' + esc(res.error) + '</span>'; $('#rn-result').innerHTML = ''; return; }
       err.hidden = true;
-      state.you = res;
+      state.you = res; state.file = example ? null : { name: name, text: text };
       $('#rn-result').innerHTML = U.icon('check', { size: 16 }) + '<span><b>' + esc(name) + '</b>: ' + n0(res.n) + ' rows read, ' + n0(res.m) + ' match the ' + esc(unitWord(c)) + ' on the tree' + (res.miss ? ', ' + n0(res.miss) + ' match none of them' : '') + '.</span>';
       tr.setYou(res.map);
       $('#rn-legend').innerHTML = legend(c, true);
@@ -1512,8 +1513,8 @@ export function createDeep(env) {
     ['dragleave', 'drop'].forEach(function (ev) { zone.addEventListener(ev, function (e) { e.preventDefault(); zone.classList.remove('is-over'); }); });
     zone.addEventListener('drop', function (e) { read(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]); });
     $('#rn-sample').addEventListener('click', function () {
-      if (c.id === 'octant') { var rows = DP.featuredContest && DP.featuredContest.rows || []; useFile('Octant sample (deep.seer.pm)', c.csv.headers + '\n' + rows.map(function (r) { return r.project + ',' + r.samplePredictionPct; }).join('\n')); }
-      else useFile('Example rows', exampleText(c));
+      if (c.id === 'octant') { var rows = DP.featuredContest && DP.featuredContest.rows || []; useFile('Octant sample (deep.seer.pm)', c.csv.headers + '\n' + rows.map(function (r) { return r.project + ',' + r.samplePredictionPct; }).join('\n'), true); }
+      else useFile('Example rows', exampleText(c), true);
     });
     $('#rn-to-3').addEventListener('click', function () { setStep(3); $('#rn-panel-3').scrollIntoView({ block: 'start', behavior: K.rm() ? 'auto' : 'smooth' }); });
     // Step 3: the run, as a Concept
@@ -1523,7 +1524,7 @@ export function createDeep(env) {
     $('#rn-wallet').textContent = strat.tradeWallet || '';
     $('#rn-states').innerHTML = (strat.runStates || []).slice(0, 4).map(function (s, i) { return '<li data-k="' + i + '"><span class="rn-dot" aria-hidden="true"></span>' + esc(s) + '</li>'; }).join('');
     $('#rn-errors').innerHTML = (strat.errors || []).map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('');
-    $('#rn-go').addEventListener('click', function () { env.runIn(c.id, state.you && state.you.text); });
+    $('#rn-go').addEventListener('click', function () { env.runIn(c.id, state.file || undefined); });
     var rd = strat.redeem || {};
     $('#rn-redeem-h').textContent = rd.title || 'Redeem';
     $('#rn-redeem-p').textContent = rd.body || '';

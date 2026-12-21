@@ -5,6 +5,7 @@ import { dataVersion, initUI, listeners, makeDeep } from "./deepRuntime";
 import { useDeepEnvData } from "./useDeepEnv";
 import type { DeepLive, Settlement } from "./live/types";
 import { RunEndedView } from "./RunEndedView";
+import type { PredictionFile } from "@/stores/runRequestStore";
 
 /** How far a contest's result is in. Dev only: `?settled=none|some|all` stands in for it. */
 function settlementOf(data: DeepLive | null, id: string): Settlement | undefined {
@@ -18,8 +19,8 @@ function settlementOf(data: DeepLive | null, id: string): Settlement | undefined
 interface Props {
   active: boolean;
   navigate: (path: string) => void;
-  /** Opens a contest; `upload` also opens its upload dialog there */
-  onOpenContest: (contestId: string, options?: { upload?: boolean }) => void;
+  /** Opens a contest; `run` with this file loaded there, or its upload dialog open when there is none */
+  onOpenContest: (contestId: string, options?: { run?: boolean; file?: PredictionFile }) => void;
 }
 
 /**
@@ -72,7 +73,7 @@ export function DeepRunPage({ active, navigate, onOpenContest }: Props) {
     makeDeep(el, "run", shown, undefined, {
       navigate,
       listen: ls.listen,
-      runIn: (id: string) => onOpenContest(id, { upload: true }),
+      runIn: (id: string, file?: PredictionFile) => onOpenContest(id, { run: true, file }),
       openContest: (id: string) => onOpenContest(id),
     } as never).pageRun();
     initUI(el);

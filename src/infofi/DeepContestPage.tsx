@@ -145,6 +145,14 @@ export function DeepContestPage({
         `<span class="if-trade-coll">${collateral.symbol} · <span class="if-chain" data-chain="10">OP Mainnet</span></span></div>` +
         (finished
           ? `<p class="if-trade-closed"><svg class="ef-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>` +
+  // Asked for as the reader is on the way here, so it waits until the page is the one on screen
+  const [cardAsked, setCardAsked] = useState(false);
+  const showCard = useCallback(() => setCardAsked(true), []);
+  useEffect(() => {
+    if (!active || !cardAsked || !root.current) return;
+    setCardAsked(false);
+    if (window.matchMedia("(max-width: 1023px)").matches) openSheetIn(root.current, "dp-sheet");
+  }, [active, cardAsked]);
             `<span>This market has settled. Winning tokens redeem for ${collateral.symbol}.</span></p>`
           : "");
       card.appendChild(setupHost);
@@ -438,6 +446,7 @@ export function DeepContestPage({
   );
 }
 
+            showCard={showCard}
 const escHTML = (s: string) =>
   s.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch] as string);
 
