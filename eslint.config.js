@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint'
 import { globalIgnores } from 'eslint/config'
 
 export default tseslint.config([
-  globalIgnores(['dist', 'src/infofi/vendor']), // vendor: the winner's scripts, ported verbatim
+  globalIgnores(['dist', 'src/infofi/vendor', 'skills/*/scripts']), // vendor: the winner's scripts, ported verbatim; skills: built from agent/
   {
     files: ['**/*.{ts,tsx}'],
     extends: [
