@@ -22,6 +22,9 @@ Every stop starts with `STOPPED:` and the exit code is 1. `NOTHING TO DO:` is no
 | "worse price than your number" | A pool is nearly empty or its price was pushed. That market is left alone. Try again later. |
 | "The node is a little behind" | Nothing is wrong. Wait a minute and run the same command again. |
 | "the plan counted on at least" (Round 3) | Tokens left the trade wallet after the plan was made, for example by a trade on the website. Make a new plan. |
+| "This wallet has no return address", or "only the person can set" one | If the wallet is in the person's own wallet app, they need none: `withdraw`, and they send it on from the app. Otherwise they set it in a terminal themselves; the script prints the steps and the line to copy. Never guess the address, not even from who sent the money. |
+| "There is a contract at" an address | It may be a token, an app, or a smart wallet such as a Safe. Ask the person. Only if they are sure that it is their own wallet on Optimism: `--contract-ok`. |
+| "came in meanwhile", or "something to sell or redeem" (`send-back`) | The sUSDS went out, the ETH stayed. Make a new plan. |
 | "Another run for this wallet is going on" | Wait for it. |
 | "did not give a usable answer" | The node is busy or down. Try again in a minute, or with the person's own RPC address in an environment variable: `--rpc-env <NAME>`. |
 | "Wrong chain" | That RPC address is not for Optimism. |

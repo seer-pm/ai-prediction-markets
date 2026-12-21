@@ -96,9 +96,9 @@ const tab = (name: RegExp) => screen.getByRole("tab", { name });
 it.each([
   ["/run", "zcash-q4", "agent"],
   ["/run?id=zcash-q4", "zcash-q4", "agent"],
-  ["/run?id=round3", "round3", "csv"],
+  ["/run?id=round3", "round3", "agent"],
   ["/run?id=zcash-q4&with=csv", "zcash-q4", "csv"],
-  ["/run?id=round3&with=agent", "round3", "agent"],
+  ["/run?id=round3&with=csv", "round3", "csv"],
   ["/run?id=zcash-q4&with=nonsense", "zcash-q4", "agent"],
 ])("%s opens %s with the %s way", async (address, id, way) => {
   const page = await at(address);
@@ -114,23 +114,22 @@ it("keeps the choice and the contest in the address", async () => {
   fireEvent.keyDown(tab(/Upload a file/), { key: "ArrowLeft" });
   expect([page.way(), location.search]).toEqual(["agent", "?id=zcash-q4&with=agent"]);
   expect(document.activeElement).toBe(tab(/Use your AI agent/));
-  // One the agent can't join opens the upload, and going back opens the agent's again
+  // The way stays with another contest the agent can join too
   page.pick("round3");
-  expect([page.contest(), page.way(), location.search]).toEqual(["round3", "csv", "?id=round3"]);
+  expect([page.contest(), page.way(), location.search]).toEqual(["round3", "agent", "?id=round3&with=agent"]);
   page.pick("zcash-q4");
-  expect([page.contest(), page.way(), location.search]).toEqual(["zcash-q4", "agent", "?id=zcash-q4"]);
+  expect([page.contest(), page.way(), location.search]).toEqual(["zcash-q4", "agent", "?id=zcash-q4&with=agent"]);
   // None of it drew the page anew, which would drop the select's focus
   expect(page.$("#rn-contest")).toBe(select);
 });
 
-it("Round 3's agent way leads on to Zcash or to the upload", async () => {
+it("one the agent can't join any more opens the upload, and going back opens the agent's way again", async () => {
+  vi.setSystemTime(new Date("2026-12-29T20:00:00Z"));
   const page = await at("/run?id=round3&with=agent");
-  fireEvent.click(screen.getByRole("button", { name: /Use your AI agent in Zcash/ }));
-  expect([page.contest(), page.way()]).toEqual(["zcash-q4", "agent"]);
+  page.pick("zcash-q4");
+  expect([page.contest(), page.way(), location.search]).toEqual(["zcash-q4", "csv", "?id=zcash-q4"]);
   page.pick("round3");
-  fireEvent.click(tab(/Use your AI agent/));
-  fireEvent.click(screen.getByRole("button", { name: "Upload a file" }));
-  expect([page.contest(), page.way()]).toEqual(["round3", "csv"]);
+  expect([page.contest(), page.way(), location.search]).toEqual(["round3", "agent", "?id=round3"]);
 });
 
 it("a chosen file survives switching ways and new prices landing in between", async () => {
@@ -165,7 +164,7 @@ it("a link back to the contest it was opened with is followed", async () => {
   await page.draw(false);
   history.replaceState(null, "", "/run?id=round3");
   await page.draw();
-  expect([page.contest(), page.way()]).toEqual(["round3", "csv"]);
+  expect([page.contest(), page.way()]).toEqual(["round3", "agent"]);
 });
 
 it("an ended contest shows neither way, only its ended view", async () => {

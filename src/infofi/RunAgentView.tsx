@@ -1,4 +1,4 @@
-import { agentContest, agentIsYesNoOnly, agentMessage, agentOpenContests, isAgentClosed } from "@/utils/agentContests";
+import { agentContest, agentMessage, agentOpenContests, agentQuestion, isAgentClosed } from "@/utils/agentContests";
 import { AGENT_GUIDE_PATH } from "@/utils/views";
 import { CopyText } from "./CopyText";
 
@@ -29,7 +29,7 @@ export function RunAgentView({ contest, onPickContest, onUpload }: Props) {
   const known = agentContest(contest.id);
   if (!known) return <NotYet contest={contest} onPickContest={onPickContest} onUpload={onUpload} />;
 
-  if (isAgentClosed(known)) {
+  if (known.closes && isAgentClosed(known)) {
     return (
       <section className="rn-ag" aria-labelledby="rn-ag-h">
         <h2 className="sa-h2" id="rn-ag-h">
@@ -50,7 +50,9 @@ export function RunAgentView({ contest, onPickContest, onUpload }: Props) {
         Let your AI agent take part
       </h2>
       <p>It checks your predictions, shows you what it will cost, and trades only after you say yes.</p>
-      {known.closes && <p className="rn-ag-small">Closes on {closingTime(known.closes)}, or earlier if a result comes in.</p>}
+      <p className="rn-ag-small">
+        {known.closes ? `Closes on ${closingTime(known.closes)}, or earlier if a result comes in.` : "Closes when the first result comes in."}
+      </p>
       <div className="rn-ag-grid">
         <div className="rn-ag-side">
           <h3 className="rn-ag-h3">What you need</h3>
@@ -71,11 +73,11 @@ export function RunAgentView({ contest, onPickContest, onUpload }: Props) {
           </li>
           <li>
             <h3 className="rn-ag-h3">Answer its questions</h3>
-            <p>Which projects, how likely each one is, and how much to spend at most.</p>
+            <p>Which projects, {agentQuestion(known).asks}, and how much to spend at most.</p>
           </li>
           <li>
             <h3 className="rn-ag-h3">Check the plan, then say yes or no</h3>
-            <p>Later, the same agent can show you how you are doing, sell, or collect your winnings.</p>
+            <p>Later, the same agent can show you how you are doing, sell, collect your winnings, or send your money back to you.</p>
           </li>
         </ol>
       </div>
@@ -94,11 +96,7 @@ function NotYet({ contest, onPickContest, onUpload }: Props) {
       </h2>
       <p>
         Your agent can&apos;t take part in {contest.label} yet.{" "}
-        {agentIsYesNoOnly()
-          ? `For now it works only in yes/no contests${other ? `, such as ${other.label}` : ""}.`
-          : other
-            ? `For now it works in ${agentOpenContests().map((c) => c.label).join(", ")}.`
-            : ""}{" "}
+        {other && `For now it works in ${agentOpenContests().map((c) => c.label).join(" and ")}. `}
         You can still upload a file with your predictions.
       </p>
       <div className="rn-ag-acts">

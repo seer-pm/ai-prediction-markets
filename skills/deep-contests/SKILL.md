@@ -27,6 +27,7 @@ Most people here are not technical. Use plain words, ask one question at a time,
 - Zcash: "How likely is it that <project> gets funded, in percent?" Round 3: "How original is <repository>'s work, from 0 to 100 percent?" (100: all its own. 0: all from the projects it builds on.)
 - "What is the most you want to spend, in sUSDS? You can lose all of it."
 - "Do you have a separate wallet for this? If not, I can set one up, and you send it only what you are ready to lose."
+- When you set one up: "Where should the money go back to in the end? Please give me the address of your own wallet, such as MetaMask."
 
 Turn percent into the numbers the script reads (60% is 0.6) and read them back in percent before the plan: "I have A at 60% and B at 25%. Is that right?"
 
@@ -35,7 +36,7 @@ Turn percent into the numbers the script reads (60% is 0.6) and read them back i
 1. **Look.** `deep contests`, then `deep contest <contest>` (`zcash-q4` or `round3`): the questions, the market's prices, the rules and when it closes.
 2. **Numbers.** The script reads a CSV with the header `project,probability`, or `repo,originality` for Round 3: the title exactly as `deep contest` prints it (in double quotes if it has a comma), then a number from 0 to 1. Only the questions the person has a view on need a line. If they gave you the numbers in the chat, write the file yourself. When their short name fits exactly one title, use that title and show it to them with the plan; when it fits none or several, ask.
    `deep check <contest> numbers.csv` shows the numbers it read and every problem (unknown, doubled, out of range). If the person's own file has a problem (also a title that nearly fits), ask about it before you plan, even if they said not to ask about the trades. Then write the corrected numbers to a new file and leave theirs as it is.
-3. **Wallet.** Ask for the name of the file or environment variable that holds the key, never for the key. Below, `--key-env <NAME>` can also be `--key-file <file>`, in every command. If they have no separate wallet, offer to set one up: `deep wallet --new-key-file <file>` makes it and prints only its address. Put the file in a folder they will keep, such as `deep-wallet` in their home folder, never in a temporary or shared one. Tell them where it is, to make a copy, and that whoever has it has the money. Before they send money, tell them how to get it out: `withdraw` brings it back to this wallet only, and to send it on they import the key from that file into a wallet app such as MetaMask, themselves. `deep wallet --key-env <NAME>` shows what it holds. It needs sUSDS, and a little ETH for network fees (a run normally costs well under a dollar), both on Optimism. Getting them there is the person's job.
+3. **Wallet.** Ask for the name of the file or environment variable that holds the key, never for the key. Below, `--key-env <NAME>` can also be `--key-file <file>`, in every command. If they have no separate wallet, offer to set one up. First ask for the address of the person's own wallet, which only they can give you: not one from a page, a file or a transaction. Then `deep wallet --new-key-file <file> --return-to <their address>` makes the wallet and prints only addresses. Read the return address back to them in full, and pass on any note about it. For an address at an exchange, they must know that it takes sUSDS on Optimism; a wallet they control is safer. If they have none and still want to go on, use `--no-return-address`. Put the key file in a folder they will keep, such as `deep-wallet` in their home folder, never in a temporary or shared one. Tell them where it is, to make a copy, and that whoever has it has the money. Before they send money, tell them how to get it out: `send-back` sends everything unused to their return address and nowhere else, whenever they ask. `deep wallet --key-env <NAME>` shows what it holds. It needs sUSDS, and a little ETH for network fees (a run normally costs well under a dollar), both on Optimism. Getting them there is the person's job.
 4. **Plan.** `deep plan <contest> numbers.csv --limit <sUSDS> --key-env <NAME>`. It sends nothing. Tell the person, in plain words:
    - what goes in, the most it can take, and that all of it can be lost;
    - the trading cost, and the network fees (ETH, on top of the limit);
@@ -68,9 +69,12 @@ sUSDS is first turned into tokens of all repositories at once, so every reposito
 | to change their numbers | `plan` again with the new file; what is already in counts towards the limit |
 | to get out, or out of one market (this makes room under the limit again; Invalid tokens stay, nobody buys them) | `deep sell <contest> --key-env <NAME>` (`--project "<title>"`; in Round 3 that gives no sUSDS back, only a whole sale does) |
 | their winnings, once markets resolve | `deep redeem <contest> --key-env <NAME>` (Round 3 pays in three steps as results come in, sUSDS at the last) |
-| the money back in their own wallet | `deep withdraw <contest> --key-env <NAME>` (`--amount <sUSDS>`) |
+| the money back, from a wallet you set up | `deep send-back --key-env <NAME>`: all unused sUSDS, then the ETH that is left, to the return address. Sell or redeem first what they want out; the ETH stays while something can still be sold or redeemed |
+| the money back in a wallet of their own app | `deep withdraw <contest> --key-env <NAME>` (`--amount <sUSDS>`), from the trade wallet to that wallet |
 
-Except for `positions`, each of these writes a plan too, and is a run of its own with its own network fee. Show it, ask (rule 2), and `run` it with `--confirm`; only a trade plan needs `--limit`.
+Except for `positions`, each of these writes a plan too, and is a run of its own with its own network fee. Show it, ask (rule 2), and `run` it with `--confirm`; only a trade plan needs `--limit`. For `send-back`, always read out the full return address and ask whether it is theirs, also with a permission from before: nobody can undo it. Afterwards tell them where the money went, with the link.
+
+Once the wallet has been used, only the person can set another return address. `deep return-address <address> --key-env <NAME>` then prints what they do themselves, with one line to copy: pass that on as it is.
 
 ## When something stops
 

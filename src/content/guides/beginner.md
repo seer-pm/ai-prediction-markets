@@ -42,7 +42,7 @@ A contest page shows the question, how much has been traded and how much is in t
 
 ![A contest page: the question, the figures and the ranking, with the trade card on the right](/guide/contest-page.png)
 
-There are two ways to take part. In yes/no contests, such as Zcash · Grants Round 2, [your own AI agent](#use-your-ai-agent) can do it with you. In every contest you can upload a file on this site, in the same steps each time: get set up once, upload the file, run it, wait for the result, then redeem.
+There are two ways to take part. In the two live contests, Zcash · Grants Round 2 and Round 3 · Originality, [your own AI agent](#use-your-ai-agent) can do it with you. In every contest you can upload a file on this site, in the same steps each time: get set up once, upload the file, run it, wait for the result, then redeem.
 
 ## Use your AI agent
 
@@ -50,12 +50,12 @@ An AI agent on your computer, such as Claude Code, can take part for you. It ask
 
 > This is real money and you can lose all of it. Start small, and never share your wallet's secret key, not even with the agent.
 
-For now this works only in yes/no contests, such as Zcash · Grants Round 2. For the others, [upload a file](#4-upload-your-predictions).
+It works in Zcash · Grants Round 2 and in Round 3 · Originality. For any other contest, [upload a file](#4-upload-your-predictions).
 
-You need some sUSDS and a little ETH, both on OP Mainnet (Optimism), in a separate wallet that holds only what you are ready to lose. The agent can make that wallet for you. Sending money to it is up to you, and so is taking it out at the end: open the wallet's key file yourself and import the key into a wallet app, such as MetaMask. Paste it only there, and keep a copy of the file, because without it the money is lost.
+You need some sUSDS and a little ETH, both on OP Mainnet (Optimism), in a separate wallet that holds only what you are ready to lose. The agent can make that wallet for you. When it does, give it the address of your own wallet, such as MetaMask, and check the address it reads back to you. At the end, ask it to send your money back: it goes to that address and nowhere else. Keep a copy of the wallet's key file, because without it the money is lost.
 
 1. **Copy the message** on the [Run page](/run?with=agent) and paste it to your agent. It may ask before it installs Deep's tool or runs it.
-2. **Answer its questions:** which projects, how likely each one is, and how much to spend at most. A project you leave out is never traded.
+2. **Answer its questions:** which projects, how likely each one is (in Round 3: how original its work is), and how much to spend at most. A project you leave out is never traded.
 3. **Check the plan, then say yes or no.** The plan shows what goes in, the most you can lose and the fees. It is good for 15 minutes; after that your agent makes a new one.
 
 ![Use your AI agent on the Run page: what you need, the message to copy, and the three steps](/guide/run-agent.png)

@@ -11,8 +11,8 @@ import { TAB_CONTESTS, type Contest } from "./contests";
 export const agentContest = (id: string | null | undefined): AgentContest | undefined =>
   CONTESTS.find((contest) => contest.id === id);
 
-/** The script plans and sends no trade from the closing time on */
-export const isAgentClosed = (contest: AgentContest, now = Date.now()) => now >= Date.parse(contest.closes);
+/** The script plans and sends no trade from the closing time on. Without one, the first posted result closes it. */
+export const isAgentClosed = (contest: AgentContest, now = Date.now()) => !!contest.closes && now >= Date.parse(contest.closes);
 
 /** Whether an agent can join this contest today */
 export const agentCanJoin = (id: string | null | undefined, now = Date.now()) => {
@@ -25,11 +25,19 @@ const OPEN = (TAB_CONTESTS as readonly Contest[]).filter((contest) => !contest.f
 /** The site's open contests that an agent can join, in the site's order */
 export const agentOpenContests = (now = Date.now()) => OPEN.filter((contest) => agentCanJoin(contest.id, now));
 
-/** The contest the Run page opens with when the address names none */
-export const firstRunContest = (now = Date.now()): string | undefined => (agentOpenContests(now)[0] ?? OPEN[0])?.id;
+const closing = (contest: Contest) => Date.parse(agentContest(contest.id)?.closes ?? "") || Infinity;
 
-/** Whether the script's contests are all of the kind with one probability per Yes/No question */
-export const agentIsYesNoOnly = () => CONTESTS.every((contest) => contest.shape === "yes-no");
+/** The contest the Run page opens with when the address names none: the agent's one that closes first */
+export const firstRunContest = (now = Date.now()): string | undefined =>
+  (agentOpenContests(now).sort((a, b) => (closing(a) < closing(b) ? -1 : 0))[0] ?? OPEN[0])?.id;
+
+/** What the person gives for each project, in the words SKILL.md asks for it */
+const SHAPES: Record<string, { question: string; asks: string }> = {
+  "yes-no": { question: "How likely is each one, in percent?", asks: "how likely each one is" },
+  "nested-up-down": { question: "How original is each one's work, in percent?", asks: "how original each one's work is" },
+};
+export const agentQuestion = (contest: AgentContest) =>
+  SHAPES[contest.shape] ?? { question: "What is my prediction for each one?", asks: "your prediction for each one" };
 
 /** The two ways on the Run page: `?with=agent` or `?with=csv`, next to `?id=` */
 export type RunWay = "agent" | "csv";
@@ -52,17 +60,16 @@ export const SKILL_INSTALL = "npx skills add seer-pm/ai-prediction-markets --ski
  * installer asks its own questions without `--yes`, and an agent can't answer them.
  */
 export function agentMessage(contest: AgentContest, label: string): string {
-  const ask = contest.shape === "yes-no" ? "How likely is each one, in percent?" : "What is my prediction for each one?";
   return `Help me take part in the contest "${label}" (deep.seer.pm/contests/${contest.id}) with my own predictions.
 
 First set yourself up: run \`${SKILL_INSTALL} --yes\`, read the SKILL.md file it adds, and follow it.
 
 I am not technical. Use plain words and ask me one question at a time:
 - Which projects do I have a view on?
-- ${ask}
+- ${agentQuestion(contest).question}
 - How much do I want to spend at most?
 
-If I have no separate wallet for this, set one up for me in a folder I will keep. Never show me its secret key or ask me for it. Before I send money to it, tell me how I get it out again.
+If I have no separate wallet for this, set one up for me in a folder I will keep. Never show me its secret key or ask me for it. When you make it, ask me for the address of my own wallet, where the money goes back to in the end, and read it back to me. Before I send money, tell me how I get it out again.
 
 Then show me the plan and what it costs. Trade only after I say yes.`;
 }

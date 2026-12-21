@@ -192,10 +192,12 @@ npx skills add seer-pm/ai-prediction-markets --skill deep-contests
 
 It asks which agent you use. With `--yes` it asks nothing and installs for the agents it knows.
 
-- **Contests:** yes/no contests only for now. It refuses the others by name.
-- **Your numbers:** a CSV with the columns `project,probability`. A market without a number is never touched.
+- **Contests:** Zcash · Grants Round 2 and Round 3 · Originality. It refuses the others by name.
+- **Your numbers:** the same file this site takes, `project,probability` or, for Round 3, `repo,originality`. A market without a number is never touched.
 - **Your limit:** the most sUSDS the contest may take, over all runs together. A sale makes room again, up to what went in; a profit does not add to it. Network fees come on top, with their own cap.
 - **The plan:** it shows every trade with its cost and sends nothing. It is good for 15 minutes. If prices moved too far, the run stops and you need a new plan.
+- **Round 3:** its markets are nested, so sUSDS is turned into tokens of every repository and back in several steps. A sale brings back as many whole sets as it can; what is left stays until the results are in. A run that stopped half-way is finished, or undone, by the next one.
+- **Sending money back:** a wallet that the script makes gets a return address, which is an address of yours. `send-back` sends the unused sUSDS there, then the ETH that is left, and nowhere else. The ETH stays while something can still be sold or redeemed, because that costs a fee. Once the wallet has been used, only you can set another return address, in a terminal. This guards against mistakes and against an agent that was talked into another address. It can't hold back a program that reads the key itself.
 - **Your key:** it stays in an environment variable or a file on your computer, and you give your agent only the name. For a new wallet, the script writes the key to a file and shows only the address: keep a copy of that file, because the money is lost without it. The script reads it to sign; the skill tells your agent never to open, print or ask for it.
 - **Its connections:** a node on OP Mainnet, and deep.seer.pm only when you hand in your numbers for the Score.
 

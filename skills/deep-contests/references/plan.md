@@ -25,7 +25,7 @@ Round 3 has 98 repositories in three bundles (A, B and C). sUSDS turns into one 
 
 - "Goes in" is put in once, and gives every repository in an opened bundle that same amount of its own token to trade with. A bundle in which the person has no number is not opened.
 - The amounts of each repository are in its own token, not in dollars. If N repositories are judged in the end, one such token pays 1/N sUSDS, shared between Up and Down by the score. A repository that is not judged pays nothing.
-- Only sUSDS counts towards the limit: what is turned in at the top, less what comes back there. Tokens in between are not a second time.
+- Only sUSDS counts towards the limit: what is turned in at the top, less what comes back there. Tokens in between are not counted a second time.
 - "Up" is worth the person's number of the repository's token, "Down" the rest. The rules above hold for both, with Up in the place of Yes and Down in that of No.
 
 A sale runs the same way backwards. A bundle only turns back whole, with one token of every repository in it, so the repository with the fewest tokens decides:
@@ -38,6 +38,17 @@ A sale runs the same way backwards. A bundle only turns back whole, with one tok
 `redeem` follows the results: a repository's Up and Down pay its own token, those pay the bundle's, and the bundles pay sUSDS. Redeem again as more results come in.
 
 LFDT-web3j/web3j and hyperledger-web3j/web3j are one repository on GitHub, listed under two names with a market each. The script keeps them apart and never copies a number from one to the other; `check` says so.
+
+## Sending the money back
+
+`send-back` has up to three steps: the sUSDS of the trade wallet goes to the wallet, all sUSDS goes to the return address, and then the ETH that is left.
+
+- **Return address**: where it goes, in full, and since when that has been the address. If it was changed, the plan says what it was before: tell the person. It is written down with a signature of the wallet's key, and a plan with another address is refused.
+- **Stays**: what is still in a contest. As long as something can be sold or redeemed, the ETH stays too, because that costs a network fee.
+- If only Invalid tokens are left, the ETH goes as well. They pay only if their question is voided; getting that money would need a little ETH again.
+- A crumb of ETH always stays, because the exact fee is only known afterwards.
+
+This guards against mistakes and against an agent that was talked into another address. It can't hold back a program that reads the key itself.
 
 ## Options
 
