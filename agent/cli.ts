@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
 import type { ZcashRow } from "@/types";
 import { DEEP_CONTESTS, type Contest } from "@/utils/contests";
@@ -17,7 +18,9 @@ import { planNestedRedeem, planNestedSell, planNestedTrade } from "./nested";
 import { printNestedMarkets, printNestedPlan, printNestedPositions } from "./nestedText";
 import { bookPath, isExplained, isUnseen, leftWallet, loadBook, lock, restate, saveBook, usedOf, type Book, type Lock } from "./record";
 import { legsOf, siteUrl, submitScore } from "./score";
-import { accountedFor, hasUnprovenTrade, look, run, settle } from "./send";
+import { isContract, isUnused, readReturnAddress, saveReturnAddress, targetOf } from "./returnAddress";
+import { accountedFor, hasUnprovenTrade, look, returnAddressOf, run, settle } from "./send";
+import { needsPerson, planSendBack, printReturnAddress, printSendBack } from "./sendBack";
 import { clean, hide, looksLikeKey, Nothing, plural, readAmount, say, show, showEth, Stop, typed } from "./text";
 import { VERSION } from "./version";
 
@@ -28,13 +31,19 @@ Reading (sends nothing, needs no key)
   contest <id> [--template <file>]  outcomes, prices, rules, closing time; --template writes an empty numbers file
   check <id> <numbers.csv>          every problem in a numbers file
   positions <id> <wallet>           what the trade wallet holds, and what is unfinished
-  wallet <wallet>                   addresses and balances; --new-key-file <file> makes a new wallet first
+  wallet <wallet>                   addresses and balances. --new-key-file <file> makes a new wallet first; it needs
+                                    --return-to <the person's own address>, or --no-return-address
 
 Planning (writes a plan file with the unsigned transactions, sends nothing)
   plan <id> <numbers.csv> --limit <sUSDS> <wallet>
   sell <id> <wallet> [--project "<title or repository>"]
   redeem <id> <wallet>
-  withdraw <id> <wallet> [--amount <sUSDS>]
+  withdraw <id> <wallet> [--amount <sUSDS>]           from the trade wallet to the wallet
+  send-back <wallet>                                  everything unused to the return address: sUSDS, then the ETH left
+
+The return address (the person's own wallet: send-back sends there and nowhere else)
+  return-address <wallet>           which one it is
+  return-address 0x... <key>        sets it, while the wallet is unused; later only the person can, in a terminal
 
 Sending (real money)
   run <plan.json> --confirm --limit <sUSDS> <key>     --limit only for a plan that trades
@@ -52,8 +61,8 @@ Other options
   version                    the version, and the hash of this file`;
 
 /** Options with a value, and those without. Anything else is a mistake worth stopping for. */
-const WITH_VALUE = ["template", "limit", "address", "key-env", "key-file", "new-key-file", "project", "amount", "slippage", "max-fee", "already-spent", "out", "rpc-env"];
-const ALONE = ["confirm"];
+const WITH_VALUE = ["template", "limit", "address", "key-env", "key-file", "new-key-file", "project", "amount", "slippage", "max-fee", "already-spent", "out", "rpc-env", "return-to"];
+const ALONE = ["confirm", "no-return-address", "contract-ok"];
 
 interface Args {
   command: string;
@@ -240,22 +249,42 @@ function check(args: Args) {
 }
 
 async function wallet(args: Args) {
-  const file = args.options["new-key-file"];
+  const { "new-key-file": file, "return-to": returnTo, "no-return-address": none, "contract-ok": contractOk } = args.options;
+  if (returnTo && !file) throw new Stop("--return-to goes with --new-key-file. For a wallet that exists already: return-address <address>");
+  if (file && !returnTo === !none) {
+    throw new Stop(
+      returnTo
+        ? "Give --return-to or --no-return-address, not both."
+        : "No wallet was made. First ask the person where its money should go back to in the end: the address of a wallet of their own, such as in MetaMask. Then add --return-to <address>. It can't simply be added once there is money in the wallet. If they have none and want to go on: --no-return-address. Then only somebody with the key file can ever move the money away.",
+    );
+  }
+  const what = contestOf(args.words[0] ?? CONTESTS[0].id);
+  const chain = await connect(what.chainId, rpcOf(args));
   if (file) {
+    // All that can be wrong with the address first: a key is only made when it will do
+    const target = returnTo ? await targetOf(chain, what, returnTo, { contractOk: !!contractOk }) : undefined;
     const key = generatePrivateKey();
     hide(key.slice(2));
     writeNew(file, `${key}\n`, 0o600);
     args.options["key-file"] = file;
     say(`Made a new wallet. Its key is only in ${resolve(file)}: whoever has that file has the money, and without it the money is lost.\n`);
+    if (target) {
+      printReturnAddress(await saveReturnAddress(chain.info.id, signerOf(args)!, target, undefined));
+      target.notes.forEach((note) => say(`Note:           ${note}`));
+      say("Read this address to the person in full before they send money, and ask whether it is theirs. The money goes back there and nowhere else. If it is wrong, set it again now: return-address <address>\n");
+    }
   }
   const owner = ownerOf(args);
-  const what = contestOf(args.words[0] ?? CONTESTS[0].id);
-  const chain = await connect(what.chainId, rpcOf(args));
   const at = await look(chain, what, owner);
   const eth = await ask("the ETH balance", () => chain.client.getBalance({ address: owner }));
   say(`Wallet:        ${owner}\n               ${showEth(eth)} for network fees, ${show(at.ownMoney)} ${what.collateral.symbol}`);
   say(`Trade wallet:  ${at.tradeWallet}${at.tradeWalletExists ? "" : "  (not made yet; the first run makes it)"}\n               ${show(at.money)} ${what.collateral.symbol}`);
   if (await hasCode(chain, oldTradeWalletOf(chain, owner))) say("There is also a trade wallet from an older version of Deep. This script does not use it; see deep.seer.pm.");
+  if (!file) {
+    const home = await readReturnAddress(chain.info.id, owner);
+    if (home === "damaged") say("Return address: can't be read, or was changed by something else than this wallet's key. Only the person can set it again: return-address <address>");
+    else if (home) printReturnAddress(home);
+  }
   const missing = [
     ...(at.ownMoney + at.money > 0n ? [] : [`${what.collateral.symbol} (${what.collateral.address})`]),
     ...(eth > 0n ? [] : ["a little ETH for network fees"]),
@@ -422,13 +451,84 @@ async function makePlan(args: Args) {
   printPlan(plan, what, at.tradeWalletExists);
   report?.notices.forEach((notice) => say(`Note:          ${notice}`));
   if (report?.missing.length) say(`No view:       ${plural(report.missing.length, ...report.noun)} without a number in your file.`);
+  writePlan(args, plan);
+}
+
+function writePlan({ options, command }: Args, plan: Plan) {
   const path = options.out ?? `deep-${command}-${plan.id.slice(0, 8)}.json`;
   writeNew(path, `${JSON.stringify(plan, null, 1)}\n`);
   say(`\nWrote ${resolve(path)} (good for ${PLAN_LIFETIME_SECONDS / 60} minutes; the unsigned transactions are in it).`);
   const word = (text: string) => (/^[\w.:/\\-]+$/.test(text) ? text.replaceAll("\\", "/") : `"${text}"`);
   const key = options["key-env"] ? `--key-env ${options["key-env"]}` : options["key-file"] ? `--key-file ${word(options["key-file"])}` : "--key-env <NAME>";
-  say(`To carry it out, after the person said yes:\n  node ${word(process.argv[1])} run ${word(path)} --confirm${limit === undefined ? "" : ` --limit ${options.limit}`} ${key}`);
+  say(`To carry it out, after the person said yes:\n  node ${word(process.argv[1])} run ${word(path)} --confirm${plan.kind === "trade" ? ` --limit ${options.limit}` : ""} ${key}`);
 }
+
+/** Everything unused, to the address the person chose. It can't be given here: a plan or a page could say anything. */
+async function sendBack(args: Args) {
+  const { options, words } = args;
+  if (words.length || options["return-to"] || options.amount) throw new Stop("send-back takes no address and no amount: everything unused goes to the return address of this wallet. See: return-address");
+  const owner = ownerOf(args);
+  const chain = await connect(CONTESTS[0].chainId, rpcOf(args));
+  const home = await returnAddressOf(chain, owner);
+  if (!home.contract && (await isContract(chain, home.to))) throw new Stop(`There is a contract at the return address ${home.to} now, and there was none when it was set. Nothing was planned. Ask the person about it, and set the address again with --contract-ok.`);
+  const all = await Promise.all(CONTESTS.filter((one) => one.chainId === chain.info.id).map((one) => look(chain, one, owner)));
+  // Written down under the contest that most of the money left this wallet for, so that it counts as back there
+  const at = byMoneyOut(chain.info.id, owner, all);
+  const plan = await planSendBack(at, all, home, { maxFee: options["max-fee"] === undefined ? undefined : readAmount(options["max-fee"], "--max-fee") });
+  printSendBack(plan, home, at.contest.collateral.symbol);
+  writePlan(args, plan);
+}
+function byMoneyOut(chainId: number, owner: Address, all: Situation[]): Situation {
+  try {
+    const book = loadBook(chainId, owner);
+    return all.reduce((a, b) => (leftWallet(book, b.contest.id) > leftWallet(book, a.contest.id) ? b : a));
+  } catch {
+    return all[0];
+  }
+}
+
+/** Shows the return address, or sets it. Once the wallet has been used, only a person at a terminal can. */
+async function returnAddress(args: Args) {
+  const { words, options } = args;
+  const owner = ownerOf(args);
+  const what = CONTESTS[0];
+  const chain = await connect(what.chainId, rpcOf(args));
+  const saved = await readReturnAddress(chain.info.id, owner);
+  const home = saved === "damaged" ? undefined : saved;
+  if (!words[0]) {
+    if (!home) await returnAddressOf(chain, owner);
+    printReturnAddress(home!);
+    return;
+  }
+  if (words.length > 1) throw new Stop("return-address takes one address.");
+  const signer = signerOf(args);
+  if (!signer) throw new Stop("Nothing was changed. Say where the key is: --key-env <NAME> or --key-file <file>.");
+  const target = await targetOf(chain, what, words[0], { owner, contractOk: !!options["contract-ok"] });
+  if (home?.to === target.to && home.contract === target.contract) {
+    printReturnAddress(home);
+    say("It is that already. Nothing was changed.");
+    return;
+  }
+  if (!(await isUnused(chain, what, owner))) {
+    if (!process.stdin.isTTY || !process.stdout.isTTY) {
+      const line = `node ${quoted(resolve(process.argv[1]))} return-address ${target.to}${target.contract ? " --contract-ok" : ""} ${options["key-env"] ? `--key-env ${options["key-env"]}` : `--key-file ${quoted(resolve(options["key-file"]))}`}`;
+      throw needsPerson(`This wallet has been used${home ? "" : saved ? ", and its return address can't be read" : " and has no return address"}, so only the person can set ${home ? "another" : "the"} return address.`, line, [...(options["key-env"] ? [options["key-env"]] : []), ...(process.env.DEEP_STATE_DIR ? ["DEEP_STATE_DIR"] : [])]);
+    }
+    say(`This wallet:             ${owner}`);
+    say(`Return address so far:   ${home?.to ?? "not known"}`);
+    say(`The new return address:  ${target.to}`);
+    target.notes.forEach((note) => say(`Note: ${note}`));
+    say("\nAll the money of this wallet will go to the new address when it is sent back, and nobody can undo that.\nCompare it with the address in your own wallet app, letter by letter. If somebody else gave it to you, just press Enter.");
+    const reader = createInterface({ input: process.stdin, output: process.stdout });
+    const answer = await reader.question("Type the last 6 characters of the new address: ");
+    reader.close();
+    if (answer.trim().toLowerCase() !== target.to.slice(-6).toLowerCase()) throw new Stop("That is not the end of the new address. Nothing was changed.");
+  }
+  printReturnAddress(await saveReturnAddress(chain.info.id, signer, target, home));
+  target.notes.forEach((note) => say(`Note:           ${note}`));
+  say("Money from this wallet goes back there and nowhere else. Read it to the person in full, and ask whether it is theirs.");
+}
+const quoted = (path: string) => `"${path}"`;
 
 interface Lost {
   ok: false;
@@ -536,7 +636,7 @@ async function carryOut(args: Args) {
   const signer = signerOf(args);
   if (!signer) throw new Stop("Nothing was sent. Say where the key is: --key-env <NAME> or --key-file <file>.");
   const chain = await connect(what.chainId, rpcOf(args));
-  await run({ chain, contest: what, plan, signer, limit });
+  await run({ chain, contest: what, plan, signer, limit, contests: CONTESTS.filter((one) => one.chainId === chain.info.id) });
   if (plan.kind === "trade") say(`\nThe trades count for the leaderboard's profit by themselves. The prediction score needs submit-score as well.`);
 }
 
@@ -570,6 +670,8 @@ const COMMANDS: Record<string, (args: Args) => void | Promise<void>> = {
   sell: makePlan,
   redeem: makePlan,
   withdraw: makePlan,
+  "send-back": sendBack,
+  "return-address": returnAddress,
   run: carryOut,
   "submit-score": score,
   version,

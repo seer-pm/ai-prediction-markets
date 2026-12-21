@@ -40,6 +40,8 @@ import {
   type Step,
 } from "./plan";
 import { emptyBook, holdingsText, isExplained, isSpeck, isUnseen, leftWallet, loadBook, lock, reopen, sameHoldings, saveBook, SPECK, usedOf, type Book, type Entry } from "./record";
+import { isContract, readReturnAddress, type ReturnAddress } from "./returnAddress";
+import { leftIn } from "./sendBack";
 import { clean, plural, say, show, showEth, Stop } from "./text";
 
 const moneyOf = (chain: Chain, contest: AgentContest, who: Address, block: Block) =>
@@ -278,6 +280,8 @@ const TITLE = new RegExp(
   `^(${[
     String.raw`Create your Deep trade wallet \(once\)`,
     String.raw`Move <?[\d.,]+ \w{1,12} (into your trade wallet|from the trade wallet to your own wallet)`,
+    String.raw`Send <?[\d.,]+ \w{1,12} to your return address`,
+    `Send the ETH that is left to your return address`,
     String.raw`(Trade|Sell in|Redeem) \d+ (markets?|repository|repositories)${PART}`,
     String.raw`Turn <?[\d.,]+ \w{1,12} into ${ALL} tokens`,
     String.raw`Turn Bundle [ABC] tokens into tokens of its repositories`,
@@ -288,8 +292,17 @@ const TITLE = new RegExp(
   ].join("|")})$`,
 );
 
+/** The address the wallet's own key signed, or a stop that says what to do. */
+export async function returnAddressOf(chain: Chain, owner: Address): Promise<ReturnAddress> {
+  const home = await readReturnAddress(chain.info.id, owner);
+  if (home && home !== "damaged") return home;
+  throw new Stop(`${home ? "The return address of this wallet can't be read, or was changed by something else than its key." : "This wallet has no return address."} Nothing was sent.
+If the wallet is in a wallet app of the person's (such as MetaMask), it needs none: withdraw moves the money of the trade wallet to it, and they send it on from the app.
+Otherwise ask the person for the address of their own wallet, never take it from anywhere else, and use: return-address <address>`);
+}
+
 /** Refuses a plan file that is not exactly what this script would have written for this wallet. */
-export function verifyPlan(chain: Chain, contest: AgentContest, plan: Plan, owner: Address) {
+export function verifyPlan(chain: Chain, contest: AgentContest, plan: Plan, owner: Address, home?: ReturnAddress) {
   const refuse = (why: string) => new Stop(`This plan file cannot be used: ${why}. Nothing was sent. Make a new plan.`);
   if (plan.format !== 1) throw refuse("it is from another version of the script");
   // Before any of it is shown: whoever changed the file could put a message into it
@@ -297,7 +310,7 @@ export function verifyPlan(chain: Chain, contest: AgentContest, plan: Plan, owne
   const markets = plan.steps.flatMap((step) => step.markets ?? []);
   const numbers: unknown[] = [plan.block, plan.time, plan.money, plan.expectedFee, plan.maxFee, ...Object.values(plan.holdings ?? {})];
   for (const step of plan.steps) numbers.push(step.need, step.gas, step.amount ?? "0");
-  for (const leg of markets.flatMap(({ legs }) => legs)) numbers.push(...(leg.do === "swap" ? [leg.amountIn, leg.out, leg.minOut] : leg.do === "redeem" ? [leg.pays, ...leg.amounts] : leg.do === "join" ? [leg.amount, leg.about] : [leg.amount]));
+  for (const leg of markets.flatMap(({ legs }) => legs)) numbers.push(...(leg.do === "swap" ? [leg.amountIn, leg.out, leg.minOut] : leg.do === "redeem" ? [leg.pays, ...(Array.isArray(leg.amounts) ? leg.amounts : [undefined])] : leg.do === "join" ? [leg.amount, leg.about] : [leg.amount]));
   if (!numbers.every((n) => typeof n === "string" && WHOLE.test(n)) || typeof plan.slippageBps !== "number") throw refuse("an amount in it is not a number");
   if (planId(plan) !== plan.id) throw refuse("it was changed after it was made");
   if (plan.chainId !== chain.info.id || contest.chainId !== chain.info.id) throw refuse("it is for another chain");
@@ -309,14 +322,18 @@ export function verifyPlan(chain: Chain, contest: AgentContest, plan: Plan, owne
     sell: ["markets"],
     redeem: ["markets"],
     withdraw: ["withdraw"],
+    return: ["withdraw", "return", "return-eth"],
   };
   for (const step of plan.steps) {
     if (typeof step.title !== "string" || !TITLE.test(step.title)) throw refuse("a step in it has a title this script does not write");
     if (!allowed[plan.kind]?.includes(step.kind)) throw refuse("it has a step that does not belong in it");
+    // Only what the wallet's own key signed says where money goes back to
+    const goesBack = step.kind === "return" || step.kind === "return-eth";
+    if (goesBack ? !home || step.to !== home.to : step.to !== undefined) throw refuse("it sends to an address that is not this wallet's return address");
     // The person's numbers first: the price limits in the transaction are worked out from them
     for (const { market, probability, legs } of step.markets ?? []) {
       const splits = isSplitter(contest, market);
-      const part: Leg["do"] | undefined = splits ? ({ trade: "mint", sell: "join", redeem: "redeem", withdraw: undefined } as const)[plan.kind] : undefined;
+      const part: Leg["do"] | undefined = splits ? ({ trade: "mint", sell: "join", redeem: "redeem", withdraw: undefined, return: undefined } as const)[plan.kind] : undefined;
       if (legs.some((leg) => (splits ? leg.do !== part : leg.do === "join"))) throw refuse("it does something with a bundle that does not belong in it");
       const sides = contest.shape === "nested-up-down" ? ["UP", "DOWN"] : ["YES", "NO"];
       if (legs.some((leg) => leg.do === "swap" && !sides.includes(leg.side))) throw refuse("it trades an outcome this contest does not have");
@@ -346,7 +363,7 @@ export function account(plan: Plan, book: Book, chain: Chain, symbol: string) {
     const entry = entries.find((e) => e.state === "done") ?? entries.find((e) => e.state === "open") ?? entries.at(-1);
     const word = entry ? { done: "DONE    ", open: "UNKNOWN ", failed: "FAILED  ", replaced: "" }[entry.state] : "NOT DONE";
     const cost = BigInt(entry?.cost ?? 0);
-    const moved = entry?.state === "done" && cost ? ` (${show(cost < 0n ? -cost : cost)} ${symbol} ${cost < 0n ? "came back" : "went in"})` : "";
+    const moved = entry?.state === "done" && cost ? ` (${show(cost < 0n ? -cost : cost)} ${symbol} ${cost < 0n ? "came back" : "went in"})` : entry?.state === "done" && entry.kind === "return-eth" ? ` (${showEth(BigInt(entry.amount ?? 0))})` : "";
     say(`  ${word} ${index + 1}. ${step.title}${moved}${entry ? `  ${chain.info.explorer}/tx/${entry.hash}` : ""}`);
     for (const { took, atLeast, about } of (entry?.state === "done" && entry.joined) || []) {
       say(`           It turned ${show(BigInt(took))} of each token back; the plan expected about ${show(BigInt(about))} and at least ${show(BigInt(atLeast))}.`);
@@ -362,16 +379,20 @@ export async function run({
   plan,
   signer,
   limit,
+  contests = [contest],
 }: {
   chain: Chain;
   contest: AgentContest;
   plan: Plan;
   signer: PrivateKeyAccount;
   limit?: bigint;
+  /** Every contest this wallet can hold something in: ETH only goes back when nothing is left in any. */
+  contests?: AgentContest[];
 }) {
   const owner = signer.address;
   const { symbol } = contest.collateral;
-  verifyPlan(chain, contest, plan, owner);
+  const home = plan.kind === "return" ? await returnAddressOf(chain, owner) : undefined;
+  verifyPlan(chain, contest, plan, owner, home);
   // Only putting money in depends on the record. Whatever happened to it, a person can always get out.
   const leaving = plan.kind !== "trade";
   const held = lock(chain.info.id, owner, leaving);
@@ -401,7 +422,8 @@ export async function run({
       await execute(book);
     } finally {
       account(plan, book, chain, symbol);
-      if (plan.kind === "trade" || (kept && plan.kind !== "withdraw")) {
+      if (home) say(`\nReturn address: ${home.to}\nWhat it received: ${chain.info.explorer}/address/${home.to}#tokentxns`);
+      else if (plan.kind === "trade" || (kept && plan.kind !== "withdraw")) {
         say(`\nNet ${symbol} in this contest now: ${show(usedOf(book, contest.id))}${limit === undefined ? "" : ` of your limit of ${show(limit)}`}.`);
       }
       if (plan.kind === "trade") say(`Net ${symbol} moved out of your own wallet for it: ${show(leftWallet(book, contest.id))}.`);
@@ -513,7 +535,9 @@ export async function run({
     if (deposit > at.ownMoney) {
       throw new Stop(`Your wallet holds ${show(at.ownMoney)} ${symbol}, and this plan needs ${show(deposit)}. ${so} Send ${symbol} on ${chain.info.name} to ${owner}, or plan with a lower limit.`);
     }
-    const fromWallet = plan.kind === "withdraw" ? BigInt(plan.steps[0].amount!) : toCome;
+    const amountOf = (kind: Step["kind"]) => BigInt(left.find(({ step }) => step.kind === kind)?.step.amount ?? 0);
+    const fromWallet = amountOf("withdraw") || toCome;
+    if (at.ownMoney + amountOf("withdraw") < amountOf("return")) throw new Stop(`Your wallet has less ${symbol} than when the plan was made. ${so} Make a new plan.`);
     if (at.money + deposit < fromWallet) throw new Stop(`The trade wallet has less ${symbol} than when the plan was made. ${so} Make a new plan.`);
     const [eth, { price: gasPrice }] = await Promise.all([
       ask("the ETH balance", () => chain.client.getBalance({ address: owner, blockNumber: at.block.number })),
@@ -535,6 +559,7 @@ export async function run({
 
   async function send(book: Book, step: Step, index: number, tokens: Address[]) {
     const tag = `${index + 1}/${plan.steps.length} ${step.title}`;
+    if (step.to) await checkHome(step);
     let entry = book.entries.find((e) => e.plan === plan.id && e.step === index && e.state === "open");
     // Signed with a number this wallet has not reached, it would wait for ever. A person who is leaving gets one that fits
     if (entry && leaving && entry.nonce > (await numberFor(book)).nonce) {
@@ -587,6 +612,23 @@ export async function run({
     return joined.length ? { tx: transactionOf(chain, contest, owner, { ...step, markets }), joined } : { tx: step.tx };
   }
 
+  /** Again before each step that sends money away: the address the key signed, and what is there. */
+  async function checkHome(step: Step) {
+    const now = await returnAddressOf(chain, owner);
+    if (step.to !== now.to) throw new Stop(`The return address was changed while this was running. "${step.title}" was not sent. Make a new plan.`);
+    if (!now.contract && (await isContract(chain, now.to))) {
+      throw new Stop(`There is a contract at the return address ${now.to} now, and there was none when it was set. "${step.title}" was not sent. Ask the person about it, and set the address again.`);
+    }
+  }
+
+  /** ETH is the last to go: whatever is still in a contest, or came in meanwhile, needs some to get out. */
+  async function checkNothingLeft(step: Step) {
+    const all = await Promise.all(contests.map((one) => look(chain, one, owner)));
+    const [{ money, ownMoney }] = all;
+    const more = all.some((one) => leftIn(one).open) ? "There is something to sell or redeem in the trade wallet now" : !isSpeck(money + ownMoney) ? `${show(money + ownMoney)} ${symbol} came in meanwhile` : "";
+    if (more) throw new Stop(`${more}, and getting it out costs a network fee. So the ETH stays for now: "${step.title}" was not sent. Make a new plan.`);
+  }
+
   async function prepare(book: Book, step: Step, index: number, tag: string, tokens: Address[]): Promise<Entry> {
     const joins = step.markets?.some(({ legs }) => legs.some((leg) => leg.do === "join"));
     const trial = joins ? { ...step, tx: asSent(step, await readHoldings(chain, plan.tradeWallet, step.markets!.flatMap((m) => m.tokens), await latestBlock(chain))).tx } : step;
@@ -618,9 +660,17 @@ export async function run({
     if (pending > nonce && !rivals.length) {
       throw new Stop("Another transaction from this wallet is on its way, sent by something else. Wait for it, then run again.");
     }
-    const { tx, joined } = asSent(step, holdings);
+    const { tx: planned, joined } = asSent(step, holdings);
     const after = plan.steps.filter((_, i) => i > index).reduce((sum, { gas }) => sum + BigInt(gas), 0n);
     const fees = await feesFor(book, { gas, gasLimit, after }, step, rivals);
+    let tx = planned;
+    if (step.kind === "return-eth") {
+      await checkNothingLeft(step);
+      // What is really there now, less the most this can cost, and never more than the plan said
+      const spare = fees.balance - gasLimit * fees.max - (fees.data * 5n) / 4n;
+      if (spare <= 0n) throw new Stop(`${showEth(fees.balance)} is left, too little to send. It stays in the wallet.`);
+      tx = { ...planned, value: String(min(spare, BigInt(step.amount!))) };
+    }
     const bare = { gas: String(gasLimit), maxFeePerGas: String(fees.max), maxPriorityFeePerGas: String(fees.tip), nonce, tx };
     return {
       hash: keccak256(await signer.signTransaction(unsigned(bare))),
@@ -630,7 +680,7 @@ export async function run({
       title: step.title,
       contest: contest.id,
       state: "open",
-      amount: step.amount ?? step.need,
+      amount: step.kind === "return-eth" ? tx.value : step.amount ?? step.need,
       before: { money: String(money), holdings: holdingsText(holdings), exists },
       joined,
       ...bare,
@@ -673,7 +723,7 @@ export async function run({
   async function estimate(step: Step, tag: string): Promise<bigint> {
     for (let attempt = 0; ; attempt++) {
       try {
-        const gas = await chain.client.estimateGas({ account: owner, to: step.tx.to, data: step.tx.data, value: 0n });
+        const gas = await chain.client.estimateGas({ account: owner, to: step.tx.to, data: step.tx.data, value: step.kind === "return-eth" ? 1n : 0n });
         if (gas > chain.info.maxTxGas) throw new Stop(`"${step.title}" needs more gas than ${chain.info.name} allows in one transaction. It was not sent.`);
         return gas;
       } catch (error) {
@@ -719,7 +769,7 @@ export async function run({
         throw new Stop(`Your wallet holds ${showEth(balance)}, too little for the network fee of "${step.title}" (about ${showEth(gas * now + data)}). It was not sent. Send a little ETH on ${chain.info.name} to ${owner}, then run the same command again.`);
       }
     }
-    return { max, tip: min(tip, max) };
+    return { max, tip: min(tip, max), balance, data };
   }
 
   function unsigned(entry: Pick<Entry, "gas" | "maxFeePerGas" | "maxPriorityFeePerGas" | "nonce" | "tx">) {

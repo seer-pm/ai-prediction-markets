@@ -76,7 +76,7 @@ for (const contest of ['zcash-q4', 'round3']) {
     assert.equal((await me.run(file, 10)).code, 0);
     const market = plan.steps.at(-1).markets[0];
     const holding = await me.deep(['positions', contest, ...KEY]);
-    assert.match(holding.out, /If everything were sold now/);
+    assert.match(holding.out, /the plan of sell shows how much/);
     assert.equal((await me.run((await me.plan(['sell', contest])).file)).code, 0);
 
     assert.ok((await chain.balance(market.tokens[2], plan.tradeWallet)) > units(1), 'Invalid tokens are left');

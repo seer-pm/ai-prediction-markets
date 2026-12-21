@@ -65,19 +65,21 @@ export interface Tx {
   value: string;
   data: Hex;
 }
-export type StepKind = "create" | "deposit" | "markets" | "withdraw";
+export type StepKind = "create" | "deposit" | "markets" | "withdraw" | "return" | "return-eth";
 export interface Step {
   kind: StepKind;
   title: string;
-  /** For a deposit or a withdrawal. */
+  /** For a deposit, a withdrawal, or money that goes back. ETH: at most this, since the fees come off it. */
   amount?: string;
+  /** Where money goes back to. `run` takes only the address the wallet's key signed. */
+  to?: Address;
   markets?: PlannedMarket[];
   /** The most collateral this step can take, even if every sale pays its minimum. */
   need: string;
   gas: string;
   tx: Tx;
 }
-export type PlanKind = "trade" | "sell" | "redeem" | "withdraw";
+export type PlanKind = "trade" | "sell" | "redeem" | "withdraw" | "return";
 export interface Plan {
   format: 1;
   kind: PlanKind;
@@ -112,7 +114,7 @@ export const MAX_SLIPPAGE_BPS = 500;
 export const PLAN_LIFETIME_SECONDS = 15 * 60;
 
 /** Gas per part, measured on a copy of Optimism with room added; the real figure is asked before sending. */
-const GAS = { base: 60_000n, create: 1_000_000n, transfer: 90_000n, mint: 620_000n, merge: 420_000n, swap: 230_000n, redeem: 330_000n };
+export const GAS = { base: 60_000n, create: 1_000_000n, transfer: 90_000n, eth: 40_000n, mint: 620_000n, merge: 420_000n, swap: 230_000n, redeem: 330_000n };
 /** A splitter's calls, by its number of tokens: each is moved, and made or taken in. */
 const perToken = { mint: 175_000n, join: 165_000n, redeem: 90_000n };
 /** Markets are packed up to this, well under the chain's cap for one transaction. */
@@ -243,6 +245,10 @@ export function transactionOf(chain: Chain, contest: AgentContest, owner: Addres
       return tx(contest.collateral.address, pay(wallet.address));
     case "withdraw":
       return batch([{ to: contest.collateral.address, data: pay(owner) }]);
+    case "return":
+      return tx(contest.collateral.address, pay(step.to!));
+    case "return-eth":
+      return { ...tx(step.to!, "0x"), value: step.amount! };
     case "markets":
       return batch((step.markets ?? []).flatMap((market) => marketCalls(chain, contest, wallet.address, market)));
   }

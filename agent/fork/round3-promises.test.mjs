@@ -10,6 +10,7 @@ import { BUNDLES, KEY, N, ok, opts, REPOS, round3, TOP, TOP_INVALID } from './ro
 
 const at = round3();
 const LIMIT = 20;
+const UP = 1; // the place of the Up token: Down, Up, Invalid
 const NUMBERS = { 0: 0.95, 33: 0.2, 66: 0.95 }; // one repository in each bundle
 const within = (amount, limit, what) => assert.ok(amount <= limit, `${amount} ${what}, with a limit of ${limit}`);
 const marketsOf = (plan) => plan.steps.flatMap((step) => step.markets ?? []);
@@ -58,7 +59,7 @@ test('join: tokens from a stranger come along, are shown, and do not count as mo
   ok(result);
   const back = N(await at.chain.balance(SUSDS, plan.tradeWallet));
   assert.ok(back > N(sale.plan.back.about) + 4.9, `${back} came back; planned were ${N(sale.plan.back.about)}`);
-  const [, turned, planned] = /It turned ([\d.]+) of each token back; the plan expected about ([\d.]+)/.exec(result.out);
+  const [, turned, planned] = [...result.out.matchAll(/It turned ([\d.]+) of each token back; the plan expected about ([\d.]+)/g)].at(-1);
   assert.ok(turned - planned > 4.9, result.out);
   // More came back than went in. That gives no room for more than the limit
   assert.match(result.out, /Net sUSDS in this contest now: 0/);
@@ -243,10 +244,10 @@ test('price: it moves in the middle of a run: the trades are not sent, and a new
 });
 
 for (const [name, change] of [
-  ['the pool bought up to just above the number', (other, repo) => other.buyTo(repo.tokens[0], 0.956, 15_000, other.money)],
-  ['the pool sold down', (other, repo) => other.sell(repo.tokens[0], units(400), other.money)],
-  ['another pool of the token, at a price of 150 and with much money parked in it', async (other, repo) => other.newPool(repo.tokens[0], 150, 100, 200, other.money)],
-  ['a pool of the token against sUSDS', async (other, repo) => { await at.chain.rpc('anvil_dealERC20', [other.address, SUSDS, `0x${units(2000).toString(16)}`]); await other.newPool(repo.tokens[0], 0.99, 100, 500); }],
+  ['the pool bought up to just above the number', (other, repo) => other.buyTo(repo.tokens[UP], 0.956, 15_000, other.money)],
+  ['the pool sold down', (other, repo) => other.sell(repo.tokens[UP], units(400), other.money)],
+  ['another pool of the token, at a price of 150 and with much money parked in it', async (other, repo) => other.newPool(repo.tokens[UP], 150, 100, 200, other.money)],
+  ['a pool of the token against sUSDS', async (other, repo) => { await at.chain.rpc('anvil_dealERC20', [other.address, SUSDS, `0x${units(2000).toString(16)}`]); await other.newPool(repo.tokens[UP], 0.99, 100, 500); }],
 ]) {
   test(`price: ${name}: nothing goes for less than the person's number makes it worth`, opts, async () => {
     await bought({ 0: 0.95 });
@@ -282,13 +283,14 @@ test('price: a pool that moves after the last check: the swap stops at the numbe
   assert.ok(Math.abs(leg.priceAfter - number) < 0.002, `the plan buys up to the number ${number}: ${leg.priceAfter}`);
   const [repo] = reposOf(plan);
   const other = await at.neighbour(0, 20_000);
-  const start = await priceOf(repo, 0);
-  const moved = (Math.sqrt(start) + Math.sqrt(number + 0.025) - Math.sqrt(number)) ** 2;
-  beforeSending(plan.steps.length, () => other.buyTo(repo.tokens[0], moved, 15_000, other.money));
+  // It would end just past the 0.02 that a swap may go beyond the number. (Further, and the 5% stops all of it.)
+  const start = await priceOf(repo, UP);
+  const moved = (Math.sqrt(start) + Math.sqrt(number + 0.0205) - Math.sqrt(number)) ** 2;
+  beforeSending(plan.steps.length, () => other.buyTo(repo.tokens[UP], moved, 15_000, other.money));
   ok(await at.me.run(file, 150));
-  const after = await priceOf(repo, 0);
+  const after = await priceOf(repo, UP);
   console.log(`number ${number}; the pool went ${start.toFixed(4)} -> ${moved.toFixed(4)} -> ${after.toFixed(4)}`);
-  assert.ok(after > number + 0.015 && after <= number + 0.0201, `the swap ended at ${after}`);
+  assert.ok(after > number + 0.0195 && after <= number + 0.0201, `the swap ended at ${after}`);
   for (const token of [SUSDS, ...BUNDLES.map(({ money }) => money), REPOS[0].money, ...repo.tokens]) {
     for (const spender of [SWAP, ROUTER]) assert.equal(await at.chain.allowance(token, plan.tradeWallet, spender), 0n);
   }
@@ -436,7 +438,8 @@ test('a plan file that was changed is refused, also with a fitting id', opts, as
   assert.match(await bend(plan, (_, steps) => { steps[2].markets[0].market = DEAD; steps[2].markets[0].probability = 0.5; }), say);
   assert.match(await bend(plan, (_, steps) => (steps[3].markets[0].market = steps[6].markets[0].market)), /without a number of yours/);
   assert.match(await bend(plan, (_, steps) => (steps[3].markets[0].market = BUNDLES[1].id)), say);
-  assert.match(await bend(plan, (_, steps) => (steps[3].markets[0].legs[0].do = 'redeem')), /does something with a bundle that does not belong/);
+  assert.match(await bend(plan, (_, steps) => (steps[3].markets[0].legs = [{ do: 'redeem', indexes: [0], amounts: ['1'], pays: '1' }])), /does something with a bundle that does not belong/);
+  assert.match(await bend(plan, (_, steps) => (steps[3].markets[0].legs[0].do = 'redeem')), /an amount in it is not a number/);
   assert.match(await bend(plan, (_, steps) => (steps[6].markets[0].legs.find((leg) => leg.do === 'swap').minOut = '1')), say);
   assert.match(await bend(plan, (_, steps) => (steps[6].markets[0].tokens[0] = other.address)), say);
   assert.match(await bend(plan, (_, steps) => (steps[3].tx.to = DEAD)), say);
@@ -444,7 +447,7 @@ test('a plan file that was changed is refused, also with a fitting id', opts, as
   const sale = await at.sell();
   const join = sale.plan.steps.length - 1;
   assert.match(await bend(sale.plan, (_, steps) => (steps[join].markets[0].legs[0].amount = '1')), say);
-  assert.match(await bend(sale.plan, (_, steps) => (steps[join].markets[0].market = DEAD)), say);
+  assert.match(await bend(sale.plan, (_, steps) => (steps[join].markets[0].market = DEAD)), /does something with a bundle that does not belong/);
   assert.match(await bend(sale.plan, (_, steps) => (steps[join].markets[0].tokens[0] = SUSDS)), say);
   assert.match(await bend(sale.plan, (_, steps) => (steps[join].tx.data = steps[join].tx.data.replace(TOP.slice(2).toLowerCase(), DEAD.slice(2).toLowerCase()))), say);
   // Forged so that it fits together: a token that is not of this contest
