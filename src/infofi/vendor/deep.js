@@ -762,7 +762,7 @@ export function createDeep(env) {
     rows.sort(function (a, b) { return a.r.value - b.r.value; });
     var wonN = rows.filter(function (x) { return x.won; }).length;
     var sum = isZ
-      ? 'Called <b>' + n0(rows.length - zg.calledWrongAt50pct) + ' of ' + n0(rows.length) + '</b> right at the 50% line · Brier ' + esc(String(zg.brierScore)) + ' over the final prices.'
+      ? 'Called <b>' + n0(rows.length - zg.calledWrongAt50pct) + ' of ' + n0(rows.length) + '</b> right at the 50% line · Brier ' + esc(fmt.num(zg.brierScore, 2)) + ' over the final prices.'
       : 'The favourite won <b>' + n0(wonN) + ' of ' + n0(rows.length) + '</b> questions.';
     var open = d.rows.filter(function (r) { return isNum(r.value) && !r.flag; }).length;
     if (open) sum += ' ' + n0(open) + ' without a result yet ' + (open === 1 ? 'is' : 'are') + ' left out.';
@@ -1046,7 +1046,7 @@ export function createDeep(env) {
     if (c.id === 'zcash' && mw.zcashGrants && isNum(mw.zcashGrants.calledWrongAt50pct)) {
       var zg = mw.zcashGrants, zn = zg.rows.filter(function (r) { return r.marketCalledIt != null; }).length;
       jv.hidden = false;
-      jv.innerHTML = '<h2 class="sa-h2">How the market did</h2><p class="dp-acc"><b>' + n0(zn - zg.calledWrongAt50pct) + ' of ' + n0(zn) + '</b> proposals finished on the right side of 50%. Brier score ' + esc(String(zg.brierScore)) + ' over the final prices.</p>';
+      jv.innerHTML = '<h2 class="sa-h2">How the market did</h2><p class="dp-acc"><b>' + n0(zn - zg.calledWrongAt50pct) + ' of ' + n0(zn) + '</b> proposals finished on the right side of 50%. Brier score ' + esc(fmt.num(zg.brierScore, 2)) + ' over the final prices.</p>';
     }
     var av = altView(c, d, t, onPick, host);
     chart = splitSection(c, d, function (i, keep) {
