@@ -39,6 +39,8 @@ export interface Entry {
   maxPriorityFeePerGas: string;
   /** The trade wallet just before: if this is unchanged after the number was used, it did nothing. */
   before: { money: string; holdings: Record<string, string>; exists: boolean };
+  /** For tokens turned back together: how many of each, and what the plan had counted on. */
+  joined?: { took: string; atLeast: string; about: string }[];
   /** The collateral it moves: between the two wallets, or at most from the trade wallet into markets. */
   amount?: string;
   /** Collateral that went into the contest; negative when it came out. */

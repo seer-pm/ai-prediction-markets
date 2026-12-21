@@ -20,6 +20,9 @@ export interface AgentChain {
   marketFactory: Address;
   /** Seer: split, merge, redeem. */
   router: Address;
+  /** Where every market's result is written down, and where its questions are answered. */
+  conditionalTokens: Address;
+  reality: Address;
   /** Makes the trade wallet at an address fixed by its owner. */
   createCall: Address;
   uniswapFactory: Address;
@@ -43,6 +46,8 @@ export const CHAINS: Record<number, AgentChain> = {
     marketView: "0x336695ec9efbafd6322fb82eaadbcda02e38f348",
     marketFactory: "0x886Ef0A78faBbAE942F1dA1791A8ed02a5aF8BC6",
     router: ROUTER_ADDRESSES[10],
+    conditionalTokens: "0x8bdC504dC3A05310059c1c67E0A2667309D27B93",
+    reality: "0x0eF940F7f053a2eF5D6578841072488aF0c7d89A",
     createCall: CREATE_FACTORIES[10],
     uniswapFactory: UNISWAP_FACTORY_ADDRESSES[10],
     uniswapQuoter: QUOTER_V2_ADDRESSES[10],

@@ -109,7 +109,7 @@ export const originalityRows = (
  * the larger side's volume-until-price, which is collateral for a buy and tokens (so collateral to
  * split) for a sell; a dual buy gives each side half its budget, so it needs twice that.
  */
-const spendCapacity = (row: OriginalityTableData): number => {
+export const spendCapacity = (row: OriginalityTableData): number => {
   if (!row.hasPrediction || row.heldBack) return 0;
   const setsToSell = Math.min(row.volumeUntilUpEqual, row.volumeUntilDownEqual);
   if (setsToSell >= VOLUME_MIN) return setsToSell;

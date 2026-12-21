@@ -2,6 +2,8 @@ import { formatUnits, parseUnits } from "viem";
 
 /** A refusal or a stop, in words for the person. Everything else that is thrown is a surprise. */
 export class Stop extends Error {}
+/** Not a problem: there is simply nothing to do. Shown as such, and no plan is written. */
+export class Nothing extends Stop {}
 
 const secrets = new Set<string>();
 /** From here on this text is taken out of everything the script prints. */

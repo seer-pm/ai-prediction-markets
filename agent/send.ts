@@ -14,6 +14,7 @@ import {
   erc20,
   feesNow,
   hasCode,
+  isPastEnd,
   latestBlock,
   readHoldings,
   readMarkets,
@@ -21,17 +22,19 @@ import {
   type Block,
   type Chain,
 } from "./chain";
+import { isSplitter, moneyOf as paidIn } from "./ballot";
 import type { AgentContest } from "./contests";
 import { movesOnChain, usedBy } from "./history";
 import {
+  collateralNeed,
   fitsNumber,
   l1Fee,
   MAX_SLIPPAGE_BPS,
-  needOf,
   PLAN_LIFETIME_SECONDS,
   planId,
   transactionOf,
   whatGotWorse,
+  type Leg,
   type Plan,
   type Situation,
   type Step,
@@ -267,8 +270,22 @@ const takenBack = (contest: AgentContest, amount: bigint): Entry => ({
 });
 
 const WHOLE = /^\d{1,78}$/;
+const PART = String.raw`(, part \d+ of \d+)?`;
+const ALL = String.raw`Bundle A \+ Bundle B \+ Bundle C`;
 /** The only titles this script writes. A title is shown to a person or an agent, so it may say nothing else. */
-const TITLE = /^(Create your Deep trade wallet \(once\)|Move <?[\d.,]+ \w{1,12} (into your trade wallet|from the trade wallet to your own wallet)|(Trade|Sell in|Redeem) \d+ markets?(, part \d+ of \d+)?)$/;
+const TITLE = new RegExp(
+  `^(${[
+    String.raw`Create your Deep trade wallet \(once\)`,
+    String.raw`Move <?[\d.,]+ \w{1,12} (into your trade wallet|from the trade wallet to your own wallet)`,
+    String.raw`(Trade|Sell in|Redeem) \d+ (markets?|repository|repositories)${PART}`,
+    String.raw`Turn <?[\d.,]+ \w{1,12} into ${ALL} tokens`,
+    String.raw`Turn Bundle [ABC] tokens into tokens of its repositories`,
+    String.raw`Turn tokens of its repositories back into Bundle [ABC] tokens`,
+    String.raw`Turn ${ALL} tokens back into \w{1,12}`,
+    String.raw`Redeem the repositories of Bundle [ABC]${PART}`,
+    `Redeem ${ALL}`,
+  ].join("|")})$`,
+);
 
 /** Refuses a plan file that is not exactly what this script would have written for this wallet. */
 export function verifyPlan(chain: Chain, contest: AgentContest, plan: Plan, owner: Address) {
@@ -279,7 +296,7 @@ export function verifyPlan(chain: Chain, contest: AgentContest, plan: Plan, owne
   const markets = plan.steps.flatMap((step) => step.markets ?? []);
   const numbers: unknown[] = [plan.block, plan.time, plan.money, plan.expectedFee, plan.maxFee, ...Object.values(plan.holdings ?? {})];
   for (const step of plan.steps) numbers.push(step.need, step.gas, step.amount ?? "0");
-  for (const leg of markets.flatMap(({ legs }) => legs)) numbers.push(...(leg.do === "swap" ? [leg.amountIn, leg.out, leg.minOut] : leg.do === "redeem" ? [leg.pays, ...leg.amounts] : [leg.amount]));
+  for (const leg of markets.flatMap(({ legs }) => legs)) numbers.push(...(leg.do === "swap" ? [leg.amountIn, leg.out, leg.minOut] : leg.do === "redeem" ? [leg.pays, ...leg.amounts] : leg.do === "join" ? [leg.amount, leg.about] : [leg.amount]));
   if (!numbers.every((n) => typeof n === "string" && WHOLE.test(n)) || typeof plan.slippageBps !== "number") throw refuse("an amount in it is not a number");
   if (planId(plan) !== plan.id) throw refuse("it was changed after it was made");
   if (plan.chainId !== chain.info.id || contest.chainId !== chain.info.id) throw refuse("it is for another chain");
@@ -296,15 +313,20 @@ export function verifyPlan(chain: Chain, contest: AgentContest, plan: Plan, owne
     if (typeof step.title !== "string" || !TITLE.test(step.title)) throw refuse("a step in it has a title this script does not write");
     if (!allowed[plan.kind]?.includes(step.kind)) throw refuse("it has a step that does not belong in it");
     // The person's numbers first: the price limits in the transaction are worked out from them
-    for (const { probability } of step.markets ?? []) {
-      if (plan.kind !== "trade" ? probability !== undefined : typeof probability !== "number" || !(probability >= 0 && probability <= 1)) {
-        throw refuse(plan.kind === "trade" ? "it trades in a market without a number of yours" : "it has a number where none belongs");
+    for (const { market, probability, legs } of step.markets ?? []) {
+      const splits = isSplitter(contest, market);
+      const part: Leg["do"] | undefined = splits ? ({ trade: "mint", sell: "join", redeem: "redeem", withdraw: undefined } as const)[plan.kind] : undefined;
+      if (legs.some((leg) => (splits ? leg.do !== part : leg.do === "join"))) throw refuse("it does something with a bundle that does not belong in it");
+      const sides = contest.shape === "nested-up-down" ? ["UP", "DOWN"] : ["YES", "NO"];
+      if (legs.some((leg) => leg.do === "swap" && !sides.includes(leg.side))) throw refuse("it trades an outcome this contest does not have");
+      if (plan.kind !== "trade" || splits ? probability !== undefined : typeof probability !== "number" || !(probability >= 0 && probability <= 1)) {
+        throw refuse(plan.kind === "trade" && !splits ? "it trades in a market without a number of yours" : "it has a number where none belongs");
       }
     }
     if (JSON.stringify(transactionOf(chain, contest, owner, step)) !== JSON.stringify(step.tx)) throw refuse("a transaction does not match what the plan says");
-    const need = (step.markets ?? []).reduce((sum, market) => sum + needOf(market), 0n);
+    const need = collateralNeed(contest, step.markets ?? []);
     if (String(need) !== step.need) throw refuse("its amounts do not add up");
-    for (const { legs, probability } of plan.kind === "trade" ? (step.markets ?? []) : []) {
+    for (const { legs, probability } of plan.kind === "trade" ? (step.markets ?? []).filter(({ market }) => !isSplitter(contest, market)) : []) {
       if (legs.some((leg) => leg.do === "swap" && leg.fee !== contest.poolFee)) throw refuse("it trades in a pool that is not the contest's own");
       if (!fitsNumber(legs, probability!)) throw refuse("it trades at a worse price than your number");
     }
@@ -325,6 +347,9 @@ export function account(plan: Plan, book: Book, chain: Chain, symbol: string) {
     const cost = BigInt(entry?.cost ?? 0);
     const moved = entry?.state === "done" && cost ? ` (${show(cost < 0n ? -cost : cost)} ${symbol} ${cost < 0n ? "came back" : "went in"})` : "";
     say(`  ${word} ${index + 1}. ${step.title}${moved}${entry ? `  ${chain.info.explorer}/tx/${entry.hash}` : ""}`);
+    for (const { took, atLeast, about } of (entry?.state === "done" && entry.joined) || []) {
+      say(`           It turned ${show(BigInt(took))} of each token back; the plan expected about ${show(BigInt(about))} and at least ${show(BigInt(atLeast))}.`);
+    }
     if (entry?.state === "failed") say("           The chain refused it, so nothing in this step happened. Only its network fee was paid.");
     if (entry?.state === "open") say("           Prepared and perhaps sent, but not confirmed: it can still go through. Run the same command again to finish it; it is never done twice.");
   });
@@ -396,7 +421,7 @@ export async function run({
     if (age > PLAN_LIFETIME_SECONDS || age < -60) {
       throw new Stop(`This plan is ${Math.round(age / 60)} minutes old, and its prices are only good for ${PLAN_LIFETIME_SECONDS / 60}. Nothing more was sent. Make a new plan.`);
     }
-    if (plan.kind === "trade" && Number(block.timestamp) >= Date.parse(contest.closes) / 1000) {
+    if (plan.kind === "trade" && isPastEnd(contest, block.timestamp)) {
       throw new Stop(`${contest.title} takes no new trades: it closed on ${contest.closes}. Nothing more was sent.`);
     }
   }
@@ -470,8 +495,11 @@ export async function run({
         throw new Stop(`The plan names a market or token that is not in this contest: ${clean(market.project)}. ${so}`);
       }
     }
-    const inThese = (holdings: Record<string, string | bigint>) =>
-      Object.fromEntries(marketsLeft.flatMap((m) => m.tokens).map((token) => [token, holdings[token] ?? 0n]));
+    // What a step that is done changed can't be as it was. A joining takes what is there, so it has a
+    // check of its own when it is sent
+    const changed = new Set(plan.steps.filter((_, i) => done.has(i)).flatMap((step) => step.markets ?? []).flatMap((m) => [...m.tokens, paidIn(contest, m.market).toLowerCase()]));
+    const fixed = marketsLeft.filter((m) => !m.legs.some((leg) => leg.do === "join")).flatMap((m) => m.tokens).filter((token) => !changed.has(token));
+    const inThese = (holdings: Record<string, string | bigint>) => Object.fromEntries(fixed.map((token) => [token, holdings[token] ?? 0n]));
     if (!sameHoldings(inThese(plan.holdings), inThese(at.holdings))) throw new Stop(`What you hold changed since this plan was made. ${so} Make a new plan.`);
 
     // The whole rest of the plan against the limit and the balances, before anything goes out
@@ -536,8 +564,32 @@ export async function run({
     say(`${tag}: done. ${chain.info.explorer}/tx/${entry.hash}`);
   }
 
+  /**
+   * The step as it is sent. A joining takes as much as there is of every token: how much the sales
+   * before it brought is only known now. Never less than the plan counted on, and everything else in
+   * it is as in the plan: the person's own trade wallet and the contest's own markets.
+   */
+  function asSent(step: Step, holdings: Record<string, bigint>): { tx: Step["tx"]; joined?: Entry["joined"] } {
+    const joined: NonNullable<Entry["joined"]> = [];
+    const markets = step.markets?.map((market) => ({
+      ...market,
+      legs: market.legs.map((leg) => {
+        if (leg.do !== "join") return leg;
+        const took = market.tokens.map((token) => holdings[token] ?? 0n).reduce(min);
+        if (took < BigInt(leg.amount)) {
+          throw new Stop(`"${step.title}" was not sent: ${show(took)} of each token can turn back now, and the plan counted on at least ${show(BigInt(leg.amount))}. Something else used some of them. Make a new plan for the rest.`);
+        }
+        joined.push({ took: String(took), atLeast: leg.amount, about: leg.about });
+        return { ...leg, amount: String(took) };
+      }),
+    }));
+    return joined.length ? { tx: transactionOf(chain, contest, owner, { ...step, markets }), joined } : { tx: step.tx };
+  }
+
   async function prepare(book: Book, step: Step, index: number, tag: string, tokens: Address[]): Promise<Entry> {
-    const gas = await estimate(step, tag);
+    const joins = step.markets?.some(({ legs }) => legs.some((leg) => leg.do === "join"));
+    const trial = joins ? { ...step, tx: asSent(step, await readHoldings(chain, plan.tradeWallet, step.markets!.flatMap((m) => m.tokens), await latestBlock(chain))).tx } : step;
+    const gas = await estimate(trial, tag);
     const gasLimit = min((gas * 125n) / 100n, chain.info.maxTxGas);
     const { block, nonce } = await numberFor(book);
     checkAge(block);
@@ -565,9 +617,10 @@ export async function run({
     if (pending > nonce && !rivals.length) {
       throw new Stop("Another transaction from this wallet is on its way, sent by something else. Wait for it, then run again.");
     }
+    const { tx, joined } = asSent(step, holdings);
     const after = plan.steps.filter((_, i) => i > index).reduce((sum, { gas }) => sum + BigInt(gas), 0n);
     const fees = await feesFor(book, { gas, gasLimit, after }, step, rivals);
-    const bare = { gas: String(gasLimit), maxFeePerGas: String(fees.max), maxPriorityFeePerGas: String(fees.tip), nonce, tx: step.tx };
+    const bare = { gas: String(gasLimit), maxFeePerGas: String(fees.max), maxPriorityFeePerGas: String(fees.tip), nonce, tx };
     return {
       hash: keccak256(await signer.signTransaction(unsigned(bare))),
       plan: plan.id,
@@ -578,6 +631,7 @@ export async function run({
       state: "open",
       amount: step.amount ?? step.need,
       before: { money: String(money), holdings: holdingsText(holdings), exists },
+      joined,
       ...bare,
     };
   }

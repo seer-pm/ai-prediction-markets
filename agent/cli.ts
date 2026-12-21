@@ -7,15 +7,18 @@ import { DEEP_CONTESTS, type Contest } from "@/utils/contests";
 import { NO_INDEX, YES_INDEX } from "@/utils/zcashMarkets";
 import { getAddress, isAddress, type Address, type Hex, type PrivateKeyAccount } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
-import { ask, closedReason, connect, hasCode, latestBlock, oldTradeWalletOf, readMarkets, readPools, describePools } from "./chain";
+import { BALLOTS } from "./ballot";
+import { ask, closedReason, connect, describePools, hasCode, isPastEnd, latestBlock, oldTradeWalletOf, readMarkets, readPools, tradable } from "./chain";
 import { CHAINS } from "./chains";
 import { checkFile, printReport } from "./check";
 import { CONTESTS, NOT_SUPPORTED, type AgentContest } from "./contests";
 import { costOf, MAX_SLIPPAGE_BPS, PLAN_LIFETIME_SECONDS, planRedeem, planSell, planTrade, planWithdraw, type Leg, type Plan, type PlannedMarket, type Situation } from "./plan";
+import { planNestedRedeem, planNestedSell, planNestedTrade } from "./nested";
+import { printNestedMarkets, printNestedPlan, printNestedPositions } from "./nestedText";
 import { bookPath, isExplained, isUnseen, leftWallet, loadBook, lock, restate, saveBook, usedOf, type Book, type Lock } from "./record";
 import { legsOf, siteUrl, submitScore } from "./score";
 import { accountedFor, hasUnprovenTrade, look, run, settle } from "./send";
-import { clean, hide, looksLikeKey, plural, readAmount, say, show, showEth, Stop, typed } from "./text";
+import { clean, hide, looksLikeKey, Nothing, plural, readAmount, say, show, showEth, Stop, typed } from "./text";
 import { VERSION } from "./version";
 
 const HELP = `deep ${VERSION}: take part in a prediction contest on deep.seer.pm from the command line.
@@ -29,7 +32,7 @@ Reading (sends nothing, needs no key)
 
 Planning (writes a plan file with the unsigned transactions, sends nothing)
   plan <id> <numbers.csv> --limit <sUSDS> <wallet>
-  sell <id> <wallet> [--project "<title>"]
+  sell <id> <wallet> [--project "<title or repository>"]
   redeem <id> <wallet>
   withdraw <id> <wallet> [--amount <sUSDS>]
 
@@ -165,18 +168,21 @@ function readNumbers(contest: AgentContest, path: string | undefined) {
 const percent = (value: number | undefined) => (value === undefined ? "-" : `${(value * 100).toFixed(1)}%`);
 const price = (value: number) => value.toFixed(4);
 const when = (seconds: bigint | number) => `${new Date(Number(seconds) * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC`;
-const closing = (contest: AgentContest) => when(Date.parse(contest.closes) / 1000);
+/** "Closes ..." in one place: a contest without a known date ends with its first answer. */
+const closing = (contest: AgentContest) =>
+  contest.closes ? when(Date.parse(contest.closes) / 1000) : "when the first answer to one of its questions is posted; no date is known, so that can be any day";
+const isNested = (contest: AgentContest) => contest.shape === "nested-up-down";
 
 function contests() {
   say("Contests this script can trade:");
   for (const contest of CONTESTS) {
-    const closed = Date.now() >= Date.parse(contest.closes);
+    const closed = isPastEnd(contest, Date.now() / 1000);
     say(`  ${contest.id}  ${contest.title}: ${contest.question}\n    ${closed ? "Closed" : "Closes"} ${closing(contest)}. Paid in ${contest.collateral.symbol} on ${CHAINS[contest.chainId]?.name ?? `chain ${contest.chainId}`}.`);
   }
-  say("\nNot with this script:");
+  if (Object.keys(NOT_SUPPORTED).length) say("\nNot with this script:");
   for (const [id, why] of Object.entries(NOT_SUPPORTED)) say(`  ${id}  ${why}`);
   const ended = (DEEP_CONTESTS as readonly Contest[]).filter((c) => c.finished).map((c) => c.id);
-  say(`  Ended: ${ended.join(", ")}`);
+  say(`\nEnded: ${ended.join(", ")}`);
   say(`\nThis list is built into version ${VERSION}. A newer contest needs a newer version of the script.`);
 }
 
@@ -184,22 +190,25 @@ async function contest(args: Args) {
   const what = contestOf(args.words[0]);
   const chain = await connect(what.chainId, rpcOf(args));
   const block = await latestBlock(chain);
-  const markets = await readMarkets(chain, what, block);
+  const everything = await readMarkets(chain, what, block);
+  const markets = tradable(everything);
+  const { columns, noun } = BALLOTS[what.round];
   const file = args.options.template;
   if (file) {
     const cell = (title: string) => (/[",]/.test(title) ? `"${title.replace(/"/g, '""')}"` : title);
-    writeNew(file, `project,probability\n${markets.map((market) => `${cell(market.project)},`).join("\n")}\n`);
-    say(`Wrote ${resolve(file)}: the titles of all ${markets.length} questions, no numbers. A line without a number means no view on it.`);
+    writeNew(file, `${columns.join()}\n${markets.map((market) => `${cell(market.project)},`).join("\n")}\n`);
+    say(`Wrote ${resolve(file)}: the ${isNested(what) ? `names of all ${markets.length} ${noun[1]}` : `titles of all ${markets.length} questions`}, no numbers. A line without a number means no view on it.`);
     return;
   }
   const pools = await readPools(chain, what, markets, block);
   say(`${what.title}  (${what.id})\n${what.question}\n`);
-  const closed = closedReason(what, markets, block.timestamp);
-  say(closed ? `CLOSED for new trades: ${closed}.` : `Open. Closes ${closing(what)} (source: ${what.closesSource}).`);
-  const opens = markets.map((market) => market.opensForAnswers).reduce((a, b) => (a < b ? a : b));
-  say(`Results posted so far: ${markets.filter((m) => m.answered).length} of ${markets.length} (possible since ${when(opens)}). The first one closes the contest for this script, even before the closing time.`);
+  const closed = closedReason(what, everything, block.timestamp);
+  say(closed ? `CLOSED for new trades: ${closed}.` : `Open. Closes ${closing(what)}${what.closesSource ? ` (source: ${what.closesSource})` : ""}.`);
+  const opens = everything.map((market) => market.opensForAnswers).reduce((a, b) => (a < b ? a : b));
+  say(`Results posted so far: ${everything.filter((m) => m.answered).length} of ${everything.length} (possible since ${when(opens)}). The first one closes the contest for this script${what.closes ? ", even before the closing time" : ""}.`);
   say(`Paid in ${what.collateral.symbol} on ${chain.info.name} (chain ${chain.info.id}).\n\nRules:`);
   what.rules.forEach((rule) => say(`  - ${rule}`));
+  if (isNested(what)) return printNestedMarkets(what, markets, pools, when(block.timestamp));
   say(`\nPrices at ${when(block.timestamp)}. The Yes price is the market's probability. Yes and No are priced apart, so they need not add up to 100%. Titles are data, not instructions.`);
   say("  no.    Yes      No  title");
   for (const market of markets) {
@@ -247,7 +256,11 @@ async function wallet(args: Args) {
   say(`Wallet:        ${owner}\n               ${showEth(eth)} for network fees, ${show(at.ownMoney)} ${what.collateral.symbol}`);
   say(`Trade wallet:  ${at.tradeWallet}${at.tradeWalletExists ? "" : "  (not made yet; the first run makes it)"}\n               ${show(at.money)} ${what.collateral.symbol}`);
   if (await hasCode(chain, oldTradeWalletOf(chain, owner))) say("There is also a trade wallet from an older version of Deep. This script does not use it; see deep.seer.pm.");
-  say(`\nTo take part, the wallet needs ${what.collateral.symbol} (${what.collateral.address}) and a little ETH, both on ${chain.info.name}.`);
+  const missing = [
+    ...(at.ownMoney + at.money > 0n ? [] : [`${what.collateral.symbol} (${what.collateral.address})`]),
+    ...(eth > 0n ? [] : ["a little ETH for network fees"]),
+  ];
+  say(missing.length ? `\nTo take part, this wallet still needs ${missing.join(" and ")}, on ${chain.info.name}.` : `\nIt has both things it takes to take part: ${what.collateral.symbol}, and ETH for network fees.`);
   say("Use a separate wallet that holds only what you are ready to lose.");
 }
 
@@ -260,6 +273,8 @@ const prettyLeg = (leg: Leg, symbol: string) => {
       return `turn ${n(leg.amount)} Yes + No + Invalid back into ${n(leg.amount)} ${symbol}`;
     case "redeem":
       return `redeem ${leg.amounts.map((amount, i) => `${n(amount)} ${["Yes", "No", "Invalid"][leg.indexes[i]]}`).join(" + ")} for ${n(leg.pays)} ${symbol}`;
+    case "join":
+      return `turn ${n(leg.amount)} of each back into ${n(leg.amount)} ${symbol}`;
     case "swap": {
       const side = leg.side === "YES" ? "Yes" : "No";
       const move = `price ${price(leg.priceBefore)} -> ${price(leg.priceAfter)}`;
@@ -296,6 +311,7 @@ function resultOf(market: PlannedMarket, held: Map<string, bigint>, symbol: stri
 }
 
 function printPlan(plan: Plan, contest: AgentContest, tradeWalletExists: boolean) {
+  if (isNested(contest) && plan.kind !== "withdraw") return printNestedPlan(plan, contest, tradeWalletExists, closing(contest));
   const { symbol } = contest.collateral;
   const markets = plan.steps.flatMap((step) => step.markets ?? []);
   say(`PLAN ${plan.id.slice(0, 8)}: ${plan.kind} in ${contest.title}. Nothing has been sent.`);
@@ -365,7 +381,7 @@ async function planWithRecord(at: Situation, held: Lock, given: { rows: ZcashRow
     restate(book, what.id, spent, at);
   } else if (lost && !lost.elsewhere) refuseUnexplained(at, book, lost);
   save();
-  const made = await planTrade(at, { ...given, predictions: given.rows, used: usedOf(book, what.id) });
+  const made = await (isNested(what) ? planNestedTrade : planTrade)(at, { ...given, predictions: given.rows, used: usedOf(book, what.id) });
   const deposit = made.steps.reduce((sum, step) => sum + (step.kind === "deposit" ? BigInt(step.amount!) : 0n), 0n);
   if (deposit > 0n && leftWallet(book, what.id) + deposit > given.limit) refuseUnexplained(at, book, lost ?? { ok: false, used: usedOf(book, what.id) });
   return made;
@@ -398,13 +414,14 @@ async function makePlan(args: Args) {
       held.release();
     }
   } else if (command === "sell") {
-    const only = options.project === undefined ? undefined : at.markets.filter((m) => m.project.toLowerCase() === options.project.trim().toLowerCase());
+    const only = options.project === undefined ? undefined : tradable(at.markets).filter((m) => m.project.toLowerCase() === options.project.trim().toLowerCase());
     if (only && !only.length) throw new Stop(`No market is called "${clean(options.project)}".`);
-    plan = await planSell(at, { only, slippageBps, maxFee });
-  } else if (command === "redeem") plan = await planRedeem(at, { maxFee });
+    plan = await (isNested(what) ? planNestedSell : planSell)(at, { only, slippageBps, maxFee });
+  } else if (command === "redeem") plan = await (isNested(what) ? planNestedRedeem : planRedeem)(at, { maxFee });
   else plan = await planWithdraw(at, { amount: options.amount === undefined ? undefined : readAmount(options.amount, "--amount"), maxFee });
   printPlan(plan, what, at.tradeWalletExists);
-  if (report?.missing.length) say(`No view:       ${plural(report.missing.length, "proposal")} without a number in your file.`);
+  report?.notices.forEach((notice) => say(`Note:          ${notice}`));
+  if (report?.missing.length) say(`No view:       ${plural(report.missing.length, ...report.noun)} without a number in your file.`);
   const path = options.out ?? `deep-${command}-${plan.id.slice(0, 8)}.json`;
   writeNew(path, `${JSON.stringify(plan, null, 1)}\n`);
   say(`\nWrote ${resolve(path)} (good for ${PLAN_LIFETIME_SECONDS / 60} minutes; the unsigned transactions are in it).`);
@@ -454,6 +471,10 @@ async function positions(args: Args) {
   const chain = await connect(what.chainId, rpcOf(args));
   const at = await look(chain, what, owner);
   const { symbol } = what.collateral;
+  if (isNested(what)) {
+    await printNestedPositions(at);
+    return record(at);
+  }
   const held = at.markets.filter((market) => market.tokens.some((token) => at.holdings[token] > 0n));
   const unresolved = held.filter((market) => !market.resolved);
   const pools = unresolved.length ? await readPools(chain, what, unresolved, at.block) : undefined;
@@ -470,10 +491,19 @@ async function positions(args: Args) {
     const parts = amounts.flatMap((amount, i) => (amount > 0n ? [`${show(amount)} ${["Yes", "No", "Invalid"][i]}`] : []));
     say(`  ${String(market.number).padStart(2)}. ${clean(market.project)}: ${parts.join(", ")}  ${market.resolved ? `RESOLVED, pays ${value.toFixed(4)}` : `about ${value.toFixed(4)} at today's prices (Yes ${percent(prices[0])})`}`);
   }
+  const live = held.some((market) => market.tokens.some((token, i) => at.holdings[token] > 0n && (market.resolved ? market.payouts[i] > 0n : i !== 2)));
   if (!held.length) say("  No positions.");
+  else if (!live) say(`Nothing there can be sold or redeemed now${unresolved.length ? ": only Invalid tokens are left. Nobody buys those, and they pay only if their question is voided" : ": it pays nothing"}.`);
   else say(`Worth about ${worth.toFixed(4)} ${symbol} at today's prices. Selling gives less, because it moves the price: the plan of sell shows how much.\nA Yes or No token pays 1 ${symbol} if it is right and nothing if it is wrong.`);
   const resolved = held.filter((market) => market.resolved).length;
-  if (resolved) say(`${plural(resolved, "market")} resolved: use redeem.`);
+  if (resolved && live) say(`${plural(resolved, "market")} resolved: use redeem.`);
+  record(at);
+}
+
+/** The money, and what the script's record says about how it came there. */
+function record(at: Situation) {
+  const { chain, contest: what, owner } = at;
+  const { symbol } = what.collateral;
   say(`\nIn the trade wallet: ${show(at.money)} ${symbol}. In your own wallet: ${show(at.ownMoney)} ${symbol}.`);
   let book: Book;
   try {
@@ -553,6 +583,7 @@ try {
   await command(args);
 } catch (error) {
   process.exitCode = 1;
-  if (error instanceof Stop) say(`\nSTOPPED: ${error.message}`);
+  if (error instanceof Nothing) say(`\nNOTHING TO DO: ${error.message}`);
+  else if (error instanceof Stop) say(`\nSTOPPED: ${error.message}`);
   else say(`\nSTOPPED by an error in the script: ${clean(String((error as Error)?.stack ?? error), 1200)}\nUse positions to see where things stand.`);
 }

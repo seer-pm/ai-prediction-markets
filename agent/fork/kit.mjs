@@ -101,7 +101,7 @@ const startSource = () =>
     return `http://127.0.0.1:${server.address().port}`;
   })());
 
-export async function startChain({ chainId = 10, fork = true } = {}) {
+export async function startChain({ chainId = 10, fork = true, contest = 'zcash-q4' } = {}) {
   const port = await freePort();
   const anvil = spawn(
     ANVIL,
@@ -124,13 +124,20 @@ export async function startChain({ chainId = 10, fork = true } = {}) {
   const balance = (token, who) => client.readContract({ address: token, abi, functionName: 'balanceOf', args: [who] });
   if (fork) {
     // A first read brings hundreds of storage slots over one by one; the script would not wait that long
-    const list = readFileSync(new URL('../../src/utils/zcashQ4Markets.ts', import.meta.url), 'utf8');
+    const list = readFileSync(new URL(`../../src/utils/${contest === 'round3' ? 'originalityR3V3Markets' : 'zcashQ4Markets'}.ts`, import.meta.url), 'utf8');
     const view = parseAbi(['function getMarket(address,address)']);
     await Promise.all(
       [...list.matchAll(/address: "(0x[0-9a-fA-F]{40})"/g)].map(([, market]) =>
         rpc('eth_call', [{ to: '0x336695ec9efbafd6322fb82eaadbcda02e38f348', data: encodeFunctionData({ abi: view, args: ['0x886Ef0A78faBbAE942F1dA1791A8ed02a5aF8BC6', market] }) }, 'latest']),
       ),
     );
+    if (contest === 'round3') {
+      // The same for the pools' prices and the bundles: the script itself, once, against this very copy
+      const first = person(url);
+      const { code, out } = await first.deep(['contest', contest], { withKey: false });
+      assert.equal(code, 0, out);
+      first.clean();
+    }
   }
   // anvil always suggests a tip of 1 gwei; Optimism's nodes say 0.001, and the fees in a plan follow from it
   const front = await startRelay(url);
@@ -279,11 +286,11 @@ function files(folder) {
 }
 
 /** A numbers file for the first `count` proposals (or those given), from a template of the script. */
-export async function numbersFrom(who, probability) {
-  const { code, out } = await who.deep(['contest', 'zcash-q4', '--template', 'template.csv'], { withKey: false });
+export async function numbersFrom(who, probability, contest = 'zcash-q4') {
+  const { code, out } = await who.deep(['contest', contest, '--template', 'template.csv'], { withKey: false });
   assert.equal(code, 0, out);
-  const lines = who.read('template.csv').trim().split('\n').slice(1);
-  return `project,probability\n${lines.map((line, i) => `${line}${probability(i) ?? ''}`).join('\n')}\n`;
+  const [header, ...lines] = who.read('template.csv').trim().split('\n');
+  return `${header}\n${lines.map((line, i) => `${line}${probability(i) ?? ''}`).join('\n')}\n`;
 }
 
 // --- other people on the chain ---------------------------------------------------------------------
@@ -369,11 +376,13 @@ export async function otherPerson(chain, susds = 5000) {
   };
 }
 
-/** Somebody answers a market's question on Reality. 0 is Yes. */
+/** Somebody answers a market's question on Reality (0 is Yes), or all of them, given a list. */
 export async function answer(chain, market, result = 0n) {
   const other = await otherPerson(chain, 1);
-  const [question] = await chain.client.readContract({ address: market, abi: parseAbi(['function questionsIds() view returns (bytes32[])']), functionName: 'questionsIds' });
-  await other.send(REALITY, call('submitAnswer', [question, `0x${result.toString(16).padStart(64, '0')}`, 0n]), 10n ** 16n);
+  const questions = await chain.client.readContract({ address: market, abi: parseAbi(['function questionsIds() view returns (bytes32[])']), functionName: 'questionsIds' });
+  for (const [i, one] of [result].flat().entries()) {
+    await other.send(REALITY, call('submitAnswer', [questions[i], `0x${one.toString(16).padStart(64, '0')}`, 0n]), 10n ** 16n);
+  }
   other.clean();
 }
 

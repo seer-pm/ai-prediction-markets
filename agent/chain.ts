@@ -7,7 +7,6 @@ import type { PoolInfo, UniswapQuoteTradeResult } from "@/types";
 import { numberLimit, OutOfBoundsError } from "@/lib/trade/ownNumber";
 import { formatBytecode, isTwoStringsEqual, tickToTokenPrices } from "@/utils/common";
 import { NO_INDEX, YES_INDEX } from "@/utils/zcashMarkets";
-import { ZCASH_ROUNDS } from "@/utils/zcashRounds";
 import { TickMath } from "@uniswap/v3-sdk";
 import {
   BaseError,
@@ -21,6 +20,7 @@ import {
   type Hex,
   type PublicClient,
 } from "viem";
+import { BALLOTS, levelsOf, moneyOf, type Splitter } from "./ballot";
 import { CHAINS, viemChain, type AgentChain } from "./chains";
 import type { AgentContest } from "./contests";
 import { clean, hide, plural, Stop } from "./text";
@@ -36,6 +36,26 @@ const poolAbi = parseAbi([
   "function liquidity() view returns (uint128)",
   "function tickBitmap(int16) view returns (uint256)",
   "function ticks(int24) view returns (uint128 gross, int128 net, uint256, uint256, int56, uint160, uint32, bool)",
+]);
+
+const splitterAbi = parseAbi([
+  "function parentMarket() view returns (address)",
+  "function parentOutcome() view returns (uint256)",
+  "function numOutcomes() view returns (uint256)",
+  "function wrappedOutcome(uint256) view returns (address, bytes)",
+  "function outcomes(uint256) view returns (string)",
+  "function marketName() view returns (string)",
+  "function conditionId() view returns (bytes32)",
+  "function questionsIds() view returns (bytes32[])",
+]);
+const payoutAbi = parseAbi([
+  "function payoutDenominator(bytes32) view returns (uint256)",
+  "function payoutNumerators(bytes32, uint256) view returns (uint256)",
+]);
+const questionAbi = parseAbi([
+  "function getFinalizeTS(bytes32) view returns (uint32)",
+  "function isPendingArbitration(bytes32) view returns (bool)",
+  "function getOpeningTS(bytes32) view returns (uint32)",
 ]);
 
 /** Uniswap v3 fee tiers with the tick spacing each one has. */
@@ -77,12 +97,25 @@ export async function connect(chainId: number, rpcUrl: string | undefined): Prom
   return { info, client, rpc };
 }
 
+/** One address often has several nodes behind it, and one of them may not have the block another just named. */
+export const isBehind = (error: unknown) =>
+  error instanceof BaseError &&
+  /(block|header|state)[^.]{0,80}not (found|available|exist)|unknown block|missing trie node|after last accepted block|future block|no state available/i.test(`${error.details ?? ""} ${error.message}`);
+const BEHIND_PAUSES_MS = [1_000, 2_000, 3_000, 4_000];
+
 /** A read that failed every retry, said without the node's address or a page of detail. */
-export async function ask<T>(what: string, read: () => Promise<T>): Promise<T> {
+export async function ask<T>(what: string, read: () => Promise<T>, attempt = 0): Promise<T> {
   try {
     return await read();
   } catch (error) {
     if (error instanceof Stop) throw error;
+    if (isBehind(error)) {
+      if (attempt < BEHIND_PAUSES_MS.length) {
+        await new Promise((resolve) => setTimeout(resolve, BEHIND_PAUSES_MS[attempt]));
+        return ask(what, read, attempt + 1);
+      }
+      throw new Stop("The node is a little behind: it does not have the newest block yet. That passes by itself. Wait a minute and run the same command again.");
+    }
     const text = error instanceof BaseError ? error.shortMessage : error instanceof Error ? error.message : String(error);
     throw new Stop(`The node did not give a usable answer (${what}): ${clean(text, 200)}`);
   }
@@ -116,27 +149,23 @@ export interface Market {
   /** An answer was posted or is being arbitrated: the result is (nearly) public. */
   answered: boolean;
   opensForAnswers: bigint;
+  /**
+   * In a nested contest only: a repository's own Up/Down market, or a level that nobody trades and
+   * that only turns one token into a set of others and back.
+   */
+  level?: "repository" | "bundle" | "top";
 }
+/** The markets people have a view on and trade in, without the levels that only split. */
+export const tradable = (markets: Market[]) => markets.filter(({ level }) => level === undefined || level === "repository");
 
 /** The contest's markets as the chain has them; stops if one is not what the contest list says. */
 export async function readMarkets(chain: Chain, contest: AgentContest, block: Block): Promise<Market[]> {
+  if (contest.shape === "nested-up-down") return readNested(chain, contest, block);
   if (contest.shape !== "yes-no") throw new Stop(`${contest.title}: this script does not know "${contest.shape}" markets yet.`);
-  const ballot = ZCASH_ROUNDS[contest.round].markets;
-  const read = await ask("the contest's markets", () =>
-    chain.client.multicall({
-      allowFailure: false,
-      blockNumber: block.number,
-      batchSize: 0,
-      contracts: ballot.map(({ address }) => ({
-        address: chain.info.marketView,
-        abi: MarketViewAbi,
-        functionName: "getMarket" as const,
-        args: [chain.info.marketFactory, address] as const,
-      })),
-    }),
-  );
+  const ballot = BALLOTS[contest.round].entries;
+  const read = await viewsOf(chain, ballot.map(({ address }) => address), block);
   return read.map((market, i) => {
-    const { title, address, id } = ballot[i];
+    const { title, address, number: id } = ballot[i];
     const wrong = (what: string) => new Stop(`Market ${address} (${clean(title)}) is not what the contest list says: ${what}. Nothing was sent.`);
     if (!isTwoStringsEqual(market.id, address)) throw wrong("another address");
     if (!market.marketName.includes(title)) throw wrong(`it is named "${clean(market.marketName)}"`);
@@ -158,13 +187,128 @@ export async function readMarkets(chain: Chain, contest: AgentContest, block: Bl
   });
 }
 
-/** Why no new money may go in, or undefined while it may. `time` is the chain's, not this computer's. */
+const viewsOf = (chain: Chain, markets: readonly Address[], block: Block) =>
+  ask("the contest's markets", () =>
+    chain.client.multicall({
+      allowFailure: false,
+      blockNumber: block.number,
+      batchSize: 0,
+      contracts: markets.map((address) => ({
+        address: chain.info.marketView,
+        abi: MarketViewAbi,
+        functionName: "getMarket" as const,
+        args: [chain.info.marketFactory, address] as const,
+      })),
+    }),
+  );
+
+/** All levels of a nested contest: the repositories in their order, then the bundles, then the top. */
+async function readNested(chain: Chain, contest: AgentContest, block: Block): Promise<Market[]> {
+  const { top, bundles } = levelsOf(contest)!;
+  const ballot = BALLOTS[contest.round].entries;
+  const half = Math.ceil(ballot.length / 2);
+  const [first, second, ...splitters] = await Promise.all([
+    viewsOf(chain, ballot.slice(0, half).map(({ address }) => address), block),
+    viewsOf(chain, ballot.slice(half).map(({ address }) => address), block),
+    ...[...bundles, top].map((splitter) => readSplitter(chain, contest, splitter, block)),
+  ]);
+  const home = new Map(bundles.flatMap((bundle) => bundle.tokens.map((token, slot) => [token, { bundle, slot }] as const)));
+  const repositories = [...first, ...second].map((market, i): Market => {
+    const { title, address, number } = ballot[i];
+    const wrong = (what: string) => new Stop(`Market ${address} (${clean(title)}) is not what the contest list says: ${what}. Nothing was sent.`);
+    const money = moneyOf(contest, address);
+    const { bundle, slot } = home.get(money)!;
+    if (!isTwoStringsEqual(market.id, address)) throw wrong("another address");
+    if (!market.marketName.includes(` of ${title} in Round 3 `)) throw wrong(`it is named "${clean(market.marketName)}"`);
+    if (!isTwoStringsEqual(market.collateralToken, money)) throw wrong("it is paid in another token");
+    if (!isTwoStringsEqual(market.parentMarket.id, bundle.id) || market.parentOutcome !== BigInt(slot)) throw wrong("it belongs to another market");
+    if (market.outcomes.join() !== "DOWN,UP,Invalid result" || market.wrappedTokens.length !== 3) throw wrong("it is not an Up/Down market");
+    return {
+      id: address,
+      project: title,
+      number,
+      name: market.marketName,
+      outcomes: [...market.outcomes],
+      tokens: market.wrappedTokens.map((token) => token.toLowerCase() as Address),
+      resolved: market.payoutReported,
+      payouts: [...market.payoutNumerators],
+      answered: market.questions.some((q) => q.finalize_ts > 0 || q.is_pending_arbitration),
+      opensForAnswers: BigInt(market.questions[0]?.opening_ts ?? 0),
+      level: "repository",
+    };
+  });
+  return [...repositories, ...splitters];
+}
+
+/** A level that only splits. Seer's reader refuses the bundles, so it is asked itself. */
+async function readSplitter(chain: Chain, contest: AgentContest, splitter: Splitter, block: Block): Promise<Market> {
+  const levels = levelsOf(contest)!;
+  const isTop = splitter.id === levels.top.id;
+  const wrong = (what: string) => new Stop(`Market ${splitter.id} (${splitter.title}) is not what the contest list says: ${what}. Nothing was sent.`);
+  const at = { address: splitter.id, abi: splitterAbi } as const;
+  const slots = splitter.tokens.map((_, i) => BigInt(i));
+  const read = (contracts: unknown[]) =>
+    ask("the contest's bundles", () => chain.client.multicall({ allowFailure: false, blockNumber: block.number, batchSize: 8_192, contracts } as never)) as Promise<unknown[]>;
+  const [parent, parentOutcome, count, name, condition, questions, ...rest] = await read([
+    { ...at, functionName: "parentMarket" },
+    { ...at, functionName: "parentOutcome" },
+    { ...at, functionName: "numOutcomes" },
+    { ...at, functionName: "marketName" },
+    { ...at, functionName: "conditionId" },
+    { ...at, functionName: "questionsIds" },
+    ...slots.map((i) => ({ ...at, functionName: "wrappedOutcome", args: [i] })),
+    ...slots.slice(0, -1).map((i) => ({ ...at, functionName: "outcomes", args: [i] })),
+  ]);
+  const tokens = rest.slice(0, slots.length).map((token) => (token as [Address])[0].toLowerCase() as Address);
+  const outcomes = rest.slice(slots.length) as string[];
+  if (isTop ? BigInt(parent as Address) !== 0n : !isTwoStringsEqual(parent as Address, levels.top.id) || parentOutcome !== BigInt(levels.bundles.indexOf(splitter))) throw wrong("it belongs to another market");
+  if (count !== BigInt(slots.length - 1) || tokens.join() !== splitter.tokens.join()) throw wrong("it has other tokens");
+  if (outcomes.join() !== splitter.names.slice(0, -1).join()) throw wrong("it has other outcomes");
+  const ids = questions as Hex[];
+  const ctf = { address: chain.info.conditionalTokens, abi: payoutAbi } as const;
+  const reality = { address: chain.info.reality, abi: questionAbi } as const;
+  const [denominator, ...more] = await read([
+    { ...ctf, functionName: "payoutDenominator", args: [condition] },
+    ...slots.map((i) => ({ ...ctf, functionName: "payoutNumerators", args: [condition, i] })),
+    ...ids.flatMap((id) => (["getFinalizeTS", "isPendingArbitration", "getOpeningTS"] as const).map((functionName) => ({ ...reality, functionName, args: [id] }))),
+  ]);
+  const states = more.slice(slots.length);
+  return {
+    id: splitter.id,
+    project: splitter.title,
+    number: 0,
+    name: name as string,
+    outcomes: [...splitter.names],
+    tokens,
+    resolved: (denominator as bigint) > 0n,
+    payouts: more.slice(0, slots.length) as bigint[],
+    answered: ids.some((_, i) => Number(states[i * 3]) > 0 || states[i * 3 + 1] === true),
+    opensForAnswers: BigInt((states[2] as number | undefined) ?? 0),
+    level: isTop ? "top" : "bundle",
+  };
+}
+
+export const isPastEnd = (contest: AgentContest, time: bigint | number) =>
+  contest.closes !== undefined && Number(time) >= Date.parse(contest.closes) / 1000;
+
+/**
+ * Why no new money may go in, or undefined while it may. `time` is the chain's, not this computer's.
+ * One answer closes a whole contest. To close only the market concerned, this is the place to change.
+ */
 export function closedReason(contest: AgentContest, markets: Market[], time: bigint): string | undefined {
+  if (contest.shape === "nested-up-down") {
+    const over = markets.filter((market) => market.answered || market.resolved);
+    if (over.length) {
+      const [{ name }] = over;
+      const more = over.length > 1 ? `, and so do ${plural(over.length - 1, "other of its markets", "others of its markets")}` : "";
+      return `its question "${clean(name)}" has an answer${more}. This script stops all new trades at the first answer. Selling with it still works, and trading by hand goes on at deep.seer.pm`;
+    }
+  }
   const resolved = markets.filter((market) => market.resolved).length;
   if (resolved) return `${resolved} of its ${markets.length} markets are already resolved`;
   const answered = markets.filter((market) => market.answered).length;
   if (answered) return `${answered} of its ${markets.length} markets already have an answer`;
-  if (Number(time) >= Date.parse(contest.closes) / 1000) return `it closed on ${contest.closes}`;
+  if (isPastEnd(contest, time)) return `it closed on ${contest.closes}`;
   return undefined;
 }
 
@@ -221,16 +365,15 @@ export interface Pools {
 const tickOf = (price: number) => Math.log(price) / Math.log(1.0001);
 
 /** Every pool there is for each token, before any target is known. */
-async function readOpenPools(chain: Chain, contest: AgentContest, tokens: Address[], block: Block) {
+async function readOpenPools(chain: Chain, contest: AgentContest, tokens: { token: Address; collateral: Address }[], block: Block) {
   if (contest.pool !== "uniswap-v3") throw new Stop(`${contest.title} trades in "${clean(contest.pool, 40)}" pools, a type this script does not know yet. Nothing was planned.`);
-  const collateral = contest.collateral.address;
-  const pairs = tokens.flatMap((token) => FEE_TIERS.map((tier) => ({ token, ...tier })));
+  const pairs = tokens.flatMap((token) => FEE_TIERS.map((tier) => ({ ...token, ...tier })));
   const addresses = await ask("the pools", () =>
     chain.client.multicall({
       allowFailure: false,
       blockNumber: block.number,
       batchSize: 8_192,
-      contracts: pairs.map(({ token, fee }) => ({ address: chain.info.uniswapFactory, abi: factoryAbi, functionName: "getPool" as const, args: [token, collateral, fee] as const })),
+      contracts: pairs.map(({ token, collateral, fee }) => ({ address: chain.info.uniswapFactory, abi: factoryAbi, functionName: "getPool" as const, args: [token, collateral, fee] as const })),
     }),
   );
   const found = pairs.flatMap((pair, i) => (BigInt(addresses[i]) ? [{ ...pair, address: addresses[i] }] : []));
@@ -265,22 +408,27 @@ export async function readPools(
   block: Block,
   targetsOf: (market: Market, side: number, prices: (number | undefined)[]) => number[] = () => [],
 ): Promise<Pools> {
-  const collateral = contest.collateral.address.toLowerCase() as Address;
-  const open = await readOpenPools(chain, contest, markets.flatMap(({ tokens }) => [tokens[YES_INDEX], tokens[NO_INDEX]]), block);
+  const open = await readOpenPools(
+    chain,
+    contest,
+    markets.flatMap(({ id, tokens }) => [YES_INDEX, NO_INDEX].map((side) => ({ token: tokens[side], collateral: moneyOf(contest, id) }))),
+    block,
+  );
   const ownPool = (token: Address) => open[token]?.find((pool) => pool.fee === contest.poolFee);
-  const priceOf = (token: Address) => {
+  const priceOf = (token: Address, collateral: Address) => {
     const pool = ownPool(token);
     return pool && tickToTokenPrices(pool.tick)[token < collateral ? 0 : 1];
   };
   const site: Pools["site"] = {};
   await ask("the depth of the pools", () =>
     Promise.all(
-      markets.flatMap((market) =>
-        [YES_INDEX, NO_INDEX].map(async (side) => {
+      markets.flatMap((market) => {
+        const collateral = moneyOf(contest, market.id).toLowerCase() as Address;
+        return [YES_INDEX, NO_INDEX].map(async (side) => {
           const token = market.tokens[side];
           const pool = ownPool(token);
           if (!pool) return;
-          const prices = [priceOf(market.tokens[YES_INDEX]), priceOf(market.tokens[NO_INDEX])];
+          const prices = [priceOf(market.tokens[YES_INDEX], collateral), priceOf(market.tokens[NO_INDEX], collateral)];
           const ends = targetsOf(market, side, prices).map((price) => (token < collateral ? tickOf(price) : -tickOf(price)));
           const clamp = (tick: number) => Math.max(TickMath.MIN_TICK, Math.min(TickMath.MAX_TICK, tick));
           const low = clamp(Math.floor(Math.min(pool.tick, ...ends)) - 2);
@@ -308,7 +456,7 @@ export async function readPools(
             ticks.push({ tickIdx: String(clamp(edge)), liquidityNet: "0" });
           }
           site[token] = {
-            price: priceOf(token)!,
+            price: priceOf(token, collateral)!,
             pool: {
               liquidity: String(pool.liquidity),
               tick: String(pool.tick),
@@ -318,8 +466,8 @@ export async function readPools(
               feeTier: String(pool.fee),
             },
           };
-        }),
-      ),
+        });
+      }),
     ),
   );
   return { open, site };
@@ -338,11 +486,11 @@ export const quoteDetails = new WeakMap<UniswapQuoteTradeResult, QuoteDetail>();
  * the person's number for this outcome, a trade that goes past it (`numberLimit`) throws.
  */
 export function quoterAt(chain: Chain, contest: AgentContest, pools: Pools, block: Block, fee?: number): ZcashLegQuoter {
-  const collateral = contest.collateral.address.toLowerCase();
-  return async (amount, outcomeToken, _collateralToken, action, ownPrice) => {
+  return async (amount, outcomeToken, collateralToken, action, ownPrice) => {
+    const collateral = collateralToken.address.toLowerCase();
     const token = outcomeToken.address.toLowerCase() as Address;
     const amountIn = parseUnits(amount, contest.collateral.decimals);
-    const [tokenIn, tokenOut] = action === "buy" ? [contest.collateral.address, token] : [token, contest.collateral.address];
+    const [tokenIn, tokenOut] = action === "buy" ? [collateralToken.address, token] : [token, collateralToken.address];
     const limit = ownPrice === undefined ? undefined : numberLimit(action, ownPrice, token < collateral);
     let isPast = false;
     const open = (pools.open[token] ?? []).filter((pool) => fee === undefined || pool.fee === fee);
@@ -410,6 +558,6 @@ export function quoterAt(chain: Chain, contest: AgentContest, pools: Pools, bloc
 }
 
 export const describePools = (pools: Pools, markets: Market[]) => {
-  const without = markets.filter(({ tokens }) => !pools.site[tokens[YES_INDEX]] || !pools.site[tokens[NO_INDEX]]);
+  const without = tradable(markets).filter(({ tokens }) => !pools.site[tokens[YES_INDEX]] || !pools.site[tokens[NO_INDEX]]);
   return without.length ? `${plural(without.length, "market")} without a pool: ${without.map((m) => clean(m.project)).join("; ")}` : "";
 };
