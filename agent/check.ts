@@ -71,7 +71,7 @@ export function checkFile(text: string, round: BallotId): FileReport {
     report.notices.push(
       `${twice.map(({ title }) => title).join(" and ")} are one repository on GitHub, listed under two names with a market each. ${
         a !== undefined && b !== undefined
-          ? `Your file has a number for both (${a} and ${b}), so there will be a position in each: twice as much on that repository.`
+          ? `Your file has a number for both (${a} and ${b}), so both are traded, each by its own number and price. Together that can be up to twice as much on that repository.`
           : `Your file has a number for ${twice.find(({ number }) => number !== undefined)!.title} only, so the other one is left alone. No number is copied from one to the other.`
       }`,
     );

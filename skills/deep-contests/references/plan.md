@@ -19,6 +19,26 @@ A sale makes room under the limit again, up to what went in. A profit does not a
 
 The limit is split into equal shares over the markets where the person's number differs from the market by at least half a point, as on deep.seer.pm. A share is the most a market can take. Usually less goes in: selling the unwanted side gives money back, and buying stops once the price reaches the person's number. If the limit is small, some shares are too small to trade; the plan says how many.
 
+## Round 3
+
+Round 3 has 98 repositories in three bundles (A, B and C). sUSDS turns into one token of every bundle, a bundle's token into one token of each of its repositories, and a repository's token into its Up and Down. So:
+
+- "Goes in" is put in once, and gives every repository in an opened bundle that same amount of its own token to trade with. A bundle in which the person has no number is not opened.
+- The amounts of each repository are in its own token, not in dollars. If N repositories are judged in the end, one such token pays 1/N sUSDS, shared between Up and Down by the score. A repository that is not judged pays nothing.
+- Only sUSDS counts towards the limit: what is turned in at the top, less what comes back there. Tokens in between are not a second time.
+- "Up" is worth the person's number of the repository's token, "Down" the rest. The rules above hold for both, with Up in the place of Yes and Down in that of No.
+
+A sale runs the same way backwards. A bundle only turns back whole, with one token of every repository in it, so the repository with the fewest tokens decides:
+
+- **Comes back now**: sUSDS, about and at least. At sending time the script turns back what is really in the trade wallet, never less than "at least", and reports any difference.
+- **Stays**: what can't be turned back yet, and why. It pays once the contest has its results, if it does.
+
+`sell --project` sells one repository's Up and Down for its own token. That gives no sUSDS until a whole sale takes it along.
+
+`redeem` follows the results: a repository's Up and Down pay its own token, those pay the bundle's, and the bundles pay sUSDS. Redeem again as more results come in.
+
+LFDT-web3j/web3j and hyperledger-web3j/web3j are one repository on GitHub, listed under two names with a market each. The script keeps them apart and never copies a number from one to the other; `check` says so.
+
 ## Options
 
 - `--slippage 0.5`: the most a price may get worse before a trade is refused, in percent (at most 5).

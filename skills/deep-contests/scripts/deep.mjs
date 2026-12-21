@@ -35159,7 +35159,7 @@ function checkFile(text, round3) {
   if (twice.some(({ number }) => number !== void 0)) {
     const [a, b] = twice.map(({ number }) => number);
     report.notices.push(
-      `${twice.map(({ title }) => title).join(" and ")} are one repository on GitHub, listed under two names with a market each. ${a !== void 0 && b !== void 0 ? `Your file has a number for both (${a} and ${b}), so there will be a position in each: twice as much on that repository.` : `Your file has a number for ${twice.find(({ number }) => number !== void 0).title} only, so the other one is left alone. No number is copied from one to the other.`}`
+      `${twice.map(({ title }) => title).join(" and ")} are one repository on GitHub, listed under two names with a market each. ${a !== void 0 && b !== void 0 ? `Your file has a number for both (${a} and ${b}), so both are traded, each by its own number and price. Together that can be up to twice as much on that repository.` : `Your file has a number for ${twice.find(({ number }) => number !== void 0).title} only, so the other one is left alone. No number is copied from one to the other.`}`
     );
   }
   if (!report.rows.length && !report.problems.length) report.problems.push("No row has a number.");
@@ -37419,7 +37419,9 @@ function whatStays({ top, joined, topTokens, back }) {
   const over = topTokens.slice(0, -1).map(({ about }, b) => ({ name: top.names[b], left: above(about, back.about), about })).filter((t) => t.left >= DUST);
   if (over.length) {
     const fewest = topTokens.slice(0, -1).reduce((a, t, b) => t.about < topTokens[a].about ? b : a, 0);
-    lines.push(`${over.map((t) => `${show(t.left, 2)} ${t.name}`).join(" and ")} tokens. sUSDS only comes back for equal amounts of all three bundles, and there is ${topTokens[fewest].about < DUST ? `no ${top.names[fewest]} token` : `least of ${top.names[fewest]}, ${show(topTokens[fewest].about, 2)}`}.`);
+    const invalid = topTokens[topTokens.length - 1].about;
+    const why = invalid < topTokens[fewest].about ? `the trade wallet has only ${show(invalid, 2)} of the Invalid token that belongs with them` : `there is ${topTokens[fewest].about < DUST ? `no ${top.names[fewest]} token` : `least of ${top.names[fewest]}, ${show(topTokens[fewest].about, 2)}`}`;
+    lines.push(`${over.map((t) => `${show(t.left, 2)} ${t.name}`).join(" and ")} tokens. sUSDS only comes back for equal amounts of all three bundles, and ${why}.`);
   }
   return lines;
 }
@@ -38006,6 +38008,10 @@ async function movesOnChain(chain, contest2, markets, { tradeWallet, owner }, fr
     return void 0;
   }
 }
+function historyTime(chain, blocks) {
+  const minutes = Math.round(Number(blocks) / chain.info.logsRange * 2 / 330);
+  return minutes > 1 ? `about ${minutes} minutes` : "about a minute";
+}
 var usedBy = (moves) => runningTotal(0n, moves.trades.map(({ cost }) => cost));
 
 // agent/send.ts
@@ -38138,7 +38144,7 @@ async function accountedFor(book, at) {
     const moves = await movesOnChain(chain, contest2, at.markets, wallets, BigInt(contest2.fromBlock), at.block);
     return moves ? { ok: false, used: usedBy(moves) } : { ok: false, unread: true };
   };
-  const history = () => say("This wallet did things this script has no record of. Reading the chain's history, about a minute...");
+  const history = (from14 = BigInt(contest2.fromBlock)) => say(`This wallet did things this script has no record of. Reading the chain's history, ${historyTime(chain, at.block.number - from14)}...`);
   if (!isExplained(book, contest2.id, at.holdings)) {
     history();
     return all();
@@ -38157,7 +38163,7 @@ async function accountedFor(book, at) {
   const known = new Set(book.entries.filter((e) => e.state === "done" || e.state === "failed").map((e) => e.nonce));
   const missed = Array.from({ length: Math.max(0, at.sent - last.nonce) }, (_, i) => last.nonce + i).some((n2) => !known.has(n2));
   if (missed || at.money !== moneyByRecord(book, contest2.id)) {
-    history();
+    history(BigInt(last.block));
     const moves = await movesOnChain(chain, contest2, at.markets, wallets, BigInt(last.block) + 1n, at.block);
     if (!moves) return { ok: false, unread: true };
     const ours = new Set(book.entries.map((entry) => entry.hash));

@@ -1,0 +1,100 @@
+// Four moments at which the script used to say something a person could take the wrong way. For both
+// contests, on a private copy of Optimism.
+import assert from 'node:assert/strict';
+import test, { after } from 'node:test';
+import { numbersFrom, person, skip, startChain, startRelay, SUSDS, units } from './kit.mjs';
+
+const opts = { skip, timeout: 15 * 60_000 };
+const KEY = ['--key-env', 'MY_KEY'];
+const BEHIND = /The node is a little behind: it does not have the newest block yet\. .*run the same command again/;
+
+for (const contest of ['zcash-q4', 'round3']) {
+  let chain, relay, me, snapshot;
+  const start = async () => {
+    if (!chain) {
+      chain = await startChain({ contest });
+      relay = await startRelay(chain.url);
+      snapshot = await chain.rpc('evm_snapshot');
+    }
+    relay.reset();
+    await chain.rpc('evm_revert', [snapshot]);
+    snapshot = await chain.rpc('evm_snapshot');
+    me = person(relay.url);
+    await chain.fund(me.address, { susds: units(50) });
+    await chain.rpc('evm_mine');
+  };
+  after(() => (relay?.stop(), chain?.stop()));
+
+  for (const [name, error] of [
+    ['geth', { code: -32000, message: 'header not found' }],
+    ['the public node', { code: -32001, message: 'block not found: 0x99a' }],
+    ['a node without the state', { code: -32000, message: 'missing trie node 5b1e (path ) state 0x5b1e is not available' }],
+  ]) {
+    test(`${contest}: a node that is behind (${name}) is waited for, and then named in plain words`, opts, async () => {
+      await start();
+      const behind = (times) => {
+        let n = 0;
+        relay.on.eth_call = (params, forward, { id }) => (n++ < times && params[1] !== 'latest' ? { jsonrpc: '2.0', id, error } : forward());
+      };
+      behind(2);
+      const waited = await me.deep(['positions', contest, ...KEY]);
+      assert.equal(waited.code, 0, waited.out);
+      behind(Infinity);
+      const stopped = await me.deep(['positions', contest, ...KEY]);
+      assert.equal(stopped.code, 1);
+      assert.match(stopped.out, BEHIND);
+      assert.doesNotMatch(stopped.out, /parameters|resource|0x5b1e/i);
+    });
+  }
+
+  test(`${contest}: a node that falls behind between plan and run: nothing is sent, and the same command works later`, opts, async () => {
+    await start();
+    me.file('numbers.csv', await numbersFrom(me, (i) => (i === 0 ? 0.05 : undefined), contest));
+    const { file, plan } = await me.plan(['plan', contest, 'numbers.csv', '--limit', '10']);
+    const from = await chain.client.getBlockNumber({ cacheTime: 0 });
+    relay.on.eth_call = (params, forward, { id }) => (params[1] === 'latest' ? forward() : { jsonrpc: '2.0', id, error: { code: -32000, message: 'header not found' } });
+    const stopped = await me.run(file, 10);
+    assert.equal(stopped.code, 1);
+    assert.match(stopped.out, BEHIND);
+    assert.deepEqual(await chain.sentBy(me.address, from), []);
+    relay.reset();
+    const again = await me.run(file, 10);
+    assert.equal(again.code, 0, again.out);
+    assert.equal((await chain.sentBy(me.address, from)).length, plan.steps.length);
+  });
+
+  test(`${contest}: nothing to sell, only Invalid tokens left, and the wallet after a withdrawal`, opts, async () => {
+    await start();
+    for (const kind of ['sell', 'withdraw', 'redeem']) {
+      const { code, out } = await me.deep([kind, contest, ...KEY]);
+      assert.equal(code, 1, 'no plan file was written');
+      assert.match(out, /NOTHING TO DO: /);
+      assert.doesNotMatch(out, /STOPPED/);
+    }
+    me.file('numbers.csv', await numbersFrom(me, (i) => (i === 0 ? 0.05 : undefined), contest));
+    const { file, plan } = await me.plan(['plan', contest, 'numbers.csv', '--limit', '10']);
+    assert.equal((await me.run(file, 10)).code, 0);
+    const market = plan.steps.at(-1).markets[0];
+    const holding = await me.deep(['positions', contest, ...KEY]);
+    assert.match(holding.out, /If everything were sold now/);
+    assert.equal((await me.run((await me.plan(['sell', contest])).file)).code, 0);
+
+    assert.ok((await chain.balance(market.tokens[2], plan.tradeWallet)) > units(1), 'Invalid tokens are left');
+    const { out } = await me.deep(['positions', contest, ...KEY]);
+    assert.doesNotMatch(out, /If everything were sold|the plan of sell|use sell/i, out);
+    assert.match(out, /can be sold now|nobody buys/i);
+    const none = await me.deep(['sell', contest, ...KEY]);
+    assert.match(none.out, /NOTHING TO DO: /);
+    assert.doesNotMatch(none.out, /STOPPED/);
+
+    assert.equal((await me.run((await me.plan(['withdraw', contest])).file)).code, 0);
+    assert.equal(await chain.balance(SUSDS, plan.tradeWallet), 0n);
+    const wallet = await me.deep(['wallet', contest, ...KEY]);
+    assert.doesNotMatch(wallet.out, /still needs|the wallet needs/);
+    assert.match(wallet.out, /It has both things it takes/);
+    await chain.rpc('anvil_dealERC20', [me.address, SUSDS, '0x0']);
+    assert.match((await me.deep(['wallet', contest, ...KEY])).out, /still needs sUSDS \(0x[0-9a-f]{40}\), on/i);
+    await chain.rpc('anvil_setBalance', [me.address, '0x0']);
+    assert.match((await me.deep(['wallet', contest, ...KEY])).out, /still needs sUSDS \(0x[0-9a-f]{40}\) and a little ETH/i);
+  });
+}

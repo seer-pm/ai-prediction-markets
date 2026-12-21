@@ -225,8 +225,8 @@ export function person(rpcUrl) {
   const folder = mkdtempSync(join(tmpdir(), 'deep-agent-'));
   const state = join(folder, 'state');
   /** Starts the script; `.done` gives { code, out, files }. Its output must never hold the key. */
-  const start = (args, { env = {}, rpc = rpcUrl, withKey = true } = {}) => {
-    const child = spawn(process.execPath, [SCRIPT, ...args], {
+  const start = (args, { env = {}, rpc = rpcUrl, withKey = true, script = SCRIPT } = {}) => {
+    const child = spawn(process.execPath, [script, ...args], {
       cwd: folder,
       env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, TEMP: process.env.TEMP, DEEP_STATE_DIR: state, DEEP_RPC_URL: rpc, ...(withKey ? { MY_KEY: key } : {}), ...env },
     });
@@ -313,19 +313,19 @@ const others = parseAbi([
   'function setTemporaryPermission(address,uint256)',
 ]);
 export const call = (functionName, args) => encodeFunctionData({ abi: others, functionName, args });
-const isToken0 = (token) => token.toLowerCase() < SUSDS.toLowerCase();
+const isToken0 = (token, money = SUSDS) => token.toLowerCase() < money.toLowerCase();
 const sqrtX96 = (price) => BigInt(Math.floor(Math.sqrt(price) * 2 ** 48)) * 2n ** 48n;
 
 /** The price of a token, and how deep the pool is, in each of its pools. */
-export async function poolsOf(chain, token) {
+export async function poolsOf(chain, token, money = SUSDS) {
   const found = [];
   for (const fee of [100, 500, 3000, 10000]) {
-    const pool = await chain.client.readContract({ address: FACTORY, abi: parseAbi(['function getPool(address,address,uint24) view returns (address)']), functionName: 'getPool', args: [token, SUSDS, fee] });
+    const pool = await chain.client.readContract({ address: FACTORY, abi: parseAbi(['function getPool(address,address,uint24) view returns (address)']), functionName: 'getPool', args: [token, money, fee] });
     if (!BigInt(pool)) continue;
     const at = { address: pool, abi: parseAbi(['function liquidity() view returns (uint128)', 'function slot0() view returns (uint160,int24,uint16,uint16,uint16,uint8,bool)']) };
     const [sqrt] = await chain.client.readContract({ ...at, functionName: 'slot0' });
     const raw = (Number(sqrt) / 2 ** 96) ** 2;
-    found.push({ fee, pool, liquidity: Number(await chain.client.readContract({ ...at, functionName: 'liquidity' })) / 1e18, price: isToken0(token) ? raw : 1 / raw });
+    found.push({ fee, pool, liquidity: Number(await chain.client.readContract({ ...at, functionName: 'liquidity' })) / 1e18, price: isToken0(token, money) ? raw : 1 / raw });
   }
   return found;
 }
@@ -343,22 +343,22 @@ export async function otherPerson(chain, susds = 5000) {
     address: who.address,
     clean: who.clean,
     send,
-    sell: (token, amount) => swap(token, SUSDS, amount),
+    sell: (token, amount, money = SUSDS) => swap(token, money, amount),
     /** Buys until the token costs `price`. */
-    buyTo: (token, price, most = 2000) => swap(SUSDS, token, units(most), sqrtX96(isToken0(token) ? price : 1 / price)),
-    /** Full sets of a market, one sUSDS each. */
-    mint: async (market, amount) => {
-      await send(SUSDS, call('approve', [ROUTER, units(amount)]));
+    buyTo: (token, price, most = 2000, money = SUSDS) => swap(money, token, units(most), sqrtX96(isToken0(token, money) ? price : 1 / price)),
+    /** Full sets of a market, one sUSDS each, or one of the token the market is paid in. */
+    mint: async (market, amount, money = SUSDS) => {
+      await send(money, call('approve', [ROUTER, units(amount)]));
       await send(ROUTER, call('splitPosition', [SUSDS, market, units(amount)]));
     },
     /**
      * A pool in an unused tier, at any price, deep in one narrow spot. `parked`:
      * money on one side far from the price, which the pool then "holds" and they can take out again.
      */
-    newPool: async (token, price, liquidity, parked = 0) => {
+    newPool: async (token, price, liquidity, parked = 0, money = SUSDS) => {
       const [fee, spacing] = [500, 10];
-      const [token0, token1] = isToken0(token) ? [token, SUSDS] : [SUSDS, token];
-      const tick = Math.floor(Math.log(isToken0(token) ? price : 1 / price) / Math.log(1.0001) / spacing) * spacing;
+      const [token0, token1] = isToken0(token, money) ? [token, money] : [money, token];
+      const tick = Math.floor(Math.log(isToken0(token, money) ? price : 1 / price) / Math.log(1.0001) / spacing) * spacing;
       const at = (t) => 1.0001 ** (t / 2);
       const middle = at(tick + spacing / 2);
       await send(POSITIONS, call('createAndInitializePoolIfNecessary', [token0, token1, fee, sqrtX96(middle ** 2)]));

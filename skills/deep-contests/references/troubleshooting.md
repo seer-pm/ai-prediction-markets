@@ -1,6 +1,6 @@
 # When the script stops
 
-Every stop starts with `STOPPED:` and the exit code is 1. After `run`, "What happened" lists each step:
+Every stop starts with `STOPPED:` and the exit code is 1. `NOTHING TO DO:` is no error: there was nothing to sell, redeem, withdraw or trade, so there is no plan (exit code 1 too). After `run`, "What happened" lists each step:
 
 - `DONE`: it happened, with a link.
 - `NOT DONE`: it was never sent.
@@ -20,13 +20,15 @@ Every stop starts with `STOPPED:` and the exit code is 1. After `run`, "What hap
 | "different transaction numbers" | The node changed its answer in the middle, so nothing new was sent. Try again in a minute, or use another node. |
 | "does not know", "while it was going on" or "while this was running" | The same wallet was used somewhere else at the same time. Make a new plan; it says what to do. |
 | "worse price than your number" | A pool is nearly empty or its price was pushed. That market is left alone. Try again later. |
+| "The node is a little behind" | Nothing is wrong. Wait a minute and run the same command again. |
+| "the plan counted on at least" (Round 3) | Tokens left the trade wallet after the plan was made, for example by a trade on the website. Make a new plan. |
 | "Another run for this wallet is going on" | Wait for it. |
 | "did not give a usable answer" | The node is busy or down. Try again in a minute, or with the person's own RPC address in an environment variable: `--rpc-env <NAME>`. |
 | "Wrong chain" | That RPC address is not for Optimism. |
 | "holds ..., and this plan needs ..." | The person sends sUSDS or ETH on Optimism to the address shown, or takes a lower limit. |
 | A note says network fees are unusually high | Tell the person and ask, even if they said not to ask about the trades. Waiting an hour often helps. |
 | "Network fees are too high" | Wait, or ask the person about a higher `--max-fee` (in ETH) for a new plan. |
-| "takes no new trades" | The contest is closed. Selling still works until the markets resolve, then redeem. |
+| "takes no new trades" | The contest is closed for this script. Selling still works until the markets resolve, then redeem. Round 3 closes at the first posted result, and the message names it; trading by hand goes on at deep.seer.pm. |
 | Your own app blocks the `run` command | That is a safety check on you, not on the script. Never look for a way around it. Check with `positions` that nothing was sent. Tell the person what was blocked and the reason your app gave, and show them the plan. If they still want it, they can run the exact command themselves in their own terminal. |
 | "record of earlier runs cannot be read", or "could not be saved" | Do not delete it. Show the person the path; it holds what was spent. New trades wait until that is solved. Selling, redeeming and withdrawing work without it. |
 

@@ -24,7 +24,7 @@ import {
 } from "./chain";
 import { isSplitter, moneyOf as paidIn } from "./ballot";
 import type { AgentContest } from "./contests";
-import { movesOnChain, usedBy } from "./history";
+import { historyTime, movesOnChain, usedBy } from "./history";
 import {
   collateralNeed,
   fitsNumber,
@@ -201,7 +201,8 @@ export async function accountedFor(book: Book, at: Situation): Promise<{ ok: tru
     const moves = await movesOnChain(chain, contest, at.markets, wallets, BigInt(contest.fromBlock), at.block);
     return moves ? { ok: false, used: usedBy(moves) } : { ok: false, unread: true };
   };
-  const history = () => say("This wallet did things this script has no record of. Reading the chain's history, about a minute...");
+  const history = (from = BigInt(contest.fromBlock)) =>
+    say(`This wallet did things this script has no record of. Reading the chain's history, ${historyTime(chain, at.block.number - from)}...`);
   if (!isExplained(book, contest.id, at.holdings)) {
     history();
     return all();
@@ -221,7 +222,7 @@ export async function accountedFor(book: Book, at: Situation): Promise<{ ok: tru
   const known = new Set(book.entries.filter((e) => e.state === "done" || e.state === "failed").map((e) => e.nonce));
   const missed = Array.from({ length: Math.max(0, at.sent - last.nonce) }, (_, i) => last.nonce + i).some((n) => !known.has(n));
   if (missed || at.money !== moneyByRecord(book, contest.id)) {
-    history();
+    history(BigInt(last.block));
     const moves = await movesOnChain(chain, contest, at.markets, wallets, BigInt(last.block) + 1n, at.block);
     if (!moves) return { ok: false, unread: true };
     const ours = new Set(book.entries.map((entry) => entry.hash));

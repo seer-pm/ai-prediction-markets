@@ -226,7 +226,11 @@ function whatStays({ top, joined, topTokens, back }: ReturnType<typeof joinUp>):
   const over = topTokens.slice(0, -1).map(({ about }, b) => ({ name: top.names[b], left: above(about, back.about), about })).filter((t) => t.left >= DUST);
   if (over.length) {
     const fewest = topTokens.slice(0, -1).reduce((a, t, b) => (t.about < topTokens[a].about ? b : a), 0);
-    lines.push(`${over.map((t) => `${show(t.left, 2)} ${t.name}`).join(" and ")} tokens. sUSDS only comes back for equal amounts of all three bundles, and there is ${topTokens[fewest].about < DUST ? `no ${top.names[fewest]} token` : `least of ${top.names[fewest]}, ${show(topTokens[fewest].about, 2)}`}.`);
+    const invalid = topTokens[topTokens.length - 1].about;
+    const why = invalid < topTokens[fewest].about
+      ? `the trade wallet has only ${show(invalid, 2)} of the Invalid token that belongs with them`
+      : `there is ${topTokens[fewest].about < DUST ? `no ${top.names[fewest]} token` : `least of ${top.names[fewest]}, ${show(topTokens[fewest].about, 2)}`}`;
+    lines.push(`${over.map((t) => `${show(t.left, 2)} ${t.name}`).join(" and ")} tokens. sUSDS only comes back for equal amounts of all three bundles, and ${why}.`);
   }
   return lines;
 }
