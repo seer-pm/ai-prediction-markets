@@ -65,8 +65,8 @@ export const RedeemL2Interface: React.FC<RedeemL2InterfaceProps> = ({
   // Nothing to say once the run is idle and there is something to redeem — the
   // header already framed the action. Skipping the body keeps the dialog from
   // showing an empty band between two rules.
-  const { data: orders } = usePlacedOrders();
-  const hasBody = isError || status !== "idle" || isLoading || !hasRedeemable || showPayout || !!orders?.length;
+  const { data: orders, isUnread } = usePlacedOrders();
+  const hasBody = isError || status !== "idle" || isLoading || !hasRedeemable || showPayout || !!orders?.length || isUnread;
 
   // Clear the run on dismissal, so reopening starts from a clean slate rather
   // than the previous receipt.
