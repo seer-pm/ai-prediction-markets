@@ -209,7 +209,7 @@ The amount you enter is shared across all the markets that trade, and each needs
 
 ### What is the deprecated trade wallet?
 
-If you created a trade wallet with an earlier version of Deep, the wallet menu offers **Use deprecated wallet**. Switch to it to withdraw or redeem what it holds; deposits go to the current one.
+If you created a trade wallet with an earlier version of Deep, the wallet menu offers **Use deprecated wallet**. Switch to it to withdraw or redeem what it holds; deposits go to the current one. It can't trade: while you are on it, the trade card says so, and **Use current wallet** there takes you back.
 
 ### Where do I get help?
 

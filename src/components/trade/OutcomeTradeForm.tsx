@@ -14,6 +14,7 @@ import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { formatUnits, parseUnits } from "viem";
 import type { PickedOutcome } from "./OutcomeTrade";
+import { OldWalletNotice } from "./OldWalletNotice";
 import { OutcomeTradeConfirm } from "./OutcomeTradeConfirm";
 import { QuoteFigures } from "./QuoteFigures";
 
@@ -30,12 +31,12 @@ const DECIMALS = 18;
 const stillNeeds = ({ isConnected, isCreated, isUseOldWallet, isCheckingExecutor }: ReturnType<typeof useTradeWalletStatus>) =>
   !isConnected
     ? "Connect your wallet first. The step is at the top of this card."
-    : isCheckingExecutor
-      ? "Looking up your trade wallet…"
-      : !isCreated
-        ? "Create your trade wallet first. The step is at the top of this card."
-        : isUseOldWallet
-          ? "Your old trade wallet can't buy or sell here."
+    : isUseOldWallet
+      ? <OldWalletNotice />
+      : isCheckingExecutor
+        ? "Looking up your trade wallet…"
+        : !isCreated
+          ? "Create your trade wallet first. The step is at the top of this card."
           : undefined;
 
 const refusalText = ({ refused, largest }: Refusal, side: Side, name: string, unit: string) => {
@@ -160,7 +161,7 @@ export default function OutcomeTradeForm({ picked, market }: { picked: PickedOut
         ))}
 
       {needs ? (
-        <p className="dp-one-note">{needs}</p>
+        <div className="dp-one-note">{needs}</div>
       ) : (
         <Button type="submit" form={formId} fullWidth disabled={!isValid || !isQuote(answer.data)}>
           {side === "buy" ? `Buy ${outcome.name}` : `Sell ${outcome.name}`}

@@ -176,7 +176,7 @@ A run is driven by a **run key**, a temporary key kept in your browser:
 - When the run ends, or the next time you open Deep, leftover gas on old keys is sent back to the wallet that funded them.
 - Only one run at a time: a second run in another tab is refused rather than queued, since its quotes would be out of date.
 
-If you created a trade wallet with an older version of Deep, it shows as **Deprecated** in the wallet menu. You can still withdraw and redeem from it with **Use deprecated wallet**; new deposits go to the current one.
+If you created a trade wallet with an older version of Deep, it shows as **Deprecated** in the wallet menu. You can still withdraw and redeem from it with **Use deprecated wallet**; new deposits go to the current one. It can't trade: the trade card has **Use current wallet** to switch back.
 
 ## Contracts and links
 
