@@ -12,6 +12,8 @@ export function createDeep(env) {
   var PAGE = env.page;
   // Deep: the ranking's one-line rows, and the line a row grows by for the reader's own figures
   var SLIM = 36, MINE = 20;
+  // Deep: what an outcome is called until its market has paid out
+  var NO_RESULT = 'no result yet';
 
   /* ---------- Local chart kit: the SPEC-v5 §F .dv contract. Each app keeps its own copy ---------- */
   var DV = (function () {
@@ -162,7 +164,7 @@ export function createDeep(env) {
       o.source = 'Last pool prices and the jury\'s final shares';
     } else if (c.id === 'zcash') {
       o.kind = 'odds'; o.valueWord = 'yes';
-      o.rows = (mw.zcashGrants && mw.zcashGrants.rows || []).map(function (r) { return { name: r.proposal, key: keyOf(r.proposal), value: r.yesPct, flag: r.result === 'Yes' ? 'funded' : 'not funded', hit: r.marketCalledIt, seer: r.seer }; });
+      o.rows = (mw.zcashGrants && mw.zcashGrants.rows || []).map(function (r) { return { name: r.proposal, key: keyOf(r.proposal), value: r.yesPct, flag: r.result == null ? null : r.result === 'Yes' ? 'funded' : 'not funded', hit: r.marketCalledIt, seer: r.seer }; });
       o.source = 'Final YES prices per proposal and the coinholder result';
     } else if (mw.zcashGrantsByContest && mw.zcashGrantsByContest[c.id]) {
       o.kind = 'odds'; o.valueWord = 'yes';
@@ -170,7 +172,7 @@ export function createDeep(env) {
       o.source = 'YES prices per proposal on OP Mainnet';
     } else if (c.id === 'zcash-nu7') {
       o.kind = 'ballot'; o.valueWord = 'favourite';
-      o.rows = (mw.zcashNu7 || []).map(function (q) { var f = q.outcomes.filter(function (x) { return x.outcome === q.favourite; })[0] || {}; return { name: q.topic + ': ' + q.favourite, key: keyOf(q.q), value: f.pricePct, flag: q.favouriteWon ? 'favourite won' : 'favourite lost', hit: q.favouriteWon, seer: f.seer || q.seer }; });
+      o.rows = (mw.zcashNu7 || []).map(function (q) { var f = q.outcomes.filter(function (x) { return x.outcome === q.favourite; })[0] || {}; return { name: q.topic + ': ' + q.favourite, key: keyOf(q.q), value: f.pricePct, flag: q.favouriteWon == null ? null : q.favouriteWon ? 'favourite won' : 'favourite lost', hit: q.favouriteWon, seer: f.seer || q.seer }; });
       o.source = 'The favourite outcome per ballot question at the close';
     }
     o.rows.sort(function (a, b) { return (b.value || 0) - (a.value || 0); });
@@ -253,7 +255,7 @@ export function createDeep(env) {
     }
     function rowHTML(i, k) {
       var r = d.rows[i], w = Math.max(0.6, 100 * (r.value || 0) / max), yv = you && isNum(you[r.key]) ? you[r.key] : null;
-      var l2 = orig ? pct(r.value, 0) + ' original, ' + pct(r.down, 0) + ' dependencies' : d.kind === 'odds' ? pct(r.value) + ' yes' + (r.flag ? ' · ' + r.flag : '') : d.kind === 'ballot' ? pct(r.value) + ' · ' + r.flag : d.kind === 'deps' ? 'largest dependency ' + r.flag + ', ' + pct(r.value) : pct(r.value);
+      var l2 = orig ? pct(r.value, 0) + ' original, ' + pct(r.down, 0) + ' dependencies' : d.kind === 'odds' ? pct(r.value) + ' yes' + (r.flag ? ' · ' + r.flag : '') : d.kind === 'ballot' ? pct(r.value) + (r.flag ? ' · ' + r.flag : '') : d.kind === 'deps' ? 'largest dependency ' + r.flag + ', ' + pct(r.value) : pct(r.value);
       var mine = mineOf(r);
       var aria = r.name + ', ' + l2 + (isNum(r.jury) ? ', jury ' + pct(r.jury) : '') + (yv != null ? ', your file ' + pct(yv) : '') + (mine ? ', ' + mine.text : '');
       var bar = orig
@@ -704,7 +706,7 @@ export function createDeep(env) {
   function altKind(c) {
     var d = data(c);
     if (d.kind === 'weight' && d.rows.some(function (r) { return isNum(r.jury) && isNum(r.value); })) return 'cal';
-    if ((d.kind === 'odds' && d.rows.some(function (r) { return r.hit != null; })) || (d.kind === 'ballot' && d.rows.length)) return 'calls';
+    if ((d.kind === 'odds' || d.kind === 'ballot') && d.rows.some(function (r) { return r.hit != null; })) return 'calls';
     return null;
   }
   function pp(v) { return fmt.num(v, 1) + ' pp'; }
@@ -754,13 +756,16 @@ export function createDeep(env) {
   }
 
   function calls(host, c, act) {
-    var d = data(c), zg = mw.zcashGrants || {}, isZ = d.kind === 'odds', unit = unitWord(c), one = singular(unit);
-    var rows = d.rows.map(function (r, i) { return { r: r, i: i, won: isZ ? r.flag === 'funded' : r.hit === true }; }).filter(function (x) { return isNum(x.r.value); });
+    // Deep: this contest's own figures, over the rows that have a result
+    var d = data(c), zg = mw.zcashGrantsByContest && mw.zcashGrantsByContest[c.id] || {}, isZ = d.kind === 'odds', unit = unitWord(c), one = singular(unit);
+    var rows = d.rows.map(function (r, i) { return { r: r, i: i, won: isZ ? r.flag === 'funded' : r.hit === true }; }).filter(function (x) { return isNum(x.r.value) && x.r.hit != null; });
     rows.sort(function (a, b) { return a.r.value - b.r.value; });
     var wonN = rows.filter(function (x) { return x.won; }).length;
     var sum = isZ
-      ? 'Called <b>' + n0(zg.proposals - zg.calledWrongAt50pct) + ' of ' + n0(zg.proposals) + '</b> right at the 50% line · Brier ' + esc(String(zg.brierScore)) + ' over the final prices.'
+      ? 'Called <b>' + n0(rows.length - zg.calledWrongAt50pct) + ' of ' + n0(rows.length) + '</b> right at the 50% line · Brier ' + esc(fmt.num(zg.brierScore, 2)) + ' over the final prices.'
       : 'The favourite won <b>' + n0(wonN) + ' of ' + n0(rows.length) + '</b> questions.';
+    var open = d.rows.filter(function (r) { return isNum(r.value) && !r.flag; }).length;
+    if (open) sum += ' ' + n0(open) + ' without a result yet ' + (open === 1 ? 'is' : 'are') + ' left out.';
     var wonWord = isZ ? 'funded' : 'favourite won', lostWord = isZ ? 'not funded' : 'favourite lost';
     host.innerHTML = '<figure class="dv dp-calls" role="figure" aria-labelledby="dp-calls-h">' +
       '<div class="dv-head"><h3 class="dv-title" id="dp-calls-h">' + (isZ ? 'Final YES price per proposal' : 'The favourite\'s price per question') + '</h3><p class="dv-sum">' + sum + '</p></div>' +
@@ -1038,10 +1043,10 @@ export function createDeep(env) {
           '<span class="dp-pair-row"><span class="dp-pair-bar dp-pair-bar--j" style="width:' + (100 * r.jury / mx).toFixed(1) + '%"></span><span class="dp-pair-v">jury ' + esc(pct(r.jury)) + '</span></span></span></li>';
       }).join('') + '</ul>';
     }
-    if (c.id === 'zcash' && mw.zcashGrants) {
-      var zg = mw.zcashGrants;
+    if (c.id === 'zcash' && mw.zcashGrants && isNum(mw.zcashGrants.calledWrongAt50pct)) {
+      var zg = mw.zcashGrants, zn = zg.rows.filter(function (r) { return r.marketCalledIt != null; }).length;
       jv.hidden = false;
-      jv.innerHTML = '<h2 class="sa-h2">How the market did</h2><p class="dp-acc"><b>' + n0(zg.proposals - zg.calledWrongAt50pct) + ' of ' + n0(zg.proposals) + '</b> proposals finished on the right side of 50%. Brier score ' + esc(String(zg.brierScore)) + ' over the final prices.</p>';
+      jv.innerHTML = '<h2 class="sa-h2">How the market did</h2><p class="dp-acc"><b>' + n0(zn - zg.calledWrongAt50pct) + ' of ' + n0(zn) + '</b> proposals finished on the right side of 50%. Brier score ' + esc(fmt.num(zg.brierScore, 2)) + ' over the final prices.</p>';
     }
     var av = altView(c, d, t, onPick, host);
     chart = splitSection(c, d, function (i, keep) {
@@ -1226,12 +1231,14 @@ export function createDeep(env) {
   // Ballot: each question as one bar split by its options' final prices; the winner is marked
   function splitBallot(sec, c) {
     var qs = mw.zcashNu7 || [], tipBox;
-    sec.innerHTML = secHead('How each question split.', [n0(qs.length) + ' questions', 'final price per option'].join(' · ')) +
-      '<p class="dp-map-sum"><span class="dp-key"><span class="dp-key-sw is-won" aria-hidden="true"></span>won</span><span class="dp-key"><span class="dp-key-sw is-lost" aria-hidden="true"></span>lost</span></p>' +
+    function fate(o) { return o.won == null ? NO_RESULT : o.won ? 'won' : 'lost'; }
+    var open = qs.filter(function (q) { return q.outcomes.every(function (o) { return o.won == null; }); }).length;
+    sec.innerHTML = secHead('How each question split.', (open ? [open === qs.length ? 'No final result yet' : n0(open) + ' without a final result yet'] : []).concat([n0(qs.length) + ' questions', open ? 'price per option' : 'final price per option']).join(' · ')) +
+      (open === qs.length ? '' : '<p class="dp-map-sum"><span class="dp-key"><span class="dp-key-sw is-won" aria-hidden="true"></span>won</span><span class="dp-key"><span class="dp-key-sw is-lost" aria-hidden="true"></span>lost</span></p>') +
       '<ol class="dp-bal">' + qs.map(function (q) {
         return '<li><p class="dp-bal-q"><span class="dp-bal-k">' + esc(q.q) + '</span> ' + esc(q.topic) + seerLink(q.seer, 'dp-seer dp-seer--q', U.icon('arrow-up-right', { size: 14 }), 'Open ' + q.topic + ' on Seer') + '</p><div class="dp-bal-bar">' + q.outcomes.map(function (o, j) {
           var w = isNum(o.pricePct) ? o.pricePct : 0, txt = w >= 30 ? o.outcome + ' ' + pct(w, 0) : w >= 9 ? pct(w, 0) : '';
-          return '<span class="dp-bal-seg' + (o.won ? ' is-won' : '') + '" style="width:' + w.toFixed(2) + '%;--i:' + j + '" tabindex="0" role="img" data-ck="' + esc('<span class="dv-tip-h">' + esc(o.outcome) + '</span><span><b>' + esc(pct(w)) + '</b> · ' + (o.won ? 'won' : 'lost') + (o.outcome === q.favourite ? ' · favourite' : '') + '</span>') + '" aria-label="' + esc(q.topic + ': ' + o.outcome + ', ' + pct(w) + ', ' + (o.won ? 'won' : 'lost')) + '">' +
+          return '<span class="dp-bal-seg' + (o.won ? ' is-won' : '') + '" style="width:' + w.toFixed(2) + '%;--i:' + j + '" tabindex="0" role="img" data-ck="' + esc('<span class="dv-tip-h">' + esc(o.outcome) + '</span><span><b>' + esc(pct(w)) + '</b> · ' + fate(o) + (o.outcome === q.favourite ? ' · favourite' : '') + '</span>') + '" aria-label="' + esc(q.topic + ': ' + o.outcome + ', ' + pct(w) + ', ' + fate(o)) + '">' +
             (o.won ? U.icon('check', { size: 12 }) : '') + (txt ? '<span class="dp-bal-t">' + esc(txt) + '</span>' : '') + '</span>';
         }).join('') + '</div></li>';
       }).join('') + '</ol>';
@@ -1246,18 +1253,25 @@ export function createDeep(env) {
     tipBox.addEventListener('focusout', function () { tip.hide(); });
   }
 
-  // Yes/no rounds: each proposal as a square in a 2 × 2 of the market's side of 50% against the result
+  // Yes/no rounds: each proposal as a square in a 2 × 2 of the market's side of 50% against the result.
+  // Deep: only proposals with a result count as called right or wrong; the others get two boxes of their own
   function splitCalls(sec, c, d, act) {
     var rows = d.rows.map(function (r, i) { return { r: r, i: i }; }).filter(function (x) { return isNum(x.r.value); });
-    var cells = [['yes', 'funded'], ['yes', 'not funded'], ['no', 'funded'], ['no', 'not funded']].map(function (k) {
-      return { said: k[0], res: k[1], right: (k[0] === 'yes') === (k[1] === 'funded'), xs: rows.filter(function (x) { return (x.r.value >= 50 ? 'yes' : 'no') === k[0] && x.r.flag === k[1]; }) };
-    });
-    var right = cells.filter(function (q) { return q.right; }).reduce(function (t, q) { return t + q.xs.length; }, 0);
-    sec.innerHTML = secHead('The market\'s call against the vote.', [n0(right) + ' of ' + n0(rows.length) + ' ' + unitWord(c) + ' called right at 50%', 'shade: final YES price'].join(' · ')) +
+    var done = rows.filter(function (x) { return x.r.flag; }), open = rows.length - done.length;
+    function cell(said, res, right) {
+      return { said: said, res: res || NO_RESULT, right: right, xs: rows.filter(function (x) { return (x.r.value >= 50 ? 'yes' : 'no') === said && (x.r.flag || null) === res; }) };
+    }
+    var cells = (done.length ? [cell('yes', 'funded', true), cell('yes', 'not funded', false), cell('no', 'funded', false), cell('no', 'not funded', true)] : [])
+      .concat(open ? [cell('yes', null), cell('no', null)] : []);
+    var right = cells.filter(function (q) { return q.right; }).reduce(function (t, q) { return t + q.xs.length; }, 0), unit = unitWord(c);
+    var line = !done.length ? ['No final result yet', n0(open) + ' ' + (open === 1 ? singular(unit) : unit)]
+      : open ? [n0(right) + ' of the ' + n0(done.length) + ' with a result called right at 50%', n0(open) + ' without a result yet']
+      : [n0(right) + ' of ' + n0(rows.length) + ' ' + unit + ' called right at 50%'];
+    sec.innerHTML = secHead(done.length ? 'The market\'s call against the vote.' : 'The market\'s call before the result.', line.concat(['shade: ' + (open ? '' : 'final ') + 'YES price']).join(' · ')) +
       '<div class="dp-cg">' + cells.map(function (q) {
-        return '<div class="dp-cg-cell' + (q.right ? ' is-right' : ' is-miss') + '"><p class="dp-cg-h"><span>Market ' + (q.said === 'yes' ? '≥' : '<') + ' 50% · ' + esc(q.res) + '</span><b>' + n0(q.xs.length) + '</b></p><div class="dp-cg-sq">' +
+        return '<div class="dp-cg-cell' + (q.right == null ? '' : q.right ? ' is-right' : ' is-miss') + '"><p class="dp-cg-h"><span>Market ' + (q.said === 'yes' ? '≥' : '<') + ' 50% · ' + esc(q.res) + '</span><b>' + n0(q.xs.length) + '</b></p><div class="dp-cg-sq">' +
           q.xs.sort(function (a, b) { return b.r.value - a.r.value; }).map(function (x) {
-            return '<button type="button" class="dp-cg-b" data-i="' + x.i + '" style="--mix:' + Math.round(10 + 0.7 * x.r.value) + '%" aria-label="' + esc(x.r.name + ', ' + pct(x.r.value) + ' yes, ' + x.r.flag + '. Show in the tree') + '"></button>';
+            return '<button type="button" class="dp-cg-b" data-i="' + x.i + '" style="--mix:' + Math.round(10 + 0.7 * x.r.value) + '%" aria-label="' + esc(x.r.name + ', ' + pct(x.r.value) + ' yes, ' + q.res + '. Show in the tree') + '"></button>';
           }).join('') + '</div></div>';
       }).join('') + '</div>';
     var box = $('.dp-cg', sec);
@@ -1266,7 +1280,7 @@ export function createDeep(env) {
     var tip = window.ChartKit.tip(box);
     function show(b) {
       var r = d.rows[Number(b.getAttribute('data-i'))], br = box.getBoundingClientRect(), q = b.getBoundingClientRect();
-      tip.show(q.left - br.left + q.width / 2, q.top - br.top, '<span class="dv-tip-h">' + esc(r.name) + '</span><span><b>' + esc(pct(r.value)) + '</b> <span class="ck-k">yes</span> · ' + esc(r.flag) + '</span>');
+      tip.show(q.left - br.left + q.width / 2, q.top - br.top, '<span class="dv-tip-h">' + esc(r.name) + '</span><span><b>' + esc(pct(r.value)) + '</b> <span class="ck-k">yes</span> · ' + esc(r.flag || NO_RESULT) + '</span>');
     }
     box.addEventListener('pointerover', function (e) { if (e.pointerType === 'touch') return; var b = e.target.closest('.dp-cg-b'); if (b) show(b); else tip.hide(); });
     box.addEventListener('pointerleave', function () { tip.hide(); });
