@@ -377,6 +377,24 @@ test('money that comes in on the way keeps the ETH there, and the next plan take
   other.clean();
 });
 
+test('tokens that can be sold come in on the way: they keep the ETH there', opts, async () => {
+  const plan = await traded({ sold: true });
+  const { file } = await me.plan(['send-back']);
+  const [market] = plan.steps.flatMap((step) => step.markets ?? []);
+  const other = await otherPerson(chain, 100);
+  await other.mint(market.market, 20);
+  const seen = new Set();
+  relay.on.eth_sendRawTransaction = async ([raw], forward) => {
+    const result = await forward();
+    if (!seen.has(raw) && seen.add(raw).size === 2) await other.send(market.tokens[0], call('transfer', [plan.tradeWallet, units(20)]));
+    return result;
+  };
+  stops(await me.run(file), /There is something to sell or redeem in the trade wallet now, and getting it out costs a network fee\. So the ETH stays/);
+  relay.reset();
+  assert.equal((await sentHome())[1], 0n);
+  other.clean();
+});
+
 test('a result comes in on the way: what can be redeemed keeps the ETH there', opts, async () => {
   const plan = await traded({ sold: true });
   const { file } = await me.plan(['send-back']);
