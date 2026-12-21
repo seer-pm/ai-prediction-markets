@@ -42,10 +42,13 @@ export const formatEthUp = (wei: bigint) => {
   return formatEther(((wei + unit - 1n) / unit) * unit);
 };
 
+/** 0.00001 ETH. Less than that is nothing anyone would send, and gone with the next change of the fees. */
+const LEAST_TO_SEND = 10n ** 13n;
+
 /** The person's wallet has too little ETH: how much more it needs, and where to send it */
 export const shortOfEth = (address: Address, missing: bigint) =>
   new TradeError(
     "Not enough ETH on Optimism to pay for gas.",
     // Fees move while the ETH is on its way
-    `Send at least ${formatEthUp((missing * 3n) / 2n)} ETH on Optimism to your connected wallet, ${address}. Then try again here. What this run does not use goes back to that wallet.`,
+    `Send at least ${formatEthUp(missing * 3n > LEAST_TO_SEND * 2n ? (missing * 3n) / 2n : LEAST_TO_SEND)} ETH on Optimism to your connected wallet, ${address}. Then try again here. What this run does not use goes back to that wallet.`,
   );

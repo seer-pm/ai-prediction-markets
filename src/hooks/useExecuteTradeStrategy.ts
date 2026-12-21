@@ -19,7 +19,7 @@ import { Address, parseUnits } from "viem";
 import { Execution } from "./useCheck7702Support";
 import { getUnwindMintCalls, mergeFromRouter, splitFromRouter } from "./useExecuteL2Strategy";
 import { fetchTokensBalancesOrThrow } from "./useTokensBalances";
-import { noTradeError } from "@/utils/errors";
+import { noTradeError, UnconfirmedError } from "@/utils/errors";
 
 const collateral = COLLATERAL_TOKENS[CHAIN_ID].primary;
 
@@ -101,7 +101,7 @@ const getBuyTradeExecutorCalls = async ({
   return input;
 };
 
-const executeTradeStrategyContract = async ({
+export const executeTradeStrategyContract = async ({
   amount,
   getQuotesResult,
   tradeExecutor,
@@ -211,6 +211,8 @@ const executeTradeStrategyContract = async ({
     30_000_000n,
   );
   if (!sellResult.status) {
+    // The sells can still go through: nothing is merged back on a guess
+    if (sellResult.error instanceof UnconfirmedError) throw sellResult.error;
     throw await abortAfterMint(
       `Sell phase failed: ${sellResult.error?.shortMessage ?? sellResult.error?.message ?? "unknown error"}.`,
     );

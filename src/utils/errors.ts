@@ -29,14 +29,21 @@ export class TradeError extends Error {
 
 /** Sent, but the network never said what became of it. It can still go through. */
 export class UnconfirmedError extends TradeError {
-  constructor(hash: string) {
-    super(
-      "Sent, but not confirmed yet.",
-      "It can still go through. Look the transaction up before you try again, or you may do it twice.",
-      hash,
-    );
+  constructor(
+    hash: string,
+    recovery = "It can still go through. Look the transaction up before you try again, or you may do it twice.",
+    message = "Sent, but not confirmed yet.",
+  ) {
+    super(message, recovery, hash);
   }
 }
+
+/** A run's own: the next one looks this batch up by itself (lib/on-chain/sentOnce) */
+export const unconfirmedBatch = (hash: string) =>
+  new UnconfirmedError(
+    hash,
+    "It can still go through. Wait a few minutes, then start again: the site looks it up first, so nothing is done twice.",
+  );
 
 /**
  * The run found nothing to trade. Thrown by every strategy hook in place of a bare

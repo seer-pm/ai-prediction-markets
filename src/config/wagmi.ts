@@ -3,7 +3,7 @@ import { createAppKit } from "@reown/appkit/react";
 import { fallback, http } from "wagmi";
 import { optimism } from "wagmi/chains";
 import { useThemeStore } from "../stores/themeStore";
-import { OPTIMISM_RPC } from "./rpc";
+import { OPTIMISM_RPCS } from "./rpc";
 
 const projectId = import.meta.env.VITE_WC_PROJECT_ID;
 
@@ -12,10 +12,7 @@ const projectId = import.meta.env.VITE_WC_PROJECT_ID;
  * bare `http()`, which resolves to optimism's public default RPC — so batches were simulated
  * against drpc but broadcast to a rate-limited endpoint with no fallback.
  */
-export const OPTIMISM_TRANSPORT = fallback([
-  http(OPTIMISM_RPC),
-  http("https://mainnet.optimism.io"),
-]);
+export const OPTIMISM_TRANSPORT = fallback(OPTIMISM_RPCS.map((url) => http(url)));
 
 /**
  * Reown has a browser wallet switch to Optimism as it connects, and someone who refuses can't connect

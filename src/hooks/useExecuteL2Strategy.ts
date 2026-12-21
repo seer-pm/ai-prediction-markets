@@ -18,7 +18,7 @@ import { getL2BuyQuotes } from "@/lib/trade/getQuote";
 import { withdrawFundSessionKey, withRunLock } from "@/lib/on-chain/sessionKey";
 import { describeSellFailure, getQuoteTradeCalls } from "@/utils/trade";
 import { l2MarketOutcomes } from "@/utils/l2MarketOutcomes";
-import { noTradeError } from "@/utils/errors";
+import { noTradeError, UnconfirmedError } from "@/utils/errors";
 import { mergeFromRouter, redeemFromRouter, splitFromRouter } from "@/lib/on-chain/routerCalls";
 
 // Other contests' hooks take these from here
@@ -228,7 +228,7 @@ const getBuyTradeExecutorCalls = async ({
   return input;
 };
 
-const executeL2StrategyContract = async ({
+export const executeL2StrategyContract = async ({
   amount,
   getQuotesResults,
   tradeExecutor,
@@ -317,6 +317,8 @@ const executeL2StrategyContract = async ({
     18_000_000n,
   );
   if (!sellResult.status) {
+    // The sells can still go through: nothing is merged back on a guess
+    if (sellResult.error instanceof UnconfirmedError) throw sellResult.error;
     throw await abortAfterMint(
       `Sell phase failed: ${sellResult.error?.shortMessage ?? sellResult.error?.message ?? "unknown error"}.`,
     );

@@ -6,7 +6,7 @@ import { toastifyBatchTxSessionKey, toastSuccess, UNWIND_MIN_PERMISSION_SECONDS 
 import { getOriginalityQuotes, getSellFromBalanceQuotes } from "@/lib/trade/getQuote";
 import { leftOut, nothingPricedError, wasHeldBack } from "@/lib/trade/settleWithRetry";
 import { BatchTxError, CallBatchesInput, OriginalityQuoteResult, OriginalityTableData, OriginalityTradeProps, TxStateChange } from "@/types";
-import { TradeError } from "@/utils/errors";
+import { TradeError, UnconfirmedError } from "@/utils/errors";
 import { refreshAfterOwnTrade } from "@/utils/freshData";
 import { getUnwindMintCalls } from "./useExecuteL2Strategy";
 import { CHAIN_ID, COLLATERAL_TOKENS, DECIMALS, ROUTER_ADDRESSES, VOLUME_MIN } from "@/utils/constants";
@@ -406,6 +406,8 @@ export const executeOriginalityStrategy = async ({
   const tradeCalls = tradeExecutorCalls.length;
   const result = await toastifyBatchTxSessionKey(tradeExecutor, input, onStateChange, 15_000_000n);
   if (!result.status) {
+    // The batch can still go through: nothing is merged back on a guess
+    if (result.error instanceof UnconfirmedError) throw result.error;
     if (result.completedBatches > 0 && didMint) {
       throw await abortAfterMint(reasonOf(result.error), result.completedBatches > mintBatches);
     }

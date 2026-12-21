@@ -11,6 +11,10 @@ const chain = vi.hoisted(() => ({
   topUp: vi.fn(),
   connected: undefined as string | undefined,
   permittedOn: {} as Record<string, string>,
+  fateOf: vi.fn(),
+  /** What the top-up and the permission are known as once sent, when no receipt comes */
+  unconfirmed: undefined as string | undefined,
+  whyNot: undefined as Error | undefined,
 }));
 
 vi.mock("@/config/wagmi", () => ({ config: {}, OPTIMISM_TRANSPORT: {} }));
@@ -30,6 +34,10 @@ vi.mock("@wagmi/core", () => ({
   }),
   estimateFeesPerGas: async () => ({ maxFeePerGas: 1n }),
 }));
+vi.mock("./sentOnce", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./sentOnce")>()),
+  fateOf: chain.fateOf,
+}));
 vi.mock("@/utils/onOptimism", () => ({
   writeContract: async (_config: unknown, request: { account: string; args: [string, bigint] }) => {
     chain.grant(request.args[0], request.account);
@@ -41,6 +49,9 @@ vi.mock("../toastify", () => ({
   handleTx: async (write: () => Promise<unknown>) => {
     try {
       await write();
+      if (chain.unconfirmed) {
+        return { status: false, error: chain.whyNot ?? new Error("Timed out"), hash: chain.unconfirmed };
+      }
       return { status: true, receipt: { blockNumber: 1n } };
     } catch (error) {
       return { status: false, error };
@@ -63,8 +74,9 @@ vi.mock("viem", async (importOriginal) => ({
 }));
 
 import { useOwnTradeStore } from "@/stores/ownTradeStore";
-import { describeError } from "@/utils/errors";
+import { describeError, TradeError } from "@/utils/errors";
 import { DISCONNECTED, WalletStopError } from "@/utils/walletGuard";
+import { hasOpenBatch, noteBatch, notedBatch } from "./sentOnce";
 import {
   SessionKeyManager,
   authorizeSessionKey,
@@ -359,8 +371,8 @@ describe("a run's gas", () => {
     const stopped = await fundSessionKey(OWNER, 50_000_000_000_000n, vi.fn()).catch((e) => e);
     expect(chain.topUp).not.toHaveBeenCalled();
     expect(stopped.message).toBe("Not enough ETH on Optimism to pay for gas.");
-    // 0.00003 is missing; half more, because fees move
-    expect(stopped.recovery).toContain(`Send at least 0.000045 ETH on Optimism to your connected wallet, ${OWNER}.`);
+    // 0.00003 is missing, and the fee of sending it; half more, because fees move
+    expect(stopped.recovery).toContain(`Send at least 0.000046 ETH on Optimism to your connected wallet, ${OWNER}.`);
 
     // The ETH arrives: the same page goes on
     chain.balances[OWNER] = 90_000_000_000_000n;
@@ -370,8 +382,12 @@ describe("a run's gas", () => {
 
   it("says so as well when the wallet itself refused for want of ETH, also at the permission", async () => {
     reset();
-    chain.balances[OWNER] = 5n; // pays the top-up of 1, not the fee
-    chain.topUp.mockRejectedValueOnce(new Error("User rejected the request."));
+    // The ETH goes elsewhere while the wallet asks
+    chain.balances[OWNER] = 100_000n;
+    chain.topUp.mockImplementationOnce(async () => {
+      chain.balances[OWNER] = 5n;
+      throw new Error("User rejected the request.");
+    });
     await expect(fundSessionKey(OWNER, 1n, vi.fn())).rejects.toThrow("Not enough ETH on Optimism");
     // A wallet that reckons with a higher fee than the site: the amount is still said
     chain.balances[OWNER] = 10n ** 18n;
@@ -384,6 +400,128 @@ describe("a run's gas", () => {
       throw new Error("User rejected the request.");
     });
     await expect(authorizeSessionKey(EXECUTOR, vi.fn())).rejects.toThrow("Not enough ETH on Optimism");
+  });
+});
+
+describe("a top-up or a permission that is sent and not confirmed", () => {
+  const reset = () => {
+    localStorage.clear();
+    Object.assign(chain, { balances: {}, permittedOn: {}, expire: 0n, unconfirmed: "0xsent" });
+    chain.permitted = "0x0000000000000000000000000000000000000000";
+  };
+  afterEach(() => void Object.assign(chain, { unconfirmed: undefined, whyNot: undefined }));
+
+  it("is not said of one that reverted", async () => {
+    reset();
+    chain.whyNot = new TradeError("The transaction reverted on chain.", undefined, "0xsent");
+    await expect(authorizeSessionKey(EXECUTOR, vi.fn())).rejects.toThrow("The signing permission was not given.");
+  });
+
+  it("says so, with the transaction, whatever ETH the wallet has left", async () => {
+    reset();
+    chain.topUp.mockImplementationOnce(async () => void (chain.balances[OWNER] = 5n));
+    const topUp = await fundSessionKey(OWNER, 50_000_000_000_000n, vi.fn()).catch((e) => e);
+    expect(topUp.message).toBe("The gas top-up was sent, but is not confirmed yet.");
+    expect(topUp).toMatchObject({ hash: "0xsent" });
+    const permission = await authorizeSessionKey(EXECUTOR, vi.fn()).catch((e) => e);
+    expect(permission.message).toBe("The signing permission was sent, but is not confirmed yet.");
+    expect(permission.hash).toBe("0xsent");
+  });
+});
+
+describe("the ETH a run asks for", () => {
+  it("counts the fee of sending it, so a wallet with just the top-up is told before it is asked", async () => {
+    localStorage.clear();
+    chain.topUp.mockReset();
+    chain.balances = { [OWNER]: 50_000_000_000_000n };
+    await expect(fundSessionKey(OWNER, 50_000_000_000_000n, vi.fn())).rejects.toThrow("Not enough ETH on Optimism");
+    expect(chain.topUp).not.toHaveBeenCalled();
+  });
+
+  it("is never less than anyone would send", async () => {
+    chain.balances = { [OWNER]: 50_000_000_000_000n };
+    const { recovery } = await fundSessionKey(OWNER, 50_000_000_000_000n, vi.fn()).catch((e) => e);
+    expect(recovery).toContain("Send at least 0.00001 ETH on Optimism");
+  });
+});
+
+describe("a batch an earlier run left open", () => {
+  const key = () => getSessionAccount(() => {}).address;
+  const landed = { status: "success", blockNumber: 1n };
+  /** A run with `key` had its permission, sent a batch and never learned what became of it */
+  const leave = () => {
+    localStorage.clear();
+    Object.assign(chain, { balances: {}, sent: [], permittedOn: {}, expire: now() + 3600n });
+    chain.grant.mockReset().mockImplementation((granted: string) => void (chain.permitted = granted));
+    chain.fateOf.mockReset();
+    const old = key();
+    SessionKeyManager.markGranted();
+    chain.permitted = old;
+    noteBatch({ tradeExecutor: EXECUTOR, key: old, nonce: 4, hash: "0xopen" });
+    return old;
+  };
+
+  it("stops the next run when it went through after all, once", async () => {
+    const old = leave();
+    chain.fateOf.mockResolvedValue(landed);
+    const stopped = await authorizeSessionKey(EXECUTOR, vi.fn()).catch((e) => e);
+    expect(stopped).toMatchObject({ message: "Your last transaction did go through.", hash: "0xopen" });
+    expect(chain.grant).not.toHaveBeenCalled();
+    expect(useOwnTradeStore.getState().sent).toBe(true);
+    await expect(authorizeSessionKey(EXECUTOR, vi.fn())).resolves.toMatchObject({ address: old });
+  });
+
+  it.each(["void", { ...landed, status: "reverted" }])("lets the next run go on when it can do nothing any more", async (fate) => {
+    const old = leave();
+    chain.fateOf.mockResolvedValue(fate);
+    await expect(authorizeSessionKey(EXECUTOR, vi.fn())).resolves.toMatchObject({ address: old });
+    expect(chain.grant).not.toHaveBeenCalled();
+    expect(notedBatch(EXECUTOR)).toBeUndefined();
+  });
+
+  it("is shut out by a permission for a new key, and the run goes on with that one", async () => {
+    const old = leave();
+    chain.fateOf.mockImplementation(async (batch: { key: string }) => (chain.permitted === batch.key ? "open" : "void"));
+    const account = await authorizeSessionKey(EXECUTOR, vi.fn());
+    expect(account.address).not.toBe(old);
+    expect(chain.grant).toHaveBeenCalledTimes(1);
+    expect(notedBatch(EXECUTOR)).toBeUndefined();
+  });
+
+  it("stops the run when it got in just before that permission", async () => {
+    leave();
+    chain.fateOf.mockImplementation(async (batch: { key: string }) => (chain.permitted === batch.key ? "open" : landed));
+    await expect(authorizeSessionKey(EXECUTOR, vi.fn())).rejects.toThrow("Your last transaction did go through.");
+  });
+
+  it("stops the run while it can't be told, and asks for one permission, not one for each try", async () => {
+    leave();
+    chain.fateOf.mockResolvedValue("open");
+    for (let i = 0; i < 3; i++) {
+      await expect(authorizeSessionKey(EXECUTOR, vi.fn())).rejects.toThrow("Sent, but not confirmed yet.");
+    }
+    expect(chain.grant).toHaveBeenCalledTimes(1);
+    expect(notedBatch(EXECUTOR)?.hash).toBe("0xopen");
+  });
+
+  it("gets a new key also when the permission of the old one was never seen confirmed", async () => {
+    const old = leave();
+    SessionKeyManager.setData({ ...SessionKeyManager.getData()!, granted: false });
+    chain.fateOf.mockImplementation(async (batch: { key: string }) => (chain.permitted === batch.key ? "open" : "void"));
+    expect((await authorizeSessionKey(EXECUTOR, vi.fn())).address).not.toBe(old);
+  });
+
+  it("is nothing to another trade wallet, and keeps its gas until it is settled", async () => {
+    const old = leave();
+    SessionKeyManager.markFunded(OWNER);
+    chain.balances[old.toLowerCase()] = 100_000n;
+    await withdrawFundSessionKey();
+    expect(chain.sent).toEqual([]);
+    chain.fateOf.mockResolvedValue("void");
+    await authorizeSessionKey(EXECUTOR, vi.fn());
+    expect(hasOpenBatch(old)).toBe(false);
+    await withdrawFundSessionKey();
+    expect(chain.sent).toHaveLength(1);
   });
 });
 

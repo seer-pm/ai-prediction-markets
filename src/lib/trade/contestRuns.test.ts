@@ -39,6 +39,7 @@ import { executeZcashStrategy } from "@/hooks/useExecuteZcashStrategy";
 import { toRows as toOriginalityRows } from "@/hooks/useProcessOriginalityPredictions";
 import { zcashRows as toZcashRows } from "./zcashRows";
 import type { CallBatchesInput } from "@/types";
+import { unconfirmedBatch } from "@/utils/errors";
 import { CHAIN_ID, UNISWAP_ROUTER_ADDRESSES } from "@/utils/constants";
 import { ZCASH_ROUNDS } from "@/utils/zcashRounds";
 
@@ -603,6 +604,15 @@ describe.each(Object.entries(contests))("a run on %s", (_, contest) => {
       });
       expect(heldBack(ran)).toEqual([contest.nameOf(0)]);
       expect(tradesOn(0)).toEqual([]);
+    });
+
+    it("sends nothing more once a batch may be on its way, not even to merge the mint back", async () => {
+      pools = [seeded(yes(0), 0.5), seeded(no(0), 0.5)];
+      const error = unconfirmedBatch("0xopen");
+      const send = vi.fn(async () => ({ status: false, error, completedBatches: 1 }));
+      outside.send = send;
+      expect(await run({ numbers: { 0: 0.6 }, amount: 100 })).toMatchObject({ stopped: error.message });
+      expect(send).toHaveBeenCalledTimes(1);
     });
 
     it("still trades when a price moved a little", async () => {
