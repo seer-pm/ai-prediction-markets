@@ -12,10 +12,11 @@ import { Address } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { handleTx, nextNonce, noteNonce, noteSentBlock, waitForSentBlock } from "../toastify";
 import { CHAIN_ID, OPTIMISM_MAX_TX_GAS } from "@/utils/constants";
-import { TradeError } from "@/utils/errors";
+import { TradeError, unconfirmedBatch, UnconfirmedError } from "@/utils/errors";
 import { sendTransaction, writeContract } from "@/utils/onOptimism";
 import { WalletStopError } from "@/utils/walletGuard";
 import { shortOfEth } from "./runGas";
+import { fateOf, forgetBatch, hasOpenBatch, notedBatch, type SentBatch } from "./sentOnce";
 import { createSessionWallet } from "./sessionWallet";
 
 type SessionKeyData = {
@@ -202,6 +203,16 @@ const notSent = async (error: Error, owner: Address, gasToCome: bigint, otherwis
   return new Error(otherwise, { cause: error });
 };
 
+/** Sent and not confirmed in time, by the person's own wallet: it says nothing about their ETH */
+const notConfirmed = ({ error, hash }: { error: Error; hash?: string }, what: string) =>
+  hash && !(error instanceof TradeError)
+    ? new UnconfirmedError(
+        hash,
+        "It can still arrive. Wait a minute, then start again: what has arrived by then counts.",
+        `${what} was sent, but is not confirmed yet.`,
+      )
+    : undefined;
+
 export const fundSessionKey = async (
   owner: Address,
   gasCost: bigint,
@@ -221,8 +232,12 @@ export const fundSessionKey = async (
 
   // Not asked for what the wallet cannot pay: it would only show a window that can't be confirmed
   const topUp = gasCost - balance;
-  const { value: held } = await getBalance(config, { address: owner, chainId: CHAIN_ID });
-  if (held < topUp) throw shortOfEth(owner, topUp - held);
+  const [{ value: held }, { maxFeePerGas }] = await Promise.all([
+    getBalance(config, { address: owner, chainId: CHAIN_ID }),
+    estimateFeesPerGas(config, { chainId: CHAIN_ID }),
+  ]);
+  const needed = topUp + OWNER_TX_GAS * maxFeePerGas;
+  if (held < needed) throw shortOfEth(owner, needed - held);
 
   // Prompt user to fund
   onStateChange({
@@ -239,7 +254,10 @@ export const fundSessionKey = async (
 
   // The key is kept: part of a top-up may have landed, and the next run tops up only the rest.
   if (!result.status) {
-    throw await notSent(result.error, owner, 0n, "The gas top-up was not sent.", topUp);
+    throw (
+      notConfirmed(result, "The gas top-up") ??
+      (await notSent(result.error, owner, 0n, "The gas top-up was not sent.", topUp))
+    );
   }
   // A node that has not seen the top-up refuses the next batch as unfunded.
   noteSentBlock(result.receipt);
@@ -250,6 +268,7 @@ export const fundSessionKey = async (
 export const withdrawFundSessionKey = async () => {
   try {
     const sessionAccount = getSessionAccount(() => {});
+    if (hasOpenBatch(sessionAccount.address)) return; // goes back once the next run has settled that one
     // Swept from a balance that predates the last batch, the transfer asks for more than is left.
     await waitForSentBlock();
     const data = await getBalance(config, {
@@ -314,12 +333,32 @@ export const sweepRetiredSessionKeys = async () => {
   }
 };
 
+/**
+ * The batch an earlier run of this trade wallet sent without learning what became of it, if that is still open.
+ * One that went through stops the run here: it was sized without those trades, and would make them again.
+ */
+const openBatch = async (tradeExecutor: Address): Promise<SentBatch | undefined> => {
+  const batch = notedBatch(tradeExecutor);
+  if (!batch) return undefined;
+  const fate = await fateOf(batch, 3);
+  if (fate === "open") return batch;
+  forgetBatch(tradeExecutor);
+  if (fate === "void" || fate.status === "reverted") return undefined;
+  useOwnTradeStore.getState().noteSent();
+  throw new TradeError(
+    "Your last transaction did go through.",
+    "Nothing new was sent. Look at what you hold now, then start again if you still want to.",
+    batch.hash,
+  );
+};
+
 export const authorizeSessionKey = async (
   tradeExecutor: Address,
   onStateChange: TxStateChange,
   // How long the permission must still run to be reused; see `toastifyBatchTxSessionKey`.
   minPermissionSeconds = 60 * 30,
 ) => {
+  const open = await openBatch(tradeExecutor);
   let sessionAccount = getSessionAccount(onStateChange);
   // Set session key in contract
   const [currentSessionKey, currentExpiry, owner] = await Promise.all([
@@ -340,8 +379,13 @@ export const authorizeSessionKey = async (
   SessionKeyManager.claimRetired(currentSessionKey as Address, owner);
   const atLeastFromNow =
     Number(currentExpiry) > Math.floor(new Date().getTime() / 1000) + minPermissionSeconds;
+  // It has a permission, also when the site never saw that one confirmed
+  if (isTwoStringsEqual(currentSessionKey as Address, sessionAccount.address)) SessionKeyManager.markGranted();
+  // With a batch still open the key has to change: from then on the trade wallet refuses that batch. If it
+  // has changed already, another permission would settle nothing more.
+  if (open && !isTwoStringsEqual(currentSessionKey as Address, open.key)) throw unconfirmedBatch(open.hash);
   const isPermitted =
-    isTwoStringsEqual(currentSessionKey as Address, sessionAccount.address) && atLeastFromNow;
+    !open && isTwoStringsEqual(currentSessionKey as Address, sessionAccount.address) && atLeastFromNow;
   if (!isPermitted) {
     // A new permission is about to be signed anyway, so it goes to a fresh key at no extra prompt:
     // a copy of the old key, wherever it ended up, stops working when its own hour does. A key that
@@ -371,11 +415,15 @@ export const authorizeSessionKey = async (
 
     if (!result.status) {
       // The top-up comes next, for one batch at least: named here too, so one transfer covers both
-      throw await notSent(result.error, owner, OPTIMISM_MAX_TX_GAS, "The signing permission was not given.");
+      throw (
+        notConfirmed(result, "The signing permission") ??
+        (await notSent(result.error, owner, OPTIMISM_MAX_TX_GAS, "The signing permission was not given."))
+      );
     }
     SessionKeyManager.markGranted();
     // The first batch is simulated as the session key; it must run on a node that has seen this.
     noteSentBlock(result.receipt);
+    if (open && (await openBatch(tradeExecutor))) throw unconfirmedBatch(open.hash);
   }
 
   return sessionAccount;

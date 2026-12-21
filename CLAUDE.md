@@ -43,6 +43,9 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
   Anything that funds a key or reads "not enough ETH" is tested with `e2e/optimism-gas.mjs` over the chain copy. After a
   change to the Run page's hand-over, the trade card's steps, a run's gas or the ranking's "Mine", run
   `e2e/trading-usability.test.mjs` (needs `ANVIL`).
+- A run key's batch is signed anew only when `fateOf` (`src/lib/on-chain/sentOnce.ts`) proves that the first can't land.
+  What a provider answers to a send is no proof, "nonce too low" included, and no answer means "open": the run stops and
+  the next one looks first. After a change to how a run sends, run `e2e/run-sent-once.test.mjs` (needs `ANVIL`).
 - A run works its sizes out in plain numbers, and a wallet counts to the last unit: pass every amount a run sells, mints or
   spends through `exactAmount` (`src/lib/trade/exactAmount.ts`) with what the wallet has at that moment. `fullSale.test.ts`
   plays every contest type on an exact ledger; add a new contest type there.

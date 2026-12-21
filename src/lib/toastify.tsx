@@ -4,7 +4,7 @@ import { Execution } from "@/hooks/useCheck7702Support";
 import { BatchTxResult, CallBatchesInput, TxProgress, TxStateChange } from "@/types";
 import { useOwnTradeStore } from "@/stores/ownTradeStore";
 import { CHAIN_ID, OPTIMISM_MAX_TX_GAS } from "@/utils/constants";
-import { describeError, TradeError, UnconfirmedError } from "@/utils/errors";
+import { describeError, TradeError, unconfirmedBatch, UnconfirmedError } from "@/utils/errors";
 import { sendCalls, writeContract } from "@/utils/onOptimism";
 import { safeInTradeWallet, withNote } from "@/utils/walletGuard";
 import {
@@ -31,6 +31,7 @@ import { TxLink } from "@/components/ui/TxLink";
 import { CheckCircleIcon, CloseCircleIcon } from "./icons";
 import { authorizeSessionKey, fundSessionKey, readOwner } from "./on-chain/sessionKey";
 import { dataFee } from "./on-chain/runGas";
+import { fateOf, forgetBatch, noteBatch, type SentBatch } from "./on-chain/sentOnce";
 import { createSessionWallet } from "./on-chain/sessionWallet";
 
 export const DEFAULT_TOAST_OPTIONS = {
@@ -509,6 +510,17 @@ const INSUFFICIENT_GAS_FUNDS = /insufficient funds|exceeds the balance of the ac
 const ALREADY_SENT = /already known|known transaction|nonce too low|nonce has already been used/i;
 const NONCE_TOO_LOW = /nonce too low|nonce has already been used/i;
 
+/** Another transaction holds the batch's nonce, so the batch can never land */
+class NonceTakenError extends Error {
+  message = "The network kept refusing the transaction.";
+}
+
+/** The provider answered, and said no. Without an answer the transaction can have been taken. */
+const isAnswer = (err: unknown) => {
+  const code = (err as { code?: unknown } | undefined)?.code;
+  return typeof code === "number" && code !== -1; // -1 is viem's own, for what it can't place
+};
+
 const errorText = (err: unknown) => {
   const e = err as { shortMessage?: string; message?: string; details?: string } | undefined;
   return `${e?.shortMessage ?? ""} ${e?.message ?? ""} ${e?.details ?? ""}`;
@@ -672,12 +684,21 @@ export const toastifyBatchTxSessionKey = async (
   // used to be re-signed with a fresh nonce, and if the first copy was pending that was nonce+1 —
   // the same trades executed twice. Now a retry can only ever land the one transaction, and the
   // hash is known from the start, so a lost answer is waited out by hash instead of guessed at.
+  //
+  // It is signed anew only on proof that the first copy can never land (see `sentOnce`). "Nonce too
+  // low" is no such proof, not even on the first send: one send asks a second provider when the first
+  // does not answer in time, and that one says it of the very batch the first one took.
   const sendBatch = async (calls: Execution[], progress: TxProgress) => {
-    let nonce = await nextNonce(sessionAccount.address);
+    const key = sessionAccount.address;
+    let nonce = await nextNonce(key);
     let signed = await signBatch(calls, nonce);
-    // True once these bytes may have reached a node; until then a "nonce too low" can only mean the
-    // nonce we read was stale, and re-signing with a fresh one cannot duplicate anything.
+    let sent: SentBatch = { tradeExecutor, key, nonce, hash: signed.hash };
+    noteBatch(sent);
+    // One provider took it, or did not answer. What a send throws is only what the last one asked said.
     let mayHaveSent = false;
+    sessionWallet.transport.onResponse(({ method, error }) => {
+      if (method === "eth_sendRawTransaction" && !isAnswer(error)) mayHaveSent = true;
+    });
     let lastError: unknown;
     let refusals = 0;
 
@@ -696,40 +717,44 @@ export const toastifyBatchTxSessionKey = async (
           });
         } catch (err) {
           const text = errorText(err);
-          if (!ALREADY_SENT.test(text) || (!mayHaveSent && NONCE_TOO_LOW.test(text))) {
-            throw err;
-          }
-        } finally {
-          mayHaveSent = true;
+          if (!ALREADY_SENT.test(text)) throw err;
+          if (NONCE_TOO_LOW.test(text) && (await fateOf(sent, 3)) === "void") throw new NonceTakenError();
         }
-        noteNonce(sessionAccount.address, nonce);
+        noteNonce(key, nonce);
         return signed.hash;
       });
       if (result.status) {
+        forgetBatch(tradeExecutor);
         return result.receipt;
       }
       lastError = result.error;
 
       // Mined and reverted: final. Resending these bytes would only be refused as nonce too low.
       if (result.error instanceof TradeError) {
-        break;
+        forgetBatch(tradeExecutor);
+        throw result.error;
+      }
+
+      if (result.hash) mayHaveSent = true; // a node knew it, or its nonce
+      // This tab's earlier sweep holds the nonce, or a transaction that a lagging node had yet to count
+      if (result.error instanceof NonceTakenError || (result.hash && (await fateOf(sent)) === "void")) {
+        if (attempt === SEND_ATTEMPTS - 1) break;
+        nonce = Math.max(nonce + 1, await nextNonce(key));
+        signed = await signBatch(calls, nonce);
+        sent = { ...sent, nonce, hash: signed.hash };
+        noteBatch(sent);
+        mayHaveSent = false;
+        continue;
       }
 
       const text = errorText(result.error);
-      // Refused before it was ever accepted, with a nonce some other transaction holds — this
-      // tab's earlier sweep, or a count read from a lagging node. Nothing of ours carries that
-      // nonce, so a fresh one cannot run the batch twice.
-      if (!result.hash && NONCE_TOO_LOW.test(text) && attempt === 0) {
-        mayHaveSent = false;
-        nonce = Math.max(nonce + 1, await nextNonce(sessionAccount.address));
-        signed = await signBatch(calls, nonce);
-        continue;
-      }
       if (INSUFFICIENT_GAS_FUNDS.test(text)) {
         // The run was funded for every batch at its cap, so this is first taken to be a node that
         // has not seen the top-up — resent, not refunded, because a refund is a wallet prompt. Only
         // after some seconds of that is it funded again. The same signed bytes stay valid either way.
         if (refusals++ === FUNDS_REFUSALS) {
+          if (mayHaveSent) break;
+          forgetBatch(tradeExecutor);
           throw new TradeError(
             "The network has not taken the gas top-up yet.",
             "The run stopped there, and its ETH goes back to your wallet. Try again in a minute.",
@@ -748,7 +773,13 @@ export const toastifyBatchTxSessionKey = async (
         await new Promise((resolve) => setTimeout(resolve, 500 * 2 ** attempt));
       }
     }
-    throw lastError;
+    const fate = await fateOf(sent);
+    if (fate === "open") throw mayHaveSent ? unconfirmedBatch(sent.hash) : lastError;
+    forgetBatch(tradeExecutor);
+    if (fate === "void") throw lastError;
+    const settled = settleReceipt(fate);
+    if (!settled.status) throw settled.error;
+    return settled.receipt;
   };
 
   let executedCalls = 0;

@@ -9,6 +9,9 @@ const rpcEndpoint = (chain: string) =>
 
 export const OPTIMISM_RPC = rpcEndpoint("optimism");
 
+/** The first, and the one asked when it does not answer */
+export const OPTIMISM_RPCS = [OPTIMISM_RPC, "https://mainnet.optimism.io"];
+
 /** Ethereum mainnet — read-only: ENS reverse resolution, and the sUSDS rate (lib/on-chain/susdsRate). */
 export const MAINNET_RPC = rpcEndpoint("ethereum");
 

@@ -203,6 +203,10 @@ The dialog says why: for example, prices moved while the trade was being sent, q
 
 The dialog says how much ETH to send, and to which address: your own connected wallet, on OP Mainnet. Send it there, then start the run again in the same window; there is no need to reload the page. ETH the run does not use goes back to that wallet.
 
+### The run says "Sent, but not confirmed yet". What now?
+
+Its last transaction can still go through. Wait a few minutes, then start the run again: Deep first looks up what became of it, so the same trades are never made twice. If it went through, the new run stops and says so; look at what you hold, then start again if you still want to. If it is still on its way, you sign one new permission, and the old transaction can do nothing from then on.
+
 ### Why do I get "not enough" for a small amount?
 
 The amount you enter is shared across all the markets that trade, and each needs enough to quote. The dialog states the minimum for that contest.
