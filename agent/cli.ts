@@ -15,7 +15,7 @@ import { costOf, MAX_SLIPPAGE_BPS, PLAN_LIFETIME_SECONDS, planRedeem, planSell, 
 import { bookPath, isExplained, isUnseen, leftWallet, loadBook, lock, restate, saveBook, usedOf, type Book, type Lock } from "./record";
 import { legsOf, siteUrl, submitScore } from "./score";
 import { accountedFor, hasUnprovenTrade, look, run, settle } from "./send";
-import { clean, hide, looksLikeKey, plural, readAmount, say, show, showEth, Stop } from "./text";
+import { clean, hide, looksLikeKey, plural, readAmount, say, show, showEth, Stop, typed } from "./text";
 import { VERSION } from "./version";
 
 const HELP = `deep ${VERSION}: take part in a prediction contest on deep.seer.pm from the command line.
@@ -431,15 +431,15 @@ function refuseUnexplained({ chain, contest, owner, sent }: Situation, book: Boo
     : cutOff
     ? "An earlier trade of this script was cut off. Most likely it never went out, because this wallet used its transaction number for something else. The node can't confirm that."
     : "Part of the limit may be used already: there were trades from the website or another computer, or the record was lost.";
-  // Rounded up, or the limit could be passed by what was left off
-  const upTo = (amount: bigint) => show((amount + 10n ** 12n - 1n) - ((amount + 10n ** 12n - 1n) % 10n ** 12n), 6);
   const found =
     used === undefined
       ? "The chain's history could not be read, so there is no figure to suggest. Trying again in a minute, or with another node, may give one."
-      : `From ${elsewhere || cutOff ? "the record" : "the chain's history"}, ${used > 0n ? upTo(used) : "0"} ${symbol} net went from the trade wallet into this contest so far. That is a suggestion, not a certainty.`;
+      : `From ${elsewhere || cutOff ? "the record" : "the chain's history"}, ${typed(used)} ${symbol} net went from the trade wallet into this contest so far. That is a suggestion, not a certainty.`;
   // The answer takes the place of what such a transaction would count for, so its number must be right
   const compare = book.entries.some((entry) => entry.contest === contest.id && isUnseen(entry))
-    ? `\nFirst compare: this node says your own wallet has sent ${sent} transactions. If ${chain.info.explorer}/address/${owner} shows fewer, don't answer but use another node: the earlier transaction can still go out then, on top of the limit.`
+    ? sent > 0
+      ? `\nFirst compare: open the newest transaction that your own wallet itself sent, at ${chain.info.explorer}/address/${owner} (not one it received). Its nonce should be ${sent - 1} or higher. If it is lower, or the wallet has sent none, don't answer but use another node: the earlier transaction can still go out then, on top of the limit.`
+      : "\nBut this node says your own wallet has sent nothing yet, so the earlier transaction can still go out. Don't answer now: try again in a minute, or with another node."
     : "";
   throw new Stop(
     `${why}\n${found}${compare}\nAsk the person how much of the limit to count as used, then plan again with --already-spent <amount>. With 0, the whole limit comes on top of what is there. Nothing was planned.`,

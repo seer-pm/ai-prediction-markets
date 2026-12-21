@@ -34484,6 +34484,10 @@ function show(amount, places = 4, decimals = 18) {
   if (whole === "0" && !cut && amount !== 0n) return `${negative ? "-" : ""}<0.${"0".repeat(places - 1)}1`;
   return `${negative ? "-" : ""}${whole.replace(/\B(?=(\d{3})+$)/g, ",")}${cut ? `.${cut}` : ""}`;
 }
+function typed(amount) {
+  const step = 10n ** 12n;
+  return formatUnits((amount + step - 1n) / step * step, 18);
+}
 var showEth = (amount) => `${show(amount, 8)} ETH`;
 function readAmount(text, flag, decimals = 18) {
   if (!text || !/^\d+(\.\d+)?$/.test(text)) {
@@ -37115,7 +37119,7 @@ Net ${symbol} in this contest now: ${show(usedOf(book, contest2.id))}${limit ===
     }
     const late = open.find((e) => e.nonce > sent);
     if (late) {
-      throw new Stop(`An earlier transaction of this script can still go out later, and is not counted yet: "${late.title}", number ${late.nonce} of this wallet, which is now at ${sent}. A node gave a wrong number then. ${so} Selling and withdrawing still work. To trade, use another node, or wait until this wallet has sent that many transactions.`);
+      throw new Stop(`An earlier transaction of this script can still go out later, and is not counted yet: "${late.title}", number ${late.nonce} of this wallet, which is now at ${sent}. A node gave a wrong number then. ${so} Selling and withdrawing still work. New trades wait until this wallet has sent ${plural(late.nonce - sent, "more transaction")}: any ordinary one counts, such as a sale or a withdrawal, and waiting alone does nothing. If that is too many, withdraw and go on with a new wallet.`);
     }
   }
   async function execute(book) {
@@ -37743,10 +37747,9 @@ Wrote ${resolve(path)} (good for ${PLAN_LIFETIME_SECONDS / 60} minutes; the unsi
 function refuseUnexplained({ chain, contest: contest2, owner, sent }, book, { used, elsewhere, cutOff }) {
   const { symbol } = contest2.collateral;
   const why = elsewhere ? `${show(elsewhere, 6)} ${symbol} that left your own wallet for this contest is not in the trade wallet or in the contest any more: it was used for something else, or an earlier deposit can't be confirmed.` : cutOff ? "An earlier trade of this script was cut off. Most likely it never went out, because this wallet used its transaction number for something else. The node can't confirm that." : "Part of the limit may be used already: there were trades from the website or another computer, or the record was lost.";
-  const upTo = (amount) => show(amount + 10n ** 12n - 1n - (amount + 10n ** 12n - 1n) % 10n ** 12n, 6);
-  const found = used === void 0 ? "The chain's history could not be read, so there is no figure to suggest. Trying again in a minute, or with another node, may give one." : `From ${elsewhere || cutOff ? "the record" : "the chain's history"}, ${used > 0n ? upTo(used) : "0"} ${symbol} net went from the trade wallet into this contest so far. That is a suggestion, not a certainty.`;
-  const compare = book.entries.some((entry) => entry.contest === contest2.id && isUnseen(entry)) ? `
-First compare: this node says your own wallet has sent ${sent} transactions. If ${chain.info.explorer}/address/${owner} shows fewer, don't answer but use another node: the earlier transaction can still go out then, on top of the limit.` : "";
+  const found = used === void 0 ? "The chain's history could not be read, so there is no figure to suggest. Trying again in a minute, or with another node, may give one." : `From ${elsewhere || cutOff ? "the record" : "the chain's history"}, ${typed(used)} ${symbol} net went from the trade wallet into this contest so far. That is a suggestion, not a certainty.`;
+  const compare = book.entries.some((entry) => entry.contest === contest2.id && isUnseen(entry)) ? sent > 0 ? `
+First compare: open the newest transaction that your own wallet itself sent, at ${chain.info.explorer}/address/${owner} (not one it received). Its nonce should be ${sent - 1} or higher. If it is lower, or the wallet has sent none, don't answer but use another node: the earlier transaction can still go out then, on top of the limit.` : "\nBut this node says your own wallet has sent nothing yet, so the earlier transaction can still go out. Don't answer now: try again in a minute, or with another node." : "";
   throw new Stop(
     `${why}
 ${found}${compare}

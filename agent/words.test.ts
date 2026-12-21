@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { parseZcashCSV } from "@/utils/csvParser";
 import { ZCASH_ROUNDS } from "@/utils/zcashRounds";
 import { checkFile } from "./check";
-import { clean, hide, looksLikeKey, readAmount, redact, show } from "./text";
+import { clean, hide, looksLikeKey, readAmount, redact, show, typed } from "./text";
 
 const [a, b] = ZCASH_ROUNDS["zcash-q4"].markets.map((market) => market.title);
 const check = (...lines: string[]) => checkFile(["project,probability", ...lines].join("\n"), "zcash-q4");
@@ -21,6 +21,14 @@ it("names every problem in a file, and repairs none", () => {
   const { rows, problems } = check(`${a},0.8`, `${a},0.9`, "Nobody,0.5", `${b},82%`, `${b},1.2`, ",0.4", `${b},0.5,x`);
   expect(rows).toEqual([{ project: a, probability: 0.8 }]);
   expect(problems.map((p) => p.slice(0, 7))).toEqual(["Line 3:", "Line 4:", "Line 5:", "Line 6:", "Line 7:", "Line 8:"]);
+});
+
+it("suggests an amount that can be pasted back as it is, and is never less than the real one", () => {
+  for (const amount of [0n, 1n, 10n ** 12n, 10n ** 12n + 1n, 2499316500000000001n, 10n ** 21n, 1234567890123456789012n, 10n ** 27n + 1n]) {
+    const back = readAmount(typed(amount), "--already-spent");
+    expect(back >= amount && back < amount + 10n ** 12n, typed(amount)).toBe(true);
+  }
+  expect([0n, 1234500000000000000000n].map(typed)).toEqual(["0", "1234.5"]);
 });
 
 it.each(["0.8abc", "1e999", "-0.1", "0x1", "NaN", "Infinity", "0,8"])("does not take %s for a number", (value) => {

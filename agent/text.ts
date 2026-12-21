@@ -53,6 +53,15 @@ export function show(amount: bigint, places = 4, decimals = 18): string {
   return `${negative ? "-" : ""}${whole.replace(/\B(?=(\d{3})+$)/g, ",")}${cut ? `.${cut}` : ""}`;
 }
 
+/**
+ * An amount to type or paste into a command, as `readAmount` takes it. Rounded up at the 6th decimal,
+ * or a limit could be passed by what was left off.
+ */
+export function typed(amount: bigint): string {
+  const step = 10n ** 12n;
+  return formatUnits(((amount + step - 1n) / step) * step, 18);
+}
+
 /** ETH, with enough places to see a fee on a cheap chain. */
 export const showEth = (amount: bigint) => `${show(amount, 8)} ETH`;
 

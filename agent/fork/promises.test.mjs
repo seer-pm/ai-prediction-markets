@@ -1037,8 +1037,10 @@ async function reach(...raws) {
 for (const wrong of ['in both plans', 'in the plan with the answer only', 'in both plans and at the start of the next run']) {
   test(`23: a deposit that still waits is not forgotten when the person answers while the number is wrong (${wrong})`, opts, async () => {
     numbers({ 0: 0.95, 1: 0.9 });
+    const start = await chain.client.getBlockNumber({ cacheTime: 0 });
     await withTradeWallet();
     const kept = await runWithWrongNumber((await buy(20)).file, 20, 2);
+    const newest = (await chain.sentBy(me.address, start)).at(-1).nonce;
     if (wrong !== 'in the plan with the answer only') relay.on.eth_getTransactionCount = higher(4);
     const first = await tryPlan(20, 'first.json');
     relay.on.eth_getTransactionCount = higher(4);
@@ -1054,10 +1056,11 @@ for (const wrong of ['in both plans', 'in the plan with the answer only', 'in bo
     await reach(kept);
     within(await left(), 20, 'left the wallet');
     assert.equal(before, 0);
-    assert.match(result.out, /can still go out later/);
+    assert.match(result.out, /can still go out later.*until this wallet has sent 2 more transactions: any ordinary one/s);
     if (wrong !== 'in the plan with the answer only') {
       ok(answer); // so it was taken while the number was wrong
-      assert.match(first.out, /has sent \d+ transactions. If \S+ shows fewer/);
+      // What the wallet's newest transaction would have, if this node were right
+      assert.equal(Number(/nonce should be (\d+) or higher/.exec(first.out)?.[1]), newest + 4, first.out);
       assert.deepEqual(entries.map(({ aside }) => aside), [true]);
     }
     // It arrived once, and trading goes on with it
@@ -1185,4 +1188,25 @@ test('25: a sale that was cut off, a payment with its number, then a new sale: t
   if (next.figure) assert.ok(Math.abs(Number(next.figure) - lost) < 0.001, `${next.figure} for ${lost}`);
   ok(await me.run(next.file, 20));
   within(await left(), 20, 'left the wallet');
+});
+
+test('26: a suggested figure of more than 1,000 is taken as it is typed', opts, async () => {
+  numbers({ 0: 0.95 });
+  await withTradeWallet();
+  const first = await buy(20);
+  const [{ market }] = marketsOf(first.plan);
+  const { tradeWallet } = first.plan;
+  const other = await otherPerson(chain);
+  await other.send(SUSDS, call('transfer', [tradeWallet, units(1234.5)]));
+  // On the website: full sets for all of it
+  const amount = units(1234.5);
+  const sets = [{ to: SUSDS, data: call('approve', [ROUTER, amount]) }, { to: ROUTER, data: call('splitPosition', [SUSDS, market, amount]) }];
+  assert.equal((await chain.as(me.address, tradeWallet, call('batchExecute', [sets]))).status, 'success');
+  const asked = await tryPlan(2000, 'asked.json');
+  assert.equal(asked.code, 1, asked.out);
+  // Whatever stands where the figure stands, to the letter
+  const figure = /history, (\S+) sUSDS net/.exec(asked.out)[1];
+  ok(await tryPlan(2000, 'next.json', ['--already-spent', figure]));
+  assert.equal(figure, '1234.5');
+  other.clean();
 });

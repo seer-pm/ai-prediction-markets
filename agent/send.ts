@@ -435,7 +435,7 @@ export async function run({
     }
     const late = open.find((e) => e.nonce > sent);
     if (late) {
-      throw new Stop(`An earlier transaction of this script can still go out later, and is not counted yet: "${late.title}", number ${late.nonce} of this wallet, which is now at ${sent}. A node gave a wrong number then. ${so} Selling and withdrawing still work. To trade, use another node, or wait until this wallet has sent that many transactions.`);
+      throw new Stop(`An earlier transaction of this script can still go out later, and is not counted yet: "${late.title}", number ${late.nonce} of this wallet, which is now at ${sent}. A node gave a wrong number then. ${so} Selling and withdrawing still work. New trades wait until this wallet has sent ${plural(late.nonce - sent, "more transaction")}: any ordinary one counts, such as a sale or a withdrawal, and waiting alone does nothing. If that is too many, withdraw and go on with a new wallet.`);
     }
   }
 
