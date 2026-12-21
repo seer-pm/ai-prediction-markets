@@ -16,6 +16,9 @@ const chain = vi.hoisted(() => ({
   prepareTransactionRequest: vi.fn(),
   signTransaction: vi.fn(),
   sendRawTransaction: vi.fn(),
+  /** What the page hears of each provider's own answer to a send */
+  onResponse: undefined as unknown as (answer: { method: string; error?: unknown }) => void,
+  fateOf: vi.fn(),
   writeContract: vi.fn(),
 }));
 
@@ -38,6 +41,10 @@ vi.mock("./on-chain/sessionKey", () => ({
   fundSessionKey: chain.fundSessionKey,
   readOwner: async () => OWNER,
 }));
+vi.mock("./on-chain/sentOnce", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./on-chain/sentOnce")>()),
+  fateOf: chain.fateOf,
+}));
 vi.mock("./on-chain/runGas", () => ({ dataFee: chain.dataFee }));
 vi.mock("viem", async (importOriginal) => ({
   ...(await importOriginal<typeof import("viem")>()),
@@ -45,6 +52,7 @@ vi.mock("viem", async (importOriginal) => ({
     prepareTransactionRequest: chain.prepareTransactionRequest,
     signTransaction: chain.signTransaction,
     sendRawTransaction: chain.sendRawTransaction,
+    transport: { onResponse: (heard: typeof chain.onResponse) => void (chain.onResponse = heard) },
   }),
 }));
 
@@ -86,6 +94,8 @@ beforeEach(() => {
     .mockReset()
     .mockImplementation(async (request) => `0x${request.nonce.toString(16).padStart(2, "0")}aa`);
   chain.sendRawTransaction.mockReset().mockResolvedValue("0xignored");
+  chain.fateOf.mockReset().mockResolvedValue("open");
+  localStorage.clear();
 });
 
 describe("what became of one transaction", () => {
@@ -232,7 +242,8 @@ describe("nonce", () => {
     expect(chain.sendRawTransaction).toHaveBeenCalledTimes(1);
   });
 
-  it("re-signs with a later nonce when the very first send is refused as nonce too low", async () => {
+  it("re-signs with a later nonce when another transaction is shown to hold the first one", async () => {
+    chain.fateOf.mockResolvedValue("void");
     chain.sendRawTransaction.mockRejectedValueOnce(new Error("nonce too low")).mockResolvedValue("0x");
     const { toastifyBatchTxSessionKey } = await load();
 
@@ -261,6 +272,123 @@ describe("nonce", () => {
     await toastifyBatchTxSessionKey(EXECUTOR, [batch("mint"), batch("split")], vi.fn());
 
     expect(signedNonces()).toEqual([5, 6]);
+  });
+});
+
+describe("a batch whose send does not say what became of it", () => {
+  const landed = { status: "success", blockNumber: 100n, transactionHash: "0xhash" };
+  const refusal = (message: string) => Object.assign(new Error(message), { code: -32000 });
+  /** The first provider takes it and answers too late; the second is asked and knows that nonce as used */
+  const takenAndRefused = async () => {
+    chain.onResponse({ method: "eth_sendRawTransaction", error: new Error("The request took too long to respond.") });
+    chain.onResponse({ method: "eth_sendRawTransaction", error: refusal("nonce too low") });
+    throw refusal("nonce too low");
+  };
+  const noReceipt = () => {
+    chain.waitForTransactionReceipt.mockRejectedValue(new Error("Timed out"));
+    chain.getTransactionReceipt.mockReset().mockRejectedValue(new Error("not found"));
+  };
+  const noted = () => JSON.parse(localStorage.getItem("trade_executor_sent_batches") ?? "{}");
+  const run = async (...names: string[]) => {
+    const { toastifyBatchTxSessionKey } = await load();
+    const result = toastifyBatchTxSessionKey(EXECUTOR, names.map(batch), vi.fn());
+    await vi.advanceTimersByTimeAsync(600_000);
+    return result;
+  };
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  it.each([
+    ["the first", 0, [5]],
+    ["a later one", 1, [5, 6]],
+  ])("is signed once when a provider took it and the next says nonce too low: %s", async (_, before, nonces) => {
+    for (let i = 0; i < before; i++) chain.sendRawTransaction.mockResolvedValueOnce("0x");
+    chain.sendRawTransaction.mockImplementationOnce(takenAndRefused);
+    chain.fateOf.mockResolvedValue(landed);
+    const result = await run(...["mint", "trade"].slice(0, before + 1));
+    expect(signedNonces()).toEqual(nonces);
+    expect(result.status).toBe(true);
+    expect(noted()).toEqual({});
+  });
+
+  it("stops as not confirmed yet when that can't be told, and keeps the nonce and the hash", async () => {
+    chain.sendRawTransaction.mockImplementation(takenAndRefused);
+    noReceipt();
+    const result = await run("mint", "trade");
+    expect(signedNonces()).toEqual([5]);
+    expect(new Set(sentBytes()).size).toBe(1);
+    const [note] = Object.values(noted()) as Array<{ nonce: number; hash: string }>;
+    expect(note.nonce).toBe(5);
+    expect(result).toMatchObject({
+      status: false,
+      completedBatches: 0,
+      error: { message: "Sent, but not confirmed yet.", hash: note.hash },
+    });
+  });
+
+  it("stops the same way when every provider knows the nonce as used and none can say by what", async () => {
+    chain.sendRawTransaction.mockImplementation(async () => {
+      chain.onResponse({ method: "eth_sendRawTransaction", error: refusal("nonce too low") });
+      throw refusal("nonce too low");
+    });
+    noReceipt();
+    expect(await run("mint")).toMatchObject({ status: false, error: { message: "Sent, but not confirmed yet." } });
+    expect(signedNonces()).toEqual([5]);
+  });
+
+  it("is waited for when the receipt is late, without signing again", async () => {
+    chain.sendRawTransaction.mockImplementation(takenAndRefused);
+    noReceipt();
+    const start = Date.now();
+    chain.getTransactionReceipt.mockImplementation(async () => {
+      if (Date.now() - start < 60_000) throw new Error("not found");
+      return landed;
+    });
+    expect((await run("mint")).status).toBe(true);
+    expect(signedNonces()).toEqual([5]);
+  });
+
+  it("is noted before it is sent, so that a closed tab forgets nothing", async () => {
+    let atSend: unknown;
+    chain.sendRawTransaction.mockImplementationOnce(async () => {
+      atSend = noted();
+      return "0x";
+    });
+    await run("mint");
+    // With the block its simulation passed in as the key, so one in which the key was permitted
+    expect(atSend).toMatchObject({ [EXECUTOR]: { nonce: 5, permittedAt: 99 } });
+    expect(noted()).toEqual({});
+  });
+
+  it("gives way to another one when its nonce turns out taken while it is waited for", async () => {
+    noReceipt();
+    chain.fateOf.mockResolvedValueOnce("void");
+    chain.waitForTransactionReceipt.mockRejectedValueOnce(new Error("Timed out")).mockResolvedValue(landed);
+    expect((await run("mint")).status).toBe(true);
+    expect(signedNonces()).toEqual([5, 6]);
+  });
+
+  it("is a revert when that is what the chain says in the end", async () => {
+    chain.sendRawTransaction.mockRejectedValue(new Error("fetch failed"));
+    chain.fateOf.mockResolvedValue({ ...landed, status: "reverted" });
+    expect(await run("mint")).toMatchObject({
+      status: false,
+      error: { message: "The transaction reverted on chain." },
+    });
+    expect(noted()).toEqual({});
+  });
+
+  it("counts as sent when no provider answered, and not when every one said no", async () => {
+    chain.sendRawTransaction.mockImplementation(async () => {
+      chain.onResponse({ method: "eth_sendRawTransaction", error: refusal("transaction rejected") });
+      throw refusal("transaction rejected");
+    });
+    expect(await run("mint")).toMatchObject({ status: false, error: { message: "transaction rejected" } });
+    chain.sendRawTransaction.mockImplementation(async () => {
+      chain.onResponse({ method: "eth_sendRawTransaction", error: new Error("fetch failed") });
+      throw new Error("fetch failed");
+    });
+    expect(await run("mint")).toMatchObject({ status: false, error: { message: "Sent, but not confirmed yet." } });
   });
 });
 

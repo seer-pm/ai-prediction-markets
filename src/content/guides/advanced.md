@@ -139,6 +139,7 @@ What can stop a run:
 - **The batch was too large to fit in one transaction.**
 - **Prices moved while the trade was being submitted.**
 - **Quotes could not be fetched.** Close the error and open the dialog again.
+- **A transaction was sent, but not confirmed yet.** Start again after a few minutes: the run looks that transaction up before it sends anything, so the same trades are never made twice.
 
 ## Worked example
 
