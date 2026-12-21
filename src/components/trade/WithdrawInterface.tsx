@@ -4,6 +4,7 @@ import { collateral } from "@/utils/constants";
 import React from "react";
 import { Address, parseUnits } from "viem";
 import { AmountDialog } from "./AmountDialog";
+import { LimitOrdersNotice } from "./LimitOrdersNotice";
 
 interface WithdrawInterfaceProps {
   open: boolean;
@@ -32,6 +33,7 @@ export const WithdrawInterface: React.FC<WithdrawInterfaceProps> = ({
       title={`Withdraw ${collateral.symbol}`}
       description="Moves funds from the trade wallet back to your own wallet."
       unit={collateral.symbol}
+      intro={<LimitOrdersNotice what="withdrawn" />}
       submitLabel="Withdraw"
       errorTitle="Withdrawal failed"
       balance={balanceData}

@@ -942,6 +942,50 @@ body.sa-app-body[data-scroll-locked] {
   color: var(--text-3);
   text-wrap: pretty;
 }
+.dp-one-host {
+  display: grid;
+  /* A long name inside is cut short, and never stretches the card */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+.dp-orders {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+.dp-orders-title {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-2);
+}
+.dp-order {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+}
+.dp-order > * {
+  flex: none;
+}
+.dp-order > .dp-order-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.dp-order-what {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.dp-order-market {
+  overflow: hidden;
+  font-size: var(--fs-sm);
+  color: var(--text-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dp-one-note:empty {
+  display: none;
+}
 /* A long outcome name gives way; "Trade … on Seer" stays whole */
 .dp-trade-seer-name {
   flex: 0 1 auto;

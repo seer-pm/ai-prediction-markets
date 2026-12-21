@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import {
-  concat, createPublicClient, createWalletClient, encodeAbiParameters, encodePacked, getCreate2Address, http,
+  concat, createPublicClient, createWalletClient, decodeAbiParameters, encodeAbiParameters, encodePacked, getCreate2Address, http,
   keccak256, maxUint256, parseAbi, parseUnits,
 } from 'viem';
 import { optimism } from 'viem/chains';
@@ -15,7 +15,10 @@ export const SITE = 'https://deep.seer.pm';
 export const SUSDS = '0xb5B2dc7fd34C249F4be7fB1fCea07950784229e0';
 export const V3_ROUTER = '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45';
 export const V3_FACTORY = '0x1F98431c8aD98523631AE4a59f267346ea31F984';
-export const V4_ROUTER = '0x00000000000044a361ae3cac094c9d1b14eece97';
+/** Uniswap's Universal Router, which the app trades through */
+export const V4_ROUTER = '0x851116d9223fabed8e56c0e6b8ad0c31d98b3507';
+/** The one "someone else" trades through: another router, so a fault in the app's calls can't hide in both */
+const OTHER_V4_ROUTER = '0x00000000000044a361ae3cac094c9d1b14eece97';
 export const HOOK = '0x1f78e79c20d1e77526ac21e3651fabfc22035040';
 const POOL_MANAGER = '0x9a13f98cb987694c9f086b1f5eb990eea8264ec3';
 const POSITIONS = '0x3c3ea4b57a46241e54610e5f022e5c45859a1017';
@@ -30,18 +33,36 @@ export const abi = parseAbi([
   'function balanceOf(address) view returns (uint256)',
   'function allowance(address, address) view returns (uint256)',
   'function approve(address, uint256) returns (bool)',
+  'function transfer(address, uint256) returns (bool)',
   'function wrappedOutcome(uint256) view returns (address, bytes)',
   'function getPool(address, address, uint24) view returns (address)',
+  'function tickBitmap(int16) view returns (uint256)',
+  'function getOrderId(PoolKey key, int24 tickLower, bool zeroForOne) view returns (uint232)',
+  'function getOrderLiquidity(uint232 orderId, address owner) view returns (uint256)',
   'function slot0() view returns (uint160, int24, uint16, uint16, uint16, uint8, bool)',
   'function exactInputSingle(Swap) payable returns (uint256)',
   'function performCreate2(uint256, bytes, bytes32) returns (address)',
   'function batchExecute(Call[] calls) payable',
   'function swapExactTokensForTokens(uint256 amountIn, uint256 amountOutMin, bool zeroForOne, PoolKey poolKey, bytes hookData, address receiver, uint256 deadline) payable returns (int256)',
+  'function execute(bytes commands, bytes[] inputs, uint256 deadline) payable',
   'function splitPosition(address, address, uint256)',
   'function initialize(PoolKey, uint160) returns (int24)',
   'function modifyLiquidities(bytes, uint256) payable',
+  'function placeOrder(PoolKey key, int24 tick, bool zeroForOne, uint128 liquidity)',
+  'function cancelOrder(PoolKey key, int24 tickLower, bool zeroForOne, address to)',
+  'function withdraw(uint232 orderId, address to) returns (uint256, uint256)',
 ]);
 const permit2Abi = parseAbi(['function approve(address, address, uint160, uint48)']);
+
+const swapType = { type: 'tuple', components: [
+  { name: 'poolKey', type: 'tuple', components: ['address', 'address', 'uint24', 'int24', 'address'].map((type, i) => ({ type, name: `k${i}` })) },
+  { name: 'zeroForOne', type: 'bool' }, { name: 'amountIn', type: 'uint128' }, { name: 'amountOutMinimum', type: 'uint128' }, { name: 'hookData', type: 'bytes' },
+] };
+/** The least a Universal Router call accepts */
+export const minimumOf = ({ args: [, [input]] }) => {
+  const [, [swap]] = decodeAbiParameters([{ type: 'bytes' }, { type: 'bytes[]' }], input);
+  return decodeAbiParameters([swapType], swap)[0].amountOutMinimum;
+};
 
 export const shares = (n) => parseUnits(String(n), 18);
 export const same = (a, b) => a.toLowerCase() === b.toLowerCase();
@@ -108,6 +129,11 @@ export async function startChain(anvilPath, block) {
         tokenIn, tokenOut, fee: 100, recipient: account, amountIn, amountOutMinimum: 0n, sqrtPriceLimitX96: 0n,
       }]);
     },
+    /** Someone else's trade in the limit-order pool, which fills the orders its price passes */
+    tradeV4: async (account, key, tokenIn, amountIn) => {
+      await send(account, tokenIn, 'approve', [OTHER_V4_ROUTER, maxUint256]);
+      await send(account, OTHER_V4_ROUTER, 'swapExactTokensForTokens', [amountIn, 0n, same(tokenIn, key.currency0), key, '0x', account, 2n ** 40n]);
+    },
     /** Takes the pair's v3 pool out of the factory: getPool[token0][token1][100], at slot 5 */
     removeV3Pool: async (a, b) => {
       for (const [one, two] of [[a, b], [b, a]]) {
@@ -116,8 +142,37 @@ export async function startChain(anvilPath, block) {
       await rpcCall('evm_mine');
       assert.equal(BigInt(await read(V3_FACTORY, 'getPool', [a, b, 100])), 0n);
     },
+    /** Takes all liquidity out of the pair's v3 pool and leaves its price: liquidity at slot 4, the price steps in use at 6 */
+    emptyV3Pool: async (a, b) => {
+      const address = await read(V3_FACTORY, 'getPool', [a, b, 100]);
+      const words = Array.from({ length: 6934 }, (_, i) => i - 3467);
+      const used = await client.multicall({
+        allowFailure: false, batchSize: 2 ** 16,
+        contracts: words.map((word) => ({ address, abi, functionName: 'tickBitmap', args: [word] })),
+      });
+      const zero = `0x${'0'.repeat(64)}`;
+      const slots = words.filter((_, i) => used[i] > 0n)
+        .map((word) => keccak256(encodeAbiParameters([{ type: 'int16' }, { type: 'uint256' }], [word, 6n])));
+      for (const slot of [`0x${'4'.padStart(64, '0')}`, ...slots]) await rpcCall('anvil_setStorageAt', [address, slot, zero]);
+      await rpcCall('evm_mine');
+    },
+    /** The limit-order pool has no money at this price any more: pools[id].liquidity, at slot 6 + 3 */
+    drainV4Pool: async (key) => {
+      const id = keccak256(encodeAbiParameters(['address', 'address', 'uint24', 'int24', 'address'].map((type) => ({ type })), Object.values(key)));
+      const state = BigInt(keccak256(encodeAbiParameters([{ type: 'bytes32' }, { type: 'uint256' }], [id, 6n])));
+      await rpcCall('anvil_setStorageAt', [POOL_MANAGER, `0x${(state + 3n).toString(16).padStart(64, '0')}`, `0x${'0'.repeat(64)}`]);
+      await rpcCall('evm_mine');
+    },
+    /** What the app asks of the hook to find `owner`'s orders by their numbers, fetched before: the copy gets each value one by one */
+    fetchOrders: async (key, owner) => {
+      const asks = [
+        ...Array.from({ length: 1000 }, (_, i) => ['getOrderLiquidity', [BigInt(i + 1), owner]]),
+        ...[true, false].flatMap((zeroForOne) => Array.from({ length: 3072 }, (_, i) => ['getOrderId', [key, -92_160 + i * 60, zeroForOne]])),
+      ];
+      for (let i = 0; i < asks.length; i += 100) await Promise.all(asks.slice(i, i + 100).map(([name, args]) => read(HOOK, name, args)));
+    },
     /** Opens Seer's limit-order pool for the pair at `sqrtPriceX96` and puts liquidity around it */
-    openV4Pool: async (account, a, b, sqrtPriceX96, liquidity) => {
+    openV4Pool: async (account, a, b, sqrtPriceX96, liquidity, reach = 6000) => {
       const [currency0, currency1] = a.toLowerCase() < b.toLowerCase() ? [a, b] : [b, a];
       const key = { currency0, currency1, fee: 100, tickSpacing: 60, hooks: HOOK };
       await send(account, POOL_MANAGER, 'initialize', [key, sqrtPriceX96]);
@@ -130,7 +185,7 @@ export async function startChain(anvilPath, block) {
       const tick = Math.round(Math.log(price) / Math.log(1.0001) / 60) * 60;
       const mint = encodeAbiParameters(
         [keyType, ...['int24', 'int24', 'uint256', 'uint128', 'uint128', 'address', 'bytes'].map((type) => ({ type }))],
-        [{ k0: currency0, k1: currency1, k2: 100, k3: 60, k4: HOOK }, tick - 6000, tick + 6000, liquidity, 2n ** 127n, 2n ** 127n, account, '0x'],
+        [{ k0: currency0, k1: currency1, k2: 100, k3: 60, k4: HOOK }, tick - reach, tick + reach, liquidity, 2n ** 127n, 2n ** 127n, account, '0x'],
       );
       const settle = encodeAbiParameters([{ type: 'address' }, { type: 'address' }], [currency0, currency1]);
       // MINT_POSITION, SETTLE_PAIR
@@ -155,7 +210,7 @@ export async function openSite(browser, kit, chain, { view, user, dist = 'dist',
   // The site's own data is read from the live site, never written
   await context.route(`${SITE}/.netlify/functions/**`, (route) => (route.request().method() === 'GET' ? route.continue() : route.abort()));
   const ask = async (body) => (await fetch(chain.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })).json();
-  const net = { down: false, receipts: undefined };
+  const net = { down: false, receipts: undefined, search: undefined, hook: undefined, earlier: undefined };
   await context.route('**/*', async (route) => {
     const req = route.request();
     if (req.method() !== 'POST') return route.fallback();
@@ -165,6 +220,15 @@ export async function openSite(browser, kit, chain, { view, user, dist = 'dist',
     if (calls[0]?.jsonrpc !== '2.0') return route.fallback();
     if (net.down) return route.abort();
     if ([1, 8453].includes(kit.chainFromUrl(req.url()))) return route.fallback();
+    // As a provider that refuses the search for a wallet's orders, or every read of the limit-order contract
+    const text = JSON.stringify(body).toLowerCase();
+    const asksHook = calls.some((call) => call.method === 'eth_call') && text.includes(HOOK.slice(2));
+    // As one that takes the question and never answers: those reads, or every one of an earlier block
+    const asksEarlier = calls.some((call) => call.method === 'eth_call' && /^0x/.test(call.params[1]));
+    if ((net.hook === 'silent' && asksHook) || (net.earlier === 'silent' && asksEarlier)) return;
+    if ((net.search === 'refused' && calls[0].method === 'eth_getLogs') || (net.hook === 'down' && asksHook)) {
+      return route.fulfill({ json: calls.map(({ id }) => ({ jsonrpc: '2.0', id, error: { code: -32614, message: 'eth_getLogs is limited to a 10,000 range' } })) });
+    }
     try {
       const answer = await ask(body);
       if (net.receipts === 'hidden') {

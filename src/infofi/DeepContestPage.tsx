@@ -14,10 +14,11 @@ import ErrorBoundary from "@/components/ErrorBoundary";
 import { ContestProvider } from "@/components/contest/ContestContext";
 import type { HoldingsState, MineRows } from "@/components/contest/contestMine";
 import { ReadinessRail } from "@/components/ReadinessRail";
+import { LimitOrders } from "@/components/trade/LimitOrders";
 import { OutcomeTrade, type PickedOutcome } from "@/components/trade/OutcomeTrade";
 import { collateral, SEER_MARKETS_URL } from "@/utils/constants";
 import { useWalletStore } from "@/stores/walletStore";
-import { seerMarketUrl } from "@/utils/seerLinks";
+import { areOwnMarkets, seerMarketUrl } from "@/utils/seerLinks";
 import {
   closeSheetIn,
   dataVersion,
@@ -84,6 +85,7 @@ export function DeepContestPage({
     return el;
   });
   const [picked, setPicked] = useState<PickedOutcome>();
+  const [rows, setRows] = useState<PickedOutcome[]>([]);
   // Beside the "traded" figure: the contest panel's volume refresh
   const [refreshHost] = useState(() => {
     const el = document.createElement("span");
@@ -196,6 +198,7 @@ export function DeepContestPage({
         seer.replaceChildren(finished ? "Open" : "Trade", what, "on Seer ↗");
       };
       label(o?.outcome);
+      setRows((model?.outcomes ?? []).flatMap(({ name, on, seer }) => (seer ? [{ name: on ?? name, seer }] : [])));
       card.appendChild(seer);
       target.appendChild(card);
       return {
@@ -460,7 +463,15 @@ export function DeepContestPage({
       )}
       {/* The three steps before a first trade, in the trade card; nothing once you are through or once it ended */}
       {!finished && createPortal(<ReadinessRail variant="card" />, setupHost)}
-      {!finished && active && picked && createPortal(<OutcomeTrade picked={picked} />, oneHost)}
+      {active &&
+        createPortal(
+          <>
+            {!finished && picked && areOwnMarkets(rows) && <OutcomeTrade picked={picked} />}
+            {/* Without figures too: an order has to be found, and cancelled, whatever the page can show */}
+            {(shown || error) && <LimitOrders rows={rows} />}
+          </>,
+          oneHost,
+        )}
     </>
   );
 }

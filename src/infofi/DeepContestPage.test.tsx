@@ -23,6 +23,7 @@ const env = vi.hoisted(() => ({ data: null as unknown, error: null as Error | nu
 vi.mock("./useDeepEnv", () => ({ useDeepEnvData: () => env }));
 vi.mock("@/components/ReadinessRail", () => ({ ReadinessRail: () => null }));
 vi.mock("@/components/trade/OutcomeTrade", () => ({ OutcomeTrade: () => null }));
+vi.mock("@/components/trade/LimitOrders", () => ({ LimitOrders: ({ rows }: { rows: object[] }) => <i data-orders={rows.length} /> }));
 
 import { DeepContestPage } from "./DeepContestPage";
 
@@ -75,6 +76,24 @@ describe("DeepContestPage run controls", () => {
     const { container } = page();
     await waitFor(() => expect(upload(container)).toBeTruthy());
     expect(container.querySelector("#dp-notice")?.textContent).toMatch(/could not be drawn/);
+  });
+});
+
+describe("DeepContestPage limit orders", () => {
+  const listed = (c: HTMLElement) => c.querySelector(".dp-one-host [data-orders]")?.getAttribute("data-orders");
+
+  it("are looked up with the page's rows, and without any when its figures do not load", async () => {
+    const { container, unmount } = page();
+    await waitFor(() => expect(upload(container)).toBeTruthy());
+    expect(listed(container), "nothing while it loads").toBeUndefined();
+    unmount();
+    env.error = new Error("no answer");
+    const failed = page();
+    await waitFor(() => expect(listed(failed.container)).toBe("0"));
+    failed.unmount();
+    [env.data, env.error] = [live(), null];
+    const { container: drawn } = page();
+    await waitFor(() => expect(Number(listed(drawn))).toBeGreaterThan(0));
   });
 });
 
