@@ -50,8 +50,8 @@ for (const view of VIEWS) {
         keccak256(encodePacked(['string', 'address'], ['TradeExecutorV1', user]))]);
       browser = await chromium.launch({ headless: true });
 
-      const step = (name, body, { path = '/contests/zcash-q4', seed = {} } = {}) =>
-        t.test(name, { skip: !!ONLY && !name.includes(ONLY) }, async () => {
+      const step = (name, body, { path = '/contests/zcash-q4', seed = {}, isConnected = true } = {}) =>
+        t.test(name, { skip: !!ONLY && !new RegExp(ONLY, 'i').test(name) }, async () => {
           const ui = await openSite(browser, kit, chain, {
             view, user, dist: DIST, shots: SHOTS,
             nameOf: ({ data }) => (!data || data === '0x' ? 'top-up' : 'permission'),
@@ -65,7 +65,7 @@ for (const view of VIEWS) {
           ui.steps.fees = { maxPriorityFeePerGas: '0xf4240', maxFeePerGas: `0x${(baseFeePerGas * 2n + 1_000_000n).toString(16)}` };
           try {
             await page.goto(`${SITE}/contests/zcash-q4`, { waitUntil: 'domcontentloaded' });
-            await ui.connect();
+            if (isConnected) await ui.connect();
             // Closes the phone's menu; the wallet connects again by itself
             await page.goto(`${SITE}${path}`, { waitUntil: 'domcontentloaded' });
             await body(ui, page);
@@ -135,6 +135,7 @@ for (const view of VIEWS) {
         // One repository can't be traded on its own there: its prices and holdings, and the way to trade
         await openCard(page);
         await card(page).getByText(/This contest is traded for many repositories at once/).waitFor();
+        await card(page).getByText('You hold 0.00').nth(1).waitFor();
         assert.match(await card(page).innerText(), /More original\s*[\d.]+%\s*You hold 0\.00\s*Less original/);
         assert.equal(await card(page).locator('.dp-one-form').count(), 0);
         await card(page).getByRole('button', { name: 'Withdraw' }).waitFor();
@@ -184,6 +185,24 @@ for (const view of VIEWS) {
         await card(page).getByRole('button', { name: /^Buy (yes|no)$/i }).waitFor();
         await ui.shot('old-wallet-left');
       }, { seed: onOld });
+
+      await step('without a wallet a file is loaded and checked, and the wallet is connected from the same window', async (ui, page) => {
+        await csvButton(page).click();
+        await csvWindow(page).locator('input[type=file]').setInputFiles({ name: 'mine.csv', mimeType: 'text/csv', buffer: Buffer.from(`${csv}\n"${zcash.at(-1)[0]}",\n`) });
+        await csvWindow(page).getByText('4 predictions read of 55 proposals').waitFor();
+        await csvWindow(page).getByText('1 row skipped: no probability in it').waitFor();
+        await ui.shot('no-wallet-file');
+        await csvWindow(page).getByRole('button', { name: 'Continue' }).click();
+        assert.equal(await execute(page).count(), 0);
+        await csvWindow(page).getByRole('definition').filter({ hasText: /^4$/ }).first().waitFor({ timeout: 60_000 }); // the four markets
+        await ui.shot('no-wallet-trade');
+        const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+        assert.equal(wide, false, 'nothing sticks out sideways');
+        await csvWindow(page).getByRole('button', { name: 'Connect wallet' }).click();
+        await page.locator('w3m-modal').getByText('Pretend Wallet').first().click();
+        await execute(page).waitFor();
+        assert.match(await csvWindow(page).innerText(), /mine\.csv\s*4 predictions loaded/);
+      }, { isConnected: false });
 
       await step('with no live figures at all, a file can still be loaded and the card has its wallet part', async (ui, page) => {
         await ui.context.route(`${SITE}/.netlify/functions/**`, (route) => route.abort());
