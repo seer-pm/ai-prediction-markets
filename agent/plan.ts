@@ -28,6 +28,7 @@ import {
   quoterAt,
   readPools,
   tradeWalletOf,
+  unsoldLine,
   type Block,
   type Chain,
   type Holdings,
@@ -123,8 +124,15 @@ export const PLAN_LIFETIME_SECONDS = 15 * 60;
 export const GAS = { base: 60_000n, create: 1_000_000n, transfer: 90_000n, eth: 40_000n, mint: 620_000n, merge: 420_000n, swap: 230_000n, redeem: 330_000n };
 /** A splitter's calls, by its number of tokens: each is moved, and made or taken in. */
 const perToken = { mint: 175_000n, join: 165_000n, redeem: 90_000n };
+/**
+ * The same as measured, without that room: a swap by its own quote and what is around it (approvals,
+ * router), and a set of three tokens. A swap that crosses much of its pool takes more than `GAS.swap`.
+ */
+const REAL_GAS = { aroundSwap: 50_000n, mint: 350_000n };
 /** Markets are packed up to this, well under the chain's cap for one transaction. */
 const GAS_PER_TX = 11_000_000n;
+/** The gas of each planned swap by its own quote. Not in the plan file: `run` asks the node for the step's. */
+const swapGas = new WeakMap<Leg, bigint>();
 
 /** A whole run usually costs well under a tenth of this. */
 const HIGH_FEE = 10n ** 15n;
@@ -139,6 +147,7 @@ const SIDES: Record<Side, number> = { YES: YES_INDEX, NO: NO_INDEX, DOWN: 0, UP:
 export const tokenIndex = (side: Side) => SIDES[side];
 export const sidesOf = (level: Market["level"]): [Side, Side] => (level === "repository" ? ["DOWN", "UP"] : ["YES", "NO"]);
 export const sum = (values: bigint[]) => values.reduce((a, b) => a + b, 0n);
+const max = (a: bigint, b: bigint) => (a > b ? a : b);
 
 /** The most money a market's legs have outstanding at any point, with every sale at its minimum. */
 export function needOf({ legs }: PlannedMarket): bigint {
@@ -185,6 +194,9 @@ export function holdingsAfter(holdings: Holdings, markets: PlannedMarket[], cont
   }
   return held;
 }
+
+/** Whether a trade leaves a pool's price above 1, more than any of its tokens can pay. */
+export const goesAboveOne = (markets: PlannedMarket[]) => markets.some(({ legs }) => legs.some((leg) => leg.do === "swap" && Math.max(leg.priceBefore, leg.priceAfter) > 1));
 
 /** What swaps give up against the price before them, in pool fees and the price they move, and how much they trade. */
 export function tradingCost(markets: PlannedMarket[]) {
@@ -337,7 +349,32 @@ export interface Phase {
   title: (markets: PlannedMarket[]) => string;
 }
 type More = Pick<Plan, "slippageBps" | "leftOut" | "notes"> &
-  Partial<Pick<Plan, "limit" | "used" | "predictions" | "back" | "stays" | "roundTrip" | "leaves">> & { maxFee?: bigint; before?: Omit<Step, "tx">[] };
+  Partial<Pick<Plan, "limit" | "used" | "predictions" | "back" | "stays" | "leaves">> & {
+    maxFee?: bigint;
+    before?: Omit<Step, "tx">[];
+    /** Works out the plan's `roundTrip`. */
+    roundTrip?: () => Promise<string | undefined>;
+  };
+
+/** The figure for selling again asks the most of a node, and no trade needs it: a plan doesn't wait for it past this. */
+const FIGURE_BY_MS = 18_000;
+let isLeftOpen = false;
+/** Whether reads for a figure that nobody waits for any more are still going on. */
+export const leftOpen = () => isLeftOpen;
+
+/** What `work` gives, or undefined if this command has taken too long by then. */
+async function inTime<T>(work: () => Promise<T>): Promise<T | undefined> {
+  const left = FIGURE_BY_MS - performance.now(); // counted from the start of the command
+  if (left <= 0) return undefined;
+  let timer: ReturnType<typeof setTimeout>;
+  const late = new Promise<undefined>((resolve) => {
+    timer = setTimeout(() => {
+      isLeftOpen = true;
+      resolve(undefined);
+    }, left);
+  });
+  return Promise.race([work().finally(() => clearTimeout(timer)), late]);
+}
 
 /** Groups markets into transactions, phase after phase, and adds the steps that have to come first. */
 export async function finish(at: Situation, kind: PlanKind, phases: Phase[], more: More): Promise<Plan> {
@@ -348,7 +385,11 @@ export async function finish(at: Situation, kind: PlanKind, phases: Phase[], mor
       : leg.do === "redeem" && tokens > 3n
         ? GAS.redeem + BigInt(leg.indexes.length) * perToken.redeem
         : GAS[leg.do as Exclude<Leg["do"], "join">];
-  const gasOf = (market: PlannedMarket) => sum(market.legs.map((leg) => gasOfLeg(leg, BigInt(market.tokens.length))));
+  const gasOf = ({ legs, tokens }: PlannedMarket) => {
+    const usual = legs.map((leg) => gasOfLeg(leg, BigInt(tokens.length)));
+    const real = legs.map((leg, i) => (leg.do === "swap" ? (swapGas.get(leg) ?? 0n) + REAL_GAS.aroundSwap : leg.do === "mint" && tokens.length === 3 ? REAL_GAS.mint : usual[i]));
+    return max(sum(usual), sum(real));
+  };
   const grouped = phases.flatMap(({ markets: planned, title }) => {
     const groups: PlannedMarket[][] = [];
     let gas = 0n;
@@ -378,6 +419,7 @@ export async function finish(at: Situation, kind: PlanKind, phases: Phase[], mor
   // Three times, but never so little that a rise of a few cents stops a run half-way
   const usual = expectedFee * 3n > LEAST_FEE_CAP ? expectedFee * 3n : LEAST_FEE_CAP;
   if (expectedFee > HIGH_FEE) more.notes.push(`Network fees are unusually high right now: this would pay about ${formatUnits(expectedFee, 18).slice(0, 8)} ETH, and a run normally costs less than 0.0001. Waiting an hour often helps.`);
+  const roundTrip = more.roundTrip && (await inTime(more.roundTrip));
   const plan: Omit<Plan, "id"> = {
     format: 1,
     kind,
@@ -400,7 +442,7 @@ export async function finish(at: Situation, kind: PlanKind, phases: Phase[], mor
     notes: more.notes,
     back: more.back,
     stays: more.stays,
-    roundTrip: more.roundTrip,
+    roundTrip,
     leaves: more.leaves,
   };
   const tidy = JSON.parse(JSON.stringify(plan)) as Omit<Plan, "id">;
@@ -456,7 +498,8 @@ export function afterSales(quote: ZcashLegQuoter, sold: UniswapQuoteTradeResult[
     const amountIn = parseUnits(amount, 18);
     const both = await quote(formatUnits(amountIn + BigInt(before.sellAmount), 18), outcome, collateral, action, ownPrice);
     const rest = { ...both, value: both.value - before.value, sellAmount: String(amountIn) };
-    quoteDetails.set(rest, { priceBefore: quoteDetails.get(before)!.priceAfter, priceAfter: quoteDetails.get(both)!.priceAfter });
+    const { priceAfter, gas } = quoteDetails.get(both)!;
+    quoteDetails.set(rest, { priceBefore: quoteDetails.get(before)!.priceAfter, priceAfter, gas });
     return rest;
   };
 }
@@ -504,7 +547,7 @@ export function quoterAfter(at: Situation, pools: Pools, markets: PlannedMarket[
     const value = here !== undefined && (there === undefined || here > there) ? here : there;
     if (value === undefined) return today(amount, outcome, money, action);
     const result: UniswapQuoteTradeResult = { value, decimals: 18, buyToken: money.address, sellToken: outcome.address, sellAmount: String(amountIn), swapType: "sell", fee: contest.poolFee };
-    quoteDetails.set(result, { priceBefore: 0, priceAfter: 0 });
+    quoteDetails.set(result, { priceBefore: 0, priceAfter: 0, gas: 0n });
     return result;
   };
 }
@@ -550,7 +593,10 @@ export function protect(legs: Leg[], probability: number): Leg[] {
   return legs.map((leg) => {
     if (leg.do !== "swap") return leg;
     const floor = ownMinimum(leg, probability);
-    return floor > BigInt(leg.minOut) && floor <= BigInt(leg.out) ? { ...leg, minOut: String(floor) } : leg;
+    if (floor <= BigInt(leg.minOut) || floor > BigInt(leg.out)) return leg;
+    const raised = { ...leg, minOut: String(floor) };
+    swapGas.set(raised, swapGas.get(leg) ?? 0n);
+    return raised;
   });
 }
 
@@ -567,7 +613,8 @@ export function swapLegs(quotes: UniswapQuoteTradeResult[], market: Market, avai
       if (amountIn > there) throw new Stop(`The plan would sell more ${side} of ${clean(market.project)} than there is. Nothing was planned.`);
       available[side] = there - amountIn;
     }
-    return {
+    const { priceBefore, priceAfter, gas } = quoteDetails.get(quote)!;
+    const leg: Leg = {
       do: "swap",
       action: quote.swapType,
       side,
@@ -575,8 +622,11 @@ export function swapLegs(quotes: UniswapQuoteTradeResult[], market: Market, avai
       out: String(quote.value),
       minOut: String(keepSlippage(quote.value, bps)),
       fee: quote.fee,
-      ...quoteDetails.get(quote)!,
+      priceBefore,
+      priceAfter,
     };
+    swapGas.set(leg, gas);
+    return leg;
   });
 }
 
@@ -682,12 +732,15 @@ export async function planTrade(
     const sale = await saleOf(state, chosen, rowsFrom(state, chosen, pools, {}), quoter, given.slippageBps);
     return sale.failed.every(({ error }) => isNoPool(error)) ? -sum(sale.planned.map(costOf)) : undefined;
   };
-  const [now, then] = await Promise.all([
-    brings(at, quoterAt(at.chain, at.contest, pools, at.block)),
-    brings({ ...at, holdings: holdingsAfter(at.holdings, trades.planned, at.contest) }, quoterAfter(at, pools, trades.planned)),
-  ]);
+  const roundTrip = async () => {
+    const [now, then] = await Promise.all([
+      brings(at, quoterAt(at.chain, at.contest, pools, at.block)),
+      brings({ ...at, holdings: holdingsAfter(at.holdings, trades.planned, at.contest) }, quoterAfter(at, pools, trades.planned)),
+    ]);
+    return lostBy(sum(trades.planned.map(costOf)), now, then);
+  };
   return finish(at, "trade", [phase("Trade", trades.planned)], {
-    roundTrip: lostBy(sum(trades.planned.map(costOf)), now, then),
+    roundTrip,
     before: moneySteps(at, need),
     limit: String(given.limit),
     used: String(given.used),
@@ -732,7 +785,7 @@ export async function planSell(at: Situation, given: { only?: Market[]; slippage
   if (!chosen.length) throw new Nothing(resolved ?? "Those markets are resolved, and what is left there pays nothing. There is nothing to sell.");
   const { rows, pools } = await rowsOf({ ...at, markets: chosen }, {});
   const { merges, planned, failed } = await saleOf(at, chosen, rows, quoterAt(at.chain, at.contest, pools, at.block), given.slippageBps);
-  const leftOut = [...new Set(failed.map(({ row }) => `${row.project}: no pool takes what you hold`))];
+  const leftOut = [...new Set(failed.map(({ row, error }) => unsoldLine(row.project, error)))];
   if (!planned.length) {
     if (leftOut.length) throw new Stop(`Nothing can be sold now.\n  - ${leftOut.map((l) => clean(l)).join("\n  - ")}`);
     throw new Nothing(

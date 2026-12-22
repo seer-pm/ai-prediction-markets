@@ -112,9 +112,28 @@ for (const contest of ['zcash-q4', 'round3']) {
     await chain.rpc('evm_mine');
     const { file, out, plan } = await buy(20);
     assert.ok(asked >= allowed, 'something was refused');
-    assert.match(out, /Selling again: what that would cost can't be said now, because a price could not be read\. A new plan in a minute may say it\./);
+    assert.match(out, /Selling again: what that would cost can't be said now, because not every price could be read in time\. A new plan in a minute may say it\./);
     assert.doesNotMatch(out, /Take care: |NaN|undefined/);
     assert.equal(plan.roundTrip, undefined);
+    assert.deepEqual(plan.steps.map((step) => step.tx), good.plan.steps.map((step) => step.tx));
+    relay.reset();
+    ok(await me.run(file, 20));
+  });
+
+  test(`${contest}: a node that never answers the last questions: the plan comes all the same, without that figure`, opts, async () => {
+    await numbers((i) => (i === 3 ? 0.9 : undefined));
+    let [asked, allowed] = [0, Infinity];
+    relay.on.eth_call = async (params, forward) => (!/c6a5026a/.test(JSON.stringify(params)) || ++asked < allowed ? forward() : new Promise(() => {}));
+    const good = await buy(20);
+    [asked, allowed] = [0, asked];
+    await chain.rpc('evm_mine');
+    const start = Date.now();
+    const { file, out, plan } = await buy(20);
+    const seconds = (Date.now() - start) / 1000;
+    assert.ok(asked >= allowed, 'something was never answered');
+    assert.ok(seconds < 25, `it took ${seconds} s`);
+    assert.match(out, /Selling again: what that would cost can't be said now, because not every price could be read in time\./);
+    assert.match(out, /To carry it out, after the person said yes:/);
     assert.deepEqual(plan.steps.map((step) => step.tx), good.plan.steps.map((step) => step.tx));
     relay.reset();
     ok(await me.run(file, 20));

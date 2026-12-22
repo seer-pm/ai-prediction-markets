@@ -70,6 +70,8 @@ const FEE_TIERS = [
 export interface Chain {
   info: AgentChain;
   client: PublicClient;
+  /** The same node, asked for fewer things at once: a quote takes far more gas than any other read. */
+  quoter: PublicClient;
   rpc: string;
   /** The time in the node's last HTTP answer, in seconds. Undefined: it gave none. */
   servedAt: () => number | undefined;
@@ -86,7 +88,7 @@ export async function connect(chainId: number, rpcUrl: string | undefined, patie
     for (const part of rpcUrl.split(/[/?&=#:@]+/)) if (part.length >= 16) hide(part);
   }
   let served: number | undefined;
-  const client = createPublicClient({
+  const open = (batchSize: number) => createPublicClient({
     chain: viemChain(info),
     // Nothing the node answers may send this script to another address: no redirects, and no "ask
     // there instead" (EIP-3668), which viem follows unless told not to
@@ -100,13 +102,15 @@ export async function connect(chainId: number, rpcUrl: string | undefined, patie
       },
     }),
     ccipRead: false,
-    batch: { multicall: { batchSize: 4_096, wait: 10 } },
+    batch: { multicall: { batchSize, wait: 10 } },
   }) as PublicClient;
+  const client = open(4_096);
+  const quoter = open(1_024);
   const actual = await ask(`connect to ${info.name}`, () => client.getChainId());
   if (actual !== chainId) {
     throw new Stop(`Wrong chain: the contest is on ${info.name} (${chainId}), but the RPC address answers for chain ${actual}.`);
   }
-  return { info, client, rpc, servedAt: () => served };
+  return { info, client, quoter, rpc, servedAt: () => served };
 }
 
 /** One address often has several nodes behind it, and one of them may not have the block another just named. */
@@ -140,9 +144,12 @@ export interface Block {
 export const latestBlock = (chain: Chain): Promise<Block> =>
   ask("latest block", () => chain.client.getBlock({ blockTag: "latest" }));
 
-/** Whether this is what became of that very transaction. A node can mix up its answers, or leave a part out. */
+/** Whether this is what became of that very transaction. A node can mix up its answers, or leave a part out: the end, or the fee. */
 export const isReceiptOf = (receipt: Partial<TransactionReceipt>, hash: Hex) =>
-  receipt.transactionHash?.toLowerCase() === hash.toLowerCase() && (receipt.status === "success" || receipt.status === "reverted");
+  receipt.transactionHash?.toLowerCase() === hash.toLowerCase() &&
+  (receipt.status === "success" || receipt.status === "reverted") &&
+  typeof receipt.gasUsed === "bigint" &&
+  typeof receipt.effectiveGasPrice === "bigint";
 
 /** What a transaction pays per unit of gas now: the plan's estimate and the run both go by this. */
 export const feesNow = (chain: Chain) =>
@@ -363,6 +370,7 @@ interface Pool {
   fee: number;
   spacing: number;
   token: Address;
+  collateral: Address;
   liquidity: bigint;
   tick: number;
 }
@@ -372,13 +380,91 @@ interface Pool {
  * tokens can not get in. `site` is each pool as the website's maths takes it.
  */
 export interface Pools {
-  /** Pools with money in them, per lowercase token: the contest's own first. */
+  /**
+   * Pools that can trade, per lowercase token: the contest's own first. That one may have no money at
+   * its price, when a trade went to the end of it: it still trades the other way.
+   */
   open: Record<string, Pool[]>;
   /** The contest's own pool of a token, with its ticks between the price and every target given. */
   site: Record<string, { pool: PoolInfo; price: number } | undefined>;
 }
 
 const tickOf = (price: number) => Math.log(price) / Math.log(1.0001);
+
+/** Prices no pool here gets to while it has money. A swap that is larger than its pool ends there. */
+const FARTHEST = 1e9;
+const sqrtX96 = (price: number) => BigInt(Math.floor(Math.sqrt(price) * 2 ** 48)) * 2n ** 48n;
+/** The tick a pool with this price is in. */
+const tickAt = (sqrtPrice: bigint) => {
+  let tick = Math.round(tickOf((Number(sqrtPrice) / 2 ** 96) ** 2)) + 2;
+  while (BigInt(TickMath.getSqrtRatioAtTick(tick).toString()) > sqrtPrice) tick--;
+  return tick;
+};
+
+/** The pool itself said no. Anything else is the network: it must not pass for "no price here". */
+const isRefused = (error: unknown) => error instanceof BaseError && !!error.walk((e) => e instanceof ContractFunctionRevertedError);
+
+/**
+ * The quoter's answer to one exact swap in one pool: what comes out, the price after it, and the gas it
+ * takes. Quotes go out several in one call and share its gas. Where that ran out, a quote looks as if
+ * the pool had refused it, so a refusal only counts once it was asked alone, with all a transaction may have.
+ */
+const askQuoter = async (chain: Chain, block: Block, swap: { tokenIn: Address; tokenOut: Address; amountIn: bigint; fee: number; sqrtPriceLimitX96: bigint }) => {
+  const read = (own: { gas?: bigint }) =>
+    chain.quoter.readContract({
+      ...own,
+      address: chain.info.uniswapQuoter,
+      abi: QuoterV2Abi,
+      functionName: "quoteExactInputSingle",
+      args: [swap],
+      blockNumber: block.number,
+    } as never) as Promise<readonly [bigint, bigint, number, bigint]>;
+  const [out, sqrtAfter, , gas] = await read({}).catch((error) => {
+    if (isRefused(error) || (error instanceof BaseError && /out of gas|gas limit|gas cap/i.test(`${error.details ?? ""} ${error.message}`))) return read({ gas: chain.info.maxTxGas });
+    throw error;
+  });
+  return { out, sqrtAfter, gas };
+};
+
+/** Enough to see whether a pool still trades, and too little to move its price. */
+const PROBE = 10n ** 15n;
+
+/**
+ * A pool without money at its price: was it used up, or was there never any in it? A pool that a trade
+ * took to its end still trades the other way. It is given back as it stands at that end, however far
+ * its price ran on, because that is where the next trade starts. Undefined if nothing trades there.
+ */
+async function atItsEnd(chain: Chain, pool: Pool, block: Block): Promise<Pool | undefined> {
+  const { token, collateral } = pool;
+  const at = { address: pool.address, abi: poolAbi, blockNumber: block.number } as const;
+  const inside = await Promise.all(
+    [collateral, token].map((address) => chain.client.readContract({ address, abi: erc20, functionName: "balanceOf", args: [pool.address], blockNumber: block.number })),
+  );
+  const isFirst = token.toLowerCase() < collateral.toLowerCase();
+  // With money in it, the pool can buy the token; with tokens in it, it can sell them
+  for (const [i, action] of (["sell", "buy"] as const).entries()) {
+    if (inside[i] < PROBE) continue;
+    const [tokenIn, tokenOut] = action === "sell" ? [token, collateral] : [collateral, token];
+    const isRising = (action === "buy") === isFirst;
+    const quote = await askQuoter(chain, block, { tokenIn, tokenOut, amountIn: PROBE, fee: pool.fee, sqrtPriceLimitX96: sqrtX96(isRising ? FARTHEST : 1 / FARTHEST) }).catch((error) => {
+      if (isRefused(error)) return undefined;
+      throw error;
+    });
+    if (!quote?.out) continue;
+    // The trade starts at the first tick with money, which lies between there and the pool's price
+    const reached = tickAt(quote.sqrtAfter);
+    const step = isRising ? -1 : 1;
+    const wordOf = (tick: number) => Math.floor(tick / pool.spacing) >> 8;
+    for (let word = wordOf(reached); (wordOf(pool.tick) - word) * step >= 0; word += step) {
+      const map = await chain.client.readContract({ ...at, functionName: "tickBitmap", args: [word] });
+      const ticks = Array.from({ length: 256 }, (_, bit) => bit).filter((bit) => (map >> BigInt(bit)) & 1n).map((bit) => (word * 256 + bit) * pool.spacing);
+      const end = isRising ? ticks.filter((tick) => tick <= reached).pop() : ticks.find((tick) => tick >= reached);
+      if (end !== undefined) return { ...pool, tick: end + step };
+    }
+    return pool;
+  }
+  return undefined;
+}
 
 /** Every pool there is for each token, before any target is known. */
 async function readOpenPools(chain: Chain, contest: AgentContest, tokens: { token: Address; collateral: Address }[], block: Block) {
@@ -402,12 +488,14 @@ async function readOpenPools(chain: Chain, contest: AgentContest, tokens: { toke
           chain.client.readContract({ ...read, functionName: "slot0" }),
           chain.client.readContract({ ...read, functionName: "liquidity" }),
         ]);
-        return { ...pool, liquidity, tick: slot0[1] };
+        const state: Pool = { ...pool, liquidity, tick: slot0[1] };
+        // Somebody else's pool without money is no loss: it is only taken where it pays more
+        return liquidity > 0n ? state : pool.fee === contest.poolFee ? atItsEnd(chain, state, block) : undefined;
       }),
     ),
   );
   const open: Record<string, Pool[]> = {};
-  for (const pool of states) if (pool.liquidity > 0n) (open[pool.token] ??= []).push(pool);
+  for (const pool of states) if (pool) (open[pool.token] ??= []).push(pool);
   const own = (pool: Pool) => Number(pool.fee === contest.poolFee);
   for (const pools of Object.values(open)) pools.sort((a, b) => own(b) - own(a));
   return open;
@@ -493,11 +581,15 @@ export async function readPools(
 export interface QuoteDetail {
   priceBefore: number;
   priceAfter: number;
+  /** What the swap itself takes: more, the more of its pool it crosses. */
+  gas: bigint;
 }
 export const quoteDetails = new WeakMap<UniswapQuoteTradeResult, QuoteDetail>();
 
 /** Not a node that failed: there is no pool, or none with enough in it. */
 const NO_POOL = "No pool can take this amount";
+/** Why a holding is left out of a sale, for the person. */
+export const unsoldLine = (name: string, error: unknown) => `${name}: ${isNoPool(error) ? "no pool takes what you hold" : "its price could not be read after several tries"}`;
 export const isNoPool = (error: unknown) => error instanceof Error && error.message === NO_POOL;
 
 /**
@@ -506,33 +598,37 @@ export const isNoPool = (error: unknown) => error instanceof Error && error.mess
  * the person's number for this outcome, a trade that goes past it (`numberLimit`) throws.
  */
 export function quoterAt(chain: Chain, contest: AgentContest, pools: Pools, block: Block, fee?: number): ZcashLegQuoter {
+  // At one block a pool gives the same answer every time, also when it says no: only a failed read is asked again
+  const known = new Map<string, ReturnType<typeof askQuoter>>();
+  const askOnce = (swap: Parameters<typeof askQuoter>[2]) => {
+    const key = Object.values(swap).join();
+    const answer = known.get(key) ?? askQuoter(chain, block, swap);
+    known.set(key, answer);
+    answer.catch((error) => isRefused(error) || known.delete(key));
+    return answer;
+  };
   return async (amount, outcomeToken, collateralToken, action, ownPrice) => {
     const collateral = collateralToken.address.toLowerCase();
     const token = outcomeToken.address.toLowerCase() as Address;
     const amountIn = parseUnits(amount, contest.collateral.decimals);
     const [tokenIn, tokenOut] = action === "buy" ? [collateralToken.address, token] : [token, collateralToken.address];
     const limit = ownPrice === undefined ? undefined : numberLimit(action, ownPrice, token < collateral);
+    // A swap larger than its pool would walk on through thousands of empty prices, which a node may refuse
+    const end = sqrtX96((action === "buy") === (token < collateral) ? FARTHEST : 1 / FARTHEST);
     let isPast = false;
     const open = (pools.open[token] ?? []).filter((pool) => fee === undefined || pool.fee === fee);
     const quotes = await Promise.all(
       open.map(async (pool) => {
-        const price = (sqrtPriceLimitX96: bigint) =>
-          chain.client.readContract({
-            address: chain.info.uniswapQuoter,
-            abi: QuoterV2Abi,
-            functionName: "quoteExactInputSingle",
-            args: [{ tokenIn, tokenOut, amountIn, fee: pool.fee, sqrtPriceLimitX96 }],
-            blockNumber: block.number,
-          } as never) as Promise<readonly [bigint, bigint, number, bigint]>;
+        const price = (sqrtPriceLimitX96: bigint) => askOnce({ tokenIn, tokenOut, amountIn, fee: pool.fee, sqrtPriceLimitX96 });
         let isAtLimit = false;
         try {
-          let [out, sqrtAfter] = await price(0n);
+          let { out, sqrtAfter, gas } = await price(end);
           if (limit?.isPast(sqrtAfter)) {
             // A pool's price runs on once its money is used up. What counts is whether anything is
             // traded past the limit. A pool that is past it already refuses, below.
             isAtLimit = true;
             const all = out;
-            [out, sqrtAfter] = await price(limit.sqrtPriceX96);
+            ({ out, sqrtAfter, gas } = await price(limit.sqrtPriceX96));
             if (out < all) {
               isPast = true;
               return undefined;
@@ -540,10 +636,9 @@ export function quoterAt(chain: Chain, contest: AgentContest, pools: Pools, bloc
           }
           const ratio = Number(sqrtAfter) / 2 ** 96;
           const price0 = ratio * ratio;
-          return { pool, out, priceAfter: token < collateral ? price0 : 1 / price0 };
+          return { pool, out, gas, isEmptied: sqrtAfter === end, priceAfter: token < collateral ? price0 : 1 / price0 };
         } catch (error) {
-          // The pool said no. Anything else is the network: it must not pass for "no price here".
-          if (error instanceof BaseError && error.walk((e) => e instanceof ContractFunctionRevertedError)) {
+          if (isRefused(error)) {
             isPast ||= isAtLimit;
             return undefined;
           }
@@ -554,7 +649,9 @@ export function quoterAt(chain: Chain, contest: AgentContest, pools: Pools, bloc
     const best = quotes
       .filter((quote) => quote !== undefined && quote.out > 0n)
       // A pool emptied by the trade takes only part of it and still says yes
-      .filter((quote) => quote!.priceAfter > 1e-9 && quote!.priceAfter < 1e9)
+      .filter((quote) => !quote!.isEmptied)
+      // More than one transaction can hold is no way out either
+      .filter((quote) => quote!.gas < (chain.info.maxTxGas * 9n) / 10n)
       .reduce((a, b) => (a && a.out >= b!.out ? a : b), undefined);
     if (!best && isPast) throw new OutOfBoundsError();
     if (!best) throw new Error(NO_POOL);
@@ -572,6 +669,7 @@ export function quoterAt(chain: Chain, contest: AgentContest, pools: Pools, bloc
     quoteDetails.set(result, {
       priceBefore: tickToTokenPrices(usual.tick)[token < collateral ? 0 : 1],
       priceAfter: best.priceAfter,
+      gas: best.gas,
     });
     return result;
   };

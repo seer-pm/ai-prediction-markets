@@ -108,6 +108,8 @@ for (const [name, wrong] of [
   ['is that of another transaction', (receipt) => receipt],
   ['does not say how it ended', (receipt, hash) => ({ ...receipt, transactionHash: hash, status: undefined })],
   ['does not say whose it is', (receipt) => ({ ...receipt, transactionHash: undefined })],
+  ['leaves out the gas it used', (receipt, hash) => ({ ...receipt, transactionHash: hash, gasUsed: undefined })],
+  ['leaves out the price of the gas', (receipt, hash) => ({ ...receipt, transactionHash: hash, effectiveGasPrice: null })],
 ]) {
   test(`a receipt that ${name} is none: the script waits for the right one`, opts, async () => {
     const { file, plan } = await buy();

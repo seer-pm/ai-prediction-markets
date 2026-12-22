@@ -82,3 +82,6 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
   must show without the prices goes on that list; only a browser test with every read failing sees it, jsdom does not.
 - A floating box moved with `transform` (the chart's tooltip) goes back to its corner before it is filled and measured,
   and is reset when its plot changes width: a phone's page stays as wide as the box once reached, even for a moment.
+- When a fault is fixed in maths shared by the site and the script, reproduce it on the old and the new built site in the
+  exact pool state that triggers it, and give the page that state: its prices come from the live service, not from the
+  chain copy.

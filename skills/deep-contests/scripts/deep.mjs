@@ -149,8 +149,8 @@ var init_encoding = __esm({
     "use strict";
     init_base();
     IntegerOutOfRangeError = class extends BaseError {
-      constructor({ max, min: min2, signed, size: size5, value }) {
-        super(`Number "${value}" is not in safe ${size5 ? `${size5 * 8}-bit ${signed ? "signed" : "unsigned"} ` : ""}integer range ${max ? `(${min2} to ${max})` : `(above ${min2})`}`, { name: "IntegerOutOfRangeError" });
+      constructor({ max: max2, min: min2, signed, size: size5, value }) {
+        super(`Number "${value}" is not in safe ${size5 ? `${size5 * 8}-bit ${signed ? "signed" : "unsigned"} ` : ""}integer range ${max2 ? `(${min2} to ${max2})` : `(above ${min2})`}`, { name: "IntegerOutOfRangeError" });
       }
     };
     InvalidBytesBooleanError = class extends BaseError {
@@ -462,8 +462,8 @@ function hexToBigInt(hex, opts = {}) {
   if (!signed)
     return value;
   const size5 = (hex.length - 2) / 2;
-  const max = (1n << BigInt(size5) * 8n - 1n) - 1n;
-  if (value <= max)
+  const max2 = (1n << BigInt(size5) * 8n - 1n) - 1n;
+  if (value <= max2)
     return value;
   return value - BigInt(`0x${"f".padStart(size5 * 2, "f")}`) - 1n;
 }
@@ -3765,11 +3765,11 @@ function encodeBool(value) {
 }
 function encodeNumber(value, { signed, size: size5 = 256 }) {
   if (typeof size5 === "number") {
-    const max = 2n ** (BigInt(size5) - (signed ? 1n : 0n)) - 1n;
-    const min2 = signed ? -max - 1n : 0n;
-    if (value > max || value < min2)
+    const max2 = 2n ** (BigInt(size5) - (signed ? 1n : 0n)) - 1n;
+    const min2 = signed ? -max2 - 1n : 0n;
+    if (value > max2 || value < min2)
       throw new IntegerOutOfRangeError({
-        max: max.toString(),
+        max: max2.toString(),
         min: min2.toString(),
         signed,
         size: size5 / 8,
@@ -5451,12 +5451,12 @@ function utf8ToBytes2(str) {
     throw new Error("string expected");
   return new Uint8Array(new TextEncoder().encode(str));
 }
-function inRange(n2, min2, max) {
-  return isPosBig(n2) && isPosBig(min2) && isPosBig(max) && min2 <= n2 && n2 < max;
+function inRange(n2, min2, max2) {
+  return isPosBig(n2) && isPosBig(min2) && isPosBig(max2) && min2 <= n2 && n2 < max2;
 }
-function aInRange(title, n2, min2, max) {
-  if (!inRange(n2, min2, max))
-    throw new Error("expected valid " + title + ": " + min2 + " <= n < " + max + ", got " + n2);
+function aInRange(title, n2, min2, max2) {
+  if (!inRange(n2, min2, max2))
+    throw new Error("expected valid " + title + ": " + min2 + " <= n < " + max2 + ", got " + n2);
 }
 function bitLen(n2) {
   let len;
@@ -8219,8 +8219,8 @@ var init_Hex = __esm({
     encoder4 = /* @__PURE__ */ new TextEncoder();
     hexes3 = /* @__PURE__ */ Array.from({ length: 256 }, (_v, i) => i.toString(16).padStart(2, "0"));
     IntegerOutOfRangeError2 = class extends BaseError3 {
-      constructor({ max, min: min2, signed, size: size5, value }) {
-        super(`Number \`${value}\` is not in safe${size5 ? ` ${size5 * 8}-bit` : ""}${signed ? " signed" : " unsigned"} integer range ${max ? `(\`${min2}\` to \`${max}\`)` : `(above \`${min2}\`)`}`);
+      constructor({ max: max2, min: min2, signed, size: size5, value }) {
+        super(`Number \`${value}\` is not in safe${size5 ? ` ${size5 * 8}-bit` : ""}${signed ? " signed" : " unsigned"} integer range ${max2 ? `(\`${min2}\` to \`${max2}\`)` : `(above \`${min2}\`)`}`);
         Object.defineProperty(this, "name", {
           enumerable: true,
           configurable: true,
@@ -9531,7 +9531,7 @@ var require_bn = __commonJS({
         }
         return num2 !== null && typeof num2 === "object" && num2.constructor.wordSize === BN2.wordSize && Array.isArray(num2.words);
       };
-      BN2.max = function max(left, right) {
+      BN2.max = function max2(left, right) {
         if (left.cmp(right) > 0) return left;
         return right;
       };
@@ -19000,11 +19000,11 @@ function encodeBoolean(value) {
 }
 function encodeNumber2(value, { signed, size: size5 }) {
   if (typeof size5 === "number") {
-    const max = 2n ** (BigInt(size5) - (signed ? 1n : 0n)) - 1n;
-    const min2 = signed ? -max - 1n : 0n;
-    if (value > max || value < min2)
+    const max2 = 2n ** (BigInt(size5) - (signed ? 1n : 0n)) - 1n;
+    const min2 = signed ? -max2 - 1n : 0n;
+    if (value > max2 || value < min2)
       throw new IntegerOutOfRangeError2({
-        max: max.toString(),
+        max: max2.toString(),
         min: min2.toString(),
         signed,
         size: size5 / 8,
@@ -24309,8 +24309,8 @@ function add(x, y) {
   y.e = e;
   return external ? round(y, pr) : y;
 }
-function checkInt32(i, min2, max) {
-  if (i !== ~~i || i < min2 || i > max) {
+function checkInt32(i, min2, max2) {
+  if (i !== ~~i || i < min2 || i > max2) {
     throw Error(invalidArgument + i);
   }
 }
@@ -33267,13 +33267,13 @@ var SwapMath = /* @__PURE__ */ (function() {
         returnValues.sqrtRatioNextX96 = SqrtPriceMath.getNextSqrtPriceFromOutput(sqrtRatioCurrentX96, liquidity, jsbi_default.multiply(amountRemaining, NEGATIVE_ONE), zeroForOne);
       }
     }
-    var max = jsbi_default.equal(sqrtRatioTargetX96, returnValues.sqrtRatioNextX96);
+    var max2 = jsbi_default.equal(sqrtRatioTargetX96, returnValues.sqrtRatioNextX96);
     if (zeroForOne) {
-      returnValues.amountIn = max && exactIn ? returnValues.amountIn : SqrtPriceMath.getAmount0Delta(returnValues.sqrtRatioNextX96, sqrtRatioCurrentX96, liquidity, true);
-      returnValues.amountOut = max && !exactIn ? returnValues.amountOut : SqrtPriceMath.getAmount1Delta(returnValues.sqrtRatioNextX96, sqrtRatioCurrentX96, liquidity, false);
+      returnValues.amountIn = max2 && exactIn ? returnValues.amountIn : SqrtPriceMath.getAmount0Delta(returnValues.sqrtRatioNextX96, sqrtRatioCurrentX96, liquidity, true);
+      returnValues.amountOut = max2 && !exactIn ? returnValues.amountOut : SqrtPriceMath.getAmount1Delta(returnValues.sqrtRatioNextX96, sqrtRatioCurrentX96, liquidity, false);
     } else {
-      returnValues.amountIn = max && exactIn ? returnValues.amountIn : SqrtPriceMath.getAmount1Delta(sqrtRatioCurrentX96, returnValues.sqrtRatioNextX96, liquidity, true);
-      returnValues.amountOut = max && !exactIn ? returnValues.amountOut : SqrtPriceMath.getAmount0Delta(sqrtRatioCurrentX96, returnValues.sqrtRatioNextX96, liquidity, false);
+      returnValues.amountIn = max2 && exactIn ? returnValues.amountIn : SqrtPriceMath.getAmount1Delta(sqrtRatioCurrentX96, returnValues.sqrtRatioNextX96, liquidity, true);
+      returnValues.amountOut = max2 && !exactIn ? returnValues.amountOut : SqrtPriceMath.getAmount0Delta(sqrtRatioCurrentX96, returnValues.sqrtRatioNextX96, liquidity, false);
     }
     if (!exactIn && jsbi_default.greaterThan(returnValues.amountOut, jsbi_default.multiply(amountRemaining, NEGATIVE_ONE))) {
       returnValues.amountOut = jsbi_default.multiply(amountRemaining, NEGATIVE_ONE);
@@ -34655,9 +34655,9 @@ function redact(text) {
 }
 var say = (line = "") => process.stdout.write(`${redact(line)}
 `);
-function clean2(text, max = 160) {
+function clean2(text, max2 = 160) {
   const flat = text.normalize("NFC").replace(/\u001b\[[0-9;?]*[ -/]*[@-~]/g, "").replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cs}\u2028\u2029]/gu, " ").replace(/\s+/g, " ").trim();
-  return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
+  return flat.length > max2 ? `${flat.slice(0, max2 - 1)}…` : flat;
 }
 function show(amount, places = 4, decimals = 18) {
   const negative = amount < 0n;
@@ -34672,11 +34672,12 @@ function typed(amount) {
 }
 var about = (amount) => amount < 5e-3 ? "less than 0.01" : `about ${amount.toFixed(2)}`;
 var sayRoundTrip = (roundTrip, symbol, cost, more = "") => {
-  if (roundTrip === void 0) return say("Selling again: what that would cost can't be said now, because a price could not be read. A new plan in a minute may say it.");
+  if (roundTrip === void 0) return say("Selling again: what that would cost can't be said now, because not every price could be read in time. A new plan in a minute may say it.");
   const lost = Number(roundTrip) / 1e18;
   const less = Math.round(lost * 100) < Math.round(cost * 100) ? " That is less than the trading cost alone, because selling again moves the prices back." : "";
-  say(`Selling again: making these trades and selling again right away costs ${about(lost)} ${symbol} in all, at today's prices.${less}${more}`);
+  say(`Selling again: making these trades and selling again right away costs ${about(lost)} ${symbol} in all, at today's prices, without the network fees.${less}${more}`);
 };
+var ABOVE_ONE = "A price above 1 is only where a pool stands before or after a trade. What a trade pays on average is never past your number, apart from the pool's small fee.";
 var costsMore = (roundTrip, win) => roundTrip !== void 0 && Math.round(Number(roundTrip) / 1e16) > Math.round(Math.max(win, 0) * 100);
 var showUp = (amount) => show(amount + 10n ** 16n - 1n, 2);
 var wallet = (address) => `wallet ${address.slice(0, 6)}…${address.slice(-4)}`;
@@ -34737,7 +34738,7 @@ async function connect(chainId, rpcUrl, patience = { timeout: 2e4, retryCount: 6
     for (const part of rpcUrl.split(/[/?&=#:@]+/)) if (part.length >= 16) hide(part);
   }
   let served;
-  const client = createPublicClient({
+  const open = (batchSize) => createPublicClient({
     chain: viemChain(info),
     // Nothing the node answers may send this script to another address: no redirects, and no "ask
     // there instead" (EIP-3668), which viem follows unless told not to
@@ -34751,13 +34752,15 @@ async function connect(chainId, rpcUrl, patience = { timeout: 2e4, retryCount: 6
       }
     }),
     ccipRead: false,
-    batch: { multicall: { batchSize: 4096, wait: 10 } }
+    batch: { multicall: { batchSize, wait: 10 } }
   });
+  const client = open(4096);
+  const quoter = open(1024);
   const actual = await ask(`connect to ${info.name}`, () => client.getChainId());
   if (actual !== chainId) {
     throw new Stop(`Wrong chain: the contest is on ${info.name} (${chainId}), but the RPC address answers for chain ${actual}.`);
   }
-  return { info, client, rpc, servedAt: () => served };
+  return { info, client, quoter, rpc, servedAt: () => served };
 }
 var isBehind = (error) => error instanceof BaseError && /(block|header|state)[^.]{0,80}not (found|available|exist)|unknown block|missing trie node|after last accepted block|future block|no state available/i.test(`${error.details ?? ""} ${error.message}`);
 var BEHIND_PAUSES_MS = [1e3, 2e3, 3e3, 4e3];
@@ -34778,7 +34781,7 @@ async function ask(what, read, attempt = 0) {
   }
 }
 var latestBlock = (chain) => ask("latest block", () => chain.client.getBlock({ blockTag: "latest" }));
-var isReceiptOf = (receipt, hash3) => receipt.transactionHash?.toLowerCase() === hash3.toLowerCase() && (receipt.status === "success" || receipt.status === "reverted");
+var isReceiptOf = (receipt, hash3) => receipt.transactionHash?.toLowerCase() === hash3.toLowerCase() && (receipt.status === "success" || receipt.status === "reverted") && typeof receipt.gasUsed === "bigint" && typeof receipt.effectiveGasPrice === "bigint";
 var feesNow = (chain) => ask("the network fee", async () => {
   const [{ baseFeePerGas }, tip] = await Promise.all([chain.client.getBlock({ blockTag: "latest" }), chain.client.estimateMaxPriorityFeePerGas()]);
   const base = baseFeePerGas ?? 0n;
@@ -34948,6 +34951,59 @@ var hasCode = async (chain, address, block) => {
   return !!code && code !== "0x";
 };
 var tickOf = (price2) => Math.log(price2) / Math.log(1.0001);
+var FARTHEST = 1e9;
+var sqrtX96 = (price2) => BigInt(Math.floor(Math.sqrt(price2) * 2 ** 48)) * 2n ** 48n;
+var tickAt = (sqrtPrice) => {
+  let tick = Math.round(tickOf((Number(sqrtPrice) / 2 ** 96) ** 2)) + 2;
+  while (BigInt(TickMath.getSqrtRatioAtTick(tick).toString()) > sqrtPrice) tick--;
+  return tick;
+};
+var isRefused = (error) => error instanceof BaseError && !!error.walk((e) => e instanceof ContractFunctionRevertedError);
+var askQuoter = async (chain, block, swap) => {
+  const read = (own) => chain.quoter.readContract({
+    ...own,
+    address: chain.info.uniswapQuoter,
+    abi: QuoterV2Abi,
+    functionName: "quoteExactInputSingle",
+    args: [swap],
+    blockNumber: block.number
+  });
+  const [out, sqrtAfter, , gas] = await read({}).catch((error) => {
+    if (isRefused(error) || error instanceof BaseError && /out of gas|gas limit|gas cap/i.test(`${error.details ?? ""} ${error.message}`)) return read({ gas: chain.info.maxTxGas });
+    throw error;
+  });
+  return { out, sqrtAfter, gas };
+};
+var PROBE = 10n ** 15n;
+async function atItsEnd(chain, pool, block) {
+  const { token, collateral: collateral2 } = pool;
+  const at = { address: pool.address, abi: poolAbi, blockNumber: block.number };
+  const inside = await Promise.all(
+    [collateral2, token].map((address) => chain.client.readContract({ address, abi: erc20, functionName: "balanceOf", args: [pool.address], blockNumber: block.number }))
+  );
+  const isFirst = token.toLowerCase() < collateral2.toLowerCase();
+  for (const [i, action] of ["sell", "buy"].entries()) {
+    if (inside[i] < PROBE) continue;
+    const [tokenIn, tokenOut] = action === "sell" ? [token, collateral2] : [collateral2, token];
+    const isRising = action === "buy" === isFirst;
+    const quote = await askQuoter(chain, block, { tokenIn, tokenOut, amountIn: PROBE, fee: pool.fee, sqrtPriceLimitX96: sqrtX96(isRising ? FARTHEST : 1 / FARTHEST) }).catch((error) => {
+      if (isRefused(error)) return void 0;
+      throw error;
+    });
+    if (!quote?.out) continue;
+    const reached = tickAt(quote.sqrtAfter);
+    const step = isRising ? -1 : 1;
+    const wordOf = (tick) => Math.floor(tick / pool.spacing) >> 8;
+    for (let word = wordOf(reached); (wordOf(pool.tick) - word) * step >= 0; word += step) {
+      const map = await chain.client.readContract({ ...at, functionName: "tickBitmap", args: [word] });
+      const ticks = Array.from({ length: 256 }, (_, bit) => bit).filter((bit) => map >> BigInt(bit) & 1n).map((bit) => (word * 256 + bit) * pool.spacing);
+      const end = isRising ? ticks.filter((tick) => tick <= reached).pop() : ticks.find((tick) => tick >= reached);
+      if (end !== void 0) return { ...pool, tick: end + step };
+    }
+    return pool;
+  }
+  return void 0;
+}
 async function readOpenPools(chain, contest2, tokens, block) {
   if (contest2.pool !== "uniswap-v3") throw new Stop(`${contest2.title} trades in "${clean2(contest2.pool, 40)}" pools, a type this script does not know yet. Nothing was planned.`);
   const pairs = tokens.flatMap((token) => FEE_TIERS.map((tier) => ({ ...token, ...tier })));
@@ -34971,12 +35027,13 @@ async function readOpenPools(chain, contest2, tokens, block) {
           chain.client.readContract({ ...read, functionName: "slot0" }),
           chain.client.readContract({ ...read, functionName: "liquidity" })
         ]);
-        return { ...pool, liquidity, tick: slot0[1] };
+        const state = { ...pool, liquidity, tick: slot0[1] };
+        return liquidity > 0n ? state : pool.fee === contest2.poolFee ? atItsEnd(chain, state, block) : void 0;
       })
     )
   );
   const open = {};
-  for (const pool of states) if (pool.liquidity > 0n) (open[pool.token] ??= []).push(pool);
+  for (const pool of states) if (pool) (open[pool.token] ??= []).push(pool);
   const own = (pool) => Number(pool.fee === contest2.poolFee);
   for (const pools of Object.values(open)) pools.sort((a, b) => own(b) - own(a));
   return open;
@@ -35043,32 +35100,36 @@ async function readPools(chain, contest2, markets, block, targetsOf = () => []) 
 }
 var quoteDetails = /* @__PURE__ */ new WeakMap();
 var NO_POOL = "No pool can take this amount";
+var unsoldLine = (name, error) => `${name}: ${isNoPool(error) ? "no pool takes what you hold" : "its price could not be read after several tries"}`;
 var isNoPool = (error) => error instanceof Error && error.message === NO_POOL;
 function quoterAt(chain, contest2, pools, block, fee) {
+  const known = /* @__PURE__ */ new Map();
+  const askOnce = (swap) => {
+    const key = Object.values(swap).join();
+    const answer = known.get(key) ?? askQuoter(chain, block, swap);
+    known.set(key, answer);
+    answer.catch((error) => isRefused(error) || known.delete(key));
+    return answer;
+  };
   return async (amount, outcomeToken, collateralToken, action, ownPrice) => {
     const collateral2 = collateralToken.address.toLowerCase();
     const token = outcomeToken.address.toLowerCase();
     const amountIn = parseUnits(amount, contest2.collateral.decimals);
     const [tokenIn, tokenOut] = action === "buy" ? [collateralToken.address, token] : [token, collateralToken.address];
     const limit = ownPrice === void 0 ? void 0 : numberLimit(action, ownPrice, token < collateral2);
+    const end = sqrtX96(action === "buy" === token < collateral2 ? FARTHEST : 1 / FARTHEST);
     let isPast = false;
     const open = (pools.open[token] ?? []).filter((pool) => fee === void 0 || pool.fee === fee);
     const quotes = await Promise.all(
       open.map(async (pool) => {
-        const price2 = (sqrtPriceLimitX96) => chain.client.readContract({
-          address: chain.info.uniswapQuoter,
-          abi: QuoterV2Abi,
-          functionName: "quoteExactInputSingle",
-          args: [{ tokenIn, tokenOut, amountIn, fee: pool.fee, sqrtPriceLimitX96 }],
-          blockNumber: block.number
-        });
+        const price2 = (sqrtPriceLimitX96) => askOnce({ tokenIn, tokenOut, amountIn, fee: pool.fee, sqrtPriceLimitX96 });
         let isAtLimit = false;
         try {
-          let [out, sqrtAfter] = await price2(0n);
+          let { out, sqrtAfter, gas } = await price2(end);
           if (limit?.isPast(sqrtAfter)) {
             isAtLimit = true;
             const all = out;
-            [out, sqrtAfter] = await price2(limit.sqrtPriceX96);
+            ({ out, sqrtAfter, gas } = await price2(limit.sqrtPriceX96));
             if (out < all) {
               isPast = true;
               return void 0;
@@ -35076,9 +35137,9 @@ function quoterAt(chain, contest2, pools, block, fee) {
           }
           const ratio = Number(sqrtAfter) / 2 ** 96;
           const price0 = ratio * ratio;
-          return { pool, out, priceAfter: token < collateral2 ? price0 : 1 / price0 };
+          return { pool, out, gas, isEmptied: sqrtAfter === end, priceAfter: token < collateral2 ? price0 : 1 / price0 };
         } catch (error) {
-          if (error instanceof BaseError && error.walk((e) => e instanceof ContractFunctionRevertedError)) {
+          if (isRefused(error)) {
             isPast ||= isAtLimit;
             return void 0;
           }
@@ -35086,7 +35147,7 @@ function quoterAt(chain, contest2, pools, block, fee) {
         }
       })
     );
-    const best = quotes.filter((quote) => quote !== void 0 && quote.out > 0n).filter((quote) => quote.priceAfter > 1e-9 && quote.priceAfter < 1e9).reduce((a, b) => a && a.out >= b.out ? a : b, void 0);
+    const best = quotes.filter((quote) => quote !== void 0 && quote.out > 0n).filter((quote) => !quote.isEmptied).filter((quote) => quote.gas < chain.info.maxTxGas * 9n / 10n).reduce((a, b) => a && a.out >= b.out ? a : b, void 0);
     if (!best && isPast) throw new OutOfBoundsError();
     if (!best) throw new Error(NO_POOL);
     const result = {
@@ -35101,7 +35162,8 @@ function quoterAt(chain, contest2, pools, block, fee) {
     const usual = open.find((pool) => pool.fee === contest2.poolFee) ?? best.pool;
     quoteDetails.set(result, {
       priceBefore: tickToTokenPrices(usual.tick)[token < collateral2 ? 0 : 1],
-      priceAfter: best.priceAfter
+      priceAfter: best.priceAfter,
+      gas: best.gas
     });
     return result;
   };
@@ -36453,7 +36515,9 @@ var MAX_SLIPPAGE_BPS = 500;
 var PLAN_LIFETIME_SECONDS = 15 * 60;
 var GAS = { base: 60000n, create: 1000000n, transfer: 90000n, eth: 40000n, mint: 620000n, merge: 420000n, swap: 230000n, redeem: 330000n };
 var perToken = { mint: 175000n, join: 165000n, redeem: 90000n };
+var REAL_GAS = { aroundSwap: 50000n, mint: 350000n };
 var GAS_PER_TX = 11000000n;
+var swapGas = /* @__PURE__ */ new WeakMap();
 var HIGH_FEE = 10n ** 15n;
 var LEAST_FEE_CAP = 10n ** 14n;
 var oracleAbi = parseAbi(["function getL1FeeUpperBound(uint256) view returns (uint256)"]);
@@ -36462,6 +36526,7 @@ var SIDES = { YES: YES_INDEX, NO: NO_INDEX, DOWN: 0, UP: 1 };
 var tokenIndex = (side) => SIDES[side];
 var sidesOf = (level) => level === "repository" ? ["DOWN", "UP"] : ["YES", "NO"];
 var sum = (values) => values.reduce((a, b) => a + b, 0n);
+var max = (a, b) => a > b ? a : b;
 function needOf({ legs }) {
   let money = 0n;
   let lowest = 0n;
@@ -36498,6 +36563,7 @@ function holdingsAfter(holdings, markets, contest2) {
   }
   return held;
 }
+var goesAboveOne = (markets) => markets.some(({ legs }) => legs.some((leg) => leg.do === "swap" && Math.max(leg.priceBefore, leg.priceAfter) > 1));
 function tradingCost(markets) {
   let [lost, traded] = [0, 0];
   for (const leg of markets.flatMap(({ legs }) => legs)) {
@@ -36597,10 +36663,29 @@ function transactionOf(chain, contest2, owner, step) {
       return batch((step.markets ?? []).flatMap((market) => marketCalls(chain, contest2, wallet3.address, market)));
   }
 }
+var FIGURE_BY_MS = 18e3;
+var isLeftOpen = false;
+var leftOpen = () => isLeftOpen;
+async function inTime(work) {
+  const left = FIGURE_BY_MS - performance.now();
+  if (left <= 0) return void 0;
+  let timer;
+  const late = new Promise((resolve2) => {
+    timer = setTimeout(() => {
+      isLeftOpen = true;
+      resolve2(void 0);
+    }, left);
+  });
+  return Promise.race([work().finally(() => clearTimeout(timer)), late]);
+}
 async function finish(at, kind, phases, more) {
   const { chain, contest: contest2, owner } = at;
   const gasOfLeg = (leg, tokens) => leg.do === "join" || tokens > 3n && leg.do === "mint" ? GAS.base + tokens * perToken[leg.do] : leg.do === "redeem" && tokens > 3n ? GAS.redeem + BigInt(leg.indexes.length) * perToken.redeem : GAS[leg.do];
-  const gasOf = (market) => sum(market.legs.map((leg) => gasOfLeg(leg, BigInt(market.tokens.length))));
+  const gasOf = ({ legs, tokens }) => {
+    const usual2 = legs.map((leg) => gasOfLeg(leg, BigInt(tokens.length)));
+    const real = legs.map((leg, i) => leg.do === "swap" ? (swapGas.get(leg) ?? 0n) + REAL_GAS.aroundSwap : leg.do === "mint" && tokens.length === 3 ? REAL_GAS.mint : usual2[i]);
+    return max(sum(usual2), sum(real));
+  };
   const grouped2 = phases.flatMap(({ markets: planned, title }) => {
     const groups = [];
     let gas = 0n;
@@ -36628,6 +36713,7 @@ async function finish(at, kind, phases, more) {
   const expectedFee = sum(steps.map((step, i) => BigInt(step.gas) * gasPrice + l1[i]));
   const usual = expectedFee * 3n > LEAST_FEE_CAP ? expectedFee * 3n : LEAST_FEE_CAP;
   if (expectedFee > HIGH_FEE) more.notes.push(`Network fees are unusually high right now: this would pay about ${formatUnits(expectedFee, 18).slice(0, 8)} ETH, and a run normally costs less than 0.0001. Waiting an hour often helps.`);
+  const roundTrip = more.roundTrip && await inTime(more.roundTrip);
   const plan = {
     format: 1,
     kind,
@@ -36650,7 +36736,7 @@ async function finish(at, kind, phases, more) {
     notes: more.notes,
     back: more.back,
     stays: more.stays,
-    roundTrip: more.roundTrip,
+    roundTrip,
     leaves: more.leaves
   };
   const tidy = JSON.parse(JSON.stringify(plan));
@@ -36698,7 +36784,8 @@ function afterSales(quote, sold) {
     const amountIn = parseUnits(amount, 18);
     const both = await quote(formatUnits(amountIn + BigInt(before.sellAmount), 18), outcome, collateral2, action, ownPrice);
     const rest = { ...both, value: both.value - before.value, sellAmount: String(amountIn) };
-    quoteDetails.set(rest, { priceBefore: quoteDetails.get(before).priceAfter, priceAfter: quoteDetails.get(both).priceAfter });
+    const { priceAfter, gas } = quoteDetails.get(both);
+    quoteDetails.set(rest, { priceBefore: quoteDetails.get(before).priceAfter, priceAfter, gas });
     return rest;
   };
 }
@@ -36737,7 +36824,7 @@ function quoterAfter(at, pools, markets) {
     const value = here !== void 0 && (there === void 0 || here > there) ? here : there;
     if (value === void 0) return today(amount, outcome, money, action);
     const result = { value, decimals: 18, buyToken: money.address, sellToken: outcome.address, sellAmount: String(amountIn), swapType: "sell", fee: contest2.poolFee };
-    quoteDetails.set(result, { priceBefore: 0, priceAfter: 0 });
+    quoteDetails.set(result, { priceBefore: 0, priceAfter: 0, gas: 0n });
     return result;
   };
 }
@@ -36759,7 +36846,10 @@ function protect(legs, probability) {
   return legs.map((leg) => {
     if (leg.do !== "swap") return leg;
     const floor = ownMinimum(leg, probability);
-    return floor > BigInt(leg.minOut) && floor <= BigInt(leg.out) ? { ...leg, minOut: String(floor) } : leg;
+    if (floor <= BigInt(leg.minOut) || floor > BigInt(leg.out)) return leg;
+    const raised = { ...leg, minOut: String(floor) };
+    swapGas.set(raised, swapGas.get(leg) ?? 0n);
+    return raised;
   });
 }
 function swapLegs(quotes, market, available, bps) {
@@ -36774,7 +36864,8 @@ function swapLegs(quotes, market, available, bps) {
       if (amountIn > there) throw new Stop(`The plan would sell more ${side} of ${clean2(market.project)} than there is. Nothing was planned.`);
       available[side] = there - amountIn;
     }
-    return {
+    const { priceBefore, priceAfter, gas } = quoteDetails.get(quote);
+    const leg = {
       do: "swap",
       action: quote.swapType,
       side,
@@ -36782,8 +36873,11 @@ function swapLegs(quotes, market, available, bps) {
       out: String(quote.value),
       minOut: String(keepSlippage(quote.value, bps)),
       fee: quote.fee,
-      ...quoteDetails.get(quote)
+      priceBefore,
+      priceAfter
     };
+    swapGas.set(leg, gas);
+    return leg;
   });
 }
 var mint = (text) => parseUnits(text ?? "0", 18);
@@ -36869,12 +36963,15 @@ async function planTrade(at, given) {
     const sale = await saleOf(state, chosen, rowsFrom(state, chosen, pools, {}), quoter, given.slippageBps);
     return sale.failed.every(({ error }) => isNoPool(error)) ? -sum(sale.planned.map(costOf)) : void 0;
   };
-  const [now, then] = await Promise.all([
-    brings(at, quoterAt(at.chain, at.contest, pools, at.block)),
-    brings({ ...at, holdings: holdingsAfter(at.holdings, trades.planned, at.contest) }, quoterAfter(at, pools, trades.planned))
-  ]);
+  const roundTrip = async () => {
+    const [now, then] = await Promise.all([
+      brings(at, quoterAt(at.chain, at.contest, pools, at.block)),
+      brings({ ...at, holdings: holdingsAfter(at.holdings, trades.planned, at.contest) }, quoterAfter(at, pools, trades.planned))
+    ]);
+    return lostBy(sum(trades.planned.map(costOf)), now, then);
+  };
   return finish(at, "trade", [phase("Trade", trades.planned)], {
-    roundTrip: lostBy(sum(trades.planned.map(costOf)), now, then),
+    roundTrip,
     before: moneySteps(at, need),
     limit: String(given.limit),
     used: String(given.used),
@@ -36912,7 +37009,7 @@ async function planSell(at, given) {
   if (!chosen.length) throw new Nothing(resolved ?? "Those markets are resolved, and what is left there pays nothing. There is nothing to sell.");
   const { rows, pools } = await rowsOf({ ...at, markets: chosen }, {});
   const { merges, planned, failed } = await saleOf(at, chosen, rows, quoterAt(at.chain, at.contest, pools, at.block), given.slippageBps);
-  const leftOut = [...new Set(failed.map(({ row }) => `${row.project}: no pool takes what you hold`))];
+  const leftOut = [...new Set(failed.map(({ row, error }) => unsoldLine(row.project, error)))];
   if (!planned.length) {
     if (leftOut.length) throw new Stop(`Nothing can be sold now.
   - ${leftOut.map((l) => clean2(l)).join("\n  - ")}`);
@@ -36990,7 +37087,7 @@ async function whatGotWorse(at, markets) {
 }
 
 // src/utils/format.ts
-var grouped = (min2, max) => new Intl.NumberFormat("en-US", { minimumFractionDigits: min2, maximumFractionDigits: max });
+var grouped = (min2, max2) => new Intl.NumberFormat("en-US", { minimumFractionDigits: min2, maximumFractionDigits: max2 });
 var weightFormatter = grouped(4, 4);
 var collateralFormatter = grouped(2, 2);
 var percentFormatter = grouped(2, 2);
@@ -37523,12 +37620,15 @@ async function planNestedTrade(at, given) {
     return failed.every(({ error }) => isNoPool(error)) ? joining.back.about : void 0;
   };
   const everything = phases.flatMap(({ markets: some }) => some);
-  const [now, then] = await Promise.all([
-    brings(at, quoterAt(at.chain, contest2, pools, at.block)),
-    brings({ ...at, holdings: holdingsAfter(at.holdings, everything, contest2) }, quoterAfter(at, pools, everything))
-  ]);
+  const roundTrip = async () => {
+    const [now, then] = await Promise.all([
+      brings(at, quoterAt(at.chain, contest2, pools, at.block)),
+      brings({ ...at, holdings: holdingsAfter(at.holdings, everything, contest2) }, quoterAfter(at, pools, everything))
+    ]);
+    return lostBy(goesIn, now, then);
+  };
   return finish(at, "trade", phases, {
-    roundTrip: lostBy(goesIn, now, then),
+    roundTrip,
     before: moneySteps(at, goesIn),
     limit: String(given.limit),
     used: String(given.used),
@@ -37606,7 +37706,7 @@ async function planNestedSell(at, given) {
   if (paying.length) notes.push(`Already resolved: ${repositories2(paying.length)} where you hold tokens that pay. Use redeem for those first: it gives the full value.`);
   const { rows, pools } = chosen.length ? await rowsOf2(at, chosen, {}) : { rows: [], pools: { open: {}, site: {} } };
   const { merges, sales, failed, gives, joining } = await saleOf2(at, chosen, rows, quoterAt(at.chain, contest2, pools, at.block), given.slippageBps);
-  const leftOut = [...new Set(failed.map(({ row }) => `${row.repo}: no pool takes what you hold`))];
+  const leftOut = [...new Set(failed.map(({ row, error }) => unsoldLine(row.repo, error)))];
   const unsold = chosen.map((market) => heldIn(market)[2] - (merges.find((m) => m.marketId === market.id)?.amount ?? 0n)).filter((amount) => amount >= DUST);
   const invalid = sum(unsold);
   const invalidNote = `${show(invalid, 2)} Invalid tokens of ${repositories2(unsold.length)}: nobody buys them. They pay only if their question is voided, and then in the repository's own token.`;
@@ -37629,6 +37729,8 @@ async function planNestedSell(at, given) {
       ]
     });
   }
+  const unread = new Set(failed.filter(({ error }) => !isNoPool(error)).map(({ row }) => row.repo)).size;
+  if (unread) throw new Stop(`${repositories2(unread)} could not be priced, and a sale without them could bring back next to nothing. Nothing was planned. Try again in a minute.`);
   const stays = whatStays(joining);
   const join3 = (splitter, { least: least2, about: about2 }) => splitterStep(splitter, [{ do: "join", amount: String(least2), about: String(about2) }]);
   const phases = [
@@ -37804,6 +37906,7 @@ Transactions: ${plan.steps.length}`);
   if (plan.leftOut.length) say(`Left out:
   - ${plan.leftOut.map((line) => clean2(line, 240)).join("\n  - ")}`);
   plan.notes.forEach((note) => say(`Note:          ${note}`));
+  if (plan.kind === "trade" && goesAboveOne(markets)) say(`Note:          ${ABOVE_ONE}`);
   if (plan.kind === "trade") say("All of this money can be lost. The numbers are yours; this script gives no advice.");
 }
 async function printNestedPositions(at) {
@@ -39038,20 +39141,20 @@ Make a new plan for the rest.`);
     const overCap = () => new Stop(`Network fees are too high for this plan: it may pay ${showEth(BigInt(plan.maxFee))} in all, has paid ${showEth(feesOf(book))}, and the rest of it would go past that. "${step.title}" was not sent. Wait for lower fees, or make a new plan for the rest, with a higher --max-fee if you accept it.`);
     if (cap <= 0n || (gas + after) * now > cap) throw overCap();
     let tip = usual;
-    let max = base * 3n + tip;
+    let max2 = base * 3n + tip;
     for (const old of rivals) {
-      max = maxOf(max, BigInt(old.maxFeePerGas) * 5n / 4n + 1n);
+      max2 = maxOf(max2, BigInt(old.maxFeePerGas) * 5n / 4n + 1n);
       tip = maxOf(tip, BigInt(old.maxPriorityFeePerGas) * 5n / 4n + 1n);
     }
-    max = min(max, cap / gasLimit);
-    if (max < now || rivals.some((old) => max <= BigInt(old.maxFeePerGas))) throw overCap();
-    if (balance < gasLimit * max + data) {
-      max = balance > data ? (balance - data) / gasLimit : 0n;
-      if (max < now * 11n / 10n) {
+    max2 = min(max2, cap / gasLimit);
+    if (max2 < now || rivals.some((old) => max2 <= BigInt(old.maxFeePerGas))) throw overCap();
+    if (balance < gasLimit * max2 + data) {
+      max2 = balance > data ? (balance - data) / gasLimit : 0n;
+      if (max2 < now * 11n / 10n) {
         throw new Stop(`Your wallet holds ${showEth(balance)}, too little for the network fee of "${step.title}" (about ${showEth(gas * now + data)}). It was not sent. Send a little ETH on ${chain.info.name} to ${owner}, then run the same command again.`);
       }
     }
-    return { max, tip: min(tip, max), balance, data };
+    return { max: max2, tip: min(tip, max2), balance, data };
   }
   function unsigned(entry) {
     const tx = entry.tx;
@@ -39444,6 +39547,7 @@ Transactions: ${plan.steps.length}`);
   if (plan.leftOut.length) say(`Left out:
   - ${plan.leftOut.map((line) => clean2(line, 240)).join("\n  - ")}`);
   plan.notes.forEach((note) => say(`Note:          ${note}`));
+  if (plan.kind === "trade" && goesAboveOne(markets)) say(`Note:          ${ABOVE_ONE}`);
   if (plan.kind === "withdraw") say(`Note:          ${LIMIT_ORDERS}`);
   if (plan.kind === "trade") say("All of this money can be lost. The numbers are yours; this script gives no advice.");
 }
@@ -39743,3 +39847,4 @@ STOPPED: ${error.message}`);
 STOPPED by an error in the script: ${clean2(String(error?.stack ?? error), 1200)}
 Use positions to see where things stand.`);
 }
+if (leftOpen()) process.stdout.write("", () => process.exit());

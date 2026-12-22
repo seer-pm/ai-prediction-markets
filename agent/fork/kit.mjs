@@ -3,13 +3,13 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { appendFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createServer as createTcpServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createPublicClient, encodeFunctionData, http, parseAbi, toHex } from 'viem';
+import { createPublicClient, encodeAbiParameters, encodeFunctionData, http, keccak256, parseAbi, toHex } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { optimism } from 'viem/chains';
 
@@ -161,6 +161,15 @@ export async function startChain({ chainId = 10, fork = true, contest = 'zcash-q
       await rpc('anvil_stopImpersonatingAccount', [from]);
       return receipt;
     },
+    /** Fetches a pool's map of price steps on one side of 1. A swap that runs on over empty prices reads it word by word. */
+    warm: async (pool, isUp) => {
+      const words = Array.from({ length: 900 }, (_, i) => (isUp ? i : -i - 1));
+      const slot = (n) => keccak256(encodeAbiParameters([{ type: 'int16' }, { type: 'uint256' }], [n, 6n]));
+      const next = async () => {
+        for (let n = words.pop(); n !== undefined; n = words.pop()) await rpc('eth_getStorageAt', [pool, slot(n), 'latest']);
+      };
+      await Promise.all(Array.from({ length: 40 }, next));
+    },
     /** Every transaction a wallet sent on this copy, oldest first. */
     sentBy: async (who, fromBlock) => {
       const found = [];
@@ -287,6 +296,16 @@ export function person(rpcUrl, usual = SCRIPT) {
     },
     run: (file, limit, options) => deep(['run', file, '--confirm', ...(limit === undefined ? [] : ['--limit', String(limit)]), '--key-env', 'MY_KEY'], options),
     startRun: (file, limit, options) => start(['run', file, '--confirm', '--limit', String(limit), '--key-env', 'MY_KEY'], options),
+    /** Keeps the script's record as it is now; what it gives puts that back. */
+    keep: () => {
+      const kept = `${folder}-kept${++plans}`;
+      if (existsSync(state)) cpSync(state, kept, { recursive: true });
+      return () => {
+        rmSync(state, { recursive: true, force: true });
+        if (existsSync(kept)) cpSync(kept, state, { recursive: true });
+        rmSync(kept, { recursive: true, force: true });
+      };
+    },
     clean: () => rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }),
   };
 }

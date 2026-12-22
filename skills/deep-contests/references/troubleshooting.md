@@ -10,7 +10,11 @@ Every stop starts with `STOPPED:` and the exit code is 1. `NOTHING TO DO:` is no
 | What you see | What to do |
 |---|---|
 | The run was cut off, or a step is `UNKNOWN` | Run the same command again. It looks up what happened and does only the rest. If the plan is too old by then, make a new plan. If an earlier deposit still arrives after that, the new plan stops before it adds a second one; make one more plan, which uses the money that is there. |
-| "minutes old" or "Prices moved" | Make a new plan and show the person the new figures. |
+| "minutes old" or "Prices moved" | Make a new plan and show the person the new figures. For someone who holds tokens of the contest already, "Prices moved" can come up although nobody traded. Nothing was sent then; a new plan usually solves it. |
+| "a title this script does not write" | The plan file was made by another version of the script. Nothing was sent. Make a new plan with the same command. |
+| "could not be made to fit the limit" | The sums for exactly this limit and these numbers do not come out. Nothing was planned. Try a slightly lower limit. A higher one only if the person agrees to it. |
+| "no pool takes what you hold" | Nobody buys that token at the moment. The rest is sold. Try that one again later, or keep it until the results. |
+| "needs more gas than" (the network) allows | The step is too big for one transaction. It was not sent. Make a new plan. If it says the same, sell one market at a time with `--project`; in Round 3, sell without it at the end to get the sUSDS. |
 | "over the limit" | Part of the limit is in use. Make a new plan: it only uses what is left. More needs a new limit from the person. |
 | "more than when the plan was made" | Money arrived in the trade wallet after the plan was made, such as a deposit of an earlier run. Nothing was added to it. Make a new plan: it uses what is there first. |
 | "An earlier trade of this script was cut off" | It probably never went out, but the script can't prove it and counts it until the person decides. Show them the suggested figure, ask, and plan with `--already-spent <their figure>`. It asks once. If it also says to compare a nonce, let the person do that on the explorer before they answer: they open the newest transaction that the wallet whose key signs sent itself (not one it received, and not the trade wallet's) and look at its nonce. Lower than the script says, or no such transaction: don't answer, use another node. |

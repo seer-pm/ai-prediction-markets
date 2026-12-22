@@ -69,11 +69,13 @@ export const about = (amount: number) => (amount < 0.005 ? "less than 0.01" : `a
 
 /** What a plan's trades cost with selling again. `roundTrip` is the plan's own figure, if there is one. */
 export const sayRoundTrip = (roundTrip: string | undefined, symbol: string, cost: number, more = "") => {
-  if (roundTrip === undefined) return say("Selling again: what that would cost can't be said now, because a price could not be read. A new plan in a minute may say it.");
+  if (roundTrip === undefined) return say("Selling again: what that would cost can't be said now, because not every price could be read in time. A new plan in a minute may say it.");
   const lost = Number(roundTrip) / 1e18;
   const less = Math.round(lost * 100) < Math.round(cost * 100) ? " That is less than the trading cost alone, because selling again moves the prices back." : "";
-  say(`Selling again: making these trades and selling again right away costs ${about(lost)} ${symbol} in all, at today's prices.${less}${more}`);
+  say(`Selling again: making these trades and selling again right away costs ${about(lost)} ${symbol} in all, at today's prices, without the network fees.${less}${more}`);
 };
+/** A token pays 1 at the most, so such a price looks like a mistake. */
+export const ABOVE_ONE = "A price above 1 is only where a pool stands before or after a trade. What a trade pays on average is never past your number, apart from the pool's small fee.";
 /** Whether that is more than `win`, by as much as the plan's two decimals show. */
 export const costsMore = (roundTrip: string | undefined, win: number) =>
   roundTrip !== undefined && Math.round(Number(roundTrip) / 1e16) > Math.round(Math.max(win, 0) * 100);

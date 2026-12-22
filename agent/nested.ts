@@ -7,7 +7,7 @@ import { planCompleteSetMerges } from "@/utils/completeSets";
 import { MIN_PRICE, VOLUME_MIN } from "@/utils/constants";
 import { formatUnits, type Address } from "viem";
 import { bundleOf, BUNDLES, levelsOf, moneyOf, type Splitter } from "./ballot";
-import { isNoPool, quoterAt, readPools, tradable, type Market, type Pools } from "./chain";
+import { isNoPool, quoterAt, readPools, tradable, unsoldLine, type Market, type Pools } from "./chain";
 import {
   afterSales,
   balancesOf,
@@ -187,12 +187,15 @@ export async function planNestedTrade(at: Situation, given: Given): Promise<Plan
     return failed.every(({ error }) => isNoPool(error)) ? joining.back.about : undefined;
   };
   const everything = phases.flatMap(({ markets: some }) => some);
-  const [now, then] = await Promise.all([
-    brings(at, quoterAt(at.chain, contest, pools, at.block)),
-    brings({ ...at, holdings: holdingsAfter(at.holdings, everything, contest) }, quoterAfter(at, pools, everything)),
-  ]);
+  const roundTrip = async () => {
+    const [now, then] = await Promise.all([
+      brings(at, quoterAt(at.chain, contest, pools, at.block)),
+      brings({ ...at, holdings: holdingsAfter(at.holdings, everything, contest) }, quoterAfter(at, pools, everything)),
+    ]);
+    return lostBy(goesIn, now, then);
+  };
   return finish(at, "trade", phases, {
-    roundTrip: lostBy(goesIn, now, then),
+    roundTrip,
     before: moneySteps(at, goesIn),
     limit: String(given.limit),
     used: String(given.used),
@@ -294,7 +297,7 @@ export async function planNestedSell(at: Situation, given: { only?: Market[]; sl
 
   const { rows, pools } = chosen.length ? await rowsOf(at, chosen, {}) : { rows: [], pools: { open: {}, site: {} } };
   const { merges, sales, failed, gives, joining } = await saleOf(at, chosen, rows, quoterAt(at.chain, contest, pools, at.block), given.slippageBps);
-  const leftOut = [...new Set(failed.map(({ row }) => `${row.repo}: no pool takes what you hold`))];
+  const leftOut = [...new Set(failed.map(({ row, error }) => unsoldLine(row.repo, error)))];
   const unsold = chosen.map((market) => heldIn(market)[2] - (merges.find((m) => m.marketId === market.id)?.amount ?? 0n)).filter((amount) => amount >= DUST);
   const invalid = sum(unsold);
   const invalidNote = `${show(invalid, 2)} Invalid tokens of ${repositories(unsold.length)}: nobody buys them. They pay only if their question is voided, and then in the repository's own token.`;
@@ -318,6 +321,9 @@ export async function planNestedSell(at: Situation, given: { only?: Market[]; sl
     });
   }
 
+  // One repository decides what all the others bring back: a plan without its price would be far off
+  const unread = new Set(failed.filter(({ error }) => !isNoPool(error)).map(({ row }) => row.repo)).size;
+  if (unread) throw new Stop(`${repositories(unread)} could not be priced, and a sale without them could bring back next to nothing. Nothing was planned. Try again in a minute.`);
   const stays = whatStays(joining);
   const join = (splitter: Splitter, { least, about }: Turned) => splitterStep(splitter, [{ do: "join", amount: String(least), about: String(about) }]);
   const phases: Phase[] = [

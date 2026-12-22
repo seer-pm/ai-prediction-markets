@@ -13,7 +13,7 @@ import { ask, closedReason, connect, describePools, hasCode, isPastEnd, latestBl
 import { CHAINS } from "./chains";
 import { checkFile, printReport } from "./check";
 import { CONTESTS, NOT_SUPPORTED, type AgentContest } from "./contests";
-import { atStake, costOf, holdingsAfter, MAX_SLIPPAGE_BPS, PLAN_LIFETIME_SECONDS, planRedeem, planSell, planTrade, planWithdraw, tradingCost, type Leg, type Plan, type PlannedMarket, type Situation } from "./plan";
+import { atStake, costOf, goesAboveOne, holdingsAfter, leftOpen, MAX_SLIPPAGE_BPS, PLAN_LIFETIME_SECONDS, planRedeem, planSell, planTrade, planWithdraw, tradingCost, type Leg, type Plan, type PlannedMarket, type Situation } from "./plan";
 import { planNestedRedeem, planNestedSell, planNestedTrade } from "./nested";
 import { printNestedMarkets, printNestedPlan, printNestedPositions } from "./nestedText";
 import { bookPath, isExplained, isSpeck, isUnseen, leftWallet, loadBook, lock, restate, saveBook, usedOf, type Book, type Lock } from "./record";
@@ -21,7 +21,7 @@ import { legsOf, siteUrl, submitScore } from "./score";
 import { agentApp, isContract, readReturnAddress, saveReturnAddress, targetOf, wasUsed } from "./returnAddress";
 import { accountedFor, hasUnprovenTrade, look, returnAddressOf, run, settle } from "./send";
 import { leftIn, LIMIT_ORDERS, needsPerson, planSendBack, printReturnAddress, printSendBack } from "./sendBack";
-import { about, clean, costsMore, hide, looksLikeKey, Nothing, plural, readAmount, say, sayRoundTrip, show, showEth, Stop, typed, wallet as walletName } from "./text";
+import { ABOVE_ONE, about, clean, costsMore, hide, looksLikeKey, Nothing, plural, readAmount, say, sayRoundTrip, show, showEth, Stop, typed, wallet as walletName } from "./text";
 import { VERSION } from "./version";
 
 const HELP = `deep ${VERSION}: take part in a prediction contest on deep.seer.pm from the command line.
@@ -388,6 +388,7 @@ function printPlan(plan: Plan, contest: AgentContest, tradeWalletExists: boolean
   say(`Network fees:  ${showEth(BigInt(plan.expectedFee))} or a little less, not part of the limit; the run stops before ${showEth(BigInt(plan.maxFee))} (fixed in this plan).`);
   if (plan.leftOut.length) say(`Left out:\n  - ${plan.leftOut.map((line) => clean(line, 240)).join("\n  - ")}`);
   plan.notes.forEach((note) => say(`Note:          ${note}`));
+  if (plan.kind === "trade" && goesAboveOne(markets)) say(`Note:          ${ABOVE_ONE}`);
   if (plan.kind === "withdraw") say(`Note:          ${LIMIT_ORDERS}`);
   if (plan.kind === "trade") say("All of this money can be lost. The numbers are yours; this script gives no advice.");
 }
@@ -712,3 +713,5 @@ try {
   else if (error instanceof Stop) say(`\nSTOPPED: ${error.message}`);
   else say(`\nSTOPPED by an error in the script: ${clean(String((error as Error)?.stack ?? error), 1200)}\nUse positions to see where things stand.`);
 }
+// Nobody waits for these answers any more: end once all the text is out
+if (leftOpen()) process.stdout.write("", () => process.exit());

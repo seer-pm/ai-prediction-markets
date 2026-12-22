@@ -2,8 +2,8 @@ import { bundleOf, BUNDLES, isSplitter, levelsOf, moneyOf } from "./ballot";
 import { describePools, readPools, tradable, type Market, type Pools } from "./chain";
 import type { AgentContest } from "./contests";
 import { joinUp, repositories } from "./nested";
-import { atStake, holdingsAfter, tokenIndex, tradingCost, type Leg, type Plan, type PlannedMarket, type Situation } from "./plan";
-import { about, clean, costsMore, say, sayRoundTrip, show, showEth, wallet } from "./text";
+import { atStake, goesAboveOne, holdingsAfter, tokenIndex, tradingCost, type Leg, type Plan, type PlannedMarket, type Situation } from "./plan";
+import { ABOVE_ONE, about, clean, costsMore, say, sayRoundTrip, show, showEth, wallet } from "./text";
 
 /** What the person reads about a nested contest: its markets, a plan, and what they hold. */
 
@@ -105,6 +105,7 @@ export function printNestedPlan(plan: Plan, contest: AgentContest, tradeWalletEx
   say(`Network fees:  ${showEth(BigInt(plan.expectedFee))} or a little less, not part of the limit; the run stops before ${showEth(BigInt(plan.maxFee))} (fixed in this plan).`);
   if (plan.leftOut.length) say(`Left out:\n  - ${plan.leftOut.map((line) => clean(line, 240)).join("\n  - ")}`);
   plan.notes.forEach((note) => say(`Note:          ${note}`));
+  if (plan.kind === "trade" && goesAboveOne(markets)) say(`Note:          ${ABOVE_ONE}`);
   if (plan.kind === "trade") say("All of this money can be lost. The numbers are yours; this script gives no advice.");
 }
 

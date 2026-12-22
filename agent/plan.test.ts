@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { decodeFunctionData, parseAbi, parseUnits } from "viem";
 import { getSellAllZcashQuotes, getSellFromBalanceZcashQuotes, type ZcashLegQuoter } from "@/lib/trade/planZcashQuotes";
 import type { ZcashTableData } from "@/types";
-import type { Chain, Market } from "./chain";
+import { quoteDetails, type Chain, type Market } from "./chain";
 import { numberLimit } from "@/lib/trade/ownNumber";
 import { CHAINS } from "./chains";
 import { CONTESTS } from "./contests";
@@ -12,7 +12,9 @@ const tokens = [1, 2, 3].map((n) => `0x${String(n).repeat(40)}`) as Market["toke
 const market = { id: "0x0a", number: 1, project: "A", tokens } as unknown as Market;
 const quoter = (async (...[amount, outcome, collateral, action]: Parameters<ZcashLegQuoter>) => {
   const sellAmount = String(parseUnits(amount, 18));
-  return { value: BigInt(sellAmount) / 2n, decimals: 18, sellAmount, swapType: action, sellToken: outcome.address, buyToken: collateral.address, fee: "100" };
+  const quote = { value: BigInt(sellAmount) / 2n, decimals: 18, sellAmount, swapType: action, sellToken: outcome.address, buyToken: collateral.address, fee: "100" };
+  quoteDetails.set(quote as never, { priceBefore: 0.5, priceAfter: 0.5, gas: 100_000n });
+  return quote;
 }) as unknown as ZcashLegQuoter;
 /** A market where both sides trade above the person's number and the pools take far more than is held. */
 const rowWith = (yes: bigint, no: bigint) =>
