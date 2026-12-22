@@ -129,6 +129,7 @@ for (const view of VIEWS) {
       }, { path: '/run?id=zcash-q4' });
 
       await step('the same for Round 3', async (ui, page) => {
+        await uploadWay(page); // an agent can join this contest too, so its page starts with that way
         await page.locator('#rn-example', { hasText: 'github.com' }).waitFor({ timeout: 60_000 });
         await runFile(page, await page.locator('#rn-example').innerText());
         await start(page).waitFor({ timeout: 20_000 });
