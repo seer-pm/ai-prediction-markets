@@ -263,13 +263,6 @@ const MarketChart = React.memo(function MarketChart({
   const highlightQueued = useRef(false);
   // The look each line has now, so that a change of the picked line touches only the lines it changes
   const looksRef = useRef<string[]>([]);
-  // While lines are restyled the library reports a pointer move for each of them. They are not moves:
-  // the last one is held, and looked at once afterwards if it can matter (see applyHighlightNow)
-  const restylingRef = useRef(false);
-  const heldMoveRef = useRef<MouseEventParams<Time> | null>(null);
-  const onMoveRef = useRef<((param: MouseEventParams<Time>) => void) | null>(null);
-  // What the pointer last picked on the chart, and among which lines
-  const pointedRef = useRef<{ hit: number | null; among: Set<number> } | null>(null);
   // The plot's width, for how long a name on the price scale may be (set by the chart effect)
   const narrowRef = useRef(false);
   // The order the lines were added in (bottom first), and the picked line raised above them all
@@ -302,8 +295,6 @@ const MarketChart = React.memo(function MarketChart({
         looksRef.current[index] = key;
         seriesRef.current[index].applyOptions(look);
       };
-      heldMoveRef.current = null;
-      restylingRef.current = true;
       // The picked line's name, kept short on a phone's narrow plot
       const maxName = narrowRef.current ? 12 : 18;
       // The picked line on top of the others; the one raised before goes back to its place
@@ -342,12 +333,6 @@ const MarketChart = React.memo(function MarketChart({
           priceLineVisible: false,
         });
       });
-      restylingRef.current = false;
-      // The pointer rests on the chart while the legend changed the lines or picked another one (from
-      // the keyboard): what is under the pointer counts again
-      const held = heldMoveRef.current;
-      const pointed = pointedRef.current;
-      if (held && (pointed?.hit !== target || pointed.among !== visibleRef.current)) onMoveRef.current?.(held);
     },
     [data, slots],
   );
@@ -556,6 +541,8 @@ const MarketChart = React.memo(function MarketChart({
     // picks the nearest line itself, with a wider reach.
     const tip = tipRef.current;
     let lastPointer = "mouse";
+    // What the tooltip shows, and where
+    let shown = "";
     const pickAt = (point: { x: number; y: number } | undefined, time: number | undefined, reach: number) => {
       let hit: number | undefined;
       if (point && time !== undefined) {
@@ -572,14 +559,16 @@ const MarketChart = React.memo(function MarketChart({
           }
         });
       }
-      pointedRef.current = { hit: hit ?? null, among: visibleRef.current };
       if (!point || time === undefined || hit === undefined) {
         if (tip) tip.classList.remove("is-on");
+        shown = "";
         handleHover(null);
         return;
       }
       handleHover(hit);
-      if (!tip) return;
+      const now = `${hit}/${time}/${point.x}/${point.y}/${container.clientWidth}`;
+      if (!tip || now === shown) return;
+      shown = now;
       const line = data[hit];
       const main = valueAt(drawn[hit].points, time);
       const pairPoints = drawn[hit].pair;
@@ -604,14 +593,21 @@ const MarketChart = React.memo(function MarketChart({
       const y = point.y - th - 12 < 4 ? point.y + 16 : point.y - th - 12;
       tip.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
     };
+    // The library reports the pointer far more often than it moves: again for every line that is
+    // restyled, a hundred at a time, and twice for each step of a drag. So the line is looked for once,
+    // after the last report and still before the frame is drawn.
+    let latest: MouseEventParams<Time> | null = null;
     const onMove = (param: MouseEventParams<Time>) => {
-      if (restylingRef.current) {
-        heldMoveRef.current = param;
-        return;
-      }
       // After a tap, the library's own events must not clear what the tap picked
       if (lastPointer !== "mouse" && !param.point) return;
-      pickAt(param.point, typeof param.time === "number" ? param.time : undefined, HIT_PX);
+      const queued = latest !== null;
+      latest = param;
+      if (queued) return;
+      queueMicrotask(() => {
+        const move = latest;
+        latest = null;
+        if (move && chartRef.current === chart) pickAt(move.point, typeof move.time === "number" ? move.time : undefined, HIT_PX);
+      });
     };
     // From pointer events: the library cancels a touch's default, so a tap never becomes a click
     let down: { x: number; y: number; at: number } | null = null;
@@ -632,8 +628,6 @@ const MarketChart = React.memo(function MarketChart({
     };
     container.addEventListener("pointerdown", onPointerDown);
     container.addEventListener("pointerup", onTap);
-    onMoveRef.current = onMove;
-    pointedRef.current = null;
     chart.subscribeCrosshairMove(onMove);
 
     /*
@@ -680,7 +674,6 @@ const MarketChart = React.memo(function MarketChart({
       const range = moved ? chart.timeScale().getVisibleRange() : null;
       viewRef.current = range && { lines: linesKey, range, end: Number(range.to) >= to - step ? to : null };
       chart.unsubscribeCrosshairMove(onMove);
-      onMoveRef.current = null;
       container.removeEventListener("pointerdown", onPointerDown);
       container.removeEventListener("pointerup", onTap);
       container.removeEventListener("wheel", markMoved);
@@ -689,6 +682,7 @@ const MarketChart = React.memo(function MarketChart({
       observer.disconnect();
       if (resizeFrame !== null) cancelAnimationFrame(resizeFrame);
       chart.remove();
+      chartRef.current = null;
       seriesRef.current = [];
     };
   }, [data, linesKey, slots, applyHighlightNow, handleHover, formatValue, keys]);

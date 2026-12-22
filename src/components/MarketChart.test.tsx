@@ -86,10 +86,14 @@ const lookOf = ({ look: { visible, color, lineWidth, title, lastValueVisible } }
 const picked = () => lib.lines.filter((line) => line.look.title).map((line) => line.look.title);
 const tip = () => document.querySelector(".dp-ot-tip")!;
 const tipText = () => (tip().classList.contains("is-on") ? tip().textContent : null);
+const at = (index: number | null, x = 200): Move => ({
+  point: { x, y: index === null ? 1 : (1 - priceOf(index)) * HEIGHT },
+  time: T + 3600,
+});
 /** Ends with the microtasks done and no animation frame run */
-const point = (index: number | null) =>
+const point = (index: number | null, x?: number) =>
   act(async () => {
-    lib.pointer = { point: { x: 200, y: index === null ? 1 : (1 - priceOf(index)) * HEIGHT }, time: T + 3600 };
+    lib.pointer = at(index, x);
     lib.onMove!(lib.pointer);
   });
 const row = (index: number) => screen.getByTitle(new RegExp(`^owner/repo-${index} ·`));
@@ -99,6 +103,7 @@ beforeEach(() => {
   // No frame ever comes: what the tests see is there before the browser draws
   vi.stubGlobal("requestAnimationFrame", () => 1);
   vi.stubGlobal("cancelAnimationFrame", () => {});
+  vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(500);
   lib.view = { from: 0, to: 100 };
 });
 afterEach(() => {
@@ -116,7 +121,28 @@ describe("pointing at a line", () => {
     expect(tipText()).toContain("owner/repo-40");
     expect(picked()).toEqual(["repo-40"]);
     expect(rebuilt).toBe(1);
+
+    // A drag's step is reported from where the pointer was, and again from where it is
+    await act(async () => {
+      lib.onMove!(at(50));
+      lib.onMove!((lib.pointer = at(60)));
+    });
+    expect(tipText()).toContain("owner/repo-60");
+    expect(rebuilt).toBe(2);
+    // Along the same line the tooltip follows
+    const place = (tip() as HTMLElement).style.transform;
+    await point(60, 90);
+    expect((tip() as HTMLElement).style.transform).not.toBe(place);
     observer.disconnect();
+  });
+
+  it("does not take a move over the chart before a refresh for one over the chart after it", async () => {
+    const { rerender } = render(<MarketChart data={lines()} />);
+    await point(40);
+    lib.onMove!(at(60));
+    rerender(<MarketChart data={lines(T + 90_000)} />);
+    await act(async () => {});
+    expect(picked()).toEqual(["repo-40"]);
   });
 
   it("restyles only the two lines that change when another one is picked", async () => {
