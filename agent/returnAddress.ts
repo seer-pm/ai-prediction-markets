@@ -131,6 +131,8 @@ async function newBlock(chain: Chain): Promise<Block> {
   const start = Date.now();
   for (;;) {
     const block = await latestBlock(chain);
+    // With a slow clock an old block would look new
+    if (Number(block.timestamp) * 1000 > Date.now() + 10_000) throw new Stop("The node's block is from the future, so this computer's clock is wrong.");
     if (Number(block.timestamp) * 1000 >= start) return block;
     if (Date.now() - start > NEW_BLOCK_WAIT_MS) throw new Stop("The node has no new block.");
     await new Promise((resolve) => setTimeout(resolve, 1_000));

@@ -54,11 +54,12 @@ The trades live in the person's Deep trade wallet, a contract only their key con
 
 ## Round 3
 
-Say these three things in plain words before the first yes:
+Say this in plain words, the first three points before the first yes and the last one with a sale:
 
 - **Up and Down.** "Up pays more the higher the score the jury gives a repository, Down pays more the lower it is. If your number is above the market's, you get Up; below it, Down."
 - **How much rides on the numbers.** Most of what goes in is spread over all repositories, whatever the numbers are. The line "On your numbers" says what the trades can win and lose: pass on both figures.
 - **Money can stay in.** "You can sell before the results, but a part can stay in until they are in, and a repository that isn't judged pays nothing." A sale plan shows both figures, "Comes back now" and "Stays"; pass on both.
+- **Count the money once.** After a whole sale, what is missing is not all lost yet: the tokens that stay may still pay part of it. They are not a second loss, and not extra money. Say it like this, with their figures: "315.10 of your 320 sUSDS came back. The other 4.90 is not all gone yet: the tokens that are left can still pay up to 4.91 after the results, or nothing."
 
 sUSDS is first turned into tokens of all repositories at once, so every repository trades with the same amount and its trades are counted in its own token, not in dollars. No closing date is known: it ends for this script when the first result is posted.
 

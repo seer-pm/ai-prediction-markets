@@ -44,8 +44,8 @@ LFDT-web3j/web3j and hyperledger-web3j/web3j are one repository on GitHub, liste
 `send-back` has up to three steps: the sUSDS of the trade wallet goes to the wallet, all sUSDS goes to the return address, and then the ETH that is left.
 
 - **Return address**: where it goes, in full, and since when that has been the address. If it was changed, the plan says what it was before: tell the person. It is written down with a signature of the wallet's key, and a plan with another address is refused.
-- **Stays**: what is still in a contest. The plan names the most it can still pay; after a whole sale in Round 3 most of that has to wait for the results. The ETH stays too, because getting the rest out costs a network fee, unless everything left in a contest together can pay less than 1 sUSDS at the very most.
-- **`--take-eth`**: the ETH goes home although something stays. Only if the person chose it. The plan names what they leave behind; collecting that later needs a little ETH in the wallet again. The run stops before the ETH if more than that is there by then.
+- **Stays**: what is still in a contest. The plan names the most it can still pay, which is the very best case and usually far more than a sale gives today; after a whole sale in Round 3 most of that has to wait for the results. The ETH stays too, because getting the rest out costs a network fee, unless everything left in a contest together can pay less than 1 sUSDS at the very most.
+- **`--take-eth`**: the ETH goes home although something stays. Only if the person chose it. The plan names what they leave behind; collecting that later needs a little ETH in the wallet again. The run stops before the ETH if 1 sUSDS or more on top of that is there by then.
 - If only such crumbs or Invalid tokens are left, the ETH goes as well. Invalid tokens pay only if their question is voided; getting that money would need a little ETH again.
 - A smart wallet that takes no ETH gets the sUSDS only; the plan says so.
 - A crumb of ETH always stays, because the exact fee is only known afterwards.

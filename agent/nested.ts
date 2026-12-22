@@ -305,7 +305,7 @@ export async function planNestedSell(at: Situation, given: { only?: Market[]; sl
   }
   // After the results each level is shared out between its tokens, so no more than its largest rest
   const rest = most(joining.topTokens.slice(0, -1).map(({ about }, b) => above(about, joining.back.about) + most(joining.joined[b].tokens.slice(0, -1).map((t) => above(t.about, joining.joined[b].joins.about)))));
-  if (stays.length) stays.push(`All of that together can pay at most ${showUp(rest)} ${contest.collateral.symbol} after the results, and maybe nothing.`);
+  if (stays.length) stays.push(`All of that together can pay at most ${showUp(rest)} ${contest.collateral.symbol} after the results, and maybe nothing. If less comes back than went in, count that difference once: these tokens may still make up for some of it, or for none.`);
   if (invalid >= DUST) stays.push(invalidNote);
   return finish(at, "sell", phases, {
     slippageBps: given.slippageBps,

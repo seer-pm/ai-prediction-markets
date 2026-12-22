@@ -37503,7 +37503,7 @@ It pays, if it does, once the contest has its results.`);
     throw new Nothing(notes[0] ?? (held.length ? "What the trade wallet holds there is too little to sell, or only Invalid tokens, which nobody buys." : "The trade wallet holds no tokens there, so there is nothing to sell."));
   }
   const rest = most(joining.topTokens.slice(0, -1).map(({ about }, b) => above(about, joining.back.about) + most(joining.joined[b].tokens.slice(0, -1).map((t) => above(t.about, joining.joined[b].joins.about)))));
-  if (stays.length) stays.push(`All of that together can pay at most ${showUp(rest)} ${contest2.collateral.symbol} after the results, and maybe nothing.`);
+  if (stays.length) stays.push(`All of that together can pay at most ${showUp(rest)} ${contest2.collateral.symbol} after the results, and maybe nothing. If less comes back than went in, count that difference once: these tokens may still make up for some of it, or for none.`);
   if (invalid >= DUST) stays.push(invalidNote);
   return finish(at, "sell", phases, {
     slippageBps: given.slippageBps,
@@ -38082,6 +38082,7 @@ async function newBlock(chain) {
   const start = Date.now();
   for (; ; ) {
     const block = await latestBlock(chain);
+    if (Number(block.timestamp) * 1e3 > Date.now() + 1e4) throw new Stop("The node's block is from the future, so this computer's clock is wrong.");
     if (Number(block.timestamp) * 1e3 >= start) return block;
     if (Date.now() - start > NEW_BLOCK_WAIT_MS) throw new Stop("The node has no new block.");
     await new Promise((resolve2) => setTimeout(resolve2, 1e3));
@@ -38198,7 +38199,7 @@ function leftIn(at) {
     invalid: markets.some((market) => !market.resolved && has(market, (i) => i === market.tokens.length - 1))
   };
 }
-var later = (at) => `${at.contest.title}: what is left there can still pay at most ${showUp(atMost(at))} ${at.contest.collateral.symbol}, not counting Invalid tokens. The plans of sell and redeem say what can be had now, if anything; the rest waits for the results.`;
+var later = (at) => `${at.contest.title}: what is left there can still pay at most ${showUp(atMost(at))} ${at.contest.collateral.symbol}, not counting Invalid tokens: in the very best case, and usually far less. The plan of sell, or of redeem once there are results, shows what it gives today; the rest waits for the results.`;
 var allLeft = (all) => all.reduce((sum2, one) => sum2 + atMost(one), 0n);
 async function takesEth(chain, from14, to) {
   const code = await ask("what is at the return address", () => chain.client.getCode({ address: to }));
@@ -38255,7 +38256,7 @@ To get out of that first, use sell or redeem.`);
   if (eth > fees * 5n) {
     if (open.length) {
       leaves = String(allLeft(all));
-      notes.push(`The ETH goes back too, as the person chose. What stays here can still pay at most ${showUp(BigInt(leaves))} ${symbol}, not counting Invalid tokens. To sell or redeem it later, this wallet needs a little ETH again.`);
+      notes.push(`The ETH goes back too, as the person chose. What stays here can still pay at most ${showUp(BigInt(leaves))} ${symbol} in all, in the very best case and not counting Invalid tokens. To sell or redeem it later, this wallet needs a little ETH again.`);
     }
     return planOf(withEth(eth - fees));
   }
@@ -38372,6 +38373,13 @@ var RECEIPT_WAIT_MS = 9e4;
 async function settle(chain, book, contest2, owner, save) {
   const tradeWallet = tradeWalletOf(chain, owner).address;
   const open = () => book.entries.filter((entry) => entry.state === "open" && entry.contest === contest2.id);
+  for (const entry of book.entries.filter((e) => e.state === "open" && e.contest !== contest2.id)) {
+    const its = CONTESTS.find((one) => one.id === entry.contest);
+    const receipt = its && await receiptOf(chain, entry.hash);
+    if (!receipt) continue;
+    enter(book, entry, receipt, its, tradeWallet);
+    save();
+  }
   const elsewhere = book.entries.find((entry) => entry.state === "open" && entry.contest !== contest2.id);
   if (elsewhere) {
     const goesOut = ["withdraw", "return", "return-eth"].includes(elsewhere.kind);
@@ -38518,7 +38526,7 @@ function verifyPlan(chain, contest2, plan, owner, home) {
   if (plan.format !== 1) throw refuse("it is from another version of the script");
   if (![plan.owner, plan.tradeWallet].every((who) => typeof who === "string" && isAddress(who))) throw refuse("a wallet in it is not an address");
   const markets = plan.steps.flatMap((step) => step.markets ?? []);
-  const numbers = [plan.block, plan.time, plan.money, plan.expectedFee, plan.maxFee, plan.leaves ?? "0", ...Object.values(plan.holdings ?? {})];
+  const numbers = [plan.block, plan.time, plan.money, plan.expectedFee, plan.maxFee, plan.leaves === void 0 ? "0" : plan.leaves, ...Object.values(plan.holdings ?? {})];
   for (const step of plan.steps) numbers.push(step.need, step.gas, step.amount ?? "0");
   for (const leg of markets.flatMap(({ legs }) => legs)) numbers.push(...leg.do === "swap" ? [leg.amountIn, leg.out, leg.minOut] : leg.do === "redeem" ? [leg.pays, ...Array.isArray(leg.amounts) ? leg.amounts : [void 0]] : leg.do === "join" ? [leg.amount, leg.about] : [leg.amount]);
   if (!numbers.every((n2) => typeof n2 === "string" && WHOLE.test(n2)) || typeof plan.slippageBps !== "number") throw refuse("an amount in it is not a number");
@@ -38797,7 +38805,7 @@ ${so} Make a new plan.`);
     const all = await Promise.all(contests2.map((one) => look(chain, one, owner)));
     const [{ money, ownMoney }] = all;
     const { leaves } = plan;
-    const left = leaves === void 0 ? all.some((one) => leftIn(one).open) : allLeft(all) > BigInt(leaves) + SPECK;
+    const left = leaves === void 0 ? all.some((one) => leftIn(one).open) : allLeft(all) >= BigInt(leaves) + SMALL2;
     const more = left ? `There is ${leaves === void 0 ? "something" : "more"} to sell or redeem in the trade wallet now${leaves === void 0 ? "" : " than the plan said"}` : !isSpeck(money + ownMoney) ? `${show(money + ownMoney)} ${symbol} came in meanwhile` : "";
     if (more) throw new Stop(`${more}, and getting it out costs a network fee. So the ETH stays for now: "${step.title}" was not sent. Make a new plan.`);
   }

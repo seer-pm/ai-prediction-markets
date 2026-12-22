@@ -32,7 +32,7 @@ export function atMost({ contest, markets, holdings }: Held): bigint {
  * Less than one sUSDS at the very most is no reason to keep the ETH there. A sale in Round 3 always
  * leaves crumbs of that size, because a bundle only turns back whole.
  */
-const SMALL = 10n ** 18n;
+export const SMALL = 10n ** 18n;
 
 /** What a contest still holds for the person: markets with something to sell or redeem, crumbs, and Invalid tokens nobody buys. */
 export function leftIn(at: Held) {
@@ -51,7 +51,7 @@ export function leftIn(at: Held) {
 }
 
 const later = (at: Situation) =>
-  `${at.contest.title}: what is left there can still pay at most ${showUp(atMost(at))} ${at.contest.collateral.symbol}, not counting Invalid tokens. The plans of sell and redeem say what can be had now, if anything; the rest waits for the results.`;
+  `${at.contest.title}: what is left there can still pay at most ${showUp(atMost(at))} ${at.contest.collateral.symbol}, not counting Invalid tokens: in the very best case, and usually far less. The plan of sell, or of redeem once there are results, shows what it gives today; the rest waits for the results.`;
 
 /** The most that everything the wallet still holds can pay, over all contests. */
 export const allLeft = (all: Held[]) => all.reduce((sum, one) => sum + atMost(one), 0n);
@@ -119,7 +119,7 @@ export async function planSendBack(at: Situation, all: Situation[], home: Return
   if (eth > fees * 5n) {
     if (open.length) {
       leaves = String(allLeft(all));
-      notes.push(`The ETH goes back too, as the person chose. What stays here can still pay at most ${showUp(BigInt(leaves))} ${symbol}, not counting Invalid tokens. To sell or redeem it later, this wallet needs a little ETH again.`);
+      notes.push(`The ETH goes back too, as the person chose. What stays here can still pay at most ${showUp(BigInt(leaves))} ${symbol} in all, in the very best case and not counting Invalid tokens. To sell or redeem it later, this wallet needs a little ETH again.`);
     }
     return planOf(withEth(eth - fees));
   }
