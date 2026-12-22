@@ -60,6 +60,8 @@ test('wallet, plan, run, positions, sell, withdraw', opts, async () => {
   assert.ok(back >= N(sell.plan.back.least));
   const after = await me.deep(['positions', 'round3', '--key-env', 'MY_KEY']);
   keep('7-positions-after', after.out);
+  const invalid = /([\d.,]+) Invalid tokens of (\d+) repositor/.exec(sell.out).slice(1);
+  assert.deepEqual(/losing tokens of (\d+) repositor\w+, ([\d.,]+) in all/.exec(after.out).slice(1).reverse(), invalid, 'the plan and the positions name the same Invalid tokens');
 
   const withdraw = await me.plan(['withdraw', 'round3']);
   assert.equal((await me.run(withdraw.file)).code, 0);

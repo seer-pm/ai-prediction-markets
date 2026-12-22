@@ -264,8 +264,9 @@ export async function planNestedSell(at: Situation, given: { only?: Market[]; sl
   const gives = (sale: PlannedMarket, atLeast: boolean) =>
     sum(sale.legs.map((leg) => (leg.do === "merge" ? BigInt(leg.amount) : leg.do === "swap" ? BigInt(atLeast ? leg.minOut : leg.out) : 0n)));
   const leftOut = [...new Set(failed.map(({ row }) => `${row.repo}: no pool takes what you hold`))];
-  const invalid = sum(chosen.map((market, i) => heldIn(market)[2] - (merges.find((m) => m.marketId === chosen[i].id)?.amount ?? 0n)));
-  const invalidNote = `${show(invalid, 2)} Invalid tokens of ${repositories(chosen.length)}: nobody buys them. They pay only if their question is voided, and then in the repository's own token.`;
+  const unsold = chosen.map((market) => heldIn(market)[2] - (merges.find((m) => m.marketId === market.id)?.amount ?? 0n)).filter((amount) => amount >= DUST);
+  const invalid = sum(unsold);
+  const invalidNote = `${show(invalid, 2)} Invalid tokens of ${repositories(unsold.length)}: nobody buys them. They pay only if their question is voided, and then in the repository's own token.`;
 
   if (given.only) {
     if (!sales.length) {
