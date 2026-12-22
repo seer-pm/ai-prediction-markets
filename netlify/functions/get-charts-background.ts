@@ -10,7 +10,7 @@ import {
 } from "@/utils/constants";
 import { createClient } from "@supabase/supabase-js";
 import { Address } from "viem";
-import { buildChartSeries, getMarketChartSeriesKey } from "./utils/buildChartSeries";
+import { areTradePoints, buildChartSeries, getMarketChartSeriesKey } from "./utils/buildChartSeries";
 import { chartOf, indexByPair, mergeHistory } from "./utils/chartHistory";
 import { getPoolIds } from "./utils/getPoolIds";
 import type { MarketOnChain } from "./utils/marketView";
@@ -43,6 +43,8 @@ let currentRun = {
   through: 0,
   /** False on a run that walked all of history, which is the only kind that can complete a blob. */
   incremental: false,
+  /** Where the walk started: 0 on a run that walked all of history. */
+  since: 0,
   /**
    * False when the walk failed, or an indexer behind the others answered it: what was read is stored,
    * but no blob may say it is covered up to `through`, so the next run reads the same window again.
@@ -163,16 +165,25 @@ const upsertMarketChart = async (
     ...mergeHistory(priorByOutcome.get(entry.outcomeId?.toLowerCase()), entry, entry.collateral),
   }));
 
-  // An incremental run that finds no blob has only ever seen its window, so this market's history
-  // starts wherever the cursor happened to be. Recorded rather than papered over: the cursor read
-  // treats it as a demand for a full walk, and the next run rebuilds the whole thing.
-  const partialHistory = currentRun.incremental && !priorRaw;
+  // A run that finds no blob has only ever seen its window, and so has one that finds a blob older than
+  // its window (an earlier copy put back while it ran). Recorded rather than papered over: the cursor
+  // read treats it as a demand for a full walk. Only a full walk that read everything clears it.
+  const cursor = Number(priorSeries?.candlesThrough ?? 0);
+  const waiting = behind && currentRun.through - cursor < 86_400;
+  const readEverything = !currentRun.incremental && currentRun.complete && !waiting;
+  const hasGap = currentRun.incremental && cursor > 0 && cursor < currentRun.since;
+  const partialHistory =
+    !readEverything &&
+    (hasGap ||
+      !priorSeries ||
+      (!!freshCount && !priorRaw) ||
+      priorSeries.partialHistory === true ||
+      (priorSeries.stepsAt != null && !areTradePoints(priorSeries)));
   if (partialHistory) {
-    console.log(`${label} ${marketId}: no prior blob on an incremental run, will rebuild next run`);
+    console.log(`${label} ${marketId}: history is not complete, everything is read again next run`);
   }
 
   const timestamp = Date.now();
-  const waiting = behind && currentRun.through - Number(priorSeries?.candlesThrough ?? 0) < 86_400;
   const covered = currentRun.complete && !waiting ? { candlesThrough: currentRun.through } : {};
   const rows = [];
   if (freshCount) {
@@ -187,7 +198,9 @@ const upsertMarketChart = async (
       value: {
         ...(priorSeries ?? {}),
         series: buildChartSeries(merged, currentRun.through),
-        steps: true,
+        // The points are trades. Equal to `timestamp` only while this code wrote them last: the code
+        // before it copies the field along with sloped points of its own (`areTradePoints`).
+        stepsAt: timestamp,
         timestamp,
         marketId,
         // Every blob this run touched covered the same window, whether or not it found anything in
@@ -211,11 +224,7 @@ const upsertMarketChart = async (
         ...(priorSeries ?? {}),
         marketId,
         ...covered,
-        // A full run has seen everything there is to see, so nothing it writes can still be partial.
-        // Without this a market that stopped producing candles between the run that flagged it and
-        // the run that would have repaired it keeps the flag, and the flag forces a full walk every
-        // run thereafter.
-        ...(currentRun.incremental || !currentRun.complete ? {} : { partialHistory: false }),
+        partialHistory,
         ...(poolFields ?? {}),
       },
     });
@@ -460,7 +469,7 @@ const RUN_STATE_KEY = `deep_pm_chart_state_${CHAIN_ID}`;
 const readChartCursor = async (): Promise<number> => {
   const { data, error } = await supabase
     .from("key_value")
-    .select("value->candlesThrough,value->partialHistory")
+    .select("value->candlesThrough,value->partialHistory,value->stepsAt,value->timestamp")
     .like("key", `market_chart_series_%_${CHAIN_ID}_deep_pm`);
   if (error) {
     console.log("cursor read failed, walking everything", error.message);
@@ -470,6 +479,12 @@ const readChartCursor = async (): Promise<number> => {
   const rows = data ?? [];
   if (rows.some((row) => row.partialHistory === true)) {
     console.log("a blob has partial history, walking everything");
+    return 0;
+  }
+
+  // The version before single trades were kept ran in between (a rollback): it dropped the trades
+  if (rows.some((row) => row.stepsAt != null && !areTradePoints(row))) {
+    console.log("a blob was written by the version before, walking everything");
     return 0;
   }
 
@@ -564,14 +579,15 @@ export default async () => {
   // never move again.
   const previousDrained = await readPreviousDrained();
   const prunable = new Set(drainedPoolIds.filter((id) => previousDrained.has(id)));
-  const walkPoolIds = realPoolIds.filter((id) => !prunable.has(id));
+  const since = await readChartCursor();
+  // A walk of all history takes the emptied pools too: they have some
+  const walkPoolIds = since > 0 ? realPoolIds.filter((id) => !prunable.has(id)) : realPoolIds;
   console.log(
     `pool ids: ${allPoolIds.length} listed, ${realPoolIds.length} real, ` +
       `${drainedPoolIds.length} drained, ${prunable.size} pruned, ${walkPoolIds.length} walked`,
   );
 
-  const since = await readChartCursor();
-  currentRun = { through: Math.floor(Date.now() / 1000), incremental: since > 0, complete: false };
+  currentRun = { through: Math.floor(Date.now() / 1000), incremental: since > 0, since, complete: false };
   console.log(
     since > 0
       ? `incremental walk from ${new Date(since * 1000).toISOString()}`

@@ -91,6 +91,23 @@ describe("reading the trades", () => {
     await expect(hurried(() => readPoolHistory([POOL, "0x00000000000000000000000000000000000000aa"]))).rejects.toThrow("left out 1 of 2 pools");
   });
 
+  it("does not end a long list early when its second page comes from an indexer that is behind", async () => {
+    const many = Array.from({ length: 1500 }, (_, i) => ({ ...LATER, id: `${TX}-${i}`, timestamp: `${AT + i}` }));
+    const old = many.slice(0, 1100);
+    let reads = 0;
+    const swaps = [...many];
+    stubIndex(swaps, {
+      txCount: () => {
+        // The second read is answered by the one that is behind
+        const behind = ++reads === 2;
+        swaps.splice(0, swaps.length, ...(reads === 1 ? old : many));
+        return behind ? "18" : "20";
+      },
+    });
+    const chart = await hurried(async () => (await read()).chart);
+    expect(chart[0].trades).toHaveLength(1500);
+  });
+
   it("asks again when an indexer has seen less than another, and names the pool if none is better", async () => {
     let reads = 0;
     const asked = stubIndex([LATER], { txCount: () => (++reads < 3 ? "18" : "20") });
@@ -148,7 +165,7 @@ describe("the line", () => {
     const [ended] = buildChartSeries(chart({ poolHourDatas: [candle(0, 0.5), candle(5, 0.6), candle(9, 0.6, "3")] }), H + 90000);
     expect(ended.drainedAt).toBe(H + 9 * 3600);
     const [running] = buildChartSeries(chart({ poolHourDatas: [candle(0, 0.5), candle(5, 0.6, "0"), candle(9, 0.6)] }), H + 90000);
-    expect(running.drainedAt).toBeUndefined();
+    expect(running.drainedAt).toBeNull();
   });
 
   it("holds each price up to the next one for a page that joins the points with straight lines", () => {

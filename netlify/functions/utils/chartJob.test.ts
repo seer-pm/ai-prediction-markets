@@ -28,7 +28,9 @@ vi.mock("@supabase/supabase-js", () => {
     let rows = table === "key_value" ? [...world.store].map(([key, value]) => ({ key, value })) : [];
     let columns = "value";
     const pick = (row: { key: string; value: Record<string, unknown> }) =>
-      columns.includes("->") ? { candlesThrough: row.value.candlesThrough, partialHistory: row.value.partialHistory } : row;
+      columns.includes("->")
+        ? Object.fromEntries(columns.split(",").map((c) => c.split("->")[1]).map((name) => [name, row.value[name]]))
+        : row;
     const one = () => Promise.resolve({ data: rows[0] ? pick(rows[0]) : null, error: null });
     const q = {
       select: (c: string) => ((columns = c), q),
@@ -122,9 +124,9 @@ describe("the chart job", () => {
   it("adds a run's trades to a row stored the old way and moves the line to them", async () => {
     world.read = async () => ({ pools: [history({ hours: [candle(HOUR, "0.5273") as never], swaps: TRADES })], behind: [] });
     await job();
-    const { series, steps, candlesThrough, totalVolumeMarket, totalLiquidityMarket } = line();
+    const { series, stepsAt, timestamp, candlesThrough, totalVolumeMarket, totalLiquidityMarket } = line();
     expect(world.since).toEqual([CURSOR - 6 * 3600]);
-    expect(steps).toBe(true);
+    expect(stepsAt).toBe(timestamp);
     // the older hour has no trades stored: its closing price, at its end
     expect(series[0].points).toEqual([[HOUR - 86400 * 20 + 3600, 0.75], [AT, 0.527317]]);
     expect(series[0].lastPrice).toBe(0.527317);
@@ -169,6 +171,61 @@ describe("a market whose pools the index left out", () => {
     world.read = async () => ({ pools: [], behind: [] });
     await job();
     expect(line().candlesThrough).toBeGreaterThan(twoDaysAgo + 86400);
+  });
+});
+
+describe("a row whose history is not complete is read again from the start", () => {
+  const TRADE = { ...TRADES[0], time: AT - 86400 * 3 };
+  const both = async () => ({ pools: [history({ swaps: [TRADE, ...TRADES] })], behind: [] });
+  const stored = () => (world.store.get(RAW) as { chartData: { trades?: unknown[] }[] }).chartData[0].trades ?? [];
+  const runs = async (n: number) => {
+    for (let i = 0; i < n; i++) await job();
+  };
+
+  it("when an older copy was put back while the job ran", async () => {
+    world.read = async () => {
+      world.store.set(LINE, { ...line(), candlesThrough: CURSOR - 86400 * 4 });
+      return { pools: [history({ swaps: TRADES })], behind: [] };
+    };
+    await job();
+    expect(line().partialHistory).toBe(true);
+    world.read = both;
+    await runs(2);
+    expect(world.since[1]).toBe(0);
+    expect(world.since[2]).toBeGreaterThan(0);
+    expect(stored()).toHaveLength(3);
+    expect(line().partialHistory).toBe(false);
+  });
+
+  it("when the first full read of a new market came from an indexer that is behind", async () => {
+    // Another market's cursor makes the first run an incremental one
+    world.store.set("market_chart_series_0xother_10_deep_pm", { candlesThrough: CURSOR });
+    world.store.delete(RAW);
+    world.store.delete(LINE);
+    world.read = async () => ({ pools: [history({ swaps: TRADES })], behind: [] });
+    await job();
+    world.read = async () => ({ pools: [history({ swaps: TRADES })], behind: [POOL] });
+    await job();
+    expect(line().partialHistory).toBe(true);
+    world.read = both;
+    await runs(2);
+    expect(world.since.slice(1, 3)).toEqual([0, 0]);
+    expect(world.since[3]).toBeGreaterThan(0);
+    expect(stored()).toHaveLength(3);
+  });
+
+  it("when the version before this one ran in between and dropped the trades", async () => {
+    world.read = both;
+    await job();
+    const raw = world.store.get(RAW) as { chartData: Record<string, unknown>[] };
+    // As that version writes: its own outcomes and sloped points, everything else copied along
+    for (const outcome of raw.chartData) delete outcome.trades;
+    world.store.set(LINE, { ...line(), series: [{ ...line().series[0], points: [[HOUR, 0.5]] }], timestamp: Date.now() + 1 });
+    expect((await ask("")).series[0].points).toEqual([[HOUR, 0.5]]);
+    await runs(1);
+    expect(world.since[1]).toBe(0);
+    expect(stored()).toHaveLength(3);
+    expect(line().stepsAt).toBe(line().timestamp);
   });
 });
 

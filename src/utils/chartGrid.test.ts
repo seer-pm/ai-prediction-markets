@@ -36,6 +36,7 @@ describe("the chart's time grid", () => {
 
   it("leaves an empty line empty", () => {
     expect(onGrid([], 300)).toEqual([]);
+    expect(onGrid([[1000, 0.4]], 0)).toEqual([]);
   });
 });
 

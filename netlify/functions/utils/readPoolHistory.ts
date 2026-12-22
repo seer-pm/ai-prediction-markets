@@ -73,7 +73,7 @@ async function ask(query: string): Promise<PoolRow[]> {
 
 /** What a list holds beyond its first page: from the last time seen on, leaving out what is there */
 async function readRest<T extends { id: string }>(
-  poolId: string,
+  { id: poolId, txCount }: { id: string; txCount: number },
   rows: T[],
   timeOf: (row: T) => number,
   field: (from: number) => string,
@@ -82,7 +82,14 @@ async function readRest<T extends { id: string }>(
   const byId = new Map(rows.map((row) => [row.id, row]));
   let page = rows;
   while (page.length === PAGE) {
-    const [pool] = await ask(`{pools(where:{id:"${poolId}"}){id ${field(timeOf(page[page.length - 1]))}}}`);
+    const query = `{pools(where:{id:"${poolId}"}){id txCount ${field(timeOf(page[page.length - 1]))}}}`;
+    let pool: PoolRow | undefined;
+    // From an indexer that has seen less than the first page's, the list would end early
+    for (let attempt = 1; Number(pool?.txCount ?? -1) < txCount; attempt++) {
+      if (attempt > TRIES) throw new Error(`The index left out part of pool ${poolId}`);
+      if (attempt > 1) await wait(500 * attempt);
+      [pool] = await ask(query);
+    }
     if (!pool) throw new Error(`The index left out pool ${poolId}`);
     page = pick(pool);
     const before = byId.size;
@@ -131,8 +138,9 @@ export async function readPoolHistory(
     const pools: PoolHistory[] = [];
     for (const row of best.values()) {
       const { id, liquidity, token0, token1 } = row;
-      const swaps = await readRest(id, row.swaps, (s) => Number(s.timestamp), (t) => swapsFrom(`timestamp_gte:${t}`), (p) => p.swaps);
-      const hours = await readRest(id, row.poolHourData, (h) => h.periodStartUnix, (t) => hoursFrom(`periodStartUnix_gte:${t}`), (p) => p.poolHourData);
+      const from = { id, txCount: Number(row.txCount) };
+      const swaps = await readRest(from, row.swaps, (s) => Number(s.timestamp), (t) => swapsFrom(`timestamp_gte:${t}`), (p) => p.swaps);
+      const hours = await readRest(from, row.poolHourData, (h) => h.periodStartUnix, (t) => hoursFrom(`periodStartUnix_gte:${t}`), (p) => p.poolHourData);
       pools.push({
         id,
         token0,

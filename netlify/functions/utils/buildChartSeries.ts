@@ -89,7 +89,7 @@ function pricesOverTime(outcome: ChartWithMarketData[number], through: number): 
  * for good. Read from the candles, which say how much each hour closed with, because the amounts in
  * the pools now never reach zero (a finished contest keeps 0.006 to 12 units of dust).
  */
-function getDrainedAt(outcome: ChartWithMarketData[number]): number | undefined {
+function getDrainedAt(outcome: ChartWithMarketData[number]): number | null | undefined {
   const byPool = new Map<string, PoolHourData[]>();
   for (const candle of outcome.poolHourDatas) {
     const id = candle.pool.id.toLowerCase();
@@ -103,13 +103,17 @@ function getDrainedAt(outcome: ChartWithMarketData[number]): number | undefined 
     if (most <= 0) continue;
     let last = candles.length - 1;
     while (last > 0 && !(Number(candles[last].liquidity) > most * EMPTIED_BELOW)) last--;
-    if (last === candles.length - 1) return undefined; // one funded pool keeps the line alive
+    if (last === candles.length - 1) return null; // one funded pool keeps the line alive
     drainedAt = Math.max(drainedAt ?? 0, candles[last + 1].periodStartUnix);
   }
   return drainedAt;
 }
 
 /** @param through Unix seconds the stored history was read up to: no price is placed after it */
+/** True for a row whose points are trades, to be drawn as steps, and not hourly prices to be joined */
+export const areTradePoints = (row: { stepsAt?: unknown; timestamp?: unknown }) =>
+  row.stepsAt != null && row.stepsAt === row.timestamp;
+
 export function buildChartSeries(chart: ChartWithMarketData, through = Math.floor(Date.now() / 1000)): ChartSeries[] {
   return chart.map((outcome) => {
     const points: [number, number][] = [];
@@ -143,6 +147,6 @@ export function forSlopedLines(series: ChartSeries): ChartSeries {
     points.push(point);
   }
   const last = points[points.length - 1];
-  if (last && series.drainedAt !== undefined && series.drainedAt > last[0]) points.push([series.drainedAt, last[1]]);
+  if (last && series.drainedAt != null && series.drainedAt > last[0]) points.push([series.drainedAt, last[1]]);
   return { ...series, points };
 }

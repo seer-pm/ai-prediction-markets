@@ -10,7 +10,7 @@
  *   npm run rebuild:charts -- --market 0x…        one market only (with or without --write)
  *   npm run rebuild:charts -- --restore <file> --write    puts a saved copy back
  *
- * Before anything else, always, it saves every chart row as it is to chart-backups/ and reads the file
+ * Before it stores anything, always, it saves every chart row as it is to chart-backups/ and reads the file
  * back. Each market is then merged into its rows as they are at that moment and checked again at the
  * end, so a run of the job in between loses nothing. Volume and liquidity are not touched.
  */
@@ -22,7 +22,7 @@ import { createReadStream, createWriteStream, mkdirSync, writeFileSync } from "n
 import { once } from "node:events";
 import { createInterface } from "node:readline";
 import pLimit from "p-limit";
-import { buildChartSeries, getMarketChartSeriesKey } from "../netlify/functions/utils/buildChartSeries";
+import { areTradePoints, buildChartSeries, getMarketChartSeriesKey } from "../netlify/functions/utils/buildChartSeries";
 import { chartOf, indexByPair, mergeHistory } from "../netlify/functions/utils/chartHistory";
 import { getPoolIds } from "../netlify/functions/utils/getPoolIds";
 import { getPoolVolumes, isStaleReading, sumMarketTotals } from "../netlify/functions/utils/poolVolumes";
@@ -108,13 +108,14 @@ async function backUp(keys: string[]): Promise<{ file: string; raw: Map<string, 
   return { file, raw, txCounts };
 }
 
+const seriesKeyOf = (rawKey: string) => getMarketChartSeriesKey(rawKey.slice(RAW.length, -SUFFIX.length), CHAIN_ID);
+
 const tradeKeys = (chart: ChartWithMarketData) =>
   chart.flatMap((o) => (o.trades ?? []).map(([time, log]) => `${o.outcomeId.toLowerCase()}:${time}:${log}`));
 
 /** A market's two rows with the history added to what they hold now */
 async function rebuilt(rawKey: string, fresh: ChartWithMarketData, through: number): Promise<{ rows: Row[]; chart: ChartWithMarketData }> {
-  const marketId = rawKey.slice(RAW.length, -SUFFIX.length);
-  const [raw, line] = await Promise.all([readRow(rawKey), readRow(getMarketChartSeriesKey(marketId, CHAIN_ID))]);
+  const [raw, line] = await Promise.all([readRow(rawKey), readRow(seriesKeyOf(rawKey))]);
   const chart = (raw.value as Raw).chartData.map((stored) => {
     const read = fresh.find((o) => o.outcomeId.toLowerCase() === stored.outcomeId.toLowerCase())!;
     return { ...stored, ...mergeHistory(stored, read, stored.collateral) };
@@ -124,7 +125,7 @@ async function rebuilt(rawKey: string, fresh: ChartWithMarketData, through: numb
     chart,
     rows: [
       { key: raw.key, value: { ...raw.value, chartData: chart, timestamp } },
-      { key: line.key, value: { ...line.value, series: buildChartSeries(chart, through), steps: true, partialHistory: false, timestamp } },
+      { key: line.key, value: { ...line.value, series: buildChartSeries(chart, through), stepsAt: timestamp, partialHistory: false, timestamp } },
     ],
   };
 }
@@ -134,7 +135,14 @@ async function putBack(file: string) {
   for await (const row of savedRows(file)) if (!only || row.key.toLowerCase().includes(only)) rows.push(row);
   console.log(`${rows.length} rows in ${file}`);
   if (!write) return console.log("Dry run: nothing was stored. Add --write to put them back.");
-  await Promise.all(rows.map((row) => parallel(() => writeRows([row]))));
+  await backUp(await chartKeys());
+  // A market's two rows go together, so that a run of the job never finds one without the other
+  const markets = new Map<string, Row[]>();
+  for (const row of rows) {
+    const market = (/0x[0-9a-f]{40}/i.exec(row.key)?.[0] ?? row.key).toLowerCase();
+    markets.set(market, [...(markets.get(market) ?? []), row]);
+  }
+  await Promise.all([...markets.values()].map((both) => parallel(() => writeRows(both))));
   console.log("put back");
 }
 
@@ -197,8 +205,11 @@ async function main() {
     const checked = await Promise.all(
       read.map(({ key, trades }) =>
         parallel(async () => {
-          const there = new Set(tradeKeys(((await readRow(key)).value as Raw).chartData));
-          return trades.every((trade) => there.has(trade)) ? undefined : key;
+          const [stored, line] = await Promise.all([readRow(key), readRow(seriesKeyOf(key))]);
+          const there = new Set(tradeKeys((stored.value as Raw).chartData));
+          // Both rows are written together with one time: a line of another time was put over this one
+          const same = areTradePoints(line.value) && line.value.timestamp === stored.value.timestamp;
+          return same && trades.every((trade) => there.has(trade)) ? undefined : key;
         }),
       ),
     );

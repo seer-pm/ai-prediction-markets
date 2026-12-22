@@ -2,7 +2,7 @@ import { ChartSeries } from "@/types";
 import { CHAIN_ID } from "@/utils/constants";
 import { createClient } from "@supabase/supabase-js";
 import { isAddress } from "viem";
-import { forSlopedLines, getMarketChartSeriesKey } from "./utils/buildChartSeries";
+import { areTradePoints, forSlopedLines, getMarketChartSeriesKey } from "./utils/buildChartSeries";
 import { CHART_CACHE_HEADERS } from "./utils/cacheHeaders";
 import { getChartStart, trimSeriesToStart } from "./utils/chartStart";
 import { getCorsHeaders, handleCorsPreflight } from "./utils/cors";
@@ -29,8 +29,9 @@ const MAX_IDS = 64;
 
 type ChartRow = {
   series: ChartSeries[];
-  /** The points are trades at their own times (rows written since December 2026). */
-  steps?: boolean;
+  /** See `areTradePoints`. */
+  stepsAt?: number;
+  timestamp?: number;
   marketId: string;
   /** Cash volume, as `<amount> <collateral name>`. */
   totalVolumeMarket: string;
@@ -106,7 +107,7 @@ export default async (req: Request) => {
       acc[value.marketId.toLowerCase()] = {
         series: (value.series ?? []).map((stored) => {
           const series = trimSeriesToStart(stored, chartStart);
-          return value.steps && !drawsSteps ? forSlopedLines(series) : series;
+          return areTradePoints(value) && !drawsSteps ? forSlopedLines(series) : series;
         }),
         totalVolumeMarket: value.totalVolumeMarket ?? "",
         totalVolumeTokens: value.totalVolumeTokens ?? "",

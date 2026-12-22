@@ -63,6 +63,8 @@ const formatWhen = (time: number) => {
   return `${day}, ${hm} UTC`;
 };
 
+/** Further than this (px) a press is a drag */
+const DRAG_PX = 5;
 /** How close (px) the pointer must be to a line to pick it out */
 const HIT_PX = 8;
 /** A finger's reach on a tap */
@@ -229,8 +231,9 @@ const MarketChart = React.memo(function MarketChart({
   // Which lines these are, whatever their points: a refresh of the same ones keeps what the reader did
   const linesKey = data.map((line) => `${line.marketId}/${line.outcomeId}`).join();
   const lineCount = data.length;
-  // The stretch the reader zoomed or panned to, kept over the rebuild a refresh brings
-  const viewRef = useRef<{ lines: string; range: IRange<Time> } | null>(null);
+  // The stretch the reader zoomed or panned to, kept over the rebuild a refresh brings. `end` is the
+  // newest moment on the chart if the stretch reached it, null if not
+  const viewRef = useRef<{ lines: string; range: IRange<Time>; end: number | null } | null>(null);
 
   // Keep the legend in step when the underlying series set changes.
   useEffect(() => {
@@ -445,8 +448,9 @@ const MarketChart = React.memo(function MarketChart({
       },
     };
     // Every line on one evenly spaced grid, so that each day is as wide as the next (utils/chartGrid)
-    const starts = data.flatMap((line) => (line.points.length ? [line.points[0][0]] : []));
-    const ends = data.flatMap((line) => (line.points.length ? [line.points[line.points.length - 1][0]] : []));
+    const all = data.flatMap((line) => [line.points, line.pair?.points ?? []]).filter((points) => points.length);
+    const starts = all.map((points) => points[0][0]);
+    const ends = all.map((points) => points[points.length - 1][0]);
     const from = Math.min(...starts);
     const to = Math.max(...ends);
     const step = starts.length ? gridStep(from, to) : 0;
@@ -502,8 +506,12 @@ const MarketChart = React.memo(function MarketChart({
     // and draw everything against the right edge.
     const view = viewRef.current?.lines === linesKey ? viewRef.current : null;
     let moved = view !== null;
-    if (view) chart.timeScale().setVisibleRange(view.range);
-    else chart.timeScale().fitContent();
+    if (view) {
+      // A view that reached the newest price still does
+      const by = view.end === null ? 0 : to - view.end;
+      const range = { from: Number(view.range.from) + by, to: Number(view.range.to) + by };
+      chart.timeScale().setVisibleRange(range as IRange<Time>);
+    } else chart.timeScale().fitContent();
     // Restore whatever the legend had selected before this rebuild.
     appliedHighlight.current = undefined;
     applyHighlightNow(hoveredRef.current);
@@ -600,8 +608,17 @@ const MarketChart = React.memo(function MarketChart({
     const markMoved = () => {
       moved = true;
     };
+    // A tap or a click only picks a line; a drag moves the chart
+    let pressedAt: number | null = null;
+    const onPress = (event: PointerEvent) => {
+      pressedAt = event.clientX;
+    };
+    const onDrag = (event: PointerEvent) => {
+      if (event.buttons && pressedAt !== null && Math.abs(event.clientX - pressedAt) > DRAG_PX) moved = true;
+    };
     container.addEventListener("wheel", markMoved, { passive: true });
-    container.addEventListener("pointerdown", markMoved);
+    container.addEventListener("pointerdown", onPress);
+    container.addEventListener("pointermove", onDrag);
     const observer = new ResizeObserver((entries) => {
       const box = entries[0]?.contentRect;
       if (!box || box.width === 0 || box.height === 0) return;
@@ -622,12 +639,13 @@ const MarketChart = React.memo(function MarketChart({
 
     return () => {
       const range = moved ? chart.timeScale().getVisibleRange() : null;
-      viewRef.current = range && { lines: linesKey, range };
+      viewRef.current = range && { lines: linesKey, range, end: Number(range.to) >= to - step ? to : null };
       chart.unsubscribeCrosshairMove(onMove);
       container.removeEventListener("pointerdown", onPointerDown);
       container.removeEventListener("pointerup", onTap);
       container.removeEventListener("wheel", markMoved);
-      container.removeEventListener("pointerdown", markMoved);
+      container.removeEventListener("pointerdown", onPress);
+      container.removeEventListener("pointermove", onDrag);
       observer.disconnect();
       if (resizeFrame !== null) cancelAnimationFrame(resizeFrame);
       chart.remove();

@@ -22,7 +22,7 @@ before(async () => { browser = await chromium.launch({ headless: true }); });
 after(async () => { await browser?.close(); });
 
 /** The contest's page with one line; `ages` are the ages of the copies each request is answered with, in turn */
-async function open(contest, device, { ages = [0], series = {} } = {}) {
+async function open(contest, device, { ages = [0], series = {}, then = series } = {}) {
   const context = await browser.newContext(device);
   await kit.blockNetlifyToolbar(context);
   const asked = [];
@@ -32,8 +32,8 @@ async function open(contest, device, { ages = [0], series = {} } = {}) {
     const times = asked.filter((search) => search === url.search).length;
     const cors = { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'age' };
     const body = Object.fromEntries(url.searchParams.get('ids').split(',').map((id) => [id, {
-      series: [{ marketId: id, outcomeName: 'Solidity', outcomeId: '0x0000000000000000000000000000000000000001', points: POINTS, lastPrice: 0.6, drainedAt: END, ...series }],
-      totalVolumeMarket: '10 Savings USDS', totalVolumeTokens: '20', totalLiquidityMarket: '0.006 Savings USDS', totalLiquidityTokens: '1',
+      series: [{ marketId: id, outcomeName: 'Solidity', outcomeId: '0x0000000000000000000000000000000000000001', points: POINTS, lastPrice: 0.6, drainedAt: END, ...(times > 1 ? then : series) }],
+      totalVolumeMarket: '10 Savings USDS', totalVolumeTokens: '20', totalLiquidityMarket: '0 Savings USDS', totalLiquidityTokens: '1',
     }]));
     await route.fulfill({ json: body, headers: { ...cors, age: `${ages[Math.min(times, ages.length) - 1]}` } });
   });
@@ -86,6 +86,19 @@ for (const [name, device] of [['desktop', DESKTOP], ['phone', PHONE]]) {
     } finally { await context.close(); }
   });
 }
+
+test('after a tap on the chart, a refresh still brings the newest price into view', async () => {
+  const later = [...POINTS, [T + 300 * HOUR, 0.7]];
+  const { context, page, asked } = await open('zcash-q4', DESKTOP, { ages: [900, 10], series: { drainedAt: null }, then: { drainedAt: null, points: later, lastPrice: 0.7 } });
+  try {
+    assert.equal(asked.length, new Set(asked).size, 'still the first copy');
+    const box = await page.locator('.dp-ot-canvas').first().boundingBox();
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForTimeout(12_000);
+    const read = await readAcross(page);
+    assert.ok(read.at(-1)[2] > T + 290 * HOUR, `the chart ends at ${new Date(read.at(-1)[2] * 1000).toISOString()}`);
+  } finally { await context.close(); }
+});
 
 /** How often each list was asked for, each number once */
 const times = (asked) => [...new Set(asked.map((one) => asked.filter((other) => other === one).length))];

@@ -41,6 +41,7 @@ const SPIKE = 0.02;
  */
 export function onGrid(points: readonly Point[], step: number): Point[] {
   const out: Point[] = [];
+  if (!(step > 0)) return out;
   const put = (slot: number, value: number) => {
     if (out[out.length - 1]?.[1] !== value) out.push([slot, value]);
   };

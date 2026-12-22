@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { liveSeries, useMarketCharts, type MarketChart } from "./useMarketCharts";
 
-const line = (points: [number, number][], drainedAt?: number): ChartSeries => ({
+const line = (points: [number, number][], drainedAt?: number | null): ChartSeries => ({
   marketId: "0x0000000000000000000000000000000000000001",
   outcomeName: "UP",
   outcomeId: "0x0000000000000000000000000000000000000002",
@@ -41,6 +41,14 @@ describe("where a line ends", () => {
     const [s] = liveSeries(chart([line([[1000, 0.4], [9000, 0.99]], 5000)], DUST), true)!;
     expect(s.points).toEqual([[1000, 0.4], [5000, 0.4]]);
     expect(s.lastPrice).toBe(0.4);
+  });
+
+  it("is with the other lines, or now, for a finished contest whose pools still hold money", () => {
+    const [funded, emptied] = liveSeries(chart([line([[1000, 0.4]], null), line([[1000, 0.6]], 5000)], "50 Savings USDS"), true)!;
+    expect(funded.points).toEqual([[1000, 0.4], [5000, 0.4]]);
+    expect(emptied.points).toEqual([[1000, 0.6], [5000, 0.6]]);
+    const [alone] = liveSeries(chart([line([[1000, 0.4]], null)], "5000 Savings USDS"), true)!;
+    expect(alone.points).toEqual([[1000, 0.4], [1_800_000_000, 0.4]]);
   });
 
   it("is the last stored point for a finished contest stored the old way", () => {

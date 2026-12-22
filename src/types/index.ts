@@ -392,8 +392,11 @@ export type ChartSeries = {
   points: [number, number][];
   /** Latest resolvable price. Drives the legend readout and its sort order. */
   lastPrice: number | null;
-  /** When the outcome's pools were emptied: where a finished contest's line ends. */
-  drainedAt?: number;
+  /**
+   * When the outcome's pools were emptied: where a finished contest's line ends. Null while they hold
+   * money; absent from rows stored before this was.
+   */
+  drainedAt?: number | null;
 };
 
 /**

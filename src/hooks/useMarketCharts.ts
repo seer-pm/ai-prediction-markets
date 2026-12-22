@@ -94,10 +94,15 @@ const heldTo = (series: ChartSeries, end: number): ChartSeries => {
  */
 export function liveSeries(chart: MarketChart | undefined, finished = false): ChartSeries[] | undefined {
   if (!chart?.series) return undefined;
+  // Floored: rounding up would draw into the future
+  const now = Math.floor(Date.now() / 1000 / NOW_STEP) * NOW_STEP;
 
   if (finished) {
+    // Pools that still hold money (null): their price stands, up to where the other lines end
+    const lastDrained = Math.max(...chart.series.map((series) => series.drainedAt ?? 0));
     return chart.series.map((series) => {
       const { drainedAt } = series;
+      if (drainedAt === null) return heldTo(series, lastDrained || now);
       // Stored before the moment was: those points already stop there
       if (drainedAt === undefined) return series;
       const points = series.points.filter(([time]) => time <= drainedAt);
@@ -108,10 +113,8 @@ export function liveSeries(chart: MarketChart | undefined, finished = false): Ch
 
   const liquidity = chartLiquidity(chart);
   if (!liquidity || liquidity.collateral <= 0) {
-    return chart.series.map((series) => (series.drainedAt === undefined ? series : heldTo(series, series.drainedAt)));
+    return chart.series.map((series) => (series.drainedAt == null ? series : heldTo(series, series.drainedAt)));
   }
-  // Floored: rounding up would draw into the future
-  const now = Math.floor(Date.now() / 1000 / NOW_STEP) * NOW_STEP;
   return chart.series.map((series) => heldTo(series, now));
 }
 
