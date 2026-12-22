@@ -80,3 +80,5 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
   message, hand it as copied to a fresh agent on a chain copy (`DEEP_RPC_URL`) and play the person, up to the yes.
 - While a page loads (`aria-busy`), `deep-app.css` hides every part of it that is not on a short list. A new part that
   must show without the prices goes on that list; only a browser test with every read failing sees it, jsdom does not.
+- A floating box moved with `transform` (the chart's tooltip) goes back to its corner before it is filled and measured,
+  and is reset when its plot changes width: a phone's page stays as wide as the box once reached, even for a moment.
