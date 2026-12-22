@@ -584,6 +584,9 @@ const MarketChart = React.memo(function MarketChart({
         );
       }
       parts.push(`<span class="dp-ot-tip-k">${esc(formatWhen(time))}</span>`);
+      // Back to the plot's corner before it is filled and measured: left where the last tooltip stood,
+      // a wider one reaches past a phone's screen for that moment, and the browser keeps the page that wide
+      tip.style.transform = "";
       tip.innerHTML = parts.join("");
       tip.classList.add("is-on");
       const W = container.clientWidth;
@@ -652,6 +655,7 @@ const MarketChart = React.memo(function MarketChart({
     container.addEventListener("wheel", markMoved, { passive: true });
     container.addEventListener("pointerdown", onPress);
     container.addEventListener("pointermove", onDrag);
+    let plotWidth = container.clientWidth;
     const observer = new ResizeObserver((entries) => {
       const box = entries[0]?.contentRect;
       if (!box || box.width === 0 || box.height === 0) return;
@@ -659,6 +663,13 @@ const MarketChart = React.memo(function MarketChart({
       resizeFrame = requestAnimationFrame(() => {
         resizeFrame = null;
         chart.applyOptions({ width: Math.floor(box.width), height: Math.floor(box.height) });
+        // A tooltip placed for the old width (a turned phone) could stand past the new one
+        if (tip && box.width !== plotWidth) {
+          plotWidth = box.width;
+          tip.classList.remove("is-on");
+          tip.style.transform = "";
+          shown = "";
+        }
         if (!moved) chart.timeScale().fitContent();
         const narrow = box.width < NARROW_PX;
         if (narrow !== narrowRef.current) {

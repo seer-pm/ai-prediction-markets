@@ -153,3 +153,50 @@ test('the line under the mouse is picked out in the same frame as its tooltip, a
     errors.check();
   } finally { await context.close(); }
 });
+
+test('phone: no tap on the chart makes the page wider than the screen, nor does turning the phone back', async () => {
+  // Flat lines, each at its own price. Their names are the contest's own, short and long, so the tooltip changes width
+  const each = (i) => ({
+    points: [[T, 0.05 + (i % 45) * 0.02], [END, 0.05 + (i % 45) * 0.02]], lastPrice: 0.05 + (i % 45) * 0.02, drainedAt: null,
+  });
+  for (const width of [320, 430]) {
+    const { context, page, errors } = await open('zcash-q4', { ...PHONE, viewport: { width, height: 844 } }, { each });
+    try {
+      const picked = new Set();
+      const wide = [];
+      const tapDown = async (share) => {
+        const box = await page.locator('.dp-ot-canvas').first().boundingBox();
+        for (let y = 8; y < box.height - 30; y += 12) {
+          await page.touchscreen.tap(box.x + box.width * share, box.y + y);
+          await page.waitForTimeout(60);
+          const [name, now, screen] = await page.evaluate(() => [document.querySelector('.dp-ot-tip.is-on .dp-ot-tip-h')?.textContent, document.documentElement.scrollWidth, innerWidth]);
+          if (name) picked.add(name);
+          if (Math.max(now, screen) > page.viewportSize().width) wide.push(`${Math.max(now, screen) - page.viewportSize().width}px at ${share}, ${y}`);
+        }
+      };
+      for (const share of [0.2, 0.7, 0.35, 0.8, 0.5]) await tapDown(share);
+      assert.ok(picked.size >= 8, `picked ${picked.size} lines`);
+      assert.deepEqual(wide, [], `taps that made the ${width}px page wider`);
+      // Turned to landscape, a tooltip placed far to the right, and turned back
+      const portrait = (await page.locator('.dp-ot-canvas').first().boundingBox()).width;
+      await page.setViewportSize({ width: 844, height: 844 });
+      await page.waitForTimeout(1500);
+      await page.locator('.dp-ot-canvas').first().scrollIntoViewIfNeeded();
+      const box = await page.locator('.dp-ot-canvas').first().boundingBox();
+      // How far right of the plot's left edge the tooltip reaches, without its sideways place being cut
+      const tipEnd = () => page.evaluate(() => {
+        const tip = document.querySelector('.dp-ot-tip.is-on');
+        return tip ? tip.getBoundingClientRect().right - tip.parentElement.getBoundingClientRect().left : 0;
+      });
+      for (let y = box.height - 40; y > 8 && (await tipEnd()) <= portrait + 40; y -= 8) {
+        await page.touchscreen.tap(box.x + box.width * 0.75, box.y + y);
+        await page.waitForTimeout(80);
+      }
+      assert.ok((await tipEnd()) > portrait + 40, 'a tooltip stands past the edge of the portrait screen');
+      await page.setViewportSize({ width, height: 844 });
+      await page.waitForTimeout(1000);
+      assert.equal(await page.evaluate(() => Math.max(document.documentElement.scrollWidth, innerWidth)), width, 'the page after turning back');
+      errors.check();
+    } finally { await context.close(); }
+  }
+});
