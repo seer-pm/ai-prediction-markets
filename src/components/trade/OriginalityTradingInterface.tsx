@@ -5,7 +5,7 @@ import { useTokenBalance } from "@/hooks/useTokenBalance";
 import { OriginalityTableData } from "@/types";
 import { collateral } from "@/utils/constants";
 import { formatWeight } from "@/utils/format";
-import React, { useMemo } from "react";
+import React, { type ComponentProps, useMemo } from "react";
 import { Address } from "viem";
 import { OriginalityMiddleMarket } from "@/utils/originalityRounds";
 import { OldPricesNotice, type PricesState } from "@/components/contest/OldPricesNotice";
@@ -14,10 +14,14 @@ import { SkippedMarketsNotice } from "./SkippedMarketsNotice";
 import { StrategyDialog } from "./StrategyDialog";
 
 interface TradingInterfaceProps {
+  csv: ComponentProps<typeof StrategyDialog>["csv"];
+  /** Why there is nothing to trade, if there isn't */
+  blockedReason?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   markets: OriginalityTableData[];
-  tradeExecutor: Address;
+  /** Absent until there is a trade wallet: the file can be checked without one */
+  tradeExecutor?: Address;
   isLoadingBalances: boolean;
   prices: PricesState;
   /** The same rows from prices read when it is called: what a run sizes its trades on. */
@@ -33,6 +37,8 @@ interface TradingInterfaceProps {
 }
 
 export const OriginalityTradingInterface: React.FC<TradingInterfaceProps> = ({
+  csv,
+  blockedReason,
   open,
   onOpenChange,
   tradeExecutor,
@@ -75,7 +81,8 @@ export const OriginalityTradingInterface: React.FC<TradingInterfaceProps> = ({
     <StrategyDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Start trading"
+      csv={csv}
+      title="Trade with CSV"
       leaderboardSubmission={leaderboardSubmission}
       stats={[
         { label: "Repositories", value: String(repoCount) },
@@ -106,11 +113,7 @@ export const OriginalityTradingInterface: React.FC<TradingInterfaceProps> = ({
           />
         )
       }
-      blockedReason={
-        repoCount === 0
-          ? "Every prediction already matches the market — there is nothing to trade."
-          : undefined
-      }
+      blockedReason={blockedReason}
       minAmount={
         minMint === undefined
           ? undefined
@@ -120,6 +123,7 @@ export const OriginalityTradingInterface: React.FC<TradingInterfaceProps> = ({
             }
       }
       onSubmit={(value) =>
+        tradeExecutor &&
         executeTradeMutation.mutate({
           amount: value,
           readRows,

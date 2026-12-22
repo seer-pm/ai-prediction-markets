@@ -90,8 +90,10 @@ for (const view of VIEWS) {
           await new Promise((done) => { const gone = indexedDB.deleteDatabase(name); gone.onsuccess = gone.onerror = gone.onblocked = done; });
         }
       });
-      const upload = (page) => page.getByRole('dialog', { name: 'Upload predictions' });
-      const start = (page) => page.getByRole('button', { name: 'Start trading' });
+      const csvWindow = (page) => page.getByRole('dialog', { name: 'Trade with CSV' });
+      const csvButton = (page) => page.locator('.dp-csv-host button');
+      const execute = (page) => csvWindow(page).getByRole('button', { name: 'Execute strategy' });
+      const drop = (page) => csvWindow(page).getByText('Drop your predictions CSV here');
       // The Run page's other way is the agent's, which opens first where the agent can join
       const uploadWay = (page) => page.getByRole('tab', { name: 'Upload a file' }).click();
       const runFile = async (page, text, name = 'mine.csv') => {
@@ -104,72 +106,97 @@ for (const view of VIEWS) {
         await page.waitForURL(/\/contests\//);
       };
 
-      await step('a file from the Run page is loaded, with Start trading in view and no upload window', async (ui, page) => {
+      await step('a file from the Run page is loaded, and its window is open on the trade', async (ui, page) => {
         await runFile(page, csv);
-        await start(page).waitFor({ timeout: 20_000 });
-        await page.waitForTimeout(2000); // what would still open has opened
-        assert.equal(await upload(page).count(), 0, 'no upload window');
-        assert.match(await card(page).innerText(), /4 predictions loaded/);
-        const box = await start(page).boundingBox();
-        assert.ok(box.y >= 0 && box.y + box.height <= view.options.viewport.height, `Start trading is on screen (${box.y})`);
+        await execute(page).waitFor({ timeout: 20_000 });
+        assert.match(await csvWindow(page).innerText(), /mine\.csv\s*4 predictions loaded/);
+        const box = await execute(page).boundingBox();
+        assert.ok(box.y >= 0 && box.y + box.height <= view.options.viewport.height, `Execute strategy is on screen (${box.y})`);
         await ui.shot('file-loaded');
-        await start(page).click();
-        await page.getByRole('dialog', { name: 'Start trading' }).waitFor();
         await page.keyboard.press('Escape');
         // Leave and come back, then reload: still loaded, nothing opens by itself
         await page.goBack();
         await page.goForward();
         await page.waitForTimeout(1500);
-        assert.equal(await upload(page).count(), 0);
+        assert.equal(await csvWindow(page).count(), 0);
         await page.reload({ waitUntil: 'domcontentloaded' });
-        await openCard(page);
-        await start(page).waitFor();
-        assert.equal(await upload(page).count(), 0);
-        assert.match(await card(page).innerText(), /4 predictions loaded/);
+        await csvButton(page).waitFor();
+        assert.equal(await csvWindow(page).count(), 0);
+        assert.match(await csvButton(page).innerText(), /4 loaded/);
       }, { path: '/run?id=zcash-q4' });
 
       await step('the same for Round 3', async (ui, page) => {
+        await uploadWay(page);
         await page.locator('#rn-example', { hasText: 'github.com' }).waitFor({ timeout: 60_000 });
         await runFile(page, await page.locator('#rn-example').innerText());
-        await start(page).waitFor({ timeout: 20_000 });
-        await page.waitForTimeout(2000);
-        assert.equal(await upload(page).count(), 0, 'no upload window');
-        assert.match(await card(page).innerText(), /\d+ predictions loaded/);
+        await execute(page).waitFor({ timeout: 20_000 });
+        assert.match(await csvWindow(page).innerText(), /\d+ predictions loaded/);
+        await page.keyboard.press('Escape');
+        // One repository can't be traded on its own there: its prices and holdings, and the way to trade
+        await openCard(page);
+        await card(page).getByText(/This contest is traded for many repositories at once/).waitFor();
+        assert.match(await card(page).innerText(), /More original\s*[\d.]+%\s*You hold 0\.00\s*Less original/);
+        assert.equal(await card(page).locator('.dp-one-form').count(), 0);
+        await card(page).getByRole('button', { name: 'Withdraw' }).waitFor();
+        await ui.shot('round3-card');
+        const picker = page.locator('.dp-pick select:visible');
+        const first = Number(await picker.inputValue());
+        await picker.focus();
+        for (const next of [1, 2]) {
+          await page.keyboard.press('ArrowDown');
+          assert.equal(await picker.inputValue(), String(first + next), 'one press, one repository down the list');
+        }
+        await card(page).getByRole('button', { name: 'Trade with CSV' }).click();
+        await execute(page).waitFor();
       }, { path: '/run?id=round3' });
 
-      await step('a file the contest cannot read opens the upload window, with the reason', async (ui, page) => {
+      await step('a file the contest cannot read opens the window on the file, with the reason', async (ui, page) => {
         await runFile(page, 'project,probability\nNo such proposal,0.4\n', 'odd.csv');
-        await upload(page).waitFor();
-        assert.match(await upload(page).innerText(), /odd\.csv was not loaded\. .*No such proposal/s);
+        await drop(page).waitFor();
+        assert.match(await csvWindow(page).innerText(), /odd\.csv was not loaded\. .*No such proposal/s);
         await ui.shot('file-refused');
       }, { path: '/run?id=zcash-q4' });
 
-      await step('the example rows still lead to the upload window', async (ui, page) => {
+      await step('the example rows still lead to the window that asks for a file', async (ui, page) => {
         await uploadWay(page);
         await page.locator('#rn-example', { hasText: ',' }).waitFor({ timeout: 60_000 });
         await page.waitForTimeout(2500);
         await page.locator('#rn-sample').click();
         await page.locator('#rn-to-3:not([disabled])').click();
         await page.locator('#rn-go:not([disabled])').click();
-        await upload(page).waitFor();
+        await drop(page).waitFor();
         assert.equal(await page.evaluate(() => localStorage.getItem('zcash-q4-probability')), null);
       }, { path: '/run?id=zcash-q4' });
 
       const onOld = { 'zcash-q4-probability': rows, 'wallet-storage': { state: { isUseOldWallet: true }, version: 0 } };
-      await step('the old trade wallet is named in the card and the Buy/Sell box, with the way back', async (ui, page) => {
+      await step('the old trade wallet is named in the card and the CSV window, with the way back', async (ui, page) => {
+        await csvButton(page).click();
+        await csvWindow(page).getByRole('button', { name: 'Use current wallet' }).waitFor();
+        assert.equal(await execute(page).count(), 0);
+        await page.keyboard.press('Escape');
         await openCard(page);
-        await card(page).getByText(/Buy or sell one outcome/).click();
-        const buttons = card(page).getByRole('button', { name: 'Use current wallet' });
-        await buttons.nth(1).waitFor();
-        assert.equal(await buttons.count(), 2);
-        assert.equal(await start(page).count(), 0);
+        const back = card(page).getByRole('button', { name: 'Use current wallet' });
+        await back.waitFor();
+        assert.equal(await back.count(), 1);
         await ui.shot('old-wallet');
-        await buttons.nth(1).click();
-        await start(page).waitFor();
-        assert.equal(await buttons.count(), 0);
+        await back.click();
+        await back.waitFor({ state: 'detached' });
         await card(page).getByRole('button', { name: /^Buy (yes|no)$/i }).waitFor();
         await ui.shot('old-wallet-left');
       }, { seed: onOld });
+
+      await step('with no live figures at all, a file can still be loaded and the card has its wallet part', async (ui, page) => {
+        await ui.context.route(`${SITE}/.netlify/functions/**`, (route) => route.abort());
+        await forget(page);
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await csvButton(page).click();
+        await csvWindow(page).locator('input[type=file]').setInputFiles({ name: 'mine.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+        await csvWindow(page).getByText('4 predictions read of 55 proposals').waitFor();
+        await page.keyboard.press('Escape');
+        if (isPhone) await page.locator('[data-sheet-open="dp-sheet"]:visible').click();
+        await card(page).getByRole('button', { name: 'Withdraw' }).waitFor();
+        await ui.shot('no-figures');
+      });
 
       await step('Mine lists what the trade wallet holds', async (ui, page) => {
         await ranked(page).first().waitFor({ timeout: 60_000 });
@@ -211,17 +238,16 @@ for (const view of VIEWS) {
       });
 
       const run = async (page) => {
-        const dialog = page.getByRole('dialog', { name: 'Start trading' });
+        const dialog = csvWindow(page);
         await dialog.getByRole('button', { name: 'Execute strategy' }).click();
-        await dialog.getByText('Keep this window open').waitFor();
+        await dialog.getByText('Keep this page open').waitFor();
         await dialog.getByText(/Strategy executed|The run stopped/).first().waitFor({ timeout: 120_000 });
         return dialog.innerText();
       };
       const openRun = async (page) => {
-        await openCard(page);
-        await page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.includes('Start trading') && !b.disabled), null, { timeout: 60_000 });
-        await start(page).click();
-        await page.getByRole('dialog', { name: 'Start trading' }).locator('input').first().fill('20');
+        await ranked(page).first().waitFor({ timeout: 60_000 });
+        await csvButton(page).click();
+        await csvWindow(page).getByPlaceholder('0.00').and(page.locator(':enabled')).fill('20', { timeout: 60_000 });
         await page.waitForTimeout(500);
       };
       const setEth = (wei) => chain.rpcCall('anvil_setBalance', [user, `0x${wei.toString(16)}`]);

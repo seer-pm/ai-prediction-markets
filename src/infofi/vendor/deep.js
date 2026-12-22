@@ -968,10 +968,11 @@ export function createDeep(env) {
       [isNum(c.liquidityUsd) ? usd(c.liquidityUsd, c.valuesApproximate) : '-', isNum(c.liquidityUsd) ? 'in pools' : figureWord(c, 'liquidity')],
       [c.leaderboardWallets ? n0(c.leaderboardWallets) : '-', 'wallets traded it']
     ].map(function (s) { return '<div><dt>' + esc(s[1]) + '</dt><dd>' + esc(s[0]) + '</dd></div>'; }).join('');
+    // Deep: only an ended contest has these two; an open one has the app's "Trade with CSV" button instead
     var runA = $('#dp-run');
-    if (c.csv) runA.setAttribute('href', '/run?id=' + encodeURIComponent(c.id)); else { runA.setAttribute('href', '/run'); runA.textContent = 'Trade in a live contest →'; /* Deep: the page's new name */ }
+    if (runA) { if (c.csv) runA.setAttribute('href', '/run?id=' + encodeURIComponent(c.id)); else { runA.setAttribute('href', '/run'); runA.textContent = 'Trade in a live contest →'; /* Deep: the page's new name */ } }
     var dl = $('#dp-csv');
-    if (c.csv) csvLink(dl, c); else dl.hidden = true;
+    if (dl) if (c.csv) csvLink(dl, c); else dl.hidden = true;
     if (c.notice) { notice.hidden = false; notice.innerHTML = U.icon('info', { size: 16 }) + '<span>' + esc(c.notice) + '</span>'; }
 
     $('#dp-legend').innerHTML = legend(c, false);
@@ -979,24 +980,31 @@ export function createDeep(env) {
     var host = $('#dp-tree'), side = $('#dp-side'), sheetBody = $('#dp-sheet-body'), panel = null, ft = null, chart = null;
     var TREE_LVL = { 'round2-l1': 1, round3: 2, round2: 2, 'round2-l2': 3 }, withTree = !!DT && !!TREE_LVL[c.id];
     var row0 = withTree && d.rows.filter(function (r) { return r.key === 'ethereum/go-ethereum'; })[0] || d.rows[0] || null;
+    // Deep: the row picked before new data redrew the page
+    if (env.picked && env.picked.key) row0 = d.rows.filter(function (r) { return r.key === env.picked.key; })[0] || row0;
     var current = row0, perRepo = d.kind === 'orig' || d.kind === 'deps';
     function mount() {
       var target = K.narrow() ? sheetBody : side, other = target === side ? sheetBody : side;
       other.innerHTML = '';
       if (!d.rows.length) { panel = K.trade(target, d.model || null, {}); target.insertAdjacentHTML('afterbegin', '<div class="sa-notice">' + U.icon('info', { size: 16 }) + '<span>No published prices to trade for ' + esc(c.label) + '.</span></div>'); return; }
       var m = tradeModel(c, current);
-      panel = K.trade(target, m, { outcome: d.kind === 'orig' ? 'More original' : d.kind === 'deps' ? current.deps[0][0] : current && current.name, onPick: function (name) { if (perRepo) return; var i = d.rows.map(function (r) { return r.name; }).indexOf(name); if (i >= 0) t.select(i); } });
-      // One market per repository: the picker covers every repository in the round
-      if (perRepo) {
-        target.insertAdjacentHTML('afterbegin', '<label class="ef-field dp-pick"><span class="ef-field-label">Repository · ' + n0(d.rows.length) + '</span><span class="sa-select"><select class="ef-input">' +
+      panel = K.trade(target, m, { unit: unitWord(c), outcome: d.kind === 'orig' ? 'More original' : d.kind === 'deps' ? current.deps[0][0] : current && current.name, onPick: function (name) { if (perRepo) return; var i = d.rows.map(function (r) { return r.name; }).indexOf(name); if (i >= 0) t.select(i); } });
+      // One market per repository: the picker covers every repository in the round. Deep: an open contest
+      // has it whatever its rows are, for the card trades one of them
+      if (perRepo || (c.status === 'live' && d.rows.length > 1)) {
+        var one = singular(unitWord(c));
+        target.insertAdjacentHTML('afterbegin', '<label class="ef-field dp-pick"><span class="ef-field-label">' + esc(one.charAt(0).toUpperCase() + one.slice(1)) + ' · ' + n0(d.rows.length) + '</span><span class="sa-select"><select class="ef-input">' +
           d.rows.map(function (r, i) { return '<option value="' + i + '"' + (r === current ? ' selected' : '') + '>' + esc(r.name) + '</option>'; }).join('') + '</select></span></label>');
-        $('.dp-pick select', target).addEventListener('change', function (e) { var i = Number(e.target.value); t.select(i); onPick(d.rows[i], true); });
+        $('.dp-pick select', target).addEventListener('change', function (e) { var i = Number(e.target.value); t.select(i); onPick(d.rows[i], true); if (perRepo) $('.dp-pick select', target).focus({ preventScroll: true }); /* Deep: it was drawn anew */ });
       }
     }
     // quiet: no trade sheet on phones; from: the view that asked, which is already in step
     function onPick(r, quiet, from) {
       current = r;
+      if (env.picked) env.picked.key = r.key;
       if (perRepo) mount(); else if (panel) panel.select(r.name);
+      var box = $('.dp-pick select', K.narrow() ? sheetBody : side);
+      if (box) box.value = String(d.rows.indexOf(r));
       $('#dp-tradebar-label').textContent = (c.status === 'live' ? 'Trade ' : 'Redeem · ') + shortName(r.name);
       if (ft && from !== 'ft') ft.open(r.key);
       if (chart && chart.mark) chart.mark(d.rows.indexOf(r));
@@ -1276,7 +1284,9 @@ export function createDeep(env) {
       }).join('') + '</div>';
     var box = $('.dp-cg', sec);
     $$('.dp-cg-b', box).forEach(function (b) { b.addEventListener('click', function () { act(Number(b.getAttribute('data-i'))); }); });
-    if (!window.ChartKit) return;
+    // Deep: the square of the picked row
+    var marked = { mark: function (i) { $$('.dp-cg-b', box).forEach(function (b) { if (Number(b.getAttribute('data-i')) === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }); } };
+    if (!window.ChartKit) return marked;
     var tip = window.ChartKit.tip(box);
     function show(b) {
       var r = d.rows[Number(b.getAttribute('data-i'))], br = box.getBoundingClientRect(), q = b.getBoundingClientRect();
@@ -1286,6 +1296,7 @@ export function createDeep(env) {
     box.addEventListener('pointerleave', function () { tip.hide(); });
     box.addEventListener('focusin', function (e) { var b = e.target.closest('.dp-cg-b'); if (b) show(b); });
     box.addEventListener('focusout', function () { tip.hide(); });
+    return marked;
   }
 
   /* ---------- Repository map: Round 2 L1 weights as a treemap; a repository opens to its Round 3 originality split ---------- */

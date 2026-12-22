@@ -1,7 +1,10 @@
 import { OptimismAction } from "@/components/OptimismAction";
+import { SubmitPredictionsButton } from "@/components/predictions/SubmitPredictionsButton";
+import { ReadinessRail } from "@/components/ReadinessRail";
 import { useHoldWallet } from "@/stores/walletHoldStore";
 import { AmountInput, Button, Dialog, ErrorPanel, Panel, Switch, Tooltip } from "@/components/ui";
 import { InfoIcon } from "@/components/ui/icons";
+import type { CsvTradeWindow } from "@/hooks/useCsvTrade";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import {
   toastSubmitFailed,
@@ -16,6 +19,7 @@ import type { TxProgressState } from "@/hooks/useTxProgress";
 import type { TxPhase } from "@/types";
 import { cn } from "@/utils/cn";
 import { collateral } from "@/utils/constants";
+import { loadedFileName } from "@/utils/readPredictions";
 import { formatAmount, safeParseUnits } from "@/utils/format";
 import { STRATEGY_PHASES, runStatus } from "@/utils/txPhases";
 import { useEffect, useId, useState, type ReactNode } from "react";
@@ -99,6 +103,11 @@ export interface StrategyDialogProps {
   leaderboardSubmission?: LeaderboardSubmission;
   /** Said above the figures while a run can still be started (`OldPricesNotice`). */
   priceNotice?: ReactNode;
+  /**
+   * An open contest's "Trade with CSV" window: loading the file is its first step, this run its second.
+   * It opens without a wallet, and may be put away during a run, which the page's button then says.
+   */
+  csv?: CsvTradeWindow & { storageKey: string; filePanel: ReactNode };
   /** Shown under "Strategy executed": what the run left out, when it left anything out. */
   runNotice?: ReactNode;
 }
@@ -144,6 +153,7 @@ export function StrategyDialog({
   leaderboardSubmission,
   priceNotice,
   runNotice,
+  csv,
 }: StrategyDialogProps) {
   const {
     register,
@@ -163,7 +173,7 @@ export function StrategyDialog({
   }, [amount, onAmountChange]);
 
   const formId = useId();
-  const { account, tradeExecutor } = useTradeWalletStatus();
+  const { account, tradeExecutor, canTrade, isCheckingExecutor } = useTradeWalletStatus();
   const [depositOpen, setDepositOpen] = useState(false);
 
   // One preference for every contest, remembered across visits. On unless turned off.
@@ -182,7 +192,7 @@ export function StrategyDialog({
    */
   const run = async (value: string) => {
     // The button's own stops. Enter submits without the button, so they are checked here as well.
-    if (mutation.isPending || isSigning || disabledReason) return;
+    if (mutation.isPending || isSigning || disabledReason || needsWallet) return;
     setSignStop(undefined);
     if (leaderboardSubmission && submitToLeaderboard && leaderboardSubmission.legs.length > 0) {
       setSignError(null);
@@ -205,9 +215,10 @@ export function StrategyDialog({
     onSubmit(value);
   };
 
-  // Reset only on dismissal — the finished ledger has to survive the run.
+  // Reset only on dismissal — the finished ledger has to survive the run. One put away while it goes on
+  // is not over: what became of it is there when the window is opened again.
   useEffect(() => {
-    if (!open) {
+    if (!open && !mutation.isPending) {
       reset();
       setSignError(null);
       setSignStop(undefined);
@@ -218,8 +229,14 @@ export function StrategyDialog({
   }, [open, reset]);
 
   // The receipt stays until it is closed, also when the wallet is gone by then
-  useHoldWallet(open && (mutation.isPending || mutation.isSuccess), true);
+  useHoldWallet(mutation.isPending || (mutation.isSuccess && (open || !!csv)), true);
   const status = runStatus(mutation);
+  const onRun = csv?.onRun;
+  useEffect(() => onRun?.(status), [onRun, status]);
+  const isOnFile = csv?.step === "file";
+  const canPutAway = !!csv && mutation.isPending;
+  // The two steps a run can't start without, asked for only here: the file is read without a wallet
+  const needsWallet = !!csv && status === "idle" && !canTrade;
   // Balances still loading means we do not yet know, so hold the requirement back.
   const needsAmount = hasPositions === false && !balancesLoading;
   const amountRequiredMessage = `You hold no outcome tokens here, so enter the ${collateral.symbol} to mint with.`;
@@ -238,14 +255,26 @@ export function StrategyDialog({
   return (
     <>
     <Dialog
-      open={open}
+      open={open && !(csv && depositOpen)}
       onOpenChange={onOpenChange}
       title={title}
       description={description}
       size="md"
-      dismissible={!mutation.isPending && !isSigning}
+      dismissible={(!mutation.isPending || canPutAway) && !isSigning}
+      staysOpen={canPutAway}
       footer={
-        status === "succeeded" ? (
+        isOnFile || needsWallet ? (
+          <>
+            <Button onClick={() => onOpenChange(false)} fullWidth>
+              Close
+            </Button>
+            {isOnFile && csv.loadedCount > 0 && (
+              <Button variant="primary" onClick={csv.toTrade} fullWidth>
+                Continue
+              </Button>
+            )}
+          </>
+        ) : status === "succeeded" ? (
           <Button variant="primary" onClick={() => onOpenChange(false)} fullWidth>
             Done
           </Button>
@@ -253,10 +282,10 @@ export function StrategyDialog({
           <>
             <Button
               onClick={() => onOpenChange(false)}
-              disabled={mutation.isPending || isSigning}
+              disabled={(mutation.isPending && !canPutAway) || isSigning}
               fullWidth
             >
-              Cancel
+              {canPutAway ? "Hide" : "Cancel"}
             </Button>
             <OptimismAction
               busy={mutation.isPending || isSigning}
@@ -279,7 +308,34 @@ export function StrategyDialog({
         )
       }
     >
+      {csv && status === "idle" && (
+        <ol className="dp-two" aria-label="Steps">
+          {["Your file", "Submit or trade"].map((label, i) => (
+            <li key={label} aria-current={isOnFile === (i === 0) ? "step" : undefined}>
+              <span className="ft-step-n" aria-hidden>{i + 1}</span>
+              {label}
+            </li>
+          ))}
+        </ol>
+      )}
+      {isOnFile ? csv.filePanel : (
       <div className="space-y-4">
+        {csv && status === "idle" && (
+          <div className="dp-file-row">
+            <p>
+              <b>{loadedFileName(csv.storageKey)}</b>
+              {csv.loadedCount} {csv.loadedCount === 1 ? "prediction" : "predictions"} loaded
+            </p>
+            <Button size="sm" onClick={csv.toFile} disabled={isSigning}>
+              Change file
+            </Button>
+          </div>
+        )}
+        {canPutAway && (
+          <p className="text-body text-ink-3">
+            You can hide this window: the trades go on, and the button at the top of the page brings it back.
+          </p>
+        )}
         {mutation.isError && !isWalletStop(mutation.error) && (
           <ErrorPanel title="The run stopped" error={mutation.error} onDismiss={mutation.reset} />
         )}
@@ -340,7 +396,15 @@ export function StrategyDialog({
           </Panel>
         )}
 
-        {status !== "succeeded" && (
+        {csv && status === "idle" && blockedReason && (
+          <p className="dp-one-note" role="status">{blockedReason}</p>
+        )}
+
+        {needsWallet && (isCheckingExecutor
+          ? <p className="dp-one-note" role="status">Looking up your trade wallet…</p>
+          : <ReadinessRail variant="card" />)}
+
+        {status !== "succeeded" && !needsWallet && (
         <form id={formId} onSubmit={handleSubmit(({ amount }) => run(amount))} noValidate>
           <AmountInput
             label={`Mint new positions with${needsAmount ? "" : " (optional)"}`}
@@ -399,7 +463,7 @@ export function StrategyDialog({
         </form>
         )}
 
-        {leaderboardSubmission && status !== "succeeded" && (
+        {leaderboardSubmission && status !== "succeeded" && !needsWallet && (
           <div className="space-y-1.5">
             <Tooltip content="Submit your predictions to the leaderboard. They are not revealed before the market ends.">
               <div className="flex items-center justify-between gap-3 rounded-lg border border-rule px-4 py-3">
@@ -425,6 +489,16 @@ export function StrategyDialog({
           </div>
         )}
 
+        {csv && leaderboardSubmission && status === "idle" && !isSigning && (
+          <div className="dp-file-row">
+            <p>
+              <b>Only want a Score?</b>
+              Send your predictions to the leaderboard without trading.
+            </p>
+            <SubmitPredictionsButton submission={leaderboardSubmission} hasPredictions={csv.loadedCount > 0} />
+          </div>
+        )}
+
         <details className="group rounded-lg border border-rule bg-sunken">
           <summary className="cursor-pointer list-none px-4 py-3 text-body font-semibold text-ink marker:hidden">
             How this strategy works
@@ -435,10 +509,11 @@ export function StrategyDialog({
           <div className="border-t border-rule px-4 py-4 text-body text-ink-2">{howItWorks}</div>
         </details>
       </div>
+      )}
     </Dialog>
 
-      {/* Running short mid-review shouldn't mean closing the dialog, topping up
-          and starting over — this opens over it and returns you here. */}
+      {/* Running short mid-review shouldn't mean topping up and starting over: closing this brings the
+          dialog back as it was. */}
       {account && tradeExecutor && (
         <DepositInterface
           open={depositOpen}

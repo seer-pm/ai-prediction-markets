@@ -39,6 +39,7 @@ vi.mock("@/components/predictions/SubmitPredictionsButton", () => ({ SubmitPredi
 vi.mock("@/hooks/useSubmitPredictions", () => ({ useSubmitPredictions: () => ({ sign: vi.fn(), send: vi.fn() }) }));
 vi.mock("@/components/trade/DepositInterface", () => ({ DepositInterface: () => null }));
 
+import { ContestContext } from "@/components/contest/contestState";
 import { TooltipProvider } from "@/components/ui";
 import { queryClient } from "@/config/queryClient";
 import { useOwnTradeStore } from "@/stores/ownTradeStore";
@@ -80,16 +81,16 @@ const open = async () => {
   render(
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <ZcashQ4Markets />
+        <ContestContext.Provider value={{ finished: false, contestId: "zcash-q4", csv: { isOpen: true, setOpen() {}, report() {} } }}>
+          <ZcashQ4Markets />
+        </ContestContext.Provider>
       </TooltipProvider>
     </QueryClientProvider>,
   );
-  await waitFor(() => expect(screen.getByRole("button", { name: "Start trading" }).getAttribute("aria-disabled")).not.toBe("true"));
-  fireEvent.click(screen.getByRole("button", { name: "Start trading" }));
-  await screen.findByRole("dialog", { name: "Start trading" });
+  await waitFor(() => expect(screen.getByRole("button", { name: "Execute strategy" }).getAttribute("aria-disabled")).not.toBe("true"));
 };
 const refresh = () => act(() => queryClient.refetchQueries({ queryKey: KEY }));
-const dialog = () => screen.queryByRole("dialog", { name: "Start trading" });
+const dialog = () => screen.queryByRole("dialog", { name: "Trade with CSV" });
 
 beforeEach(() => {
   queryClient.clear();

@@ -1,6 +1,7 @@
 import { AmountInput, Button, SegmentedControl } from "@/components/ui";
 import useDebounce from "@/hooks/useDebounce";
 import { useLimitPool } from "@/hooks/useOrderBook";
+import { useOutcomePrices } from "@/hooks/useOutcomePrices";
 import { useOutcomeQuote } from "@/hooks/useOutcomeTrade";
 import { useRecheckAmount } from "@/hooks/useRecheckAmount";
 import { useTokenBalance } from "@/hooks/useTokenBalance";
@@ -12,11 +13,11 @@ import type { Side } from "@/lib/outcomeTrade/pools";
 import { isQuote, type Order, type Refusal } from "@/lib/outcomeTrade/quote";
 import { safeParseUnits } from "@/utils/format";
 import { formatCut } from "@/utils/susdsPool";
-import { lazy, Suspense, useId, useState, type ReactNode } from "react";
+import { lazy, Suspense, useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { formatUnits, parseUnits, type Address } from "viem";
 import type { PickedOutcome } from "./OutcomeTrade";
-import { OldWalletNotice } from "./OldWalletNotice";
+import { OutcomePicker } from "./OutcomePicker";
 import { OutcomeTradeConfirm } from "./OutcomeTradeConfirm";
 import { QuoteFigures } from "./QuoteFigures";
 
@@ -32,21 +33,12 @@ const KINDS = [
   { id: "limit", label: "Limit" },
 ];
 
+/** Amounts one press fills in, in the collateral */
+const QUICK = ["10", "50", "100"];
+
 /** Below this the figures round to nothing */
 const SMALLEST = "0.01";
 const DECIMALS = 18;
-
-/** What the steps above this box in the card still have to do before it can trade */
-const stillNeeds = ({ isConnected, isCreated, isUseOldWallet, isCheckingExecutor }: ReturnType<typeof useTradeWalletStatus>) =>
-  !isConnected
-    ? "Connect your wallet first. The step is at the top of this card."
-    : isUseOldWallet
-      ? <OldWalletNotice />
-      : isCheckingExecutor
-        ? "Looking up your trade wallet…"
-        : !isCreated
-          ? "Create your trade wallet first. The step is at the top of this card."
-          : undefined;
 
 const refusalText = ({ refused, largest }: Refusal, side: Side, name: string, unit: string) => {
   const [verb, done] = side === "buy" ? ["pay", "bought"] : ["sell", "sold"];
@@ -59,14 +51,13 @@ const refusalText = ({ refused, largest }: Refusal, side: Side, name: string, un
 
 export default function OutcomeTradeForm({ picked, market }: { picked: PickedOutcome; market: TradeMarket }) {
   const chain = tradeChain(picked.seer.chainId)!;
-  const wallet = useTradeWalletStatus();
-  const { account, tradeExecutor, canTrade } = wallet;
+  const { account, tradeExecutor, canTrade, isCheckingExecutor } = useTradeWalletStatus();
   const [side, setSide] = useState<Side>("buy");
   const [index, setIndex] = useState(picked.seer.outcome ?? 0);
   const [kind, setKind] = useState("market");
 
   const outcome = market.outcomes.find((o) => o.index === index) ?? market.outcomes[0];
-  const needs = stillNeeds(wallet);
+  const { data: prices } = useOutcomePrices(chain, market.outcomes);
   // Asked of the chain, so limit orders show up by themselves where a pool for them has been opened
   const { data: poolNow } = useLimitPool(chain, outcome.token);
   // A pool that runs dry must not take an open window, or what was typed, away with it
@@ -76,7 +67,7 @@ export default function OutcomeTradeForm({ picked, market }: { picked: PickedOut
   const limitPool = isGone ? last.pool : poolNow;
   const isLimit = kind === "limit" && !!limitPool;
   const about = picked.name;
-  const shared = { chain, side, outcome, about, account, tradeExecutor, canTrade, needs: needs && <div className="dp-one-note">{needs}</div> };
+  const shared = { chain, side, outcome, about, account, tradeExecutor, canTrade };
   // Another side or outcome is another form: nothing typed for one carries over to the next
   const key = `${side}-${outcome.index}`;
 
@@ -87,16 +78,9 @@ export default function OutcomeTradeForm({ picked, market }: { picked: PickedOut
       </p>
       <div className="dp-one-picks">
         <SegmentedControl size="sm" segments={SIDES} value={side} onChange={(id) => setSide(id as Side)} />
-        {market.outcomes.length > 1 && (
-          <SegmentedControl
-            size="sm"
-            segments={market.outcomes.map(({ index, name }) => ({ id: String(index), label: name }))}
-            value={String(outcome.index)}
-            onChange={(id) => setIndex(Number(id))}
-          />
-        )}
         {limitPool && <SegmentedControl size="sm" segments={KINDS} value={kind} onChange={setKind} />}
       </div>
+      <OutcomePicker outcomes={market.outcomes} value={outcome.index} onChange={setIndex} prices={prices} />
       {isLimit ? (
         <Suspense fallback={<p className="dp-one-note" role="status">Loading…</p>}>
           <LimitOrderForm key={key} {...shared} pool={limitPool} isGone={isGone} />
@@ -104,10 +88,14 @@ export default function OutcomeTradeForm({ picked, market }: { picked: PickedOut
       ) : (
         <MarketOrderForm key={key} {...shared} />
       )}
-      <p className="dp-one-note">
-        A later contest run can sell or add to what you buy here.
-        {limitPool === null && " Limit orders aren't available for this contest yet."}
-      </p>
+      {canTrade ? (
+        <p className="dp-one-note">
+          A later CSV trade can sell or add to what you buy here.
+          {limitPool === null && " Limit orders aren't available for this contest yet."}
+        </p>
+      ) : (
+        isCheckingExecutor && <p className="dp-one-note" role="status">Looking up your trade wallet…</p>
+      )}
     </div>
   );
 }
@@ -119,13 +107,12 @@ interface MarketProps {
   about: string;
   account?: Address;
   tradeExecutor?: Address;
+  /** Until then the steps that are left (ReadinessRail) stand under the form, in the button's place */
   canTrade: boolean;
-  /** What the card's own steps still have to do first, in the button's place */
-  needs?: ReactNode;
 }
 
 /** Buy or sell now, at the price the pools give */
-function MarketOrderForm({ chain, side, outcome, about, account, tradeExecutor, canTrade, needs }: MarketProps) {
+function MarketOrderForm({ chain, side, outcome, about, account, tradeExecutor, canTrade }: MarketProps) {
   const [confirming, setConfirming] = useState<Order>();
   const formId = useId();
   const { symbol, address: collateral } = chain.collateral;
@@ -161,7 +148,7 @@ function MarketOrderForm({ chain, side, outcome, about, account, tradeExecutor, 
         id={formId}
         noValidate
         onSubmit={handleSubmit(() => {
-          if (!needs && isQuote(answer.data)) setConfirming(order(amountIn));
+          if (canTrade && isQuote(answer.data)) setConfirming(order(amountIn));
         })}
       >
         <AmountInput
@@ -194,6 +181,21 @@ function MarketOrderForm({ chain, side, outcome, about, account, tradeExecutor, 
             },
           })}
         />
+        {side === "buy" && (
+          <div className="if-trade-quick dp-one-quick">
+            {QUICK.map((value) => (
+              <button
+                key={value}
+                type="button"
+                className="ef-chip"
+                aria-label={`${value} ${symbol}`}
+                onClick={() => setValue("amount", value, { shouldValidate: true })}
+              >
+                {value}
+              </button>
+            ))}
+          </div>
+        )}
       </form>
 
       {isEnough &&
@@ -209,7 +211,7 @@ function MarketOrderForm({ chain, side, outcome, about, account, tradeExecutor, 
           </p>
         ))}
 
-      {needs ?? (
+      {canTrade && (
         <Button type="submit" form={formId} fullWidth disabled={!isValid || !isQuote(answer.data)}>
           {side === "buy" ? `Buy ${outcome.name}` : `Sell ${outcome.name}`}
         </Button>

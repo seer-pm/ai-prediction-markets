@@ -23,7 +23,8 @@ import { invalidIndexOf } from "@/utils/zcashNu7Markets";
 import { MarketStatus } from "@seer-pm/sdk";
 import { startTransition, useCallback, useMemo, useState } from "react";
 import { GenericCSVUpload } from "../GenericCSVUpload";
-import type { CSVFormatInfo, SampleCsvConfig } from "../GenericCSVUpload";
+import type { CSVFormatInfo } from "../GenericCSVUpload";
+import type { SampleCsvConfig } from "@/utils/sampleCsv";
 
 const ZCASH_NU7_CSV_FORMAT: CSVFormatInfo = {
   headers: "question,outcome,prediction",

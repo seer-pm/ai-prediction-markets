@@ -23,9 +23,9 @@ export interface TradeModel {
   id?: string;
   chainId?: string | number;
   /** `seer`: the outcome on Seer; `on`: what its link calls it, where not by `name` */
-  outcomes?: { name: string; on?: string; seer?: SeerRef }[];
+  outcomes?: { name: string; on?: string; seer?: SeerRef; price?: number | null }[];
 }
-export type TradeHook = (el: HTMLElement, model: TradeModel | null, o: { outcome?: string } | undefined) => { el?: HTMLElement; select: (name: string) => void; focus: () => void };
+export type TradeHook = (el: HTMLElement, model: TradeModel | null, o: { outcome?: string; unit?: string } | undefined) => { el?: HTMLElement; select: (name: string) => void; focus: () => void };
 
 /**
  * One instance of the winner's Deep page logic, scoped to `root` (several contest pages can be
@@ -37,6 +37,8 @@ export interface PageEnv {
   firstContest?: string;
   /** Run page: where the file read last is kept across a redraw */
   keep?: { file?: unknown };
+  /** Contest page: the row picked last, so that new data doesn't move the trade card to another one */
+  picked?: { key?: string };
   navigate: (path: string) => void;
   setTitle?: (title: string) => void;
   tradebar?: (on: boolean) => void;

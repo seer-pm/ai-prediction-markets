@@ -142,19 +142,17 @@ test(`Each batch is sent once (${VIEW})`, { skip: !ANVIL && 'set ANVIL to the pa
       assert.equal(on.repeated, 0, 'the same trades ran twice');
       assert.ok(spent > MINT / 4, `the run traded (${spent})`);
     };
-    const dialog = (page) => page.getByRole('dialog', { name: 'Start trading' });
+    const dialog = (page) => page.getByRole('dialog', { name: 'Trade with CSV' });
     const openRun = async (page) => {
-      const start = page.getByRole('button', { name: 'Start trading' });
-      await page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.includes('Start trading') && !b.disabled), null, { timeout: 60_000 });
-      await start.click();
-      await dialog(page).locator('input').first().fill(String(MINT), { timeout: 90_000 }); // the copy's first reads can be slow
+      await page.locator('.dp-csv-host button').click({ timeout: 60_000 });
+      await dialog(page).getByPlaceholder('0.00').fill(String(MINT), { timeout: 90_000 }); // the copy's first reads can be slow
       await page.waitForTimeout(500);
     };
     /** To the end of a run. `hurry`: the page's clock goes five times as fast, for waits of minutes. */
     const run = async (page, { hurry } = {}) => {
       const execute = dialog(page).getByRole('button', { name: 'Execute strategy' });
       await execute.click();
-      await dialog(page).getByText('Keep this window open').waitFor();
+      await dialog(page).getByText('Keep this page open').waitFor();
       const end = dialog(page).getByText(/Strategy executed|The run stopped|not confirmed yet|did go through/).first();
       const until = Date.now() + 240_000;
       while (!(await end.isVisible())) {

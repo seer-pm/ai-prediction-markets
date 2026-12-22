@@ -29,6 +29,12 @@ export function QuoteFigures({ quote, name, withPay }: { quote: Quote; name: str
         <Figure label="You receive">
           {formatCut(quote.out, 18)} {got}
         </Figure>
+        {/* Never "pays": a share can be worth less than 1 in the end, and is worth 1 at most */}
+        {quote.side === "buy" && (
+          <Figure label="Worth at most, if right">
+            {formatCut(quote.out, 18)} {symbol}
+          </Figure>
+        )}
         <Figure label="At least">
           {formatCut(quote.minOut, 18)} {got}
         </Figure>

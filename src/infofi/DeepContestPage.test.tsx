@@ -3,11 +3,12 @@
  * the winner's trade card. They must reach the page while the live data loads, with real rows, with
  * no rows, and when the winner's page cannot be drawn (audit D8, D10).
  */
-import { act, cleanup, render, waitFor } from "@testing-library/react";
-import { useState } from "react";
+import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { useEffect, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ContestBar } from "@/components/contest/ContestBar";
 import { ContestChart } from "@/components/contest/ContestChart";
+import { useContest } from "@/components/contest/contestState";
 import { rowKey, usePublishMine, type HoldingsState, type MineRows } from "@/components/contest/contestMine";
 import raw from "./live/__fixtures__/deep-raw-2026-12-10.json";
 import { buildDeepLive } from "./live/build";
@@ -21,8 +22,17 @@ vi.hoisted(() => {
 
 const env = vi.hoisted(() => ({ data: null as unknown, error: null as Error | null }));
 vi.mock("./useDeepEnv", () => ({ useDeepEnvData: () => env }));
-vi.mock("@/components/ReadinessRail", () => ({ ReadinessRail: () => null }));
-vi.mock("@/components/trade/OutcomeTrade", () => ({ OutcomeTrade: () => null }));
+vi.mock("@/components/ReadinessRail", () => ({ ReadinessRail: ({ variant }: { variant: string }) => <i data-steps={variant} /> }));
+vi.mock("@/components/trade/CardWallet", () => ({ CardWallet: () => null }));
+vi.mock("@/components/trade/OutcomeTrade", () => ({
+  OutcomeTrade: ({ picked }: { picked: { name: string } }) => <input aria-label="You pay" data-form={picked.name} />,
+}));
+vi.mock("@/hooks/useTokensBalances", () => ({ useTokensBalances: () => ({ data: undefined }) }));
+vi.mock("@/hooks/useTradeWalletStatus", () => ({ useTradeWalletStatus: () => ({}) }));
+const market = vi.hoisted(() => ({ isConditional: true, isSettled: false }));
+vi.mock("@/hooks/useTradeMarket", () => ({
+  useTradeMarket: (ref?: object) => ({ data: ref && { ...market, outcomes: [] }, isLoading: false }),
+}));
 vi.mock("@/components/trade/LimitOrders", () => ({ LimitOrders: ({ rows }: { rows: object[] }) => <i data-orders={rows.length} /> }));
 
 import { DeepContestPage } from "./DeepContestPage";
@@ -94,6 +104,65 @@ describe("DeepContestPage limit orders", () => {
     [env.data, env.error] = [live(), null];
     const { container: drawn } = page();
     await waitFor(() => expect(Number(listed(drawn))).toBeGreaterThan(0));
+  });
+});
+
+describe("DeepContestPage trade card", () => {
+  const picker = (c: HTMLElement) => c.querySelector<HTMLSelectElement>("#dp-side .dp-pick select")!;
+  const pick = (c: HTMLElement, i: number) => act(() => void fireEvent.change(picker(c), { target: { value: String(i) } }));
+  const redraw = (view: ReturnType<typeof page>, id: string) => {
+    env.data = live();
+    view.rerender(<DeepContestPage contestId={id} finished={false} Component={Panel} active navigate={() => {}} />);
+  };
+  afterEach(() => void Object.assign(market, { isConditional: true, isSettled: false }));
+
+  it("offers every outcome in the picker, and keeps the pick and what was typed when new data redraws the page", async () => {
+    market.isConditional = false;
+    env.data = live();
+    const view = page("zcash-q4");
+    const { container } = view;
+    await waitFor(() => expect(picker(container)?.options.length).toBeGreaterThan(15));
+    expect(container.querySelector("#dp-trade-cta")?.textContent).toBe("Trade an outcome");
+    expect(container.querySelector(".dp-pick")?.textContent).toMatch(/^Proposal · \d+/);
+    const { text } = picker(container).options[7];
+    pick(container, 7);
+    const form = () => container.querySelector<HTMLInputElement>("[data-form]")!;
+    expect(form().dataset.form).toBe(text);
+    expect(container.querySelector('.dp-cg-b[aria-current="true"]')?.getAttribute("data-i")).toBe("7");
+    expect(container.querySelector("[data-steps]")?.getAttribute("data-steps")).toBe("step");
+    form().value = "25";
+    const before = picker(container);
+    redraw(view, "zcash-q4");
+    await waitFor(() => expect(picker(container)).not.toBe(before));
+    expect(picker(container).value).toBe("7");
+    expect([form().dataset.form, form().value]).toEqual([text, "25"]);
+    // The other way round: a row picked in the ranking
+    act(() => container.querySelector<HTMLButtonElement>('#dp-tree .dp-br[data-i="2"]')!.click());
+    expect(picker(container).value).toBe("2");
+  });
+
+  it("shows prices and the way to trade, not a form, where outcomes are paid with another market's token", async () => {
+    env.data = live();
+    const Reporting = () => {
+      const { csv } = useContest();
+      const report = csv?.report;
+      useEffect(() => report?.({ loaded: 0, run: "idle" }), [report]);
+      return <Panel />;
+    };
+    const { container } = page("round3", true, Reporting);
+    await waitFor(() => expect(container.querySelector(".dp-facts")).toBeTruthy());
+    expect(container.querySelector("[data-form]")).toBeNull();
+    expect(container.querySelector(".dp-facts")?.textContent).toMatch(
+      /More original[\d.]+%Less original[\d.]+%This contest is traded for many repositories at once\. Trade with CSV$/,
+    );
+    expect(upload(container)).toBeUndefined(); // the file is the window's
+    const says = () => ["#dp-hint", "#dp-trade-cta", "#dp-tradebar-label"].map((id) => container.querySelector(id)?.textContent);
+    expect(says()).toEqual(["Pick a row to see it.", "See a repository", expect.stringMatching(/^See \S+$/)]);
+    const first = says()[2];
+    pick(container, 3);
+    expect(says()[2]).toMatch(/^See \S+$/);
+    expect(says()[2]).not.toBe(first);
+    expect([...container.querySelectorAll(".dp-ctas a, .dp-ctas button")].map((b) => b.textContent)).toEqual(["Trade with CSV"]);
   });
 });
 

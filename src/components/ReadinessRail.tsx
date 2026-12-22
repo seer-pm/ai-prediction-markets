@@ -62,8 +62,9 @@ const STEP_IDS = STEPS.map((s) => s.id);
  * none of them were named — the trade buttons were simply absent until all
  * three happened to be true. The rail states them, marks where you are, and
  * disappears entirely once you are through. Being on another network is said on the first step.
+ * "step" is the short form, for right under a trade form: only the step you are on.
  */
-export function ReadinessRail({ variant = "rail" }: { variant?: "rail" | "card" }) {
+export function ReadinessRail({ variant = "rail" }: { variant?: "rail" | "card" | "step" }) {
   const { step, account, tradeExecutor, isConnected, isCheckingExecutor, isUseOldWallet } =
     useTradeWalletStatus();
   const { open } = useAppKit();
@@ -151,6 +152,23 @@ export function ReadinessRail({ variant = "rail" }: { variant?: "rail" | "card" 
       tradeExecutor={tradeExecutor}
     />
   );
+
+  if (variant === "step") {
+    const { title, blurb } = steps[activeIndex];
+    return (
+      <>
+        <div className="dp-setup dp-setup--one">
+          <p className="dp-setup-title">
+            Step {activeIndex + 1} of {steps.length}: {title}
+          </p>
+          <p className="dp-setup-blurb">{blurb}</p>
+          <div className="dp-setup-act">{action}</div>
+          {error}
+        </div>
+        {deposit}
+      </>
+    );
+  }
 
   // The contest page: the same steps at the top of the winner's trade card, one line each, the
   // current one with its blurb and its action

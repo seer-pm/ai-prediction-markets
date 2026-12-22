@@ -39,6 +39,8 @@ interface DialogProps {
    * mutation behind a dismissed UI.
    */
   dismissible?: boolean;
+  /** True: a press outside or Escape leaves it open, and only its own buttons close it */
+  staysOpen?: boolean;
 }
 
 export function Dialog({
@@ -50,9 +52,10 @@ export function Dialog({
   footer,
   size = "md",
   dismissible = true,
+  staysOpen = false,
 }: DialogProps) {
   const block = (event: Event) => {
-    if (!dismissible || isWalletWindow(event.target)) event.preventDefault();
+    if (!dismissible || staysOpen || isWalletWindow(event.target)) event.preventDefault();
   };
   const onOutside = (event: CustomEvent<{ originalEvent: Event }>) => {
     block(event);

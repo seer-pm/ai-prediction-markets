@@ -4,6 +4,7 @@ import type { LimitPool } from "@/lib/outcomeTrade/orderBook";
 
 const now = vi.hoisted(() => ({ pool: undefined as unknown, earlier: {} as object }));
 vi.mock("@/hooks/useOrderBook", () => ({ useLimitPool: () => ({ data: now.pool }), useEarlierPrices: () => now.earlier }));
+vi.mock("@/hooks/useOutcomePrices", () => ({ useOutcomePrices: () => ({ data: { 0: 0.5 } }) }));
 vi.mock("@/hooks/useOutcomeTrade", () => ({ useOutcomeQuote: () => ({}), useTradeOutcome: () => ({}) }));
 vi.mock("@/hooks/useLimitOrders", () => ({ usePlaceOrder: () => ({ isPending: true }) }));
 vi.mock("@/hooks/useTokenBalance", () => ({ useTokenBalance: () => ({ data: { value: 10n ** 21n } }) }));

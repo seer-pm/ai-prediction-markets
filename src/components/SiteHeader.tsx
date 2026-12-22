@@ -8,7 +8,7 @@ const NAV: Array<{ label: string; view: View; current: View[] }> = [
   { label: "Leaderboard", view: "leaderboard", current: ["leaderboard"] },
 ];
 
-const TRADE_WITH = "Trade with AI";
+const TRADE_WITH = "Use your agent";
 
 /** What the header's links need. Through context, so that the links are the same components on every
     draw: one made inside SiteHeader would be a new one each time, and a press during a redraw is lost. */

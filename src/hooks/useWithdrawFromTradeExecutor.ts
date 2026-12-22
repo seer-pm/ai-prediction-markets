@@ -2,6 +2,7 @@ import { erc20Abi } from "@/abis/erc20Abi";
 import { TradeExecutorAbi } from "@/abis/TradeExecutorAbi";
 import { queryClient } from "@/config/queryClient";
 import { config } from "@/config/wagmi";
+import { withRunLock } from "@/lib/on-chain/sessionKey";
 import { toastifyTx } from "@/lib/toastify";
 import { collateral } from "@/utils/constants";
 import { formatCut } from "@/utils/susdsPool";
@@ -60,7 +61,8 @@ async function withdrawFromTradeExecutor({
 
 export const useWithdrawFromTradeExecutor = (onSuccess?: () => unknown) => {
   return useMutation({
-    mutationFn: (props: WithdrawProps) => withdrawFromTradeExecutor(props),
+    // Not beside a trade: a CSV trade can go on with its window hidden, and counts on what the wallet holds
+    mutationFn: withRunLock(withdrawFromTradeExecutor),
     onSuccess() {
       onSuccess?.();
       queryClient.refetchQueries({ queryKey: ["useTokenBalance"] });

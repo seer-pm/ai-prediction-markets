@@ -2,7 +2,7 @@ import { Button } from "@/components/ui";
 import { CheckIcon, UploadIcon } from "@/components/ui/icons";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { cn } from "@/utils/cn";
-import { readPredictions } from "@/utils/readPredictions";
+import { fileNameKey, loadPredictions } from "@/utils/readPredictions";
 import { useCallback, useRef, useState } from "react";
 
 interface PredictionDropzoneProps<T> {
@@ -39,7 +39,7 @@ export function PredictionDropzone<T>({
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState(problem);
-  const [fileName, setFileName] = useLocalStorage(`${storageKey}-file`, "");
+  const [fileName, setFileName] = useLocalStorage(fileNameKey(storageKey), "");
   const hasFile = loadedCount > 0;
 
   const readFile = useCallback(
@@ -47,14 +47,14 @@ export function PredictionDropzone<T>({
       if (!file) return;
       setError(undefined);
       try {
-        const rows = readPredictions(parseFn, await file.text());
+        const rows = loadPredictions(storageKey, file.name, parseFn, await file.text());
         setFileName(file.name);
         onDataParsed(rows);
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : "That file could not be read as CSV.");
       }
     },
-    [parseFn, onDataParsed, setFileName],
+    [parseFn, onDataParsed, setFileName, storageKey],
   );
 
   return (

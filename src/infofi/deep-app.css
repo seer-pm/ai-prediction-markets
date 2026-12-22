@@ -617,7 +617,12 @@ body.sa-app-body[data-scroll-locked] {
 /* Loading: the winner's pages never wait for data; ours read it live, so until it lands a page shows
    its intro and one notice rather than headings over empty sections */
 .sa-main[aria-busy="true"]
-  > :not(.dp-intro):not(.dp-backrow):not(.dp-loading):not([role="alert"]):not(.dp-layout):not(.rn-ways):not(#rn-with-agent) {
+  > :not(.dp-intro):not(.dp-backrow):not(.dp-loading):not([role="alert"]):not(.dp-head):not(.dp-layout):not(.rn-ways):not(#rn-with-agent) {
+  display: none;
+}
+/* Of a contest's heading only "Trade with CSV", which needs none of those figures */
+.sa-main[aria-busy="true"] > .dp-head > .dp-head-text,
+.sa-main[aria-busy="true"] > .dp-head > .dp-ctas > a {
   display: none;
 }
 /* The contest page keeps its trade card (Deep's run controls) and panel while it loads (audit D8) */
@@ -773,7 +778,7 @@ body.sa-app-body[data-scroll-locked] {
   text-overflow: ellipsis;
 }
 
-/* The steps before a first trade (ReadinessRail variant="card"), at the top of the trade card */
+/* The steps before a first trade (ReadinessRail variant="card" or "step"), in the trade card */
 .dp-setup-host {
   display: contents;
 }
@@ -844,42 +849,169 @@ body.sa-app-body[data-scroll-locked] {
 .dp-trade-seer {
   border-radius: var(--radius-row);
 }
-/* Buying or selling the picked outcome alone (OutcomeTrade): second to the run, so closed and quiet */
+/* The picked outcome: its own trade form (OutcomeTrade), or its figures where it has none (OutcomeFacts) */
 .dp-one-host:empty {
   display: none;
 }
-.dp-one {
-  border-radius: var(--radius-row);
-  box-shadow: inset 0 0 0 1px var(--border);
+.dp-one-wait {
+  min-height: 300px;
 }
-.dp-one-toggle {
-  display: flex;
-  width: 100%;
-  min-height: 44px;
-  align-items: center;
-  justify-content: space-between;
+.dp-one-outs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   gap: var(--space-2);
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-row);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  color: var(--text-2);
-  text-align: start;
+}
+.dp-one-outs .if-trade-o {
   cursor: pointer;
 }
-.dp-one-toggle:hover {
+.dp-one-quick {
+  margin-top: var(--space-2);
+}
+.dp-facts {
+  display: grid;
+  gap: var(--space-3);
+}
+.dp-facts-list {
+  display: grid;
+  gap: var(--space-2);
+  max-height: 248px;
+  margin: 0;
+  overflow-y: auto;
+}
+.dp-facts-list > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--fs-sm);
+}
+.dp-facts-list dt {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--text-2);
+}
+.dp-facts-list dd {
+  flex: none;
+  margin: 0;
+  font-family: var(--font-mono);
+  text-align: right;
   color: var(--text);
 }
-.dp-one-chevron {
-  flex: none;
+.dp-facts-list small {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+.dp-link {
+  padding: 4px 0;
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+/* The wallet step right under the form, in its button's place */
+.dp-setup--one {
+  gap: 0;
+}
+.dp-setup--one .dp-setup-title {
+  color: var(--text);
+}
+.dp-setup--one .dp-setup-act .ef-btn {
+  width: 100%;
+  height: 48px;
+  border-radius: var(--radius-row);
+}
+/* The contest's "Trade with CSV" button and window */
+.dp-csv-slot:empty,
+.dp-csv-host:empty {
+  display: none;
+}
+.dp-csv-host {
+  display: flex;
+}
+.dp-csv-host .ef-btn {
+  flex: 1 1 auto;
+}
+@media (max-width: 767px) {
+  .dp-csv-slot {
+    flex: 1 1 100%;
+  }
+}
+.dp-csv-n {
+  font-size: var(--fs-xs);
+  opacity: 0.85;
+}
+.dp-two {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-sm);
   color: var(--text-3);
 }
-.dp-one-chevron.is-open {
-  transform: rotate(180deg);
+.dp-two li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
 }
-.dp-one-form,
-.dp-one-toggle + div > .dp-one-note {
-  padding: var(--space-1) var(--space-3) var(--space-3);
+.dp-two li[aria-current] {
+  font-weight: 600;
+  color: var(--text);
+}
+.dp-two li[aria-current] .ft-step-n {
+  background: var(--accent);
+  color: var(--bg);
+}
+.dp-file-row,
+.dp-read-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  border-radius: var(--radius-row);
+  background: var(--surface-2);
+}
+.dp-file-row > p {
+  flex: 1 1 150px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dp-file-row b {
+  display: block;
+  font-weight: 600;
+  color: var(--text);
+}
+.dp-card-wallet-acts {
+  display: flex;
+  gap: var(--space-2);
+}
+.dp-read {
+  display: grid;
+  flex: 1 1 200px;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.dp-read b {
+  color: var(--text);
+}
+.dp-read .is-problem {
+  color: var(--neg);
+}
+/* The picked proposal's square */
+.dp-cg-b[aria-current] {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
 }
 .dp-one-form {
   display: grid;
@@ -1290,7 +1422,7 @@ body.sa-app-body[data-scroll-locked] {
   .if-foot .if-foot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* --- Header: "Trade with AI", the bar's one coloured button (white text at 4.5:1 or more all along) --- */
+/* --- Header: "Use your agent", the bar's one coloured button (white text at 4.5:1 or more all along) --- */
 .dp-tw { --tw-from: #4511A8; --tw-to: #7D33FF; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: var(--control-h); padding: 0 var(--space-4); border-radius: var(--radius-pill); background: linear-gradient(100deg, var(--tw-from), var(--tw-to)); color: #fff; font-size: var(--fs-ui); font-weight: var(--fw-medium); text-decoration: none; white-space: nowrap; }
 .dp-tw:hover { --tw-to: #6A22EC; color: #fff; }
 .dp-tw:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

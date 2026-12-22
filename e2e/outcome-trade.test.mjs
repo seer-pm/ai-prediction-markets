@@ -64,11 +64,29 @@ for (const view of VIEWS) {
         if (phone) await page.locator('#dp-tradebar button').tap();
         await box.waitFor();
       };
-      /** The box open on the page's first outcome, as a fresh page shows it */
+      /** The card with its form on the page's first outcome, as a fresh page shows it */
       const openBox = async () => {
         await openCard();
-        await box.locator('.dp-one-toggle').click();
         await amount.waitFor();
+      };
+      const closeSheet = async () => {
+        const close = page.locator('#dp-sheet').getByRole('button', { name: /close/i }).first();
+        if (phone && await page.locator('#dp-sheet[data-open="true"]').count()) await close.tap();
+      };
+      const picker = page.locator('.dp-pick select:visible');
+      const csvButton = page.locator('.dp-csv-host button');
+      const csvWindow = page.getByRole('dialog', { name: 'Trade with CSV' });
+      /** A file with one prediction, loaded in the "Trade with CSV" window, which is left on the trade */
+      const loadCsv = async (name, price) => {
+        await closeSheet();
+        await csvButton.click();
+        const change = csvWindow.getByRole('button', { name: 'Change file' });
+        if (await change.count()) await change.click();
+        await csvWindow.locator('input[type=file]').setInputFiles({
+          name: 'predictions.csv', mimeType: 'text/csv', buffer: Buffer.from(`project,probability\n"${name}",${price}\n`),
+        });
+        await csvWindow.getByText('1 prediction read').waitFor();
+        await csvWindow.getByRole('button', { name: 'Continue' }).click();
       };
       const reload = () => page.reload({ waitUntil: 'domcontentloaded' });
       /** Without what the page keeps between visits (balances, the trade wallet, the last trade): the chain was put back */
@@ -84,7 +102,7 @@ for (const view of VIEWS) {
         await page.goto(`${SITE}/contests/${CONTEST}`, { waitUntil: 'domcontentloaded' });
       };
       await ui.context.route(`${SITE}/blank-for-test`, (route) => route.fulfill({ contentType: 'text/html', body: '' }));
-      const pick = (name) => form.getByRole('tab', { name, exact: true }).click();
+      const pick = (name) => form.getByRole(/^(Yes|No)$/.test(name) ? 'radio' : 'tab', { name, exact: true }).click();
       const review = async (text) => {
         await amount.fill(text);
         await form.locator('dl').waitFor();
@@ -170,18 +188,18 @@ for (const view of VIEWS) {
         return got;
       };
 
-      await step('it waits closed, under the run, and its code loads only when opened', async () => {
-        await openCard();
-        assert.equal(await form.count(), 0);
-        const loaded = () => page.evaluate(() => performance.getEntriesByType('resource').some((r) => /OutcomeTradeForm/.test(r.name)));
-        assert.equal(await loaded(), false);
+      await step('it is open in the card, under the picker of every outcome, with both prices', async () => {
+        await openBox();
         assert.ok(await page.evaluate(() => {
-          const top = (s) => document.querySelector(s).getBoundingClientRect().top;
-          return top('.dp-one') > top('.dp-trade-host') && top('.dp-one') < top('.dp-trade-seer');
-        }), 'between the run and the Seer link');
-        await box.locator('.dp-one-toggle').click();
-        await amount.waitFor();
-        assert.equal(await loaded(), true);
+          const top = (s) => [...document.querySelectorAll(s)].find((el) => el.offsetParent).getBoundingClientRect().top;
+          return top('.dp-pick') < top('.dp-one') && top('.dp-one') < top('.dp-trade-seer');
+        }), 'the picker, the form, the Seer link');
+        assert.equal(await picker.locator('option').count(), number(await page.locator('#dp-stats dd').first().innerText()));
+        await form.locator('.if-trade-onum').nth(1).waitFor();
+        const [yes, no] = await Promise.all(['Yes', 'No'].map(async (name) => number(await form.getByRole('radio', { name }).innerText())));
+        assert.ok(Math.abs(yes + no - 1) < 0.05, `${yes} + ${no}`);
+        // None of the file's controls are left here: they are in the "Trade with CSV" window
+        assert.equal(await page.locator('.dp-trade').getByRole('button', { name: /upload|submit|start trading|export/i }).count(), 0);
         // No limit-order pool here: no control for one, and the reason
         await form.getByText("Limit orders aren't available for this contest yet.").waitFor();
         assert.equal(await form.getByRole('tab', { name: 'Limit', exact: true }).count(), 0);
@@ -458,15 +476,25 @@ for (const view of VIEWS) {
         await amount.waitFor();
         assert.equal(await amount.inputValue(), '');
         assert.equal(await name.innerText(), await page.locator('.dp-trade-seer-name').innerText());
+        // And by keyboard from the picker, which the ranking follows
+        await picker.focus();
+        await page.keyboard.press('ArrowDown');
+        await page.waitForFunction(() => document.querySelector('#dp-tree .dp-br[data-i="2"][aria-pressed="true"]'));
+        assert.equal(await picker.inputValue(), '2');
+        await page.waitForFunction(() => document.querySelector('.dp-one-name')?.textContent === document.querySelector('.dp-pick select').selectedOptions[0].text);
+        await form.getByRole('radio', { name: 'Yes' }).press('ArrowRight');
+        assert.equal(await form.getByRole('radio', { name: 'No' }).getAttribute('aria-checked'), 'true');
+        assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'No');
       });
 
-      await step('without a trade wallet: it points at the steps above', async () => {
+      await step('without a trade wallet: the step that is left is in the place of the button', async () => {
         await chain.rpcCall('anvil_setCode', [holder, '0x']);
         await freshVisit();
         await openBox();
         await amount.fill('5');
         await form.locator('dl').waitFor();
-        await form.getByText('Create your trade wallet first.').waitFor();
+        await page.locator('.dp-trade').getByText('Step 2 of 3: Create a trade wallet').waitFor();
+        await page.locator('.dp-trade').getByRole('button', { name: 'Create trade wallet' }).waitFor();
         assert.equal(await submit.count(), 0);
         await ui.shot('16-no-trade-wallet');
       });
@@ -486,17 +514,54 @@ for (const view of VIEWS) {
         assert.ok(after[SUSDS] > before[SUSDS]);
       });
 
+      await step('a CSV trade can be put away while it runs: the page says so, nothing else trades meanwhile, and its result waits', async () => {
+        await openBox();
+        await loadCsv(await form.locator('.dp-one-name').getAttribute('title'), '0.05');
+        // Closed and opened again: the file is still there
+        await csvWindow.getByRole('button', { name: 'Cancel' }).click();
+        assert.match(await csvButton.innerText(), /^Trade with CSV\s*1 loaded$/);
+        await csvButton.click();
+        await csvWindow.getByText('predictions.csv').waitFor();
+        await csvWindow.getByLabel(/^Mint new positions/).fill('10');
+        const signed = csvWindow.getByRole('switch');
+        if (await signed.getAttribute('aria-checked') === 'true') await signed.click();
+        let go;
+        const held = new Promise((resolve) => { go = resolve; });
+        ui.steps.before = async () => { ui.steps.before = undefined; await held; };
+        await csvWindow.getByRole('button', { name: 'Execute strategy' }).click();
+        await csvWindow.getByText('Keep this page open').waitFor();
+        await page.keyboard.press('Escape');
+        assert.equal(await csvWindow.count(), 1, 'Escape does not put a running trade away');
+        await csvWindow.getByRole('button', { name: 'Hide' }).click();
+        await csvWindow.waitFor({ state: 'detached' });
+        assert.match(await csvButton.innerText(), /^CSV trade running/);
+        await ui.shot('45-run-hidden');
+        await openCard();
+        await page.locator('.dp-trade').getByText('Your CSV trade is running.').waitFor();
+        // The wallet is busy: neither the form nor a withdrawal gets in between
+        await review('5');
+        await confirm.click();
+        await dialog.getByText('Another trade is already running in this browser').waitFor();
+        await dialog.getByRole('button', { name: 'Cancel', exact: true }).last().click();
+        await page.locator('.dp-card-wallet').getByRole('button', { name: 'Withdraw' }).click();
+        const out = page.getByRole('dialog', { name: 'Withdraw sUSDS' });
+        await out.getByRole('button', { name: 'Max' }).click();
+        await out.getByRole('button', { name: 'Withdraw', exact: true }).last().click();
+        await out.getByText('Another trade is already running in this browser').waitFor();
+        await out.getByRole('button', { name: 'Cancel', exact: true }).last().click();
+        go();
+        await page.locator('.dp-trade').getByText('Your CSV trade is done.').waitFor({ timeout: 180_000 });
+        await page.locator('.dp-trade').getByRole('button', { name: 'Show it' }).click();
+        await csvWindow.getByText('Strategy executed').waitFor();
+        await ui.shot('46-run-result');
+        await csvWindow.getByRole('button', { name: 'Done' }).click();
+        await page.waitForFunction(() => /^Trade with CSV/.test(document.querySelector('.dp-csv-host button').textContent));
+      });
+
       /** A contest run on the page's first outcome, aiming at `price` */
       const contestRun = async (name, price) => {
-        await page.getByRole('button', { name: 'Upload predictions' }).filter({ visible: true }).first().click();
-        await page.locator('input[type=file]').setInputFiles({
-          name: 'predictions.csv', mimeType: 'text/csv', buffer: Buffer.from(`project,probability\n"${name}",${price}\n`),
-        });
-        const upload = page.getByRole('dialog', { name: 'Upload predictions' });
-        await upload.getByRole('button', { name: /^(Done|Close)$/ }).first().click();
-        await upload.waitFor({ state: 'detached' });
-        await page.getByRole('button', { name: 'Start trading' }).click();
-        const run = page.getByRole('dialog', { name: 'Start trading' });
+        await loadCsv(name, price);
+        const run = csvWindow;
         await run.getByLabel(/^Mint new positions/).fill('10');
         const signed = run.getByRole('switch');
         if (await signed.getAttribute('aria-checked') === 'true') await signed.click(); // nothing goes to the live leaderboard
@@ -559,7 +624,6 @@ for (const view of VIEWS) {
 
         const left = Number(formatUnits(after[SUSDS], 18)).toFixed(2); // the header rounds
         await page.locator('.ef-pill-btn', { hasText: left }).first().waitFor({ state: 'attached' });
-        if (phone) await page.locator('#dp-sheet').getByRole('button', { name: /close/i }).first().tap();
         const owned = await chain.read(SUSDS, 'balanceOf', [user]);
         if (phone) await page.getByRole('button', { name: /menu/i }).filter({ visible: true }).first().tap();
         await page.getByRole('button', { name: /sUSDS/ }).filter({ visible: true }).first().click();
@@ -860,7 +924,7 @@ for (const view of VIEWS) {
         await drawn();
         if (phone) await page.locator('#dp-tradebar button').tap();
         await orders.getByText('1 more in other contests').waitFor();
-        assert.equal(await box.locator('.dp-one-toggle').count(), 0);
+        assert.equal(await form.count(), 0);
         await ui.shot('33-other-contest');
         await fitsCard();
       });
@@ -1022,7 +1086,6 @@ for (const view of VIEWS) {
           await second.goto(`${SITE}/contests/${CONTEST}`, { waitUntil: 'domcontentloaded' });
           await second.locator('#dp-tree .dp-br').first().waitFor({ timeout: 90_000 });
           if (phone) await second.locator('#dp-tradebar button').tap();
-          await second.locator('.dp-one-toggle').click();
           const theirs = second.locator('.dp-one-form');
           await theirs.getByRole('tab', { name: 'Limit', exact: true }).click();
           await theirs.getByLabel('Limit price').fill(price);
