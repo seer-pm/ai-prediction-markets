@@ -364,8 +364,13 @@ export type PoolHourData = {
 
 export type PoolHourDatasSets = GetPoolHourDatasQuery["poolHourDatas"][];
 
+/** One trade in an outcome's pool: unix seconds, log index in its block, the price it left */
+export type ChartTrade = [time: number, logIndex: number, price: number];
+
 export type ChartWithMarketData = {
   poolHourDatas: PoolHourData[];
+  /** Every trade, oldest first. Absent on a row stored before single trades were kept. */
+  trades?: ChartTrade[];
   marketId: string;
   outcomeName: string;
   outcomeId: Address;
@@ -373,20 +378,22 @@ export type ChartWithMarketData = {
 }[];
 
 /**
- * A chart series, already resampled and ready to hand to lightweight-charts.
+ * A chart line, ready to draw.
  *
  * Built once by the background job (`netlify/functions/utils/buildChartSeries.ts`) rather than in the
- * browser: a contest runs 40-100 outcomes at a time, and resampling raw `PoolHourData` per outcome —
- * binary search per tick plus BigInt sqrtPrice math — is what made the charts slow to appear.
+ * browser: a contest runs 40-100 outcomes at a time, and working raw `PoolHourData` out per outcome is
+ * what made the charts slow to appear.
  */
 export type ChartSeries = {
   marketId: string;
   outcomeName: string;
   outcomeId: Address;
-  /** [unix seconds, price], on a 30-minute grid with flat runs collapsed to their endpoints. */
+  /** [unix seconds, price]: when a price began. It holds until the next point, so draw it as steps. */
   points: [number, number][];
   /** Latest resolvable price. Drives the legend readout and its sort order. */
   lastPrice: number | null;
+  /** When the outcome's pools were emptied: where a finished contest's line ends. */
+  drainedAt?: number;
 };
 
 /**

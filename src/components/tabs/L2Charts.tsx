@@ -1,10 +1,11 @@
 import { ContestChart } from "@/components/contest/ContestChart";
+import { useContest } from "@/components/contest/contestState";
 import { FigureLabel } from "@/components/contest/FigureLabel";
 import { Select } from "@/components/ui";
 import { chartLiquidity, chartVolume, liveSeries, useMarketChart } from "@/hooks/useMarketCharts";
 import { l2MarketOutcomes } from "@/utils/l2MarketOutcomes";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 // One line per dependency of the picked repository
 const L2_KEYS = { line: "market: each dependency's share" };
@@ -29,6 +30,7 @@ export default function L2Charts({
   repoOptions: { id: string; text: string }[];
   isLoading: boolean;
 }) {
+  const { finished } = useContest();
   const [repoSelected, setRepoSelected] = useState<string | undefined>(repoOptions[0]?.id);
 
   useEffect(() => {
@@ -41,7 +43,9 @@ export default function L2Charts({
     data: chart,
     isLoading: isLoadingChart,
     error: chartError,
-  } = useMarketChart(repoSelected);
+  } = useMarketChart(repoSelected, finished);
+  // Kept between redraws: a new list makes the chart draw itself again
+  const series = useMemo(() => liveSeries(chart, finished), [chart, finished]);
 
   const volumeLabel = (() => {
     const volume = chartVolume(chart);
@@ -64,7 +68,7 @@ export default function L2Charts({
 
   return (
     <ContestChart
-      data={liveSeries(chart)}
+      data={series}
       isLoading={isLoading || isLoadingChart}
       error={chartError}
       title="Dependency prices over time"

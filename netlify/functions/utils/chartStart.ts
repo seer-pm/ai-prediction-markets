@@ -1,5 +1,6 @@
 import { ChartSeries } from "@/types";
 import { ORIGINALITY_R3_V3_MARKET_IDS } from "@/utils/originalityR3V3Markets";
+import { ZCASH_MARKET_IDS } from "@/utils/zcashMarkets";
 
 /**
  * Where a market's chart begins, for markets whose stored history starts earlier than the chart
@@ -11,19 +12,29 @@ import { ORIGINALITY_R3_V3_MARKET_IDS } from "@/utils/originalityR3V3Markets";
  * full history, and the pools are the same pools. So the history is kept as it is and cut here, on
  * the way out — which also makes the cut one constant to move, or to remove.
  *
- * Unix seconds, on the 30-minute grid the series are drawn on. `undefined` cuts nothing.
+ * Unix seconds. `undefined` cuts nothing.
  *
- * 2026-10-01 13:00 UTC: the start of the hour the re-seed finished in (its last transaction landed
- * at 13:11:45). Not the hour after: an hourly candle carries its hour's CLOSING price, and a pool's
- * last swap in that hour was its re-seed, so the 13:00 candle already reads the re-seeded price.
- * Pools re-seeded in earlier hours have no later candle at all, and carry theirs in.
+ * 2026-10-01 13:12 UTC: the minute after the re-seed's last transaction (13:11:45). It was 13:00 while
+ * the chart was made of hourly closing prices; now that every trade is drawn at its own time, the
+ * re-seed's own swaps between 13:00 and 13:12 would show as trading. The first real trade came at 13:49.
  */
-export const ORIGINALITY_R3_V3_CHART_START: number | undefined = 1790859600;
+export const ORIGINALITY_R3_V3_CHART_START: number | undefined = 1790860320;
+
+/**
+ * The same for Zcash Grants Round 1: on 24 August 2026 the liquidity's own swaps set 72 of its 74 prices
+ * between 12:49 and 13:31:57 UTC, 22 points on average, and the chart showed that as trading. Cut at 13:32.
+ */
+export const ZCASH_CHART_START: number | undefined = 1787578320;
 
 const CHART_START_BY_MARKET = new Map<string, number>(
-  ORIGINALITY_R3_V3_CHART_START === undefined
-    ? []
-    : ORIGINALITY_R3_V3_MARKET_IDS.map((id) => [id.toLowerCase(), ORIGINALITY_R3_V3_CHART_START]),
+  (
+    [
+      [ORIGINALITY_R3_V3_MARKET_IDS, ORIGINALITY_R3_V3_CHART_START],
+      [ZCASH_MARKET_IDS, ZCASH_CHART_START],
+    ] as const
+  ).flatMap(([ids, start]) =>
+    start === undefined ? [] : ids.map((id): [string, number] => [id.toLowerCase(), start]),
+  ),
 );
 
 export function getChartStart(marketId: string): number | undefined {

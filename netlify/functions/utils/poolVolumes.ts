@@ -176,12 +176,15 @@ export type PoolVolumeSweep = {
   realPoolIds: string[];
   /** A subset of `realPoolIds`: pools at zero liquidity, whose candle history can no longer change. */
   drainedPoolIds: string[];
+  /** Events per pool, the most any read had seen: what a read of its history must not fall short of. */
+  txCounts: Map<string, number>;
 };
 
 export async function getPoolVolumes(poolIds: string[]): Promise<PoolVolumeSweep> {
   const index = new Map<string, PoolVolumeData>();
   const realPoolIds: string[] = [];
   const drainedPoolIds: string[] = [];
+  const txCounts = new Map<string, number>();
   const ids = [...new Set(poolIds.map((id) => id.toLowerCase()))];
 
   for (let offset = 0; offset < ids.length; offset += BATCH_SIZE) {
@@ -189,6 +192,7 @@ export async function getPoolVolumes(poolIds: string[]): Promise<PoolVolumeSweep
 
     for (const pool of await readPoolBatch(batch)) {
       realPoolIds.push(pool.id.toLowerCase());
+      txCounts.set(pool.id.toLowerCase(), Number(pool.txCount) || 0);
       if (BigInt(pool.liquidity || "0") === 0n) drainedPoolIds.push(pool.id.toLowerCase());
       const token0 = pool.token0.id.toLowerCase() as Address;
       const token1 = pool.token1.id.toLowerCase() as Address;
@@ -216,7 +220,7 @@ export async function getPoolVolumes(poolIds: string[]): Promise<PoolVolumeSweep
     }
   }
 
-  return { byPair: index, realPoolIds, drainedPoolIds };
+  return { byPair: index, realPoolIds, drainedPoolIds, txCounts };
 }
 
 /**

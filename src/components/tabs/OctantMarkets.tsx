@@ -119,10 +119,10 @@ export const OctantMarkets = () => {
     data: chart,
     isLoading: isLoadingChart,
     error: chartError,
-  } = useMarketChart(OCTANT_MARKET_ID);
+  } = useMarketChart(OCTANT_MARKET_ID, finished);
   const chartData = useMemo(
-    () => liveSeries(chart)?.filter((x) => !x.outcomeName.toLowerCase().includes("invalid result")),
-    [chart],
+    () => liveSeries(chart, finished)?.filter((x) => !x.outcomeName.toLowerCase().includes("invalid result")),
+    [chart, finished],
   );
 
   const tradableCount = useMemo(

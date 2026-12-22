@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { Address, isAddress } from "viem";
 import { getMarketChartSeriesKey } from "./utils/buildChartSeries";
 import { getCorsHeaders, handleCorsPreflight } from "./utils/cors";
-import { getPoolIds } from "./utils/getChartData";
+import { getPoolIds } from "./utils/getPoolIds";
 import { fetchMarketsOnChain } from "./utils/marketView";
 import {
   getPoolVolumes,

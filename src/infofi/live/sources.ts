@@ -310,7 +310,7 @@ export async function loadChartFigures(fn: FetchFn, marketIds: string[]): Promis
   const chunks: string[][] = [];
   for (let i = 0; i < ids.length; i += CHART_CHUNK) chunks.push(ids.slice(i, i + CHART_CHUNK));
   const results = await Promise.all(
-    chunks.map((chunk) => fn<Record<string, ChartFigure>>("get-market-charts", { ids: chunk.join(",") })),
+    chunks.map((chunk) => fn<Record<string, ChartFigure>>("get-market-charts", { ids: chunk.join(","), v: "2" })),
   );
   const out: Record<string, ChartFigure> = {};
   for (const r of results)

@@ -91,15 +91,15 @@ const ZcashGrantsMarkets = ({ roundId }: { roundId: ZcashRoundId }) => {
     data: charts,
     isLoading: isLoadingCharts,
     error: chartsError,
-  } = useMarketCharts(chartMarketIds);
+  } = useMarketCharts(chartMarketIds, finished);
   const chartData = useMemo(() => {
     if (!charts) return undefined;
     return Object.entries(marketIdToProject).flatMap(([marketId, project]) => {
       // Index 0 is YES — the number this pilot exists to publish.
-      const series = liveSeries(charts[marketId.toLowerCase()])?.[YES_INDEX];
+      const series = liveSeries(charts[marketId.toLowerCase()], finished)?.[YES_INDEX];
       return series ? [{ ...series, outcomeName: project }] : [];
     });
-  }, [charts, marketIdToProject]);
+  }, [charts, marketIdToProject, finished]);
 
   // The ranking's line per proposal: what the old table showed of yours (contest page only)
   const mine = useMemo(() => {

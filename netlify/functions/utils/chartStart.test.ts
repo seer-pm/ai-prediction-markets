@@ -2,7 +2,9 @@ import type { ChartSeries } from "@/types";
 import { ORIGINALITY_R3_MARKET_IDS } from "@/utils/originalityR3Markets";
 import { ORIGINALITY_R3_V3_MARKET_IDS } from "@/utils/originalityR3V3Markets";
 import { describe, expect, it } from "vitest";
-import { ORIGINALITY_R3_V3_CHART_START, getChartStart, trimSeriesToStart } from "./chartStart";
+import { ZCASH_MARKET_IDS } from "@/utils/zcashMarkets";
+import { ZCASH_Q4_MARKET_IDS } from "@/utils/zcashQ4Markets";
+import { ORIGINALITY_R3_V3_CHART_START, ZCASH_CHART_START, getChartStart, trimSeriesToStart } from "./chartStart";
 
 const series = (points: [number, number][]): ChartSeries => ({
   marketId: "0x0000000000000000000000000000000000000001",
@@ -60,22 +62,21 @@ describe("trimSeriesToStart", () => {
 });
 
 describe("getChartStart", () => {
-  it("covers every corrected Round 3 market, in any casing, and nothing else", () => {
+  it("covers every corrected Round 3 and Zcash Grants Round 1 market, in any casing, and nothing else", () => {
     for (const id of ORIGINALITY_R3_V3_MARKET_IDS) {
       expect(getChartStart(id)).toBe(ORIGINALITY_R3_V3_CHART_START);
       expect(getChartStart(id.toUpperCase().replace("0X", "0x"))).toBe(ORIGINALITY_R3_V3_CHART_START);
     }
-    for (const id of ORIGINALITY_R3_MARKET_IDS) {
+    for (const id of ZCASH_MARKET_IDS) expect(getChartStart(id)).toBe(ZCASH_CHART_START);
+    for (const id of [...ORIGINALITY_R3_MARKET_IDS, ...ZCASH_Q4_MARKET_IDS]) {
       expect(getChartStart(id)).toBeUndefined();
     }
     expect(getChartStart("0x0000000000000000000000000000000000000001")).toBeUndefined();
   });
 
-  it("is on the 30-minute grid the series are drawn on, when set", () => {
-    if (ORIGINALITY_R3_V3_CHART_START === undefined) return;
-    expect(ORIGINALITY_R3_V3_CHART_START % (30 * 60)).toBe(0);
-    // Seconds, not milliseconds, and not before the corrected set existed (2026-10-01).
-    expect(ORIGINALITY_R3_V3_CHART_START).toBeGreaterThan(1790812800);
-    expect(ORIGINALITY_R3_V3_CHART_START).toBeLessThan(2000000000);
+  it("starts each chart right after its last price-setting swap", () => {
+    // The liquidity's own last swaps: 2026-10-01 13:11:45 and 2026-08-24 13:31:57 UTC
+    expect(ORIGINALITY_R3_V3_CHART_START).toBe(Date.UTC(2026, 9, 1, 13, 12) / 1000);
+    expect(ZCASH_CHART_START).toBe(Date.UTC(2026, 7, 24, 13, 32) / 1000);
   });
 });

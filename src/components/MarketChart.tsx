@@ -4,6 +4,7 @@ import { EmptyState } from "@/components/ui";
 import { ChartSeries } from "@/types";
 import { cssVar, useThemeStore } from "@/stores/themeStore";
 import { withAlpha } from "@/utils/color";
+import { gridSlots, gridStep, onGrid } from "@/utils/chartGrid";
 import { valueAt } from "@/utils/lineValueAt";
 import {
   createChart,
@@ -13,7 +14,10 @@ import {
   type LineData,
   LineSeries,
   LineStyle,
+  LineType,
   type MouseEventParams,
+  TickMarkType,
+  type IRange,
   type Time,
   type UTCTimestamp,
 } from "lightweight-charts";
@@ -123,7 +127,7 @@ const chromeOptions = (p: Palette) => ({
 });
 
 type Props = {
-  /** Already resampled by the background job — see `ChartSeries`. Draw it, don't rebuild it. */
+  /** Trades at their own times, as the background job stores them — see `ChartSeries` */
   data: ChartLine[];
   /** The charted market's own figures (a chart of one market of several); see ContestChart */
   totalVolumeMarket?: string | ReactElement;
@@ -222,12 +226,20 @@ const MarketChart = React.memo(function MarketChart({
   visibleRef.current = visible;
   const hoveredRef = useRef<number | null>(null);
 
+  // Which lines these are, whatever their points: a refresh of the same ones keeps what the reader did
+  const linesKey = data.map((line) => `${line.marketId}/${line.outcomeId}`).join();
+  const lineCount = data.length;
+  // The stretch the reader zoomed or panned to, kept over the rebuild a refresh brings
+  const viewRef = useRef<{ lines: string; range: IRange<Time> } | null>(null);
+
   // Keep the legend in step when the underlying series set changes.
   useEffect(() => {
-    setVisible(new Set(data.map((_, index) => index)));
+    const all = new Set(Array.from({ length: lineCount }, (_, index) => index));
+    setVisible(all);
+    visibleRef.current = all;
     setHovered(null);
     hoveredRef.current = null;
-  }, [data]);
+  }, [linesKey, lineCount]);
 
   const legendEntries: LegendEntry[] = useMemo(() => {
     // Repositories by their short name, as the ranking writes them (owner/name -> name), unless two
@@ -395,7 +407,7 @@ const MarketChart = React.memo(function MarketChart({
       height: container.clientHeight,
       ...chromeOptions(p),
       // Day ticks only, and the lines run to the right edge (no empty bars after the last price)
-      // minBarSpacing: two months of 30-minute points must fit a phone's width too; the library's
+      // minBarSpacing: months of 5-minute slots must fit a phone's width too; the library's
       // default (0.5px a point) cut the start of the contest off below about 900px
       timeScale: { timeVisible: false, rightOffset: 0, borderColor: p.grid, minBarSpacing: 0.001 },
       // Small margins: the default 20% headroom labelled prices above 100% on a 0-100% chart
@@ -432,8 +444,18 @@ const MarketChart = React.memo(function MarketChart({
         return res;
       },
     };
-    const toLine = (series: ChartSeries): LineData[] =>
-      series.points.map(([time, value]) => ({ time: time as UTCTimestamp, value }));
+    // Every line on one evenly spaced grid, so that each day is as wide as the next (utils/chartGrid)
+    const starts = data.flatMap((line) => (line.points.length ? [line.points[0][0]] : []));
+    const ends = data.flatMap((line) => (line.points.length ? [line.points[line.points.length - 1][0]] : []));
+    const from = Math.min(...starts);
+    const to = Math.max(...ends);
+    const step = starts.length ? gridStep(from, to) : 0;
+    const drawn = data.map((line) => ({
+      points: onGrid(line.points, step),
+      pair: line.pair && onGrid(line.pair.points, step),
+    }));
+    const toLine = (points: [number, number][]): LineData[] =>
+      points.map(([time, value]) => ({ time: time as UTCTimestamp, value }));
 
     // Only the lines are drawn, so the scale zooms to them as the old chart did; a pair (DOWN) is
     // read in the tooltip and the legend. Kept by data index; added uncoloured first, then the
@@ -443,23 +465,52 @@ const MarketChart = React.memo(function MarketChart({
       .sort((a, b) => (slots.get(b) ?? COLOURED) - (slots.get(a) ?? COLOURED));
     const series: ISeriesApi<"Line">[] = [];
     drawOrder.forEach((index) => {
-      const s = chart.addSeries(LineSeries, { ...priceOptions, color: withAlpha(p.rest, CLOUD_ALPHA), lineWidth: 1 });
-      s.setData(toLine(data[index]));
+      const s = chart.addSeries(LineSeries, {
+        ...priceOptions,
+        // A price holds until the next trade
+        lineType: LineType.WithSteps,
+        color: withAlpha(p.rest, CLOUD_ALPHA),
+        lineWidth: 1,
+      });
+      s.setData(toLine(drawn[index].points));
       series[index] = s;
     });
+    // Last, so that the lines keep their places in the drawing order: the empty slots of the grid
+    if (starts.length) {
+      const slots = gridSlots(from, to, step).map((time) => ({ time: time as UTCTimestamp }));
+      // The first slot's own date is centred on the plot's edge, so only its right half would show
+      // ("3" for the 23rd): left out, the next one says where the chart is.
+      const first = slots[0].time;
+      // Within one month no label would name it, so each day does ("25 Jun").
+      const month = (t: number) => new Date(t * 1000).toISOString().slice(0, 7);
+      const oneMonth = month(from) === month(to);
+      const tickMarkFormatter = (time: Time, type: TickMarkType) => {
+        if (time === first) return "";
+        if (!oneMonth || type !== TickMarkType.DayOfMonth) return null;
+        return new Date(Number(time) * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+      };
+      chart.applyOptions({ timeScale: { tickMarkFormatter } });
+      chart.addSeries(LineSeries, { ...priceOptions, crosshairMarkerVisible: false }).setData(slots);
+    }
     seriesRef.current = series;
     baseOrderRef.current = drawOrder;
     raisedRef.current = null;
     narrowRef.current = container.clientWidth < NARROW_PX;
 
-    chart.timeScale().fitContent();
+    // Until the reader pans or zooms, every resize refits the lines to the plot: a chart created
+    // while its column was still being laid out would otherwise keep its first, narrow bar spacing
+    // and draw everything against the right edge.
+    const view = viewRef.current?.lines === linesKey ? viewRef.current : null;
+    let moved = view !== null;
+    if (view) chart.timeScale().setVisibleRange(view.range);
+    else chart.timeScale().fitContent();
     // Restore whatever the legend had selected before this rebuild.
     appliedHighlight.current = undefined;
     applyHighlightNow(hoveredRef.current);
 
     // Pointing at a line picks it out and shows its prices at that moment, in the kit's tooltip look.
     // The nearest line is found here, from the data: the library's own `hoveredSeries` stays empty
-    // for these series (most of their points are collapsed flat runs), and `seriesData` holds only
+    // for these series (most slots of the grid hold no point), and `seriesData` holds only
     // the lines with a point at that exact moment.
     // A finger gets no crosshair from a tap (the library follows it only on a long press), so a tap
     // picks the nearest line itself, with a wider reach.
@@ -469,9 +520,9 @@ const MarketChart = React.memo(function MarketChart({
       let hit: number | undefined;
       if (point && time !== undefined) {
         let best = reach;
-        data.forEach((line, i) => {
+        data.forEach((_, i) => {
           if (!visibleRef.current.has(i)) return;
-          const v = valueAt(line.points, time);
+          const v = valueAt(drawn[i].points, time);
           const y = v === undefined ? null : seriesRef.current[i]?.priceToCoordinate(v);
           if (y == null) return;
           const dist = Math.abs(y - point.y);
@@ -489,8 +540,9 @@ const MarketChart = React.memo(function MarketChart({
       handleHover(hit);
       if (!tip) return;
       const line = data[hit];
-      const main = valueAt(line.points, time);
-      const pair = line.pair ? valueAt(line.pair.points, time) : undefined;
+      const main = valueAt(drawn[hit].points, time);
+      const pairPoints = drawn[hit].pair;
+      const pair = pairPoints && valueAt(pairPoints, time);
       const parts = [`<span class="dp-ot-tip-h">${esc(line.outcomeName)}</span>`];
       if (main !== undefined) {
         parts.push(
@@ -545,10 +597,6 @@ const MarketChart = React.memo(function MarketChart({
      * hidden chart untouched, and one resize per frame covers real ones.
      */
     let resizeFrame: number | null = null;
-    // Until the reader pans or zooms, every resize refits the lines to the plot: a chart created
-    // while its column was still being laid out would otherwise keep its first, narrow bar spacing
-    // and draw everything against the right edge.
-    let moved = false;
     const markMoved = () => {
       moved = true;
     };
@@ -573,6 +621,8 @@ const MarketChart = React.memo(function MarketChart({
     observer.observe(container);
 
     return () => {
+      const range = moved ? chart.timeScale().getVisibleRange() : null;
+      viewRef.current = range && { lines: linesKey, range };
       chart.unsubscribeCrosshairMove(onMove);
       container.removeEventListener("pointerdown", onPointerDown);
       container.removeEventListener("pointerup", onTap);
@@ -583,7 +633,7 @@ const MarketChart = React.memo(function MarketChart({
       chart.remove();
       seriesRef.current = [];
     };
-  }, [data, slots, applyHighlightNow, handleHover, formatValue, keys]);
+  }, [data, linesKey, slots, applyHighlightNow, handleHover, formatValue, keys]);
 
   // Recolour the lines, axis, grid and crosshair when the theme flips.
   useEffect(() => {

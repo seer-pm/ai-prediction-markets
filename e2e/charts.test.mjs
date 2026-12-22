@@ -1,0 +1,104 @@
+// The price charts, drawn from made-up trades: every day equally wide, a price held until the next trade,
+// a finished contest's lines ending when it did, and an old copy asked for again.
+// Read-only, headless. Only the chart data is made up; the rest of the page is the site's own.
+//
+//   SITE=<deploy preview URL> node --test e2e/charts.test.mjs      (default: https://deep.seer.pm)
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { kit, chromium } from './dev-kit.mjs';
+
+const SITE = process.env.SITE ?? 'https://deep.seer.pm';
+const DESKTOP = { viewport: { width: 1440, height: 900 } };
+const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 };
+const T = Date.UTC(2026, 5, 23, 3, 0, 10) / 1000;
+const HOUR = 3600;
+const END = T + 144 * HOUR;
+// Forty trades within two hours of the second day, then one on the fifth: the days are equally wide all the same
+const BUSY = Array.from({ length: 40 }, (_, i) => [T + 30 * HOUR + i * 180, 0.3 + (i % 2) / 100]);
+const POINTS = [[T, 0.2], ...BUSY, [T + 100 * HOUR, 0.6]];
+
+let browser;
+before(async () => { browser = await chromium.launch({ headless: true }); });
+after(async () => { await browser?.close(); });
+
+/** The contest's page with one line; `ages` are the ages of the copies each request is answered with, in turn */
+async function open(contest, device, { ages = [0], series = {} } = {}) {
+  const context = await browser.newContext(device);
+  await kit.blockNetlifyToolbar(context);
+  const asked = [];
+  await context.route(/\/get-market-charts/, async (route) => {
+    const url = new URL(route.request().url());
+    asked.push(url.search);
+    const times = asked.filter((search) => search === url.search).length;
+    const cors = { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'age' };
+    const body = Object.fromEntries(url.searchParams.get('ids').split(',').map((id) => [id, {
+      series: [{ marketId: id, outcomeName: 'Solidity', outcomeId: '0x0000000000000000000000000000000000000001', points: POINTS, lastPrice: 0.6, drainedAt: END, ...series }],
+      totalVolumeMarket: '10 Savings USDS', totalVolumeTokens: '20', totalLiquidityMarket: '0.006 Savings USDS', totalLiquidityTokens: '1',
+    }]));
+    await route.fulfill({ json: body, headers: { ...cors, age: `${ages[Math.min(times, ages.length) - 1]}` } });
+  });
+  const page = await context.newPage();
+  const errors = kit.watchPageErrors(page);
+  await page.goto(`${SITE}/contests/${contest}`, { waitUntil: 'domcontentloaded' });
+  await page.locator('.dp-ot-canvas canvas').first().waitFor({ timeout: 45_000 });
+  await page.waitForTimeout(2500);
+  await page.locator('.dp-ot-canvas').first().scrollIntoViewIfNeeded();
+  return { context, page, asked, errors };
+}
+
+/** The tooltip at 21 places across the plot: [share of the width, price in percent, unix seconds] */
+async function readAcross(page) {
+  const box = await page.locator('.dp-ot-canvas').first().boundingBox();
+  const width = await page.evaluate(() => Math.max(...[...document.querySelectorAll('.dp-ot-canvas canvas')].map((c) => c.clientWidth)));
+  const out = [];
+  for (let k = 0; k <= 20; k++) {
+    const x = box.x + 3 + ((width - 6) * k) / 20;
+    await page.mouse.move(box.x + box.width / 2, box.y - 40);
+    await page.waitForTimeout(60);
+    let text = null;
+    for (let y = 4; y < box.height - 26 && !text; y += 4) {
+      await page.mouse.move(x, box.y + y);
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      text = await page.evaluate(() => document.querySelector('.dp-ot-tip.is-on')?.innerText ?? null);
+    }
+    const when = /(\d{1,2} [A-Z][a-z]{2,3} \d{4}), (\d\d:\d\d) UTC/.exec(text ?? '');
+    if (when) out.push([k / 20, Number(/([\d.]+)%/.exec(text)[1]), Date.parse(`${when[1].replace('Sept', 'Sep')} ${when[2]} UTC`) / 1000]);
+  }
+  assert.ok(out.length >= 19, `the tooltip was read at ${out.length} of 21 places`);
+  return out;
+}
+
+for (const [name, device] of [['desktop', DESKTOP], ['phone', PHONE]]) {
+  test(`${name}: the days are equally wide, prices hold until the next trade, and the lines end with the contest`, async () => {
+    const { context, page, errors } = await open('octant', device);
+    try {
+      const read = await readAcross(page);
+      const [[x0, , t0]] = read;
+      const [x1, , t1] = read.at(-1);
+      const off = read.map(([x, , t]) => Math.abs((t - t0) / (t1 - t0) - (x - x0) / (x1 - x0)));
+      assert.ok(Math.max(...off) < 0.02, `a date sits ${(Math.max(...off) * 100).toFixed(1)}% of the axis from where it belongs`);
+      assert.ok(t1 <= END + 600, `the lines run on to ${new Date(t1 * 1000).toISOString()}`);
+      for (const [, price, t] of read) {
+        if (t > T + 600 && t < T + 29 * HOUR) assert.equal(price, 20, `at ${new Date(t * 1000).toISOString()}`);
+        if (t > T + 33 * HOUR && t < T + 99 * HOUR) assert.equal(price, 31, `at ${new Date(t * 1000).toISOString()}`);
+      }
+      errors.check();
+    } finally { await context.close(); }
+  });
+}
+
+/** How often each list was asked for, each number once */
+const times = (asked) => [...new Set(asked.map((one) => asked.filter((other) => other === one).length))];
+
+test('an old copy of the chart is asked for again, a recent one is not', async () => {
+  const old = await open('zcash-q4', DESKTOP, { ages: [900, 10] });
+  try {
+    await old.page.waitForTimeout(12_000);
+    assert.deepEqual(times(old.asked), [2], 'times each list of charts was asked for');
+  } finally { await old.context.close(); }
+  const recent = await open('zcash-q4', DESKTOP, { ages: [10] });
+  try {
+    await recent.page.waitForTimeout(12_000);
+    assert.deepEqual(times(recent.asked), [1], 'times each list of charts was asked for');
+  } finally { await recent.context.close(); }
+});

@@ -1,4 +1,5 @@
 import { ContestChart } from "@/components/contest/ContestChart";
+import { useContest } from "@/components/contest/contestState";
 import { FigureLabel } from "@/components/contest/FigureLabel";
 import { SegmentedControl } from "@/components/ui";
 import { chartLiquidity, chartVolume, liveSeries, useMarketCharts } from "@/hooks/useMarketCharts";
@@ -29,6 +30,7 @@ export default function ZcashNu7Charts({
   markets: ZcashNu7TableData[];
   isLoading: boolean;
 }) {
+  const { finished } = useContest();
   const [selected, setSelected] = useState<string | undefined>(markets[0]?.marketId);
 
   useEffect(() => {
@@ -49,7 +51,7 @@ export default function ZcashNu7Charts({
     data: charts,
     isLoading: isLoadingCharts,
     error: chartsError,
-  } = useMarketCharts(marketIds);
+  } = useMarketCharts(marketIds, finished);
   // `useMarketCharts` keys its record by lowercased id — see `fetchMarketCharts`.
   const chart = selected ? charts?.[selected.toLowerCase()] : undefined;
 
@@ -59,12 +61,12 @@ export default function ZcashNu7Charts({
    * place that rule lives, and matching on "Invalid result" would break the moment it is reworded.
    */
   const series = useMemo(() => {
-    const drawn = liveSeries(chart);
+    const drawn = liveSeries(chart, finished);
     if (!drawn) return undefined;
     const invalidToken = market?.wrappedTokens[invalidIndexOf(market.wrappedTokens)]?.toLowerCase();
     if (!invalidToken) return drawn;
     return drawn.filter((entry) => entry.outcomeId.toLowerCase() !== invalidToken);
-  }, [chart, market]);
+  }, [chart, market, finished]);
 
   // The selected question's own figures, inside the tab tray under the tabs, so they read as
   // belonging to whichever tab is active. Every NU7 question is collateralised in sUSDS.

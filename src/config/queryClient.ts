@@ -109,4 +109,4 @@ export const shouldDehydrateQuery = (query: Parameters<typeof defaultShouldDehyd
  * are resampled left every client rendering its stored copy of the old curve, and a hard refresh does
  * not help: IndexedDB survives it. The chart looked unfixed long after the fix shipped.
  */
-export const PERSIST_BUSTER = "charts-series-v2";
+export const PERSIST_BUSTER = "charts-series-v3";
