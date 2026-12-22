@@ -12,7 +12,7 @@ export interface PickedOutcome {
 
 /**
  * The contest card's own trade form: buy or sell the one outcome picked above it, from the trade wallet.
- * `market` comes from `useOutcomeForm`, which gives none where nothing can be traded this way.
+ * The page shows it only where the market can be traded this way.
  */
 export function OutcomeTrade({ picked, market }: { picked: PickedOutcome; market: TradeMarket }) {
   return (

@@ -204,6 +204,31 @@ for (const view of VIEWS) {
         assert.match(await csvWindow(page).innerText(), /mine\.csv\s*4 predictions loaded/);
       }, { isConnected: false });
 
+      for (const isConnected of [false, true]) {
+        await step(`the header is one line at every width, ${isConnected ? 'with' : 'with no'} wallet`, async (ui, page) => {
+          await csvButton(page).waitFor();
+          for (const width of [320, 340, 360, 390, 768, 1024, 1440]) {
+            await page.setViewportSize({ width, height: 844 });
+            await page.waitForTimeout(300);
+            const seen = await page.evaluate(() => {
+              const shown = [...document.querySelectorAll('header a, header button')].filter((el) => el.checkVisibility() && el.getBoundingClientRect().width > 0);
+              const agent = shown.find((el) => /Use your agent/.test(el.textContent));
+              const middle = shown.map((el) => el.getBoundingClientRect()).map((r) => r.top + r.height / 2);
+              return {
+                agent: agent && Math.round(agent.getBoundingClientRect().height),
+                spread: Math.max(...middle) - Math.min(...middle),
+                sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+              };
+            });
+            assert.equal(seen.sideways, 0, `${width} px`);
+            assert.ok(seen.spread < 4, `${width} px: ${JSON.stringify(seen)}`);
+            // Under 360 px it is in the menu
+            assert.equal(!!seen.agent, width >= 360, `${width} px: ${JSON.stringify(seen)}`);
+            assert.ok(!seen.agent || seen.agent <= 46, `${width} px: ${JSON.stringify(seen)}`);
+          }
+        }, { isConnected });
+      }
+
       await step('with no live figures at all, a file can still be loaded and the card has its wallet part', async (ui, page) => {
         await ui.context.route(`${SITE}/.netlify/functions/**`, (route) => route.abort());
         await forget(page);

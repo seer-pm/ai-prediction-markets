@@ -107,11 +107,17 @@ export function DeepContestPage({
   const pickedRow = useRef<{ key?: string }>({});
   // What the picked outcome's own market allows: a form of its own, or only a look at it
   const isOpen = active && !finished;
-  const { data: market, isLoading: isReadingMarket } = useTradeMarket(isOpen ? picked?.seer : undefined);
+  const {
+    data: market,
+    isLoading: isReadingMarket,
+    isError: isMarketUnread,
+    refetch: readMarketAgain,
+  } = useTradeMarket(isOpen ? picked?.seer : undefined);
+  const isUnread = isMarketUnread && market === undefined;
   const canTradeOne = !!market && areOwnMarkets(rows) && !market.isConditional && !market.isSettled;
   // While the next pick's market is read the card keeps the shape it had for the last one
   const [hasForm, setHasForm] = useState<boolean>();
-  if (isOpen && picked && !isReadingMarket && hasForm !== canTradeOne) setHasForm(canTradeOne);
+  if (isOpen && picked && !isReadingMarket && !isUnread && hasForm !== canTradeOne) setHasForm(canTradeOne);
   // Beside the "traded" figure: the contest panel's volume refresh
   const [refreshHost] = useState(() => {
     const el = document.createElement("span");
@@ -521,7 +527,7 @@ export function DeepContestPage({
             ) : isReadingMarket && hasForm !== false ? (
               <p className="dp-one-note dp-one-wait" role="status">Loading…</p>
             ) : (
-              <OutcomeFacts picked={picked} rows={rows} market={market} unit={unit} csv={csv} />
+              <OutcomeFacts picked={picked} rows={rows} market={market} unit={unit} csv={csv} onRetry={isUnread ? () => void readMarketAgain() : undefined} />
             )),
           oneHost,
         )}

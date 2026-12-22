@@ -30,8 +30,11 @@ vi.mock("@/components/trade/OutcomeTrade", () => ({
 vi.mock("@/hooks/useTokensBalances", () => ({ useTokensBalances: () => ({ data: undefined }) }));
 vi.mock("@/hooks/useTradeWalletStatus", () => ({ useTradeWalletStatus: () => ({}) }));
 const market = vi.hoisted(() => ({ isConditional: true, isSettled: false }));
+const reads = vi.hoisted(() => ({ isDown: false, again: vi.fn() }));
 vi.mock("@/hooks/useTradeMarket", () => ({
-  useTradeMarket: (ref?: object) => ({ data: ref && { ...market, outcomes: [] }, isLoading: false }),
+  useTradeMarket: (ref?: object) => ({
+    data: ref && !reads.isDown ? { ...market, outcomes: [] } : undefined, isLoading: false, isError: reads.isDown, refetch: reads.again,
+  }),
 }));
 vi.mock("@/components/trade/LimitOrders", () => ({ LimitOrders: ({ rows }: { rows: object[] }) => <i data-orders={rows.length} /> }));
 
@@ -139,6 +142,28 @@ describe("DeepContestPage trade card", () => {
     // The other way round: a row picked in the ranking
     act(() => container.querySelector<HTMLButtonElement>('#dp-tree .dp-br[data-i="2"]')!.click());
     expect(picker(container).value).toBe("2");
+  });
+
+  it("says that a market could not be read, or has settled, instead of how its contest is traded", async () => {
+    market.isConditional = false;
+    reads.isDown = true;
+    env.data = live();
+    const view = page("zcash-q4");
+    const { container } = view;
+    const says = () => container.querySelector(".dp-facts")?.textContent;
+    await waitFor(() => expect(says()).toMatch(/could not be read/));
+    expect(says()).not.toMatch(/many|settled/);
+    fireEvent.click(view.getByRole("button", { name: "Try again" }));
+    expect(reads.again).toHaveBeenCalledOnce();
+    reads.isDown = false;
+    market.isSettled = true;
+    redraw(view, "zcash-q4");
+    await waitFor(() => expect(says()).toMatch(/has settled/));
+    expect(says()).not.toMatch(/many|could not/);
+    market.isSettled = false;
+    redraw(view, "zcash-q4");
+    await waitFor(() => expect(container.querySelector("[data-form]")).toBeTruthy());
+    expect(container.querySelector("#dp-trade-cta")?.textContent).toBe("Trade an outcome");
   });
 
   it("shows prices and the way to trade, not a form, where outcomes are paid with another market's token", async () => {

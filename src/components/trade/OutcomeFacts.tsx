@@ -21,13 +21,15 @@ interface Props {
   /** The contest's entries, in its own word: "repositories" */
   unit: string;
   csv: CsvTrade;
+  /** The market could not be read, so what it allows is not known: asks again */
+  onRetry?: () => void;
 }
 
 /**
  * The card of a contest whose outcomes can't be traded one at a time (they are paid for with another
  * market's token): the picked one's prices, what the trade wallet holds of it, and how it is traded.
  */
-export function OutcomeFacts({ picked, rows, market, unit, csv }: Props) {
+export function OutcomeFacts({ picked, rows, market, unit, csv, onRetry }: Props) {
   const { tradeExecutor } = useTradeWalletStatus();
   const shown = rows.filter(({ seer }) => seer.id.toLowerCase() === picked.seer.id.toLowerCase());
   const outcomes = market?.outcomes;
@@ -55,7 +57,16 @@ export function OutcomeFacts({ picked, rows, market, unit, csv }: Props) {
           );
         })}
       </dl>
-      {!market?.isSettled && csv.state && (
+      {onRetry && (
+        <p className="dp-one-note" role="status">
+          This market could not be read, so it can't be traded here now.{" "}
+          <button type="button" className="dp-link" onClick={onRetry}>
+            Try again
+          </button>
+        </p>
+      )}
+      {market?.isSettled && <p className="dp-one-note">This market has settled: there is nothing left to trade in it.</p>}
+      {!onRetry && !market?.isSettled && csv.state && (
         <p className="dp-one-note">
           This contest is traded for many {unit} at once.{" "}
           <button type="button" className="dp-link" onClick={() => csv.setOpen(true)}>
