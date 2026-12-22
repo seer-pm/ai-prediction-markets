@@ -237,9 +237,13 @@ const compareOriginalityQuotes = async ({
   const complexBuyQuote = complexQuoteResults[1];
   const simpleBuyQuote = simpleQuoteResults[0];
   if (!simpleBuyQuote && !complexBuyQuote) return;
+  // Making sets also leaves one token of the cheap side for each. Only as many as the pools can use
+  // count: with far more money than that, the sets alone looked better than any purchase, and the run
+  // found nothing to trade.
+  const usable = exactAmount(Math.max(row.volumeUntilUpPrice, row.volumeUntilDownPrice), parseUnits(amount, DECIMALS));
   const isUseSimple =
     simpleBuyQuote &&
-    simpleBuyQuote.value > (complexBuyQuote?.value ?? 0n) + parseUnits(amount, DECIMALS);
+    simpleBuyQuote.value > (complexBuyQuote?.value ?? 0n) + parseUnits(usable, DECIMALS);
   return isUseSimple
     ? {
         quoteType: "simple",

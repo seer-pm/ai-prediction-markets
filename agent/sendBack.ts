@@ -87,7 +87,7 @@ export async function planSendBack(at: Situation, all: Situation[], home: Return
   const open = left.filter((one) => one.open);
   const total = at.money + at.ownMoney;
   const money: Omit<Step, "tx">[] = [
-    ...(at.money > 0n ? [{ kind: "withdraw" as const, title: `Move ${show(at.money, 6)} ${symbol} from the trade wallet to your own wallet`, amount: String(at.money), need: "0", gas: String(GAS.transfer) }] : []),
+    ...(at.money > 0n ? [{ kind: "withdraw" as const, title: `Move ${show(at.money, 6)} ${symbol} from the trade wallet to the wallet that controls it`, amount: String(at.money), need: "0", gas: String(GAS.transfer) }] : []),
     ...(total > 0n ? [{ kind: "return" as const, title: `Send ${show(total, 6)} ${symbol} to your return address`, amount: String(total), to, need: "0", gas: String(GAS.transfer) }] : []),
   ];
   const stays = open.map((one) => later(one.at));

@@ -19,6 +19,7 @@ import {
   type Address,
   type Hex,
   type PublicClient,
+  type TransactionReceipt,
 } from "viem";
 import { BALLOTS, levelsOf, moneyOf, type Splitter } from "./ballot";
 import { CHAINS, viemChain, type AgentChain } from "./chains";
@@ -70,6 +71,8 @@ export interface Chain {
   info: AgentChain;
   client: PublicClient;
   rpc: string;
+  /** The time in the node's last HTTP answer, in seconds. Undefined: it gave none. */
+  servedAt: () => number | undefined;
 }
 
 /** Connects, and refuses a node that is on another chain than the contest. */
@@ -82,11 +85,20 @@ export async function connect(chainId: number, rpcUrl: string | undefined, patie
     // An error can quote the part that holds the key without the rest
     for (const part of rpcUrl.split(/[/?&=#:@]+/)) if (part.length >= 16) hide(part);
   }
+  let served: number | undefined;
   const client = createPublicClient({
     chain: viemChain(info),
     // Nothing the node answers may send this script to another address: no redirects, and no "ask
     // there instead" (EIP-3668), which viem follows unless told not to
-    transport: http(rpc, { ...patience, retryDelay: 400, fetchOptions: { redirect: "error" } }),
+    transport: http(rpc, {
+      ...patience,
+      retryDelay: 400,
+      fetchOptions: { redirect: "error" },
+      onFetchResponse: ({ headers }) => {
+        const time = Date.parse(headers.get("date") ?? "") / 1000;
+        served = time > 0 ? time : undefined;
+      },
+    }),
     ccipRead: false,
     batch: { multicall: { batchSize: 4_096, wait: 10 } },
   }) as PublicClient;
@@ -94,7 +106,7 @@ export async function connect(chainId: number, rpcUrl: string | undefined, patie
   if (actual !== chainId) {
     throw new Stop(`Wrong chain: the contest is on ${info.name} (${chainId}), but the RPC address answers for chain ${actual}.`);
   }
-  return { info, client, rpc };
+  return { info, client, rpc, servedAt: () => served };
 }
 
 /** One address often has several nodes behind it, and one of them may not have the block another just named. */
@@ -127,6 +139,10 @@ export interface Block {
 }
 export const latestBlock = (chain: Chain): Promise<Block> =>
   ask("latest block", () => chain.client.getBlock({ blockTag: "latest" }));
+
+/** Whether this is what became of that very transaction. A node can mix up its answers, or leave a part out. */
+export const isReceiptOf = (receipt: Partial<TransactionReceipt>, hash: Hex) =>
+  receipt.transactionHash?.toLowerCase() === hash.toLowerCase() && (receipt.status === "success" || receipt.status === "reverted");
 
 /** What a transaction pays per unit of gas now: the plan's estimate and the run both go by this. */
 export const feesNow = (chain: Chain) =>
@@ -480,6 +496,10 @@ export interface QuoteDetail {
 }
 export const quoteDetails = new WeakMap<UniswapQuoteTradeResult, QuoteDetail>();
 
+/** Not a node that failed: there is no pool, or none with enough in it. */
+const NO_POOL = "No pool can take this amount";
+export const isNoPool = (error: unknown) => error instanceof Error && error.message === NO_POOL;
+
 /**
  * Prices one exact swap. With `fee`, only in the pool of that tier; without, in every open pool of the
  * token, keeping the best: for getting out, any pool that really pays more is welcome. With `ownPrice`,
@@ -537,7 +557,7 @@ export function quoterAt(chain: Chain, contest: AgentContest, pools: Pools, bloc
       .filter((quote) => quote!.priceAfter > 1e-9 && quote!.priceAfter < 1e9)
       .reduce((a, b) => (a && a.out >= b!.out ? a : b), undefined);
     if (!best && isPast) throw new OutOfBoundsError();
-    if (!best) throw new Error("No pool can take this amount");
+    if (!best) throw new Error(NO_POOL);
     const result: UniswapQuoteTradeResult = {
       value: best.out,
       decimals: contest.collateral.decimals,

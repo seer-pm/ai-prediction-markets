@@ -1,5 +1,5 @@
 import { decodeEventLog, type Address, type Hex } from "viem";
-import { erc20, type Block, type Chain, type Market } from "./chain";
+import { erc20, isReceiptOf, type Block, type Chain, type Market } from "./chain";
 import type { AgentContest } from "./contests";
 import { runningTotal } from "./record";
 
@@ -51,7 +51,11 @@ export async function movesOnChain(
     };
     await Promise.all([ask(), ask(), ask()]); // public nodes refuse more at once
     const receipts = [];
-    for (const hash of hashes) receipts.push(await chain.client.getTransactionReceipt({ hash }));
+    for (const hash of hashes) {
+      const receipt = await chain.client.getTransactionReceipt({ hash });
+      if (!isReceiptOf(receipt, hash)) return undefined;
+      receipts.push(receipt);
+    }
     // In the order they happened: the total may never go below zero on the way
     receipts.sort((a, b) => Number(a.blockNumber - b.blockNumber) || a.transactionIndex - b.transactionIndex);
     const moves: Moves = { trades: [], returned: 0n, hashes };

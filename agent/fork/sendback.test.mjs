@@ -249,6 +249,13 @@ for (const [name, options, breaks] of [
   ['the clock is an hour slow, and both nodes are 5 minutes behind', { env: clock(-3_600_000) }, (empty) => isLate(standard, empty)],
   ['the clock is an hour slow, and the public node, the only one, is 5 minutes behind', { rpc: '', env: clock(-3_600_000) }, (empty) => isLate(standard, empty)],
   ['the clock is an hour fast, and both nodes are 5 minutes behind', { env: clock(3_600_000) }, (empty) => isLate(standard, empty)],
+  ...[240, 290, 330, 900].map((slow) => [`the clock is ${slow} seconds slow, and both nodes are 5 minutes behind`, { env: clock(-slow * 1000) }, (empty) => isLate(standard, empty)]),
+  ['the public node gives no time', {}, (empty) => (isLate(standard, empty), (standard.date = () => ''))],
+  ['the public node gives no time, and the clock is slow by a little more than both nodes', { env: clock(-305_000) }, (empty) => (isLate(standard, empty), (standard.date = () => ''))],
+  ['the public node gives a time only from the second answer on', {}, (empty) => (isLate(standard, empty), (standard.date = ({ method }) => (method === 'eth_chainId' ? '' : new Date(Date.now() - 300_000).toUTCString())))],
+  ['the public node gives a time that is none', {}, (empty) => (isLate(standard, empty), (standard.date = () => 'soon'))],
+  ['the public node gives a time only at first', {}, (empty) => (isBehind(standard, empty), (standard.date = ({ method }) => (method === 'eth_getBlockByNumber' ? '' : undefined)))],
+  ['the public node gives a time that is 5 minutes slow, and is an old one', {}, (empty) => (isLate(standard, empty), (standard.date = () => new Date(Date.now() - 320_000).toUTCString()))],
 ]) {
   test(`whether the wallet was used can't be said when ${name}: a person confirms the address`, opts, async () => {
     await setHome();
@@ -257,6 +264,16 @@ for (const [name, options, breaks] of [
     if (!options.rpc) isBehind(relay, empty);
     await breaks(empty);
     await staysHome([], options, /It can't be checked now whether this wallet was used.*Trying again in a minute may help.*so only the person can set another return address/);
+  });
+}
+for (const [name, ms] of [['11 seconds slow', -11_000], ['15 seconds slow', -15_000], ['a minute slow', -60_000], ['an hour slow', -3_600_000], ['a minute fast', 60_000], ['an hour fast', 3_600_000]]) {
+  test(`with a computer clock that is ${name}, an unused wallet is still known as unused, and a used one as used`, opts, async () => {
+    await setHome();
+    const other = newAddress();
+    ok(await deep(['return-address', other], { env: clock(ms) }));
+    home = other;
+    await fund();
+    await staysHome([], { env: clock(ms) }, /This wallet has been used, so only the person can set another return address/);
   });
 }
 test('money that arrived just before the command is seen, also by a node that needs a moment', opts, async () => {

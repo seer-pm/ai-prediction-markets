@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test, { after, before, beforeEach } from 'node:test';
-import { encodeFunctionData, parseAbi } from 'viem';
+import { encodeFunctionData, keccak256, parseAbi } from 'viem';
 import { drop, numbersFrom, person, skip, startChain, startRelay, SUSDS, units, wait } from './kit.mjs';
 
 const N = (value) => Number(value) / 1e18;
@@ -101,6 +101,42 @@ for (const when of ['before', 'after']) {
     assert.equal(second.code, 0, second.out);
     assert.ok(BigInt(plan.used) > 0n === (when === 'after'), 'the first transaction counts if and only if it happened');
     assert.ok((await gone(plan)) <= LIMIT, `${await gone(plan)} went in`);
+  });
+}
+
+for (const [name, wrong] of [
+  ['is that of another transaction', (receipt) => receipt],
+  ['does not say how it ended', (receipt, hash) => ({ ...receipt, transactionHash: hash, status: undefined })],
+  ['does not say whose it is', (receipt) => ({ ...receipt, transactionHash: undefined })],
+]) {
+  test(`a receipt that ${name} is none: the script waits for the right one`, opts, async () => {
+    const { file, plan } = await buy();
+    const seen = [];
+    let [kept, run, asked, open] = [undefined, undefined, 0, undefined];
+    relay.on.eth_sendRawTransaction = async ([raw], forward, { id }) => {
+      if (!seen.includes(raw)) seen.push(raw);
+      if (seen.length < 3 || open) return forward();
+      kept = raw; // the node says it has it, and does not mine it yet
+      return { jsonrpc: '2.0', id, result: keccak256(raw) };
+    };
+    relay.on.eth_getTransactionReceipt = async ([hash], forward, { id }) => {
+      if (!kept || open || hash !== keccak256(kept)) return forward();
+      const [earlier] = (await sent()).slice(-1);
+      const receipt = await chain.rpc('eth_getTransactionReceipt', [earlier.hash]);
+      if (++asked === 3) {
+        open = me.book().entries.find((entry) => entry.hash === hash).state;
+        await chain.rpc('eth_sendRawTransaction', [kept]);
+      }
+      return { jsonrpc: '2.0', id, result: wrong(receipt, hash) };
+    };
+    run = await me.run(file, LIMIT);
+    assert.equal(open, 'open', `it was taken for the receipt after ${asked} answers`);
+    assert.equal(run.code, 0, run.out);
+    const all = await sent();
+    assert.equal(all.length, plan.steps.length);
+    const real = await Promise.all(all.map(({ hash }) => chain.client.getTransactionReceipt({ hash })));
+    const paid = (receipt) => receipt.gasUsed * receipt.effectiveGasPrice + BigInt(receipt.l1Fee ?? 0);
+    assert.deepEqual(me.book().entries.map(({ hash, state, fee }) => [hash, state, fee]), real.map((receipt) => [receipt.transactionHash, 'done', String(paid(receipt))]));
   });
 }
 

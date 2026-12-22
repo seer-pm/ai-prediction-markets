@@ -13,15 +13,15 @@ import { ask, closedReason, connect, describePools, hasCode, isPastEnd, latestBl
 import { CHAINS } from "./chains";
 import { checkFile, printReport } from "./check";
 import { CONTESTS, NOT_SUPPORTED, type AgentContest } from "./contests";
-import { costOf, MAX_SLIPPAGE_BPS, PLAN_LIFETIME_SECONDS, planRedeem, planSell, planTrade, planWithdraw, type Leg, type Plan, type PlannedMarket, type Situation } from "./plan";
+import { atStake, costOf, holdingsAfter, MAX_SLIPPAGE_BPS, PLAN_LIFETIME_SECONDS, planRedeem, planSell, planTrade, planWithdraw, tradingCost, type Leg, type Plan, type PlannedMarket, type Situation } from "./plan";
 import { planNestedRedeem, planNestedSell, planNestedTrade } from "./nested";
 import { printNestedMarkets, printNestedPlan, printNestedPositions } from "./nestedText";
-import { bookPath, isExplained, isUnseen, leftWallet, loadBook, lock, restate, saveBook, usedOf, type Book, type Lock } from "./record";
+import { bookPath, isExplained, isSpeck, isUnseen, leftWallet, loadBook, lock, restate, saveBook, usedOf, type Book, type Lock } from "./record";
 import { legsOf, siteUrl, submitScore } from "./score";
 import { agentApp, isContract, readReturnAddress, saveReturnAddress, targetOf, wasUsed } from "./returnAddress";
 import { accountedFor, hasUnprovenTrade, look, returnAddressOf, run, settle } from "./send";
-import { LIMIT_ORDERS, needsPerson, planSendBack, printReturnAddress, printSendBack } from "./sendBack";
-import { clean, hide, looksLikeKey, Nothing, plural, readAmount, say, show, showEth, Stop, typed } from "./text";
+import { leftIn, LIMIT_ORDERS, needsPerson, planSendBack, printReturnAddress, printSendBack } from "./sendBack";
+import { about, clean, costsMore, hide, looksLikeKey, Nothing, plural, readAmount, say, sayRoundTrip, show, showEth, Stop, typed, wallet as walletName } from "./text";
 import { VERSION } from "./version";
 
 const HELP = `deep ${VERSION}: take part in a prediction contest on deep.seer.pm from the command line.
@@ -296,11 +296,20 @@ async function wallet(args: Args) {
     if (home === "damaged") say("Return address: can't be read, or was changed by something else than this wallet's key. Only the person can set it again: return-address <address>");
     else if (home) printReturnAddress(home);
   }
+  const unused = !isSpeck(at.ownMoney + at.money);
+  const hasEth = eth >= 10n ** 13n;
   const missing = [
-    ...(at.ownMoney + at.money > 0n ? [] : [`${what.collateral.symbol} (${what.collateral.address})`]),
-    ...(eth >= 10n ** 13n ? [] : ["a little ETH for network fees"]),
+    ...(unused ? [] : [`${what.collateral.symbol} (${what.collateral.address})`]),
+    ...(hasEth ? [] : ["a little ETH for network fees"]),
   ];
-  say(missing.length ? `\nTo take part, this wallet still needs ${missing.join(" and ")}, on ${chain.info.name}.` : `\nIt has both things it takes to take part: ${what.collateral.symbol}, and ETH for network fees.`);
+  // After a trade the money is in the contest, maybe in another one than was asked about: then nothing need be missing
+  const traded = unused || file ? [] : (await Promise.all(CONTESTS.filter((one) => one.chainId === chain.info.id).map((one) => (one === what ? at : look(chain, one, owner))))).filter((one) => {
+    const { open, crumbs } = leftIn(one);
+    return open || crumbs;
+  });
+  if (traded.length) {
+    say(`\nThere is no unused ${what.collateral.symbol} here now. The trade wallet holds tokens of ${traded.map(({ contest: { title, id } }) => `${title} (see: positions ${id})`).join(" and ")}. ${hasEth ? "Nothing more is needed to keep, sell or redeem them." : `Keeping them needs nothing more; selling or redeeming them takes a little ETH for network fees in this wallet, on ${chain.info.name}.`} Only a new trade would need more ${what.collateral.symbol} (${what.collateral.address}), on ${chain.info.name}.`);
+  } else say(missing.length ? `\nTo take part, this wallet still needs ${missing.join(" and ")}, on ${chain.info.name}.` : `\nIt has both things it takes to take part: ${what.collateral.symbol}, and ETH for network fees.`);
   say("Use a separate wallet that holds only what you are ready to lose.");
 }
 
@@ -325,24 +334,11 @@ const prettyLeg = (leg: Leg, symbol: string) => {
   }
 };
 
-/** What the trade wallet holds once the plan is carried out, per token. */
-function heldAfter(plan: Plan, markets: PlannedMarket[]) {
-  const held = new Map<string, bigint>(Object.entries(plan.holdings).map(([k, v]) => [k, BigInt(v)]));
-  const add = (token: string, amount: bigint) => held.set(token, (held.get(token) ?? 0n) + amount);
-  for (const { legs, tokens } of markets) {
-    for (const leg of legs) {
-      if (leg.do === "mint") tokens.forEach((token) => add(token, BigInt(leg.amount)));
-      if (leg.do === "swap") add(tokens[leg.side === "YES" ? YES_INDEX : NO_INDEX], leg.action === "buy" ? BigInt(leg.out) : -BigInt(leg.amountIn));
-    }
-  }
-  return held;
-}
-
 /** One line to repeat to the person: what this market takes, and what has to happen for it to pay. */
-function resultOf(market: PlannedMarket, held: Map<string, bigint>, symbol: string) {
+function resultOf(market: PlannedMarket, held: Record<string, bigint>, symbol: string) {
   const cost = costOf(market);
-  const [yes, no] = [YES_INDEX, NO_INDEX].map((side) => held.get(market.tokens[side]) ?? 0n);
-  const invalid = held.get(market.tokens[2]) ?? 0n;
+  const [yes, no] = [YES_INDEX, NO_INDEX].map((side) => held[market.tokens[side]] ?? 0n);
+  const invalid = held[market.tokens[2]] ?? 0n;
   const parts = [[yes, "Yes"], [no, "No"], [invalid, "Invalid"]].flatMap(([amount, side]) => (Number(amount) > 1e14 ? [`${show(amount as bigint, 2)} ${side}`] : []));
   const buys = market.legs.filter((leg) => leg.do === "swap" && leg.action === "buy").length;
   const wins = yes + no === 0n ? "nothing left to win or lose" : `pays ${show(yes, 2)} if the answer is Yes, ${show(no, 2)} if it is No`;
@@ -358,7 +354,7 @@ function printPlan(plan: Plan, contest: AgentContest, tradeWalletExists: boolean
   say(`Wallet ${plan.owner}, trade wallet ${plan.tradeWallet}${tradeWalletExists ? "" : " (made by this plan)"}.`);
   if (plan.kind === "trade") say(`The contest closes ${closing(contest)}.`);
   if (markets.length) say();
-  const held = heldAfter(plan, markets);
+  const held = holdingsAfter(Object.fromEntries(Object.entries(plan.holdings).map(([token, amount]) => [token, BigInt(amount)])), markets, contest);
   for (const market of markets) {
     say(`  ${String(market.number).padStart(2)}. ${clean(market.project)}${market.probability === undefined ? "" : `  [your number ${percent(market.probability)}]`}`);
     market.legs.forEach((leg) => say(`      ${prettyLeg(leg, symbol)}`));
@@ -367,11 +363,7 @@ function printPlan(plan: Plan, contest: AgentContest, tradeWalletExists: boolean
   const swaps = markets.flatMap((market) => market.legs).filter((leg) => leg.do === "swap");
   const cost = markets.reduce((sum, market) => sum + costOf(market), 0n);
   const need = plan.steps.reduce((sum, step) => sum + BigInt(step.need), 0n);
-  // What the swaps give up against the price before them: pool fees and the price they move
-  const lost = swaps.reduce((sum, leg) => {
-    const [paid, got] = [Number(leg.amountIn) / 1e18, Number(leg.out) / 1e18];
-    return sum + (leg.action === "buy" ? paid - got * leg.priceBefore : paid * leg.priceBefore - got);
-  }, 0);
+  const { lost } = tradingCost(markets);
   say(`\nTransactions: ${plan.steps.length}`);
   plan.steps.forEach((step, i) => say(`  ${i + 1}. ${step.title}`));
   if (plan.kind === "trade") {
@@ -380,12 +372,17 @@ function printPlan(plan: Plan, contest: AgentContest, tradeWalletExists: boolean
   } else if (plan.kind !== "withdraw") {
     const worth = Number(-cost) / 1e18 + lost;
     const less = swaps.length && worth > 0 ? lost / worth : 0;
-    say(`Comes back:    about ${show(-cost)} ${symbol}, into the trade wallet${swaps.length ? `: ${percent(less)} less than it is worth at today's prices` : ""}. From there, send-back sends it to your return address, or withdraw to this wallet.`);
+    say(`Comes back:    about ${show(-cost)} ${symbol}, into the trade wallet${swaps.length ? `: ${percent(less)} less than it is worth at today's prices` : ""}. From there, send-back sends it to your return address, or withdraw to ${walletName(plan.owner)}.`);
     if (less > 0.1) say("Note:          this sale gives far less than today's value, because it is big for its market.");
   }
   if (swaps.length) say(`Trading cost:  about ${lost.toFixed(4)} ${symbol} in pool fees and price movement (part of the figure above).`);
   if (plan.kind === "trade") {
-    const side = (index: number) => show(markets.reduce((sum, m) => sum + (held.get(m.tokens[index]) ?? 0n), 0n), 2);
+    const { right, best, worst } = atStake(markets);
+    sayRoundTrip(plan.roundTrip, symbol, lost);
+    say(`On your numbers: these trades win ${about(right)} ${symbol} on average if your numbers are right. They win ${about(best)} ${symbol} if every answer goes your way, and lose ${about(-worst)} ${symbol} if every one goes against you.`);
+    if (costsMore(plan.roundTrip, best)) say("Take care:     selling again before the results would cost more than these trades can win, even if every answer goes your way.");
+    else if (costsMore(plan.roundTrip, right)) say("Take care:     selling again before the results would cost more than these trades win on average, even if your numbers are right.");
+    const side = (index: number) => show(markets.reduce((sum, m) => sum + (held[m.tokens[index]] ?? 0n), 0n), 2);
     say(`Afterwards:    you hold ${side(YES_INDEX)} Yes, ${side(NO_INDEX)} No and ${side(2)} Invalid tokens in these ${plural(markets.length, "market")}. A Yes or No token pays 1 ${symbol} if it is right and nothing if it is wrong; an Invalid token pays only if its question is voided.`);
   }
   say(`Network fees:  ${showEth(BigInt(plan.expectedFee))} or a little less, not part of the limit; the run stops before ${showEth(BigInt(plan.maxFee))} (fixed in this plan).`);
@@ -569,7 +566,7 @@ interface Lost {
 function refuseUnexplained({ chain, contest, owner, sent }: Situation, book: Book, { used, elsewhere, cutOff }: Lost): never {
   const { symbol } = contest.collateral;
   const why = elsewhere
-    ? `${show(elsewhere, 6)} ${symbol} that left your own wallet for this contest is not in the trade wallet or in the contest any more: it was used for something else, or an earlier deposit can't be confirmed.`
+    ? `${show(elsewhere, 6)} ${symbol} that left ${walletName(owner)} for this contest is not in its trade wallet or in the contest any more: it was used for something else, or an earlier deposit can't be confirmed.`
     : cutOff
     ? "An earlier trade of this script was cut off. Most likely it never went out, because this wallet used its transaction number for something else. The node can't confirm that."
     : "Part of the limit may be used already: there were trades from the website or another computer, or the record was lost.";
@@ -580,10 +577,10 @@ function refuseUnexplained({ chain, contest, owner, sent }: Situation, book: Boo
   // The answer takes the place of what such a transaction would count for, so its number must be right
   const unseen = book.entries.some((entry) => entry.contest === contest.id && isUnseen(entry));
   if (unseen && sent === 0) {
-    throw new Stop(`${why}\nBut this node says now that your own wallet has not sent anything yet, so it can still go out. Try again in a minute, or with another node. Nothing was planned.`);
+    throw new Stop(`${why}\nBut this node says now that ${walletName(owner)} has not sent anything yet, so it can still go out. Try again in a minute, or with another node. Nothing was planned.`);
   }
   const compare = unseen
-    ? `\nFirst compare: open the newest transaction that your own wallet itself sent, at ${chain.info.explorer}/address/${owner} (not one it received). Its nonce should be ${sent - 1} or higher. If it is lower, or the wallet has sent none, don't answer but use another node: the earlier transaction can still go out then, on top of the limit.`
+    ? `\nFirst compare: open the newest transaction that ${walletName(owner)} itself sent, at ${chain.info.explorer}/address/${owner} (not one it received, and not the trade wallet's). Its nonce should be ${sent - 1} or higher. If it is lower, or the wallet has sent none, don't answer but use another node: the earlier transaction can still go out then, on top of the limit.`
     : "";
   throw new Stop(
     `${why}\n${found}${compare}\nAsk the person how much of the limit to count as used, then plan again with --already-spent <amount>. With 0, the whole limit comes on top of what is there. Nothing was planned.`,
@@ -629,7 +626,7 @@ async function positions(args: Args) {
 function record(at: Situation) {
   const { chain, contest: what, owner } = at;
   const { symbol } = what.collateral;
-  say(`\nIn the trade wallet: ${show(at.money)} ${symbol}. In your own wallet: ${show(at.ownMoney)} ${symbol}.`);
+  say(`\nIn the trade wallet: ${show(at.money)} ${symbol}. In ${walletName(owner)}, which controls it: ${show(at.ownMoney)} ${symbol}.`);
   if (!isNested(what)) say(LIMIT_ORDERS);
   let book: Book;
   try {
@@ -639,7 +636,7 @@ function record(at: Situation) {
     return;
   }
   if (!isExplained(book, what.id, at.holdings)) say("The script's record does not explain these positions: there were trades outside it, or a run that was cut off. The next plan sorts that out or asks.");
-  else if (book.contests[what.id]) say(`Net ${symbol} put into this contest, by the script's record: ${show(usedOf(book, what.id))}. Moved out of your own wallet for it, net: ${show(leftWallet(book, what.id))}.`);
+  else if (book.contests[what.id]) say(`Net ${symbol} put into this contest, by the script's record: ${show(usedOf(book, what.id))}. Moved out of ${walletName(owner)} for it, net: ${show(leftWallet(book, what.id))}.`);
   const open = book.entries.filter((entry) => entry.state === "open");
   for (const entry of open) say(`UNFINISHED: "${entry.title}" was prepared and perhaps sent, but not confirmed. ${chain.info.explorer}/tx/${entry.hash}\n  Run the same plan again to finish it, or make a new plan, which takes its place.`);
   if (existsSync(bookPath(chain.info.id, owner))) say(`Record: ${bookPath(chain.info.id, owner)}`);

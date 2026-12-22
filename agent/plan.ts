@@ -23,6 +23,7 @@ import {
   ask,
   erc20,
   feesNow,
+  isNoPool,
   quoteDetails,
   quoterAt,
   readPools,
@@ -31,6 +32,7 @@ import {
   type Chain,
   type Holdings,
   type Market,
+  type Pools,
 } from "./chain";
 import { moneyOf } from "./ballot";
 import type { AgentContest } from "./contests";
@@ -107,6 +109,8 @@ export interface Plan {
   /** Selling out of a nested contest: the collateral that comes back, and what stays and why. */
   back?: { least: string; about: string };
   stays?: string[];
+  /** Trading: the collateral lost if what the plan does were sold again right after it. Missing: it could not be read. */
+  roundTrip?: string;
   /** Sending the ETH home although something stays, as the person chose: the most that can still pay. */
   leaves?: string;
   id: string;
@@ -164,6 +168,60 @@ export const costOf = ({ legs }: PlannedMarket) =>
       return leg.action === "buy" ? BigInt(leg.amountIn) : -BigInt(leg.out);
     }),
   );
+
+/** What the trade wallet holds, per token, once these are carried out at today's prices. */
+export function holdingsAfter(holdings: Holdings, markets: PlannedMarket[], contest: AgentContest): Holdings {
+  const held: Holdings = { ...holdings };
+  const add = (token: string, amount: bigint) => (held[token.toLowerCase()] = (held[token.toLowerCase()] ?? 0n) + amount);
+  for (const market of markets) {
+    add(moneyOf(contest, market.market), -costOf(market));
+    for (const leg of market.legs) {
+      if (leg.do === "mint") market.tokens.forEach((token) => add(token, BigInt(leg.amount)));
+      if (leg.do === "merge") market.tokens.forEach((token) => add(token, -BigInt(leg.amount)));
+      if (leg.do === "join") market.tokens.forEach((token) => add(token, -BigInt(leg.about)));
+      if (leg.do === "redeem") leg.indexes.forEach((i, k) => add(market.tokens[i], -BigInt(leg.amounts[k])));
+      if (leg.do === "swap") add(market.tokens[tokenIndex(leg.side)], leg.action === "buy" ? BigInt(leg.out) : -BigInt(leg.amountIn));
+    }
+  }
+  return held;
+}
+
+/** What swaps give up against the price before them, in pool fees and the price they move, and how much they trade. */
+export function tradingCost(markets: PlannedMarket[]) {
+  let [lost, traded] = [0, 0];
+  for (const leg of markets.flatMap(({ legs }) => legs)) {
+    if (leg.do !== "swap") continue;
+    const [paid, got] = [Number(leg.amountIn) / 1e18, Number(leg.out) / 1e18];
+    lost += leg.action === "buy" ? paid - got * leg.priceBefore : paid * leg.priceBefore - got;
+    traded += leg.action === "buy" ? paid : paid * leg.priceBefore;
+  }
+  return { lost, traded };
+}
+
+/**
+ * What the trades themselves can win or lose, against not making them, in the token each market is paid
+ * in: if the person's numbers are right, and with every result at the end that is best or worst for
+ * them. A number in a yes/no market is a chance, so there "right" is what it comes to on average.
+ */
+export function atStake(markets: PlannedMarket[]) {
+  const total = { right: 0, best: 0, worst: 0 };
+  for (const market of markets) {
+    let [first, second] = [0n, 0n]; // Yes or Up, and No or Down
+    for (const leg of market.legs) {
+      if (leg.do === "mint") [first, second] = [first + BigInt(leg.amount), second + BigInt(leg.amount)];
+      if (leg.do !== "swap") continue;
+      const change = leg.action === "buy" ? BigInt(leg.out) : -BigInt(leg.amountIn);
+      if (leg.side === "UP" || leg.side === "YES") first += change;
+      else second += change;
+    }
+    const [u, d, paid] = [first, second, costOf(market)].map((amount) => Number(amount) / 1e18);
+    const at = (result: number) => u * result + d * (1 - result) - paid;
+    total.right += at(market.probability!);
+    total.best += Math.max(at(0), at(1));
+    total.worst += Math.min(at(0), at(1));
+  }
+  return total;
+}
 
 /**
  * The pool price a trade may not go past, from the person's number: the swap itself stops there,
@@ -279,7 +337,7 @@ export interface Phase {
   title: (markets: PlannedMarket[]) => string;
 }
 type More = Pick<Plan, "slippageBps" | "leftOut" | "notes"> &
-  Partial<Pick<Plan, "limit" | "used" | "predictions" | "back" | "stays" | "leaves">> & { maxFee?: bigint; before?: Omit<Step, "tx">[] };
+  Partial<Pick<Plan, "limit" | "used" | "predictions" | "back" | "stays" | "roundTrip" | "leaves">> & { maxFee?: bigint; before?: Omit<Step, "tx">[] };
 
 /** Groups markets into transactions, phase after phase, and adds the steps that have to come first. */
 export async function finish(at: Situation, kind: PlanKind, phases: Phase[], more: More): Promise<Plan> {
@@ -342,6 +400,7 @@ export async function finish(at: Situation, kind: PlanKind, phases: Phase[], mor
     notes: more.notes,
     back: more.back,
     stays: more.stays,
+    roundTrip: more.roundTrip,
     leaves: more.leaves,
   };
   const tidy = JSON.parse(JSON.stringify(plan)) as Omit<Plan, "id">;
@@ -359,6 +418,19 @@ export const l1Fee = async (chain: Chain, data: Hex) => {
 
 export const balancesOf = (at: Situation) => at.holdings as { [token: string]: bigint };
 
+/** The website's rows from pools that were read already. */
+function rowsFrom(at: Situation, markets: Market[], pools: Pools, predictions: ZcashPredictions) {
+  const marketsData = Object.fromEntries(
+    markets.map((market) => {
+      const yes = pools.site[market.tokens[YES_INDEX]];
+      const no = pools.site[market.tokens[NO_INDEX]];
+      return [market.project, { id: market.id, yesPrice: yes?.price ?? null, yesPool: yes?.pool ?? null, noPrice: no?.price ?? null, noPool: no?.pool ?? null }];
+    }),
+  );
+  const list = markets.map((market) => ({ id: market.id, wrappedTokens: market.tokens, collateralToken: at.contest.collateral.address }));
+  return zcashRows({ marketsData, markets: list } as never, predictions, balancesOf(at), at.contest.round as ZcashRoundId);
+}
+
 /** The rows exactly as the website builds them, from prices read on the chain. */
 async function rowsOf(at: Situation, predictions: ZcashPredictions) {
   const pools = await readPools(at.chain, at.contest, at.markets, at.block, (market, side, prices) => {
@@ -372,16 +444,7 @@ async function rowsOf(at: Situation, predictions: ZcashPredictions) {
     if (total > 1 + ARB_SUM_THRESHOLD && prices[side]) targets.push(prices[side]! / total);
     return targets;
   });
-  const marketsData = Object.fromEntries(
-    at.markets.map((market) => {
-      const yes = pools.site[market.tokens[YES_INDEX]];
-      const no = pools.site[market.tokens[NO_INDEX]];
-      return [market.project, { id: market.id, yesPrice: yes?.price ?? null, yesPool: yes?.pool ?? null, noPrice: no?.price ?? null, noPool: no?.pool ?? null }];
-    }),
-  );
-  const markets = at.markets.map((market) => ({ id: market.id, wrappedTokens: market.tokens, collateralToken: at.contest.collateral.address }));
-  const rows = zcashRows({ marketsData, markets } as never, predictions, balancesOf(at), at.contest.round as ZcashRoundId);
-  return { rows, pools };
+  return { rows: rowsFrom(at, at.markets, pools, predictions), pools };
 }
 
 /** After a first sale from balance the pool has moved: price the next sale of that token from there. */
@@ -397,6 +460,58 @@ export function afterSales(quote: ZcashLegQuoter, sold: UniswapQuoteTradeResult[
     return rest;
   };
 }
+
+/**
+ * Prices sales as they will be once the plan's trades are made, from the pools as they are now. A pool
+ * goes back over the same prices: a sale after a purchase first gets back what the purchase paid in,
+ * without its fee, for the tokens it gave, and pays the fee once more. What is sold beyond that goes on
+ * from today's price.
+ */
+export function quoterAfter(at: Situation, pools: Pools, markets: PlannedMarket[]): ZcashLegQuoter {
+  const { chain, contest, block } = at;
+  const today = quoterAt(chain, contest, pools, block);
+  const own = quoterAt(chain, contest, pools, block, contest.poolFee);
+  // The plan's trades leave these as they are
+  const open = Object.fromEntries(Object.entries(pools.open).map(([token, list]) => [token, list.filter(({ fee }) => fee !== contest.poolFee)]));
+  const others = quoterAt(chain, contest, { ...pools, open }, block);
+  const made = new Map<string, Extract<Leg, { do: "swap" }>[]>();
+  for (const { tokens, legs } of markets) {
+    for (const leg of legs) if (leg.do === "swap") made.set(tokens[tokenIndex(leg.side)], [...(made.get(tokens[tokenIndex(leg.side)]) ?? []), leg]);
+  }
+  return async (amount, outcome, money, action) => {
+    const before = made.get(outcome.address.toLowerCase());
+    if (!before || action !== "sell") return today(amount, outcome, money, action);
+    const amountIn = parseUnits(amount, 18);
+    const swap = async (way: "buy" | "sell", size: bigint) => (await own(formatUnits(size, 18), outcome, money, way)).value;
+    const inOwnPool = async () => {
+      const bought = before.find((leg) => leg.action === "buy");
+      if (!bought) return (await swap("sell", amountIn + sum(before.map((leg) => BigInt(leg.amountIn))))) - sum(before.map((leg) => BigInt(leg.out)));
+      const without = (size: bigint) => (size * BigInt(1_000_000 - bought.fee)) / 1_000_000n;
+      const [paid, got] = [without(BigInt(bought.amountIn)), BigInt(bought.out)];
+      const beyond = without(amountIn) - got;
+      if (beyond >= DUST) return paid + (await swap("sell", (beyond * 1_000_000n) / BigInt(1_000_000 - bought.fee)));
+      if (beyond > -DUST) return paid;
+      // Not all of them: the first ones, which were the cheapest, are not sold. What did those cost?
+      let first = (BigInt(bought.amountIn) * -beyond) / got;
+      for (let i = 0; i < 4; i++) first = (first * -beyond) / (await swap("buy", first));
+      return paid - without(first);
+    };
+    const orNone = (error: unknown) => {
+      if (isNoPool(error)) return undefined;
+      throw error;
+    };
+    const [here, there] = await Promise.all([inOwnPool().catch(orNone), others(amount, outcome, money, "sell").then(({ value }) => value, orNone)]);
+    const value = here !== undefined && (there === undefined || here > there) ? here : there;
+    if (value === undefined) return today(amount, outcome, money, action);
+    const result: UniswapQuoteTradeResult = { value, decimals: 18, buyToken: money.address, sellToken: outcome.address, sellAmount: String(amountIn), swapType: "sell", fee: contest.poolFee };
+    quoteDetails.set(result, { priceBefore: 0, priceAfter: 0 });
+    return result;
+  };
+}
+
+/** What is lost by a plan's trades and by selling again right after them, against selling without them. */
+export const lostBy = (paid: bigint, now: bigint | undefined, then: bigint | undefined) =>
+  now === undefined || then === undefined ? undefined : String(paid + now > then ? paid + now - then : 0n);
 
 const keepSlippage = (value: bigint, bps: number) => (value * BigInt(10_000 - bps)) / 10_000n;
 
@@ -561,7 +676,18 @@ export async function planTrade(
   if (tooSmall.length) notes.push(`${plural(tooSmall.length, "market")} get no trade because their share of the money is too small. About ${least ?? "?"} ${symbol} reaches them all.`);
   if (at.money > given.limit) notes.push(`The trade wallet already holds ${show(at.money)} ${symbol}, more than the limit. This plan still stays within the limit.`);
 
+  /** What selling everything brings in, or undefined if a price could not be read. */
+  const brings = async (state: Situation, quoter: ZcashLegQuoter) => {
+    const chosen = at.markets.filter((market) => market.tokens.some((token) => (state.holdings[token] ?? 0n) > 0n));
+    const sale = await saleOf(state, chosen, rowsFrom(state, chosen, pools, {}), quoter, given.slippageBps);
+    return sale.failed.every(({ error }) => isNoPool(error)) ? -sum(sale.planned.map(costOf)) : undefined;
+  };
+  const [now, then] = await Promise.all([
+    brings(at, quoterAt(at.chain, at.contest, pools, at.block)),
+    brings({ ...at, holdings: holdingsAfter(at.holdings, trades.planned, at.contest) }, quoterAfter(at, pools, trades.planned)),
+  ]);
   return finish(at, "trade", [phase("Trade", trades.planned)], {
+    roundTrip: lostBy(sum(trades.planned.map(costOf)), now, then),
     before: moneySteps(at, need),
     limit: String(given.limit),
     used: String(given.used),
@@ -576,6 +702,25 @@ export async function planTrade(
 /** Less than this of a token is not worth a transaction. */
 export const DUST = 10n ** 14n;
 
+/** Everything held in `chosen`, as legs: matched sets turned back, and the rest sold. `rows` are theirs, in the same order. */
+async function saleOf(at: Situation, chosen: Market[], rows: ZcashTableData[], quote: ZcashLegQuoter, bps: number) {
+  const { merges, rows: left } = planZcashSetMerges(rows, chosen.flatMap((market) => market.tokens.map((token) => at.holdings[token] ?? 0n)));
+  const worthwhile = left.map((row) => ({
+    ...row,
+    yesBalance: (row.yesBalance ?? 0n) >= DUST ? row.yesBalance : 0n,
+    noBalance: (row.noBalance ?? 0n) >= DUST ? row.noBalance : 0n,
+  }));
+  const { quotes, failed } = await getSellAllZcashQuotes({ quote, tableData: worthwhile });
+  const planned = chosen.flatMap((market, i): PlannedMarket[] => {
+    const merge = merges.find((m) => m.marketId === market.id);
+    const legs: Leg[] = merge ? [{ do: "merge", amount: String(merge.amount) }] : [];
+    const available = { YES: left[i].yesBalance ?? 0n, NO: left[i].noBalance ?? 0n };
+    legs.push(...swapLegs(quotes.filter((q) => market.tokens.includes(q.sellToken.toLowerCase() as Address)), market, available, bps));
+    return legs.length ? [{ market: market.id, number: market.number, project: market.project, tokens: market.tokens, legs }] : [];
+  });
+  return { merges, planned, failed };
+}
+
 /** Merges matched Yes + No + Invalid sets back to collateral, then sells what is left. */
 export async function planSell(at: Situation, given: { only?: Market[]; slippageBps: number; maxFee?: bigint }): Promise<Plan> {
   const held = (given.only ?? at.markets).filter((market) => market.tokens.some((token) => (at.holdings[token] ?? 0n) > 0n));
@@ -586,20 +731,7 @@ export async function planSell(at: Situation, given: { only?: Market[]; slippage
   const resolved = paying.length ? `Already resolved: ${plural(paying.length, "market")} where you hold tokens that pay. Use redeem for that: it gives the full value.` : undefined;
   if (!chosen.length) throw new Nothing(resolved ?? "Those markets are resolved, and what is left there pays nothing. There is nothing to sell.");
   const { rows, pools } = await rowsOf({ ...at, markets: chosen }, {});
-  const { merges, rows: left } = planZcashSetMerges(rows, chosen.flatMap((market) => market.tokens.map((token) => at.holdings[token] ?? 0n)));
-  const worthwhile = left.map((row) => ({
-    ...row,
-    yesBalance: (row.yesBalance ?? 0n) >= DUST ? row.yesBalance : 0n,
-    noBalance: (row.noBalance ?? 0n) >= DUST ? row.noBalance : 0n,
-  }));
-  const { quotes, failed } = await getSellAllZcashQuotes({ quote: quoterAt(at.chain, at.contest, pools, at.block), tableData: worthwhile });
-  const planned = chosen.flatMap((market, i): PlannedMarket[] => {
-    const merge = merges.find((m) => m.marketId === market.id);
-    const legs: Leg[] = merge ? [{ do: "merge", amount: String(merge.amount) }] : [];
-    const available = { YES: left[i].yesBalance ?? 0n, NO: left[i].noBalance ?? 0n };
-    legs.push(...swapLegs(quotes.filter((q) => market.tokens.includes(q.sellToken.toLowerCase() as Address)), market, available, given.slippageBps));
-    return legs.length ? [{ market: market.id, number: market.number, project: market.project, tokens: market.tokens, legs }] : [];
-  });
+  const { merges, planned, failed } = await saleOf(at, chosen, rows, quoterAt(at.chain, at.contest, pools, at.block), given.slippageBps);
   const leftOut = [...new Set(failed.map(({ row }) => `${row.project}: no pool takes what you hold`))];
   if (!planned.length) {
     if (leftOut.length) throw new Stop(`Nothing can be sold now.\n  - ${leftOut.map((l) => clean(l)).join("\n  - ")}`);
@@ -639,14 +771,14 @@ export async function planRedeem(at: Situation, given: { maxFee?: bigint }): Pro
   });
 }
 
-/** From the trade wallet to the person's own wallet, never anywhere else. */
+/** From the trade wallet to the wallet that controls it, never anywhere else. */
 export async function planWithdraw(at: Situation, given: { amount?: bigint; maxFee?: bigint }): Promise<Plan> {
   const { symbol } = at.contest.collateral;
   const amount = given.amount ?? at.money;
   if (at.money === 0n) throw new Nothing(`The trade wallet holds no ${symbol}, so there is nothing to withdraw.`);
   if (amount === 0n || amount > at.money) throw new Stop(`The trade wallet holds ${show(at.money)} ${symbol}; ${show(amount)} cannot be withdrawn.`);
   return finish(at, "withdraw", [], {
-    before: [{ kind: "withdraw", title: `Move ${show(amount, 6)} ${symbol} from the trade wallet to your own wallet`, amount: String(amount), need: "0", gas: String(GAS.transfer) }],
+    before: [{ kind: "withdraw", title: `Move ${show(amount, 6)} ${symbol} from the trade wallet to the wallet that controls it`, amount: String(amount), need: "0", gas: String(GAS.transfer) }],
     slippageBps: 0,
     maxFee: given.maxFee,
     leftOut: [],
@@ -670,7 +802,7 @@ export async function whatGotWorse(at: Situation, markets: PlannedMarket[]): Pro
           // The very pool the trade goes to, not the best one there is
           const quote = quoterAt(at.chain, at.contest, pools, at.block, leg.fee);
           const now = await afterSales(quote, sold)(formatUnits(BigInt(leg.amountIn), 18), token, money, leg.action, market.probability === undefined ? undefined : ownValue(leg.side, market.probability)).catch((error: Error) => {
-            if (error instanceof OutOfBoundsError || error.message === "No pool can take this amount") return undefined;
+            if (error instanceof OutOfBoundsError || isNoPool(error)) return undefined;
             throw error;
           });
           // Far better is out of date as well: the minimum would no longer protect much

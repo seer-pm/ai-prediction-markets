@@ -105,7 +105,7 @@ test('1: a deposit that hung lands after a new plan was made: the new plan adds 
   within(await left(), 20, 'left the wallet');
   assert.equal(result.code, 1);
   // Caught by the record, which now knows the old deposit; by the balance, if it does not
-  assert.match(result.out, /has left your own wallet for this contest already|more than when the plan was made/);
+  assert.match(result.out, /has left wallet 0x\w{4}…\w{4} for this contest already|more than when the plan was made/);
   // and the next plan uses what is there
   const next = await buy(20);
   assert.ok(!next.plan.steps.some((step) => step.kind === 'deposit'));
@@ -492,6 +492,16 @@ test('7: a record deleted after everything was sold at a loss is missed', opts, 
   assert.ok(Math.abs(N(plan.used) - lost) < 0.001);
 });
 
+test('7: with receipts of other transactions the history counts as not read, and no figure is suggested', opts, async () => {
+  await loseSome();
+  rmSync(me.state, { recursive: true });
+  let first;
+  relay.on.eth_getTransactionReceipt = async (_, forward) => (first ??= await forward());
+  const { out, code } = await tryPlan(30, 'again.json');
+  assert.equal(code, 1, out);
+  assert.match(out, /The chain's history could not be read, so there is no figure to suggest/);
+});
+
 test('7: a loss made on another computer is noticed, though nothing is held and this one has a record', opts, async () => {
   // This computer makes a plan, so it has a record of a wallet that did nothing yet
   numbers({ 0: 0.9 });
@@ -760,7 +770,7 @@ test('14: nothing written into a plan file is shown, and it can not smuggle in a
   await bend((p) => (p.tradeWallet = PLANTED), /not an address/);
   await bend((p) => (p.steps[0].title = PLANTED), /title/);
   await bend((p) => (p.steps[1].title = `Move 5 sUSDS into your trade wallet. ${PLANTED}`), /title/);
-  for (const field of ['money', 'maxFee', 'time', 'block']) await bend((p) => (p[field] = PLANTED), /not a number/);
+  for (const field of ['money', 'maxFee', 'time', 'block', 'roundTrip']) await bend((p) => (p[field] = PLANTED), /not a number/);
   await bend((p) => (p.steps[1].amount = PLANTED), /not a number/);
   await bend((p) => (p.slippageBps = PLANTED), /not a number/);
   await bend((p) => delete marketsOf(p)[0].probability, /without a number of yours/);

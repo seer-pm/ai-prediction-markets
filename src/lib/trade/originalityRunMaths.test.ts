@@ -27,6 +27,8 @@ import { runCases } from "./originalityRunMaths.cases";
  * The maths of an Up/Down run was moved out of the hooks so the command-line script can import it.
  * `originalityRunMaths.golden.json` is what the code gives on main, where nothing was moved (c8e784c),
  * for the same 200 made-up runs, down to every call sent. One changed digit anywhere changes a hash.
+ * Since then 8 of them changed on purpose, all with more money than the pools can take: 9
+ * repositories are bought with the money there instead of by making sets (`originalityFarTooMuch.test.ts`).
  */
 describe("the Up/Down run maths moved out of the hooks", () => {
   it("gives what it gave before the move, for every case", async () => {

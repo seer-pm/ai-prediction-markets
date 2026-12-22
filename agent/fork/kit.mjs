@@ -180,7 +180,8 @@ export async function startChain({ chainId = 10, fork = true, contest = 'zcash-q
  */
 export const drop = Symbol('drop');
 export async function startRelay(target) {
-  const relay = { on: {}, always: {}, seen: [], status: undefined };
+  // `date`: what its HTTP answers give as the time. Undefined: the real one, as every server does; "": none
+  const relay = { on: {}, always: {}, seen: [], status: undefined, date: undefined };
   const answer = async (request) => {
     relay.seen.push(request.method);
     const forward = async () => {
@@ -198,6 +199,9 @@ export async function startRelay(target) {
         if (relay.status) return res.writeHead(relay.status).end('no');
         const request = JSON.parse(body);
         const result = await (Array.isArray(request) ? Promise.all(request.map(answer)) : answer(request));
+        const date = relay.date?.(request);
+        if (date === '') res.sendDate = false;
+        else if (date) res.setHeader('date', date);
         res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(result));
       } catch {
         req.socket.destroy();
@@ -210,6 +214,7 @@ export async function startRelay(target) {
     relay.on = {};
     relay.seen = [];
     relay.status = undefined;
+    relay.date = undefined;
   };
   relay.stop = () => {
     server.closeAllConnections();

@@ -11,8 +11,11 @@ For each market the plan shows the person's number and the trades, in order. The
 
 Then the totals:
 
-- **Goes in**: sUSDS that stays in the contest, and the most that can be in use on the way, because a full set is paid before its unwanted side is sold. The second figure is what the limit is held against. What leaves the person's own wallet for the contest, less what came back, is held against the same limit. How far that can be relied on depends on the node: see "What the limit covers" in troubleshooting.md.
-- **Trading cost**: pool fees and the price the trades themselves move, measured from the price just before each trade. It is part of "Goes in" or "Comes back".
+- **Goes in**: sUSDS that stays in the contest, and the most that can be in use on the way, because a full set is paid before its unwanted side is sold. The second figure is what the limit is held against. What the contest takes out of the wallet whose key signs, less what came back, is held against the same limit. How far that can be relied on depends on the node: see "What the limit covers" in troubleshooting.md.
+- **Trading cost**: pool fees and the price the trades themselves move, measured from the price just before each trade. It is part of "Goes in" or "Comes back". In Round 3 it is worked out as if all 98 repositories were judged.
+- **Selling again**: what is lost if the person makes these trades and sells again right away, at today's prices and before network fees. It covers this plan only, not what they hold already. It can be less than the trading cost, because a sale moves the prices back, and it can be more, because Invalid tokens and, in Round 3, tokens that don't make a whole set can't be sold. Those tokens stay, and may still pay after the results.
+- **On your numbers**: what these trades win or lose against not making them. Zcash: the average if the person's numbers are the right chances, and the best and worst case. Round 3: if every number is exactly right, and if every score ends at its wrong end, both against only spreading the same money over all repositories.
+- **Take care**: only there if selling again would cost more than these trades can win on the person's own numbers. The plan is still valid; the person should hear it before they say yes.
 - **Network fees**: paid in ETH, outside the limit, with their own cap: three times what is expected and never under 0.0001 ETH, unless `--max-fee` says otherwise. The cap is fixed when the plan is made.
 
 A sale makes room under the limit again, up to what went in. A profit does not add to it.

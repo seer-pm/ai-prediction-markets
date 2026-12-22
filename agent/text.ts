@@ -64,10 +64,30 @@ export function typed(amount: bigint): string {
   return formatUnits(((amount + step - 1n) / step) * step, 18);
 }
 
-/** ETH, with enough places to see a fee on a cheap chain. */
+/** For figures that are worked out, not counted: two decimals, and never less than nothing. */
+export const about = (amount: number) => (amount < 0.005 ? "less than 0.01" : `about ${amount.toFixed(2)}`);
+
+/** What a plan's trades cost with selling again. `roundTrip` is the plan's own figure, if there is one. */
+export const sayRoundTrip = (roundTrip: string | undefined, symbol: string, cost: number, more = "") => {
+  if (roundTrip === undefined) return say("Selling again: what that would cost can't be said now, because a price could not be read. A new plan in a minute may say it.");
+  const lost = Number(roundTrip) / 1e18;
+  const less = Math.round(lost * 100) < Math.round(cost * 100) ? " That is less than the trading cost alone, because selling again moves the prices back." : "";
+  say(`Selling again: making these trades and selling again right away costs ${about(lost)} ${symbol} in all, at today's prices.${less}${more}`);
+};
+/** Whether that is more than `win`, by as much as the plan's two decimals show. */
+export const costsMore = (roundTrip: string | undefined, win: number) =>
+  roundTrip !== undefined && Math.round(Number(roundTrip) / 1e16) > Math.round(Math.max(win, 0) * 100);
+
 /** For "at most": two decimals, rounded up. */
 export const showUp = (amount: bigint) => show(amount + 10n ** 16n - 1n, 2);
 
+/**
+ * The wallet whose key signs, by its address: "your own wallet" can also be read as the trade wallet,
+ * or as the wallet app that the money came from.
+ */
+export const wallet = (address: string) => `wallet ${address.slice(0, 6)}…${address.slice(-4)}`;
+
+/** ETH, with enough places to see a fee on a cheap chain. */
 export const showEth = (amount: bigint) => `${show(amount, 8)} ETH`;
 
 /** "50" → wei. Only plain decimal numbers: no signs, no exponents, no thousands separators. */

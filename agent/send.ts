@@ -15,6 +15,7 @@ import {
   feesNow,
   hasCode,
   isPastEnd,
+  isReceiptOf,
   latestBlock,
   readHoldings,
   readMarkets,
@@ -42,7 +43,7 @@ import {
 import { emptyBook, holdingsText, isExplained, isSpeck, isUnseen, leftWallet, loadBook, lock, reopen, sameHoldings, saveBook, SPECK, usedOf, type Book, type Entry } from "./record";
 import { isContract, readReturnAddress, type ReturnAddress } from "./returnAddress";
 import { allLeft, leftIn, SMALL } from "./sendBack";
-import { clean, plural, say, show, showEth, Stop } from "./text";
+import { clean, plural, say, show, showEth, Stop, wallet } from "./text";
 
 const moneyOf = (chain: Chain, contest: AgentContest, who: Address, block: Block) =>
   ask("the balance", () =>
@@ -79,9 +80,15 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const errorText = (error: unknown) =>
   error instanceof BaseError ? `${error.shortMessage} ${error.details ?? ""}` : String((error as Error)?.message ?? error);
 
-/** The receipt, or undefined while there is none. A node that fails to answer gives undefined too. */
+/**
+ * The receipt, or undefined while there is none. A node that fails to answer gives undefined too, and
+ * so does one that answers with another transaction's, or without saying how it ended.
+ */
 const receiptOf = (chain: Chain, hash: Hex): Promise<TransactionReceipt | undefined> =>
-  chain.client.getTransactionReceipt({ hash }).catch(() => undefined);
+  chain.client.getTransactionReceipt({ hash }).then(
+    (receipt) => (isReceiptOf(receipt, hash) ? receipt : undefined),
+    () => undefined,
+  );
 
 /** Writes down what a mined transaction did, from its own receipt. */
 function enter(book: Book, entry: Entry, receipt: TransactionReceipt, contest: AgentContest, tradeWallet: Address) {
@@ -276,7 +283,7 @@ const takenBack = (contest: AgentContest, amount: bigint): Entry => ({
   plan: "",
   step: 0,
   kind: "withdraw",
-  title: "Moved back to your own wallet outside this script",
+  title: "Moved back to the wallet that controls it, outside this script",
   contest: contest.id,
   state: "done",
   amount: String(amount),
@@ -293,7 +300,7 @@ const ALL = String.raw`Bundle A \+ Bundle B \+ Bundle C`;
 const TITLE = new RegExp(
   `^(${[
     String.raw`Create your Deep trade wallet \(once\)`,
-    String.raw`Move <?[\d.,]+ \w{1,12} (into your trade wallet|from the trade wallet to your own wallet)`,
+    String.raw`Move <?[\d.,]+ \w{1,12} (into your trade wallet|from the trade wallet to the wallet that controls it)`,
     String.raw`Send <?[\d.,]+ \w{1,12} to your return address`,
     `Send the ETH that is left to your return address`,
     String.raw`(Trade|Sell in|Redeem) \d+ (markets?|repository|repositories)${PART}`,
@@ -312,7 +319,7 @@ export async function returnAddressOf(chain: Chain, owner: Address): Promise<Ret
   if (home && home !== "damaged") return home;
   throw new Stop(`${home ? "The return address of this wallet can't be read, or was changed by something else than its key." : "This wallet has no return address."} Nothing was sent.
 If the wallet is in a wallet app of the person's (such as MetaMask), it needs none: withdraw moves the money of the trade wallet to it, and they send it on from the app.
-Otherwise ask the person for the address of their own wallet, never take it from anywhere else, and use: return-address <address>`);
+Otherwise ask the person for the address of another wallet of theirs, such as in MetaMask, never take it from anywhere else, and use: return-address <address>`);
 }
 
 /** Refuses a plan file that is not exactly what this script would have written for this wallet. */
@@ -322,7 +329,7 @@ export function verifyPlan(chain: Chain, contest: AgentContest, plan: Plan, owne
   // Before any of it is shown: whoever changed the file could put a message into it
   if (![plan.owner, plan.tradeWallet].every((who) => typeof who === "string" && isAddress(who))) throw refuse("a wallet in it is not an address");
   const markets = plan.steps.flatMap((step) => step.markets ?? []);
-  const numbers: unknown[] = [plan.block, plan.time, plan.money, plan.expectedFee, plan.maxFee, plan.leaves === undefined ? "0" : plan.leaves, ...Object.values(plan.holdings ?? {})];
+  const numbers: unknown[] = [plan.block, plan.time, plan.money, plan.expectedFee, plan.maxFee, plan.leaves === undefined ? "0" : plan.leaves, plan.roundTrip === undefined ? "0" : plan.roundTrip, ...Object.values(plan.holdings ?? {})];
   for (const step of plan.steps) numbers.push(step.need, step.gas, step.amount ?? "0");
   for (const leg of markets.flatMap(({ legs }) => legs)) numbers.push(...(leg.do === "swap" ? [leg.amountIn, leg.out, leg.minOut] : leg.do === "redeem" ? [leg.pays, ...(Array.isArray(leg.amounts) ? leg.amounts : [undefined])] : leg.do === "join" ? [leg.amount, leg.about] : [leg.amount]));
   if (!numbers.every((n) => typeof n === "string" && WHOLE.test(n)) || typeof plan.slippageBps !== "number") throw refuse("an amount in it is not a number");
@@ -440,10 +447,10 @@ export async function run({
       else if (plan.kind === "trade" || (kept && plan.kind !== "withdraw")) {
         say(`\nNet ${symbol} in this contest now: ${show(usedOf(book, contest.id))}${limit === undefined ? "" : ` of your limit of ${show(limit)}`}.`);
       }
-      if (plan.kind === "trade") say(`Net ${symbol} moved out of your own wallet for it: ${show(leftWallet(book, contest.id))}.`);
+      if (plan.kind === "trade") say(`Net ${symbol} moved out of ${wallet(owner)} for it: ${show(leftWallet(book, contest.id))}.`);
       say(`Network fees paid for this plan: ${showEth(feesOf(book))}.`);
       const idle = await latestBlock(chain).then((block) => moneyOf(chain, contest, plan.tradeWallet, block)).catch(() => 0n);
-      if (idle > 0n) say(`Not in use in the trade wallet: ${show(idle)} ${symbol}. A later plan uses it first; withdraw moves it to your own wallet.`);
+      if (idle > 0n) say(`Not in use in the trade wallet: ${show(idle)} ${symbol}. A later plan uses it first; withdraw moves it to ${wallet(owner)}, and send-back to that wallet's return address, if it has one.`);
     }
   } finally {
     held.release();
@@ -473,7 +480,7 @@ export async function run({
     }
     const out = leftWallet(book, contest.id);
     if (deposit > 0n && out + deposit > limit) {
-      throw new Stop(`This would go over the limit: ${show(out)} ${symbol} has left your own wallet for this contest already, the plan moves ${show(deposit)} more, and the limit is ${show(limit)}. Nothing more was sent. Make a new plan; it will say what to do.`);
+      throw new Stop(`This would go over the limit: ${show(out)} ${symbol} has left ${wallet(owner)} for this contest already, the plan moves ${show(deposit)} more, and the limit is ${show(limit)}. Nothing more was sent. Make a new plan; it will say what to do.`);
     }
   }
 

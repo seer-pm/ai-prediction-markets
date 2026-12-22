@@ -56,7 +56,7 @@ You need some sUSDS and a little ETH, both on OP Mainnet (Optimism), in a separa
 
 1. **Copy the message** on the ["Trade with your AI agent" page](/run?with=agent) and paste it to your agent. It may ask before it installs Deep's tool or runs it.
 2. **Answer its questions:** which projects, how likely each one is (in Round 3: how original its work is), and how much to spend at most. A project you leave out is never traded.
-3. **Check the plan, then say yes or no.** The plan shows what goes in, the most you can lose and the fees. It is good for 15 minutes; after that your agent makes a new one.
+3. **Check the plan, then say yes or no.** The plan shows what goes in, the most you can lose, what the trades cost, what selling again right away would cost, and how much you can win if your predictions are right. It is good for 15 minutes; after that your agent makes a new one.
 
 ![Use your AI agent: what you need, the message to copy, and the three steps](/guide/run-agent.png)
 
