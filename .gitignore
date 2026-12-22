@@ -33,3 +33,6 @@ src/gql
 # generated reports / bundled scripts
 scripts/out
 scripts/.*.mjs
+
+# What the chart scripts save before they write
+chart-backups/
