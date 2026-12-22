@@ -260,7 +260,9 @@ const MarketChart = React.memo(function MarketChart({
   }, [data]);
 
   const appliedHighlight = useRef<number | null | undefined>(undefined);
-  const highlightFrame = useRef<number | null>(null);
+  const highlightQueued = useRef(false);
+  // The look each line has now, so that a change of the picked line touches only the lines it changes
+  const looksRef = useRef<string[]>([]);
   // The plot's width, for how long a name on the price scale may be (set by the chart effect)
   const narrowRef = useRef(false);
   // The order the lines were added in (bottom first), and the picked line raised above them all
@@ -287,6 +289,12 @@ const MarketChart = React.memo(function MarketChart({
     (target: number | null) => {
       const p = paletteRef.current;
       const resting = target === null;
+      const restyle = (index: number, look: Parameters<ISeriesApi<"Line">["applyOptions"]>[0]) => {
+        const key = JSON.stringify(look);
+        if (looksRef.current[index] === key) return;
+        looksRef.current[index] = key;
+        seriesRef.current[index].applyOptions(look);
+      };
       // The picked line's name, kept short on a phone's narrow plot
       const maxName = narrowRef.current ? 12 : 18;
       // The picked line on top of the others; the one raised before goes back to its place
@@ -300,7 +308,7 @@ const MarketChart = React.memo(function MarketChart({
       seriesRef.current.forEach((series, index) => {
         if (!series) return;
         if (!visibleRef.current.has(index)) {
-          series.applyOptions({ visible: false, lastValueVisible: false, title: "" });
+          restyle(index, { visible: false, lastValueVisible: false, title: "" });
           return;
         }
         const isHovered = target === index;
@@ -313,7 +321,7 @@ const MarketChart = React.memo(function MarketChart({
               ? own
               : withAlpha(own, 0.28)
             : withAlpha(p.rest, resting ? CLOUD_ALPHA : CLOUD_DIM_ALPHA);
-        series.applyOptions({
+        restyle(index, {
           visible: true,
           lineWidth: isHovered ? 4 : own !== undefined ? 3 : 1,
           color,
@@ -330,19 +338,20 @@ const MarketChart = React.memo(function MarketChart({
   );
 
   /**
-   * Dragging the cursor down a hundred-row legend fires an enter event per row,
-   * and each one would otherwise re-apply options to every series — thousands
-   * of redraws for a gesture the eye reads as one. Collapse to one update per
-   * frame, and skip it entirely when nothing actually changed.
+   * Several changes in one go (a legend row's enter and focus, say) become one, and nothing is done
+   * when the picked line stays the same. It runs before the browser draws the frame, so the line
+   * lights up together with its tooltip instead of a frame later.
    */
   const applyHighlight = useCallback(
     (target: number | null) => {
-      if (highlightFrame.current !== null) cancelAnimationFrame(highlightFrame.current);
-      highlightFrame.current = requestAnimationFrame(() => {
-        highlightFrame.current = null;
-        if (appliedHighlight.current === target) return;
-        appliedHighlight.current = target;
-        applyHighlightNow(target);
+      hoveredRef.current = target;
+      if (highlightQueued.current) return;
+      highlightQueued.current = true;
+      queueMicrotask(() => {
+        highlightQueued.current = false;
+        if (appliedHighlight.current === hoveredRef.current) return;
+        appliedHighlight.current = hoveredRef.current;
+        applyHighlightNow(hoveredRef.current);
       });
     },
     [applyHighlightNow],
@@ -353,13 +362,6 @@ const MarketChart = React.memo(function MarketChart({
     appliedHighlight.current = undefined;
     applyHighlight(hoveredRef.current);
   }, [applyHighlight]);
-
-  useEffect(
-    () => () => {
-      if (highlightFrame.current !== null) cancelAnimationFrame(highlightFrame.current);
-    },
-    [],
-  );
 
   const handleHover = useCallback(
     (index: number | null) => {
@@ -424,7 +426,6 @@ const MarketChart = React.memo(function MarketChart({
       lastValueVisible: boolean;
       priceLineVisible: boolean;
       priceFormat: { type: "custom"; minMove: number; formatter: (price: number) => string };
-      autoscaleInfoProvider: (original: () => AutoscaleInfo | null) => AutoscaleInfo | null;
     } = {
       // Nothing on the price scale at rest: the legend is the readout, and a
       // hundred stacked labels made the right edge unreadable. The name comes
@@ -438,14 +439,27 @@ const MarketChart = React.memo(function MarketChart({
         minMove: 0.0001,
         formatter: (price: number) => `${(Math.abs(price) < 0.0005 ? 0 : price * 100).toFixed(1)}%`,
       },
-      autoscaleInfoProvider: (original: () => AutoscaleInfo | null) => {
+    };
+    // The library asks every line for its lowest and highest price each time it redraws, and walks the
+    // whole grid for it. While the same stretch is in view the answer is the same, so it is kept. Not
+    // before every line has its points (`complete`): until then each line added moves the others' slots.
+    let complete = false;
+    const priceRange = () => {
+      let stretch = "";
+      let kept: AutoscaleInfo | null = null;
+      return (original: () => AutoscaleInfo | null) => {
+        const view = complete ? chart.timeScale().getVisibleLogicalRange() : null;
+        const now = view ? `${view.from}/${view.to}` : "";
+        if (now && now === stretch) return kept;
         const res = original();
         if (res?.priceRange) {
           res.priceRange.minValue = Math.max(0, res.priceRange.minValue);
           res.priceRange.maxValue = Math.min(1, res.priceRange.maxValue);
         }
+        stretch = now;
+        kept = res;
         return res;
-      },
+      };
     };
     // Every line on one evenly spaced grid, so that each day is as wide as the next (utils/chartGrid)
     const all = data.flatMap((line) => [line.points, line.pair?.points ?? []]).filter((points) => points.length);
@@ -471,6 +485,7 @@ const MarketChart = React.memo(function MarketChart({
     drawOrder.forEach((index) => {
       const s = chart.addSeries(LineSeries, {
         ...priceOptions,
+        autoscaleInfoProvider: priceRange(),
         // A price holds until the next trade
         lineType: LineType.WithSteps,
         color: withAlpha(p.rest, CLOUD_ALPHA),
@@ -496,9 +511,11 @@ const MarketChart = React.memo(function MarketChart({
       chart.applyOptions({ timeScale: { tickMarkFormatter } });
       chart.addSeries(LineSeries, { ...priceOptions, crosshairMarkerVisible: false }).setData(slots);
     }
+    complete = true;
     seriesRef.current = series;
     baseOrderRef.current = drawOrder;
     raisedRef.current = null;
+    looksRef.current = [];
     narrowRef.current = container.clientWidth < NARROW_PX;
 
     // Until the reader pans or zooms, every resize refits the lines to the plot: a chart created
@@ -524,6 +541,8 @@ const MarketChart = React.memo(function MarketChart({
     // picks the nearest line itself, with a wider reach.
     const tip = tipRef.current;
     let lastPointer = "mouse";
+    // What the tooltip shows, and where
+    let shown = "";
     const pickAt = (point: { x: number; y: number } | undefined, time: number | undefined, reach: number) => {
       let hit: number | undefined;
       if (point && time !== undefined) {
@@ -542,11 +561,14 @@ const MarketChart = React.memo(function MarketChart({
       }
       if (!point || time === undefined || hit === undefined) {
         if (tip) tip.classList.remove("is-on");
+        shown = "";
         handleHover(null);
         return;
       }
       handleHover(hit);
-      if (!tip) return;
+      const now = `${hit}/${time}/${point.x}/${point.y}/${container.clientWidth}`;
+      if (!tip || now === shown) return;
+      shown = now;
       const line = data[hit];
       const main = valueAt(drawn[hit].points, time);
       const pairPoints = drawn[hit].pair;
@@ -571,10 +593,21 @@ const MarketChart = React.memo(function MarketChart({
       const y = point.y - th - 12 < 4 ? point.y + 16 : point.y - th - 12;
       tip.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
     };
+    // The library reports the pointer far more often than it moves: again for every line that is
+    // restyled, a hundred at a time, and twice for each step of a drag. So the line is looked for once,
+    // after the last report and still before the frame is drawn.
+    let latest: MouseEventParams<Time> | null = null;
     const onMove = (param: MouseEventParams<Time>) => {
       // After a tap, the library's own events must not clear what the tap picked
       if (lastPointer !== "mouse" && !param.point) return;
-      pickAt(param.point, typeof param.time === "number" ? param.time : undefined, HIT_PX);
+      const queued = latest !== null;
+      latest = param;
+      if (queued) return;
+      queueMicrotask(() => {
+        const move = latest;
+        latest = null;
+        if (move && chartRef.current === chart) pickAt(move.point, typeof move.time === "number" ? move.time : undefined, HIT_PX);
+      });
     };
     // From pointer events: the library cancels a touch's default, so a tap never becomes a click
     let down: { x: number; y: number; at: number } | null = null;
@@ -649,6 +682,7 @@ const MarketChart = React.memo(function MarketChart({
       observer.disconnect();
       if (resizeFrame !== null) cancelAnimationFrame(resizeFrame);
       chart.remove();
+      chartRef.current = null;
       seriesRef.current = [];
     };
   }, [data, linesKey, slots, applyHighlightNow, handleHover, formatValue, keys]);

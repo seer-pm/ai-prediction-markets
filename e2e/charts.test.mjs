@@ -1,5 +1,5 @@
 // The price charts, drawn from made-up trades: every day equally wide, a price held until the next trade,
-// a finished contest's lines ending when it did, and an old copy asked for again.
+// a finished contest's lines ending when it did, an old copy asked for again, and a line picked out at once.
 // Read-only, headless. Only the chart data is made up; the rest of the page is the site's own.
 //
 //   SITE=<deploy preview URL> node --test e2e/charts.test.mjs      (default: https://deep.seer.pm)
@@ -22,7 +22,7 @@ before(async () => { browser = await chromium.launch({ headless: true }); });
 after(async () => { await browser?.close(); });
 
 /** The contest's page with one line; `ages` are the ages of the copies each request is answered with, in turn */
-async function open(contest, device, { ages = [0], series = {}, then = series } = {}) {
+async function open(contest, device, { ages = [0], series = {}, then = series, each = () => ({}) } = {}) {
   const context = await browser.newContext(device);
   await kit.blockNetlifyToolbar(context);
   const asked = [];
@@ -31,8 +31,8 @@ async function open(contest, device, { ages = [0], series = {}, then = series } 
     asked.push(url.search);
     const times = asked.filter((search) => search === url.search).length;
     const cors = { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'age' };
-    const body = Object.fromEntries(url.searchParams.get('ids').split(',').map((id) => [id, {
-      series: [{ marketId: id, outcomeName: 'Solidity', outcomeId: '0x0000000000000000000000000000000000000001', points: POINTS, lastPrice: 0.6, drainedAt: END, ...(times > 1 ? then : series) }],
+    const body = Object.fromEntries(url.searchParams.get('ids').split(',').map((id, i) => [id, {
+      series: [{ marketId: id, outcomeName: 'Solidity', outcomeId: '0x0000000000000000000000000000000000000001', points: POINTS, lastPrice: 0.6, drainedAt: END, ...(times > 1 ? then : series), ...each(i) }],
       totalVolumeMarket: '10 Savings USDS', totalVolumeTokens: '20', totalLiquidityMarket: '0 Savings USDS', totalLiquidityTokens: '1',
     }]));
     await route.fulfill({ json: body, headers: { ...cors, age: `${ages[Math.min(times, ages.length) - 1]}` } });
@@ -114,4 +114,42 @@ test('an old copy of the chart is asked for again, a recent one is not', async (
     await recent.page.waitForTimeout(12_000);
     assert.deepEqual(times(recent.asked), [1], 'times each list of charts was asked for');
   } finally { await recent.context.close(); }
+});
+
+test('the line under the mouse is picked out in the same frame as its tooltip, and looked for once', async () => {
+  // Flat lines, each at its own price
+  const each = (i) => ({ points: [[T, 0.05 + i * 0.02], [END, 0.05 + i * 0.02]], lastPrice: 0.05 + i * 0.02, drainedAt: null });
+  const { context, page, errors } = await open('zcash-q4', DESKTOP, { each });
+  try {
+    const box = await page.locator('.dp-ot-canvas').first().boundingBox();
+    await page.mouse.move(box.x + 200, box.y + 2);
+    await page.waitForTimeout(300);
+    await page.evaluate(() => {
+      const seen = (window.seen = { tips: 0, moves: 0, drawn: [], picks: [] });
+      const tip = document.querySelector('.dp-ot-tip');
+      new MutationObserver((records) => { seen.tips += records.length; }).observe(tip, { childList: true });
+      // The picked line's name, cut short, is written on the price scale when the chart is drawn
+      const { fillText } = CanvasRenderingContext2D.prototype;
+      CanvasRenderingContext2D.prototype.fillText = function (text, ...rest) { seen.drawn.push(String(text)); return fillText.call(this, text, ...rest); };
+      let last = null;
+      window.addEventListener('mousemove', () => {
+        seen.moves++;
+        const name = tip.classList.contains('is-on') ? tip.firstChild.textContent : null;
+        if (name === last) return;
+        last = name;
+        seen.drawn = [];
+        // Asked for after the chart's own, so it runs once the chart has drawn this frame
+        if (name) requestAnimationFrame(() => seen.picks.push([name, seen.drawn.some((text) => text.length > 3 && name.includes(text.replace('…', '')))]));
+      });
+    });
+    for (let y = 4; y < box.height - 40; y += 4) {
+      await page.mouse.move(box.x + 200, box.y + y);
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    }
+    const { tips, moves, picks } = await page.evaluate(() => window.seen);
+    assert.ok(new Set(picks.map(([name]) => name)).size >= 5, `picked ${picks.length} lines`);
+    assert.deepEqual(picks.filter(([, drawn]) => !drawn), [], 'lines that lit up later than their tooltip');
+    assert.ok(tips <= moves, `the tooltip was written ${tips} times for ${moves} moves`);
+    errors.check();
+  } finally { await context.close(); }
 });
