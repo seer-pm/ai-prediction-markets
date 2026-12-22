@@ -1,4 +1,4 @@
-import { ChartWithMarketData, PoolHourData } from "@/types";
+import { ChartWithMarketData } from "@/types";
 import { getToken0Token1 } from "@/utils/common";
 import {
   CHAIN_ID,
@@ -10,10 +10,10 @@ import {
 } from "@/utils/constants";
 import { createClient } from "@supabase/supabase-js";
 import { Address } from "viem";
-import { buildChartSeries, getMarketChartSeriesKey } from "./utils/buildChartSeries";
-import { getChartData, getPoolIds } from "./utils/getChartData";
+import { areTradePoints, buildChartSeries, getMarketChartSeriesKey } from "./utils/buildChartSeries";
+import { chartOf, indexByPair, mergeHistory } from "./utils/chartHistory";
+import { getPoolIds } from "./utils/getPoolIds";
 import type { MarketOnChain } from "./utils/marketView";
-import { mergeCandles } from "./utils/mergeCandles";
 import {
   fetchOriginalityR3MarketsOnChain,
   fetchOriginalityR3V3MarketsOnChain,
@@ -23,11 +23,11 @@ import { fetchZcashNu7MarketsOnChain } from "./utils/zcashNu7OnChain";
 import {
   getPoolVolumes,
   isStaleReading,
-  poolPairKey,
   sumMarketTotals,
   type MarketTotals,
   type PoolVolumeData,
 } from "./utils/poolVolumes";
+import { readPoolHistory, type PoolHistory } from "./utils/readPoolHistory";
 
 const supabase = createClient(process.env.SUPABASE_PROJECT_URL!, process.env.SUPABASE_API_KEY!);
 
@@ -43,15 +43,22 @@ let currentRun = {
   through: 0,
   /** False on a run that walked all of history, which is the only kind that can complete a blob. */
   incremental: false,
+  /** Where the walk started: 0 on a run that walked all of history. */
+  since: 0,
+  /**
+   * False when the walk failed, or an indexer behind the others answered it: what was read is stored,
+   * but no blob may say it is covered up to `through`, so the next run reads the same window again.
+   */
+  complete: false,
 };
 
 /**
  * Persists one market's chart in both shapes.
  *
- * `market_chart_hour_data_*` is the raw hourly candles, kept as the source of truth (and for a future
- * client-side period picker). `market_chart_series_*` is what the app actually reads: the same data
- * already resampled into point lists, which is what turned a multi-megabyte download plus a
- * hundred-series client rebuild into a small request the browser can draw straight away.
+ * `market_chart_hour_data_*` is the source of truth: the raw hourly candles and every single trade (see
+ * `utils/chartHistory`). `market_chart_series_*` is what the app actually reads: the same data already
+ * turned into point lists, which is what turned a multi-megabyte download plus a hundred-series client
+ * rebuild into a small request the browser can draw straight away.
  *
  * Since the walk went incremental, `chartWithMarketData` carries only the candles newer than the
  * run's cursor, so the raw blob is no longer something to overwrite — it is the accumulator, and this
@@ -89,7 +96,10 @@ const upsertMarketChart = async (
       }
     : undefined;
 
-  const freshCount = chartWithMarketData.reduce((n, { poolHourDatas }) => n + poolHourDatas.length, 0);
+  const freshCount = chartWithMarketData.reduce(
+    (n, { poolHourDatas, trades }) => n + poolHourDatas.length + (trades?.length ?? 0),
+    0,
+  );
 
   // The series blob is the small one — point lists, not candles — and it is the only one needed to
   // decide whether this market has a chart at all. The raw blob is megabytes, so it is fetched only
@@ -109,8 +119,12 @@ const upsertMarketChart = async (
 
   // A reading that has seen fewer pool events than the stored one came from an indexer missing them,
   // and would put weeks-old liquidity and an undercounted volume on the tab. The stored figures stay;
-  // the rest of the write — candles, the cursor — goes ahead as usual.
-  const stale = reading !== undefined && isStaleReading(priorSeries, totals.txCount);
+  // the candles are written as usual.
+  // Its cursor waits too, as the pools the reading missed were not walked either. For a day at most:
+  // the stored count may include a pool that is not on this job's list (Octant's Invalid), and then
+  // it is never reached.
+  const behind = isStaleReading(priorSeries, totals.txCount);
+  const stale = reading !== undefined && behind;
   if (stale) {
     console.log(
       `${label} ${marketId}: pool reading at txCount ${totals.txCount} is behind the stored ` +
@@ -143,27 +157,34 @@ const upsertMarketChart = async (
   const priorByOutcome = new Map(
     ((priorRaw?.chartData ?? []) as ChartWithMarketData).map((entry) => [
       entry.outcomeId?.toLowerCase(),
-      entry.poolHourDatas ?? [],
+      entry,
     ]),
   );
   const merged: ChartWithMarketData = chartWithMarketData.map((entry) => ({
     ...entry,
-    poolHourDatas: mergeCandles(
-      priorByOutcome.get(entry.outcomeId?.toLowerCase()) ?? [],
-      entry.poolHourDatas,
-      currentRun.through,
-    ),
+    ...mergeHistory(priorByOutcome.get(entry.outcomeId?.toLowerCase()), entry, entry.collateral),
   }));
 
-  // An incremental run that finds no blob has only ever seen its window, so this market's history
-  // starts wherever the cursor happened to be. Recorded rather than papered over: the cursor read
-  // treats it as a demand for a full walk, and the next run rebuilds the whole thing.
-  const partialHistory = currentRun.incremental && !priorRaw;
+  // A run that finds no blob has only ever seen its window, and so has one that finds a blob older than
+  // its window (an earlier copy put back while it ran). Recorded rather than papered over: the cursor
+  // read treats it as a demand for a full walk. Only a full walk that read everything clears it.
+  const cursor = Number(priorSeries?.candlesThrough ?? 0);
+  const waiting = behind && currentRun.through - cursor < 86_400;
+  const readEverything = !currentRun.incremental && currentRun.complete && !waiting;
+  const hasGap = currentRun.incremental && cursor > 0 && cursor < currentRun.since;
+  const partialHistory =
+    !readEverything &&
+    (hasGap ||
+      !priorSeries ||
+      (!!freshCount && !priorRaw) ||
+      priorSeries.partialHistory === true ||
+      (priorSeries.stepsAt != null && !areTradePoints(priorSeries)));
   if (partialHistory) {
-    console.log(`${label} ${marketId}: no prior blob on an incremental run, will rebuild next run`);
+    console.log(`${label} ${marketId}: history is not complete, everything is read again next run`);
   }
 
   const timestamp = Date.now();
+  const covered = currentRun.complete && !waiting ? { candlesThrough: currentRun.through } : {};
   const rows = [];
   if (freshCount) {
     // Stamped only alongside fresh candles, so `timestamp` keeps meaning "when this chart last
@@ -176,13 +197,16 @@ const upsertMarketChart = async (
       key: seriesKey,
       value: {
         ...(priorSeries ?? {}),
-        series: buildChartSeries(merged),
+        series: buildChartSeries(merged, currentRun.through),
+        // The points are trades. Equal to `timestamp` only while this code wrote them last: the code
+        // before it copies the field along with sloped points of its own (`areTradePoints`).
+        stepsAt: timestamp,
         timestamp,
         marketId,
         // Every blob this run touched covered the same window, whether or not it found anything in
         // it. The cursor is the minimum of these, so a market left behind holds the window open
         // instead of being silently skipped past.
-        candlesThrough: currentRun.through,
+        ...covered,
         partialHistory,
         ...(poolFields ?? {}),
       },
@@ -199,12 +223,8 @@ const upsertMarketChart = async (
       value: {
         ...(priorSeries ?? {}),
         marketId,
-        candlesThrough: currentRun.through,
-        // A full run has seen everything there is to see, so nothing it writes can still be partial.
-        // Without this a market that stopped producing candles between the run that flagged it and
-        // the run that would have repaired it keeps the flag, and the flag forces a full walk every
-        // run thereafter.
-        ...(currentRun.incremental ? {} : { partialHistory: false }),
+        ...covered,
+        partialHistory,
         ...(poolFields ?? {}),
       },
     });
@@ -217,7 +237,7 @@ const upsertMarketChart = async (
 };
 
 const getL1Pairs = async (
-  poolIndex: Map<string, PoolHourData[]>,
+  poolIndex: Map<string, PoolHistory[]>,
   volumeIndex: Map<string, PoolVolumeData>,
 ) => {
   const { data, error } = await supabase
@@ -251,18 +271,12 @@ const getL1Pairs = async (
     otherMarketData.wrappedTokens as Address[],
   );
   const outcomes = (data.outcomes as string[]).concat(otherMarketData.outcomes as string[]);
-  const chartDataMarket = wrappedTokens.map((token) => {
-    return poolIndex.get(poolPairKey(token, collateral)) ?? [];
-  });
   const totals = sumMarketTotals(volumeIndex, wrappedTokens, collateral);
-  const chartWithMarketData = chartDataMarket.map((poolHourDatas, outcomeIndex) => {
-    return {
-      poolHourDatas,
-      outcomeName: outcomes[outcomeIndex],
-      outcomeId: wrappedTokens[outcomeIndex],
-      collateral,
-      marketId: L1_MARKET_ID,
-    };
+  const chartWithMarketData = chartOf(poolIndex, {
+    marketId: L1_MARKET_ID,
+    tokens: wrappedTokens,
+    outcomes,
+    collateral,
   });
   await upsertMarketChart(
     "l1",
@@ -273,7 +287,7 @@ const getL1Pairs = async (
 };
 
 const getOctantPairs = async (
-  poolIndex: Map<string, PoolHourData[]>,
+  poolIndex: Map<string, PoolHistory[]>,
   volumeIndex: Map<string, PoolVolumeData>,
 ) => {
   const { data, error } = await supabase
@@ -291,18 +305,12 @@ const getOctantPairs = async (
   const collateral = COLLATERAL_TOKENS[CHAIN_ID].primary.address;
   const wrappedTokens = data.wrappedTokens as Address[];
   const outcomes = data.outcomes as string[];
-  const chartDataMarket = wrappedTokens.map((token) => {
-    return poolIndex.get(poolPairKey(token, collateral)) ?? [];
-  });
   const totals = sumMarketTotals(volumeIndex, wrappedTokens, collateral);
-  const chartWithMarketData = chartDataMarket.map((poolHourDatas, outcomeIndex) => {
-    return {
-      poolHourDatas,
-      outcomeName: outcomes[outcomeIndex],
-      outcomeId: wrappedTokens[outcomeIndex],
-      collateral,
-      marketId: OCTANT_MARKET_ID,
-    };
+  const chartWithMarketData = chartOf(poolIndex, {
+    marketId: OCTANT_MARKET_ID,
+    tokens: wrappedTokens,
+    outcomes,
+    collateral,
   });
   await upsertMarketChart(
     "octant",
@@ -329,24 +337,15 @@ const getOctantPairs = async (
 const getFlatMarketPairs = async (
   label: string,
   markets: MarketOnChain[],
-  poolIndex: Map<string, PoolHourData[]>,
+  poolIndex: Map<string, PoolHistory[]>,
   volumeIndex: Map<string, PoolVolumeData>,
 ) => {
   for (const market of markets) {
     // The market's own collateral: sUSDS for the Zcash sets, a parent outcome token for a
     // conditional market such as a round-3 Originality repo.
     const { id: marketId, wrappedTokens, outcomes, collateralToken: collateral } = market;
-    const chartDataMarket = wrappedTokens.map(
-      (token) => poolIndex.get(poolPairKey(token, collateral)) ?? [],
-    );
     const totals = sumMarketTotals(volumeIndex, wrappedTokens, collateral);
-    const chartWithMarketData = chartDataMarket.map((poolHourDatas, outcomeIndex) => ({
-      poolHourDatas,
-      outcomeName: outcomes[outcomeIndex],
-      outcomeId: wrappedTokens[outcomeIndex],
-      collateral,
-      marketId,
-    }));
+    const chartWithMarketData = chartOf(poolIndex, { marketId, tokens: wrappedTokens, outcomes, collateral });
     await upsertMarketChart(
       label,
       marketId,
@@ -357,7 +356,7 @@ const getFlatMarketPairs = async (
 };
 
 const getOriginalityPairs = async (
-  poolIndex: Map<string, PoolHourData[]>,
+  poolIndex: Map<string, PoolHistory[]>,
   volumeIndex: Map<string, PoolVolumeData>,
 ) => {
   let { data, error } = await supabase
@@ -383,17 +382,11 @@ const getOriginalityPairs = async (
   }[];
   for (const market of markets) {
     const totals = sumMarketTotals(volumeIndex, market.wrappedTokens, market.collateralToken);
-    const chartDataMarket = market.wrappedTokens.map((token) => {
-      return poolIndex.get(poolPairKey(token, market.collateralToken)) ?? [];
-    });
-    const chartWithMarketData = chartDataMarket.map((poolHourDatas, outcomeIndex) => {
-      return {
-        poolHourDatas,
-        outcomeName: market.outcomes[outcomeIndex],
-        outcomeId: market.wrappedTokens[outcomeIndex],
-        collateral: market.collateralToken,
-        marketId: market.id,
-      };
+    const chartWithMarketData = chartOf(poolIndex, {
+      marketId: market.id,
+      tokens: market.wrappedTokens,
+      outcomes: market.outcomes,
+      collateral: market.collateralToken,
     });
     await upsertMarketChart(
       "originality",
@@ -405,7 +398,7 @@ const getOriginalityPairs = async (
 };
 
 const getL2Pairs = async (
-  poolIndex: Map<string, PoolHourData[]>,
+  poolIndex: Map<string, PoolHistory[]>,
   volumeIndex: Map<string, PoolVolumeData>,
 ) => {
   let { data, error } = await supabase
@@ -433,17 +426,11 @@ const getL2Pairs = async (
   }[];
   for (const market of markets) {
     const totals = sumMarketTotals(volumeIndex, market.wrappedTokens, market.collateralToken);
-    const chartDataMarket = market.wrappedTokens.map((token) => {
-      return poolIndex.get(poolPairKey(token, market.collateralToken)) ?? [];
-    });
-    const chartWithMarketData = chartDataMarket.map((poolHourDatas, outcomeIndex) => {
-      return {
-        poolHourDatas,
-        outcomeName: market.outcomes[outcomeIndex],
-        outcomeId: market.wrappedTokens[outcomeIndex],
-        collateral: market.collateralToken,
-        marketId: market.id,
-      };
+    const chartWithMarketData = chartOf(poolIndex, {
+      marketId: market.id,
+      tokens: market.wrappedTokens,
+      outcomes: market.outcomes,
+      collateral: market.collateralToken,
     });
     await upsertMarketChart(
       "l2",
@@ -454,31 +441,12 @@ const getL2Pairs = async (
   }
 };
 
-function buildPoolIndex(chartData: PoolHourData[]) {
-  const map = new Map<string, PoolHourData[]>();
-
-  for (const data of chartData) {
-    const token0 = data.pool.token0.id.toLowerCase();
-    const token1 = data.pool.token1.id.toLowerCase();
-
-    const key = `${token0}_${token1}`;
-
-    if (!map.has(key)) {
-      map.set(key, []);
-    }
-
-    map.get(key)!.push(data);
-  }
-
-  return map;
-}
-
 /**
  * Re-read on top of the cursor every run.
  *
  * An hour bucket is usually still open when it is read, and the next run has to see it again to pick
  * up the trades that landed after. Six hours is far more overlap than that needs and costs almost
- * nothing — the candles it re-fetches are deduped by `mergeCandles` — but it is the difference
+ * nothing — what it re-reads is stored once (`mergeHistory`) — but it is the difference
  * between a missed bucket being repaired and being permanent.
  */
 const CURSOR_OVERLAP_SECONDS = 6 * 60 * 60;
@@ -501,7 +469,7 @@ const RUN_STATE_KEY = `deep_pm_chart_state_${CHAIN_ID}`;
 const readChartCursor = async (): Promise<number> => {
   const { data, error } = await supabase
     .from("key_value")
-    .select("value->candlesThrough,value->partialHistory")
+    .select("value->candlesThrough,value->partialHistory,value->stepsAt,value->timestamp")
     .like("key", `market_chart_series_%_${CHAIN_ID}_deep_pm`);
   if (error) {
     console.log("cursor read failed, walking everything", error.message);
@@ -511,6 +479,12 @@ const readChartCursor = async (): Promise<number> => {
   const rows = data ?? [];
   if (rows.some((row) => row.partialHistory === true)) {
     console.log("a blob has partial history, walking everything");
+    return 0;
+  }
+
+  // The version before single trades were kept ran in between (a rollback): it dropped the trades
+  if (rows.some((row) => row.stepsAt != null && !areTradePoints(row))) {
+    console.log("a blob was written by the version before, walking everything");
     return 0;
   }
 
@@ -596,7 +570,7 @@ export default async () => {
   // and be killed mid-flight. Computed after it, the volume figures the tabs actually print were
   // hostage to it finishing. The same sweep reports which of those ids are pools at all and which
   // have been emptied, both of which the walk needs and neither of which costs an extra request.
-  const { byPair: volumeIndex, realPoolIds, drainedPoolIds } = await getPoolVolumes(allPoolIds);
+  const { byPair: volumeIndex, realPoolIds, drainedPoolIds, txCounts } = await getPoolVolumes(allPoolIds);
 
   // A pool has to read as drained on two consecutive runs before it is dropped. Liquidity is read at
   // the instant of the sweep, so a pool whose LP withdrew a minute ago already reads as drained while
@@ -605,14 +579,15 @@ export default async () => {
   // never move again.
   const previousDrained = await readPreviousDrained();
   const prunable = new Set(drainedPoolIds.filter((id) => previousDrained.has(id)));
-  const walkPoolIds = realPoolIds.filter((id) => !prunable.has(id));
+  const since = await readChartCursor();
+  // A walk of all history takes the emptied pools too: they have some
+  const walkPoolIds = since > 0 ? realPoolIds.filter((id) => !prunable.has(id)) : realPoolIds;
   console.log(
     `pool ids: ${allPoolIds.length} listed, ${realPoolIds.length} real, ` +
       `${drainedPoolIds.length} drained, ${prunable.size} pruned, ${walkPoolIds.length} walked`,
   );
 
-  const since = await readChartCursor();
-  currentRun = { through: Math.floor(Date.now() / 1000), incremental: since > 0 };
+  currentRun = { through: Math.floor(Date.now() / 1000), incremental: since > 0, since, complete: false };
   console.log(
     since > 0
       ? `incremental walk from ${new Date(since * 1000).toISOString()}`
@@ -624,15 +599,24 @@ export default async () => {
   // once while the per-contest guards below gave the impression of covering exactly that. An empty
   // index now degrades each writer to a volume-only update instead: `upsertMarketChart` keeps
   // whatever candles it already has rather than replacing them with nothing.
-  let poolIndex = new Map<string, PoolHourData[]>();
+  // It is still a failure: the run ends as one (below), and no blob is marked as covered.
+  let poolIndex = new Map<string, PoolHistory[]>();
+  let walkError: unknown;
   try {
     console.time("get chart");
-    const { chartData } = await getChartData(walkPoolIds, since);
+    const { pools, behind } = await readPoolHistory(walkPoolIds, since, txCounts);
     console.timeEnd("get chart");
-    console.log(`new candles: ${chartData.length}`);
-    poolIndex = buildPoolIndex(chartData);
+    console.log(
+      `new candles: ${pools.reduce((n, p) => n + p.hours.length, 0)}, trades: ${pools.reduce((n, p) => n + p.swaps.length, 0)}`,
+    );
+    poolIndex = indexByPair(pools);
+    currentRun.complete = behind.length === 0;
+    if (behind.length) {
+      console.log(`${behind.length} pools answered by an indexer that is behind, this window is read again next run`);
+    }
   } catch (e) {
-    console.log("chart data fetch failed, writing volumes only", e);
+    walkError = e;
+    console.error("chart data fetch failed, writing volumes only", e);
   }
   try {
     console.log("getting l1 chart");
@@ -671,5 +655,8 @@ export default async () => {
 
   // Last, so a run that died partway through does not also hand the next run a licence to prune
   // pools it never actually got to walk.
-  await writeRunState(drainedPoolIds);
+  if (currentRun.complete) await writeRunState(drainedPoolIds);
+
+  // Not swallowed: the function log and Netlify's own retry are how a source that stays down is noticed
+  if (walkError) throw new Error("The charts were not updated", { cause: walkError });
 };

@@ -180,16 +180,16 @@ export const L1Markets = () => {
     data: chart,
     isLoading: isLoadingChart,
     error: chartError,
-  } = useMarketChart(L1_MARKET_ID);
+  } = useMarketChart(L1_MARKET_ID, finished);
   const chartData = useMemo(
     () =>
-      liveSeries(chart)?.filter(
+      liveSeries(chart, finished)?.filter(
         (x) =>
           !["invalid result", "other repositories"].some((name) =>
             x.outcomeName.toLowerCase().includes(name),
           ),
       ),
-    [chart],
+    [chart, finished],
   );
 
   const tradableCount = useMemo(

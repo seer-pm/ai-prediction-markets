@@ -70,7 +70,7 @@ export function RefreshVolumeButton({ marketIds }: { marketIds: string[] }) {
   if (marketIds.length === 0) return null;
 
   return (
-    <Tooltip content={isError ? (error as Error).message : "Recalculate volume now"}>
+    <Tooltip content={isError ? (error as Error).message : "Traded counts every trade in the pools. Recalculate now"}>
       <button
         type="button"
         aria-label="Refresh volume"

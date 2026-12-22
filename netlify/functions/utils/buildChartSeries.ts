@@ -1,16 +1,13 @@
-import { ChartSeries, ChartWithMarketData, PoolHourData } from "@/types";
+import type { ChartSeries, ChartTrade, ChartWithMarketData, PoolHourData } from "@/types";
 import { isTwoStringsEqual } from "@/utils/common";
 import { Address, formatUnits } from "viem";
 
 /**
- * Turns the raw hourly pool candles the chart job collects into the exact point lists the browser
- * hands to lightweight-charts.
+ * Turns what the chart job stores of a market into the exact point lists the browser draws.
  *
- * This all used to run in `MarketChart.tsx` on every render: a dense 30-minute timeline across the
- * whole history, a binary search per series per tick, and BigInt Q64.96 math per point whenever the
- * subgraph reported a zero price. Fine for two outcomes; a contest runs forty to a hundred. Doing it
- * once per 15-minute cron instead also shrinks the payload by more than an order of magnitude — a raw
- * `PoolHourData` is ~300 bytes of JSON, a `[t, v]` pair is ~22.
+ * A point is a price and the second it began: every trade that moved the price, at its own time. The
+ * price holds until the next point, so the line is drawn as steps. It used to be the hour's closing
+ * price put at the start of the hour, which drew moves up to an hour before they happened.
  */
 
 /**
@@ -20,41 +17,22 @@ import { Address, formatUnits } from "viem";
  * and `fetchZcashMarketsOnChain` via viem (checksummed) — so a key built from the id verbatim is
  * only findable by a caller that happens to guess the same casing. The Zcash charts silently
  * returned nothing until this was pinned down. The raw `market_chart_hour_data_*` keys keep their
- * historical casing; nothing reads them by key except the backfill, which enumerates.
+ * historical casing; nothing reads them by key except the rebuild, which enumerates.
  */
 export const getMarketChartSeriesKey = (marketId: string, chainId: number) =>
   `market_chart_series_${marketId.toLowerCase()}_${chainId}_deep_pm`;
 
-const INTERVAL = 30 * 60;
+const HOUR = 3600;
 
 /**
  * The chart renders prices at `precision: 4`, so digits past the sixth decimal are carried across
- * the wire and then thrown away. Rounding here costs nothing visible and pays twice: shorter numbers
- * in the JSON, and more neighbouring points comparing equal, which lets the flat-run collapsing
- * below discard them. `lastPrice` is left alone — it is one number per series, not thousands.
+ * the wire and then thrown away.
  */
 const PRICE_DECIMALS = 6;
-const roundPrice = (price: number) =>
-  Math.round(price * 10 ** PRICE_DECIMALS) / 10 ** PRICE_DECIMALS;
+const roundPrice = (price: number) => Math.round(price * 10 ** PRICE_DECIMALS) / 10 ** PRICE_DECIMALS;
 
-function findClosestLessThanOrEqualToTimestamp(sortedTimestamps: number[], targetTimestamp: number) {
-  let left = 0;
-  let right = sortedTimestamps.length - 1;
-  let result = -1;
-
-  while (left <= right) {
-    const mid = (left + right) >> 1;
-
-    if (sortedTimestamps[mid] <= targetTimestamp) {
-      result = mid;
-      left = mid + 1;
-    } else {
-      right = mid - 1;
-    }
-  }
-
-  return result;
-}
+/** A pool that holds less than this share of the most it ever held has been emptied: what is left is dust */
+const EMPTIED_BELOW = 0.01;
 
 function calculateTokenPricesFromSqrtPrice(sqrtPrice: string) {
   const s = BigInt(sqrtPrice);
@@ -65,7 +43,7 @@ function calculateTokenPricesFromSqrtPrice(sqrtPrice: string) {
   return { token0Price, token1Price };
 }
 
-function resolveOutcomePrice(d: PoolHourData, collateral: Address): number | null {
+export function resolveOutcomePrice(d: PoolHourData, collateral: Address): number | null {
   let token0Price = d.token0Price;
   let token1Price = d.token1Price;
 
@@ -84,181 +62,91 @@ function resolveOutcomePrice(d: PoolHourData, collateral: Address): number | nul
   return price;
 }
 
-// The window during which a series was actually tradable: from the first hour
-// liquidity was present to the last hour it was still present. Falls back to
-// the series' full range if no point reports liquidity > 0.
-function getLiquidityWindow(series: ChartWithMarketData[number]) {
-  const arr = series.poolHourDatas;
-  if (!arr.length) return null;
-
-  let start: number | null = null;
-  let end: number | null = null;
-
-  arr.forEach((d) => {
-    if (Number(d.liquidity) > 0) {
-      if (start === null) start = d.periodStartUnix;
-      end = d.periodStartUnix;
-    }
-  });
-
-  if (start === null || end === null) {
-    start = arr[0].periodStartUnix;
-    end = arr[arr.length - 1].periodStartUnix;
+/**
+ * Every price an outcome had, with the second it began.
+ *
+ * An hour with trades in it is told by those trades. Only an hour without any falls back on its
+ * candle, whose closing price is known to hold at the hour's END: a pool that was opened and not yet
+ * traded, and history stored before single trades were kept.
+ */
+function pricesOverTime(outcome: ChartWithMarketData[number], through: number): [number, number][] {
+  const trades: ChartTrade[] = outcome.trades ?? [];
+  const tradedHours = new Set(trades.map(([time]) => Math.floor(time / HOUR)));
+  const prices: [number, number][] = [];
+  for (const candle of outcome.poolHourDatas) {
+    if (tradedHours.has(Math.floor(candle.periodStartUnix / HOUR))) continue;
+    const price = resolveOutcomePrice(candle, outcome.collateral);
+    if (price != null) prices.push([Math.min(candle.periodStartUnix + HOUR, through), price]);
   }
-
-  return { start: start as number, end: end as number };
+  // After the candles, and the sort is stable: at the same second a trade counts, not the hour before
+  // it, and trades of one second stay in their order on the chain
+  for (const [time, , price] of trades) prices.push([time, price]);
+  return prices.filter(([, price]) => isFinite(price) && price > 0).sort((a, b) => a[0] - b[0]);
 }
 
 /**
- * The pool's liquidity as of right now, largest across the pools behind the series.
- *
- * `buildPoolIndex` keys by token pair, so two fee tiers on the same pair merge into one line, and
- * one of them still being funded is enough to keep it live. `null` means no row carried the field —
- * a blob written before it was stored — which callers must read as "cannot tell", not as "empty".
+ * When an outcome's pools were emptied, if they were: the start of the hour in which the money left
+ * for good. Read from the candles, which say how much each hour closed with, because the amounts in
+ * the pools now never reach zero (a finished contest keeps 0.006 to 12 units of dust).
  */
-function getCurrentPoolLiquidity(series: ChartWithMarketData[number]): number | null {
-  let seen = false;
-  let max = 0;
-
-  for (const d of series.poolHourDatas) {
-    const raw = d.pool?.liquidity;
-    if (raw == null) continue;
-
-    const liquidity = Number(raw);
-    if (!isFinite(liquidity)) continue;
-
-    seen = true;
-    if (liquidity > max) max = liquidity;
+function getDrainedAt(outcome: ChartWithMarketData[number]): number | null | undefined {
+  const byPool = new Map<string, PoolHourData[]>();
+  for (const candle of outcome.poolHourDatas) {
+    const id = candle.pool.id.toLowerCase();
+    const candles = byPool.get(id);
+    if (candles) candles.push(candle);
+    else byPool.set(id, [candle]);
   }
-
-  return seen ? max : null;
-}
-
-/**
- * Where a series' line stops.
- *
- * Not the liquidity window, which is only a lower bound on it. `poolHourData.liquidity` exists only
- * for hours the pool was actually touched, so the last candle reporting liquidity cannot tell "the
- * LP pulled out" from "nobody has traded since" — and clamping there ended an untraded-but-funded
- * market's line mid-chart while its neighbours ran to the right edge. Zcash's Blindvault, idle since
- * 2026-09-04 with 459 sUSDS still in its pools, against 36 markets that traded a week later.
- *
- * `pool.liquidity` does tell them apart, because it is the pool's current state rather than the
- * hour's. Still funded means still tradable at the last price it printed, so the line carries that
- * price flat to now; only a pool that is empty *today* stops where its liquidity did.
- */
-function getSeriesEnd(series: ChartWithMarketData[number]) {
-  const window = getLiquidityWindow(series);
-  if (!window) return null;
-
-  const liquidity = getCurrentPoolLiquidity(series);
-  // `null` is an older blob with no `pool.liquidity` in it. Fall back to the window rather than run
-  // a line forward on the assumption that a pool nothing is known about is still funded.
-  if (liquidity == null || liquidity <= 0) return window.end;
-
-  // Floored, not ceiled as `buildTimeline` would: rounding up would draw the line up to half an
-  // hour into the future.
-  const now = Math.floor(Date.now() / 1000 / INTERVAL) * INTERVAL;
-  return Math.max(window.end, now);
-}
-
-/**
- * The resampling grid for ONE series: from its first candle to where its line ends.
- *
- * Deliberately per-series rather than per-chart. In the browser this grid used to span every series
- * drawn together, which quietly made a series' extent depend on its neighbours — and the charts that
- * merge one series per market (Zcash, Originality) drew a much earlier start than the charts that
- * show a single market's outcomes. Precomputing per market cannot reproduce that, and should not
- * try: a series' own candles are the only thing that should decide where its line begins.
- */
-function buildTimeline(series: ChartWithMarketData[number]) {
-  const arr = series.poolHourDatas;
-  const seriesEnd = getSeriesEnd(series);
-  if (!arr.length || seriesEnd === null) return [];
-
-  const start = Math.floor(arr[0].periodStartUnix / INTERVAL) * INTERVAL;
-  const end = Math.ceil(seriesEnd / INTERVAL) * INTERVAL;
-
-  const timeline: number[] = [];
-  for (let t = start; t <= end; t += INTERVAL) {
-    timeline.push(t);
+  let drainedAt: number | undefined;
+  for (const candles of byPool.values()) {
+    const most = Math.max(...candles.map((c) => Number(c.liquidity) || 0));
+    if (most <= 0) continue;
+    let last = candles.length - 1;
+    while (last > 0 && !(Number(candles[last].liquidity) > most * EMPTIED_BELOW)) last--;
+    if (last === candles.length - 1) return null; // one funded pool keeps the line alive
+    drainedAt = Math.max(drainedAt ?? 0, candles[last + 1].periodStartUnix);
   }
-
-  return timeline;
+  return drainedAt;
 }
 
-/**
- * The most recent resolvable price for a series, walking back from where its
- * line ends. Drives both the legend readout and its sort order.
- *
- * The same bound as the line deliberately: a live pool's last swap can sit in
- * the hour after its last candle starts, and reading the two against different
- * ends would print a legend figure the right edge of the line disagrees with.
- */
-function getLastPrice(series: ChartWithMarketData[number]): number | null {
-  const end = getSeriesEnd(series) ?? Infinity;
+/** @param through Unix seconds the stored history was read up to: no price is placed after it */
+/** True for a row whose points are trades, to be drawn as steps, and not hourly prices to be joined */
+export const areTradePoints = (row: { stepsAt?: unknown; timestamp?: unknown }) =>
+  row.stepsAt != null && row.stepsAt === row.timestamp;
 
-  for (let i = series.poolHourDatas.length - 1; i >= 0; i--) {
-    const point = series.poolHourDatas[i];
-    if (point.periodStartUnix > end) continue;
-    const price = resolveOutcomePrice(point, series.collateral);
-    if (price != null) return price;
-  }
-  return null;
-}
-
-export function buildChartSeries(chartWithMarketData: ChartWithMarketData): ChartSeries[] {
-  return chartWithMarketData.map((outcomeData) => {
-    const timeline = buildTimeline(outcomeData);
-    const seriesEnd = getSeriesEnd(outcomeData) ?? Infinity;
-
-    const timestamps = outcomeData.poolHourDatas.map((d) => d.periodStartUnix);
+export function buildChartSeries(chart: ChartWithMarketData, through = Math.floor(Date.now() / 1000)): ChartSeries[] {
+  return chart.map((outcome) => {
     const points: [number, number][] = [];
-
-    let lastPrice: number | null = null;
-    // A flat stretch only needs its two endpoints — the renderer draws a
-    // straight line between them. Carrying a point per 30-minute tick for
-    // every one of a hundred series is what made panning crawl.
-    let pendingFlat: [number, number] | null = null;
-
-    timeline.forEach((t) => {
-      if (t > seriesEnd) return; // stop past this series' end
-
-      const idx = findClosestLessThanOrEqualToTimestamp(timestamps, t);
-
-      if (idx !== -1) {
-        const price = resolveOutcomePrice(outcomeData.poolHourDatas[idx], outcomeData.collateral);
-
-        if (price != null) {
-          lastPrice = roundPrice(price); //update latest known price
-        }
-      }
-
-      if (lastPrice == null) return;
-
-      const previous = points[points.length - 1];
-      if (previous && previous[1] === lastPrice) {
-        // Same value as the point before: hold it back, and only commit it
-        // when the run ends so the flat segment keeps its true length.
-        pendingFlat = [t, lastPrice];
-        return;
-      }
-
-      if (pendingFlat) {
-        points.push(pendingFlat);
-        pendingFlat = null;
-      }
-      points.push([t, lastPrice]);
-    });
-
-    if (pendingFlat) points.push(pendingFlat);
-
+    for (const [time, exact] of pricesOverTime(outcome, through)) {
+      const price = roundPrice(exact);
+      // Of several trades in one second the last is the price it left
+      if (points[points.length - 1]?.[0] === time) points.pop();
+      if (points[points.length - 1]?.[1] !== price) points.push([time, price]);
+    }
+    const drainedAt = getDrainedAt(outcome);
     return {
-      marketId: outcomeData.marketId,
-      outcomeName: outcomeData.outcomeName,
-      outcomeId: outcomeData.outcomeId,
+      marketId: outcome.marketId,
+      outcomeName: outcome.outcomeName,
+      outcomeId: outcome.outcomeId,
       points,
-      lastPrice: getLastPrice(outcomeData),
+      lastPrice: points.length ? points[points.length - 1][1] : null,
+      ...(drainedAt === undefined ? {} : { drainedAt }),
     };
   });
+}
+
+/**
+ * The same series for a page that joins its points with straight lines: one opened before the charts
+ * were drawn as steps, still asking every 15 minutes. Each price is given again just before the next.
+ */
+export function forSlopedLines(series: ChartSeries): ChartSeries {
+  const points: [number, number][] = [];
+  for (const point of series.points) {
+    const previous = points[points.length - 1];
+    if (previous && previous[0] < point[0] - 1) points.push([point[0] - 1, previous[1]]);
+    points.push(point);
+  }
+  const last = points[points.length - 1];
+  if (last && series.drainedAt != null && series.drainedAt > last[0]) points.push([series.drainedAt, last[1]]);
+  return { ...series, points };
 }

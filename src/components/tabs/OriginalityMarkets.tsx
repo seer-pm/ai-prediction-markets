@@ -100,16 +100,16 @@ export const OriginalityMarkets = ({ round = ORIGINALITY_ROUND_2 }: { round?: Or
     data: charts,
     isLoading: isLoadingCharts,
     error: chartsError,
-  } = useMarketCharts(round.incorrect ? undefined : chartMarketIds);
+  } = useMarketCharts(round.incorrect ? undefined : chartMarketIds, finished);
   const chartData = useMemo(() => {
     if (!charts) return undefined;
     return Object.entries(marketIdToRepo).flatMap(([marketId, repo]) => {
       // Outcome 0 is DOWN, 1 is UP: the line is UP (original), its pair DOWN (dependencies)
-      const all = liveSeries(charts[marketId.toLowerCase()]);
+      const all = liveSeries(charts[marketId.toLowerCase()], finished);
       const up = all?.[1];
       return up ? [{ ...up, outcomeName: repo, pair: all?.[0] }] : [];
     });
-  }, [charts, marketIdToRepo]);
+  }, [charts, marketIdToRepo, finished]);
 
   // The ranking's line per repository: what the old table showed of yours (contest page only)
   const mine = useMemo(

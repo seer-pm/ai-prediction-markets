@@ -1,6 +1,8 @@
 import { ChartSeries } from "@/types";
+import { fetchAppResponse } from "@/utils/appFetch";
 import { fetchAppJson } from "@/utils/common";
 import { CHAIN_ID } from "@/utils/constants";
+import { LIVE_PRICE_MAX_AGE_MS, refreshIfOld } from "@/utils/freshData";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 
@@ -69,41 +71,51 @@ export function chartLiquidity(chart: MarketChart | undefined) {
   return parseFigure(chart?.totalLiquidityMarket, chart?.totalLiquidityTokens);
 }
 
-/** The 30-minute grid `buildChartSeries` resamples onto. */
-const SERIES_INTERVAL = 30 * 60;
+/** The chart's time step (`utils/chartGrid`): "now" is given on it, so an unchanged chart stays equal */
+const NOW_STEP = 5 * 60;
+
+/** A line held at its last price up to `end`: a price stands until somebody trades against it */
+const heldTo = (series: ChartSeries, end: number): ChartSeries => {
+  const last = series.points[series.points.length - 1];
+  if (!last || last[0] >= end) return series;
+  return { ...series, points: [...series.points, [end, last[1]]] };
+};
 
 /**
- * A market's series, with a line whose pools are still funded carried forward to the present.
+ * A market's lines, each up to where it ends.
  *
- * The stored points stop where the background job last saw a candle. `buildChartSeries` does extend a
- * funded market's line to "now" — but it resolves that `now` at *write* time, and the job only
- * rebuilds `series` for a market that produced fresh candles; one that produced none takes the
- * volume-only path, which advances the cursor and leaves the points untouched. So a market nothing
- * has traded in a day keeps a line that ends a day ago while its neighbours run to the right edge,
- * and a chart of forty markets ends in forty different places for no reason the reader can see.
+ * While the contest runs, that is now: the stored points stop at the last trade, and a price nobody
+ * traded against still stands. `totalLiquidityMarket` says whether the pools hold anything, because it
+ * is rewritten on every run of the job; an empty field means "not recorded" and draws nothing further.
  *
- * `totalLiquidityMarket` is the right thing to key that on: it *is* rewritten on every run, the
- * volume-only path included, so it says whether the pools hold collateral now rather than when the
- * points were last built. An empty field means "not recorded" rather than "empty" (see
- * `chartLiquidity`), and is left alone for the same reason the job leaves it alone — a pool nothing
- * is known about must not have a line run forward on its behalf.
+ * Once the contest has finished it is when the pools were emptied. They never read zero afterwards (a
+ * finished contest keeps 0.006 to 12 units of dust), which used to carry its lines on to today and
+ * leave its own days a sliver of the chart. Trades against that dust are left out too.
  */
-export function liveSeries(chart: MarketChart | undefined): ChartSeries[] | undefined {
+export function liveSeries(chart: MarketChart | undefined, finished = false): ChartSeries[] | undefined {
   if (!chart?.series) return undefined;
+  // Floored: rounding up would draw into the future
+  const now = Math.floor(Date.now() / 1000 / NOW_STEP) * NOW_STEP;
+
+  if (finished) {
+    // Pools that still hold money (null): their price stands, up to where the other lines end
+    const lastDrained = Math.max(...chart.series.map((series) => series.drainedAt ?? 0));
+    return chart.series.map((series) => {
+      const { drainedAt } = series;
+      if (drainedAt === null) return heldTo(series, lastDrained || now);
+      // Stored before the moment was: those points already stop there
+      if (drainedAt === undefined) return series;
+      const points = series.points.filter(([time]) => time <= drainedAt);
+      const lastPrice = points.length ? points[points.length - 1][1] : null;
+      return heldTo({ ...series, points, lastPrice }, drainedAt);
+    });
+  }
 
   const liquidity = chartLiquidity(chart);
-  if (!liquidity || liquidity.collateral <= 0) return chart.series;
-
-  // Floored, matching the grid the points sit on: rounding up would draw half an hour into the future.
-  const now = Math.floor(Date.now() / 1000 / SERIES_INTERVAL) * SERIES_INTERVAL;
-
-  return chart.series.map((series) => {
-    const last = series.points[series.points.length - 1];
-    // A series with no points has no price to hold, and one already at the edge needs no help.
-    if (!last || last[0] >= now) return series;
-    // The price held until something traded against it, which is exactly what a flat run means here.
-    return { ...series, points: [...series.points, [now, last[1]] as [number, number]] };
-  });
+  if (!liquidity || liquidity.collateral <= 0) {
+    return chart.series.map((series) => (series.drainedAt == null ? series : heldTo(series, series.drainedAt)));
+  }
+  return chart.series.map((series) => heldTo(series, now));
 }
 
 type MarketChartsResponse = Record<string, MarketChart>;
@@ -162,30 +174,46 @@ const CHUNK_SIZE = 40;
 export const getMarketChartKey = (marketId: string) =>
   ["marketChart", CHAIN_ID, marketId.toLowerCase()] as const;
 
-async function fetchMarketCharts(marketIds: string[]): Promise<MarketChartsResponse> {
+/**
+ * `v: 2`: the points as trades at their own times (see `get-market-charts`).
+ *
+ * The CDN hands out a copy while it fetches a newer one behind it, so a page opened after a quiet spell
+ * gets one up to 12 minutes old. Like the prices, a chart that came back old is asked for again a few
+ * seconds later; a finished contest's is not, because it no longer changes.
+ */
+async function fetchMarketCharts(
+  marketIds: string[],
+  queryKey: readonly unknown[],
+  finished: boolean,
+): Promise<MarketChartsResponse> {
   const chunks: string[][] = [];
   for (let i = 0; i < marketIds.length; i += CHUNK_SIZE) {
     chunks.push(marketIds.slice(i, i + CHUNK_SIZE));
   }
 
+  let age = 0;
   const results = await Promise.all(
-    chunks.map((chunk) =>
-      fetchAppJson<MarketChartsResponse>("get-market-charts", { ids: chunk.join(",") }),
-    ),
+    chunks.map(async (chunk) => {
+      const response = await fetchAppResponse("get-market-charts", { ids: chunk.join(","), v: "2" });
+      age = Math.max(age, Number(response.headers.get("age")) || 0);
+      return (await response.json()) as MarketChartsResponse;
+    }),
   );
+  if (!finished) refreshIfOld(queryKey, Date.now() - age * 1000, LIVE_PRICE_MAX_AGE_MS);
 
   return Object.assign({}, ...results);
 }
 
 /** One market's chart: the L1 and Octant tabs, and whichever repository L2 has selected. */
-export function useMarketChart(marketId: string | undefined) {
+export function useMarketChart(marketId: string | undefined, finished = false) {
+  const queryKey = getMarketChartKey(marketId ?? "");
   return useQuery({
     ...CHART_QUERY_OPTIONS,
     enabled: !!marketId,
-    queryKey: getMarketChartKey(marketId ?? ""),
+    queryKey,
     queryFn: async () => {
       const id = marketId!.toLowerCase();
-      return (await fetchMarketCharts([id]))[id] ?? EMPTY_CHART;
+      return (await fetchMarketCharts([id], queryKey, finished))[id] ?? EMPTY_CHART;
     },
   });
 }
@@ -197,7 +225,7 @@ export function useMarketChart(marketId: string | undefined) {
  * Zcash and Originality both draw one series per market on a single chart, so they need every market
  * at once; issuing a request each would trade one big response for 37 small ones.
  */
-export function useMarketCharts(marketIds: string[] | undefined) {
+export function useMarketCharts(marketIds: string[] | undefined, finished = false) {
   const queryClient = useQueryClient();
 
   // Sorted so the key is stable however the caller happened to order its markets.
@@ -206,12 +234,13 @@ export function useMarketCharts(marketIds: string[] | undefined) {
     [marketIds],
   );
 
+  const queryKey = ["marketCharts", CHAIN_ID, ids.join(",")];
   return useQuery({
     ...CHART_QUERY_OPTIONS,
     enabled: ids.length > 0,
-    queryKey: ["marketCharts", CHAIN_ID, ids.join(",")],
+    queryKey,
     queryFn: async () => {
-      const charts = await fetchMarketCharts(ids);
+      const charts = await fetchMarketCharts(ids, queryKey, finished);
 
       for (const id of ids) {
         queryClient.setQueryData(getMarketChartKey(id), charts[id] ?? EMPTY_CHART);

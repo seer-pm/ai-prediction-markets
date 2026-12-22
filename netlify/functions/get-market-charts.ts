@@ -2,7 +2,7 @@ import { ChartSeries } from "@/types";
 import { CHAIN_ID } from "@/utils/constants";
 import { createClient } from "@supabase/supabase-js";
 import { isAddress } from "viem";
-import { getMarketChartSeriesKey } from "./utils/buildChartSeries";
+import { areTradePoints, forSlopedLines, getMarketChartSeriesKey } from "./utils/buildChartSeries";
 import { CHART_CACHE_HEADERS } from "./utils/cacheHeaders";
 import { getChartStart, trimSeriesToStart } from "./utils/chartStart";
 import { getCorsHeaders, handleCorsPreflight } from "./utils/cors";
@@ -17,6 +17,10 @@ import { getCorsHeaders, handleCorsPreflight } from "./utils/cors";
  *
  * Batching matters: Zcash and Originality merge one series per market into a single chart, so they
  * would otherwise issue 37 requests to draw 37 lines.
+ *
+ * `v=2` asks for the points as they are stored, to be drawn as steps. Without it the caller is a page
+ * opened before that, which joins them with straight lines, and gets each price given again just before
+ * the next (`forSlopedLines`). The parameter also keeps the CDN's copies of the two apart.
  */
 
 const supabase = createClient(process.env.SUPABASE_PROJECT_URL!, process.env.SUPABASE_API_KEY!);
@@ -25,6 +29,9 @@ const MAX_IDS = 64;
 
 type ChartRow = {
   series: ChartSeries[];
+  /** See `areTradePoints`. */
+  stepsAt?: number;
+  timestamp?: number;
   marketId: string;
   /** Cash volume, as `<amount> <collateral name>`. */
   totalVolumeMarket: string;
@@ -48,7 +55,9 @@ export default async (req: Request) => {
     });
 
   try {
-    const ids = (new URL(req.url).searchParams.get("ids") ?? "")
+    const params = new URL(req.url).searchParams;
+    const drawsSteps = params.get("v") === "2";
+    const ids = (params.get("ids") ?? "")
       .split(",")
       .map((id) => id.trim())
       .filter(Boolean);
@@ -96,7 +105,10 @@ export default async (req: Request) => {
       // than in the blob — see `./utils/chartStart`.
       const chartStart = getChartStart(value.marketId);
       acc[value.marketId.toLowerCase()] = {
-        series: (value.series ?? []).map((series) => trimSeriesToStart(series, chartStart)),
+        series: (value.series ?? []).map((stored) => {
+          const series = trimSeriesToStart(stored, chartStart);
+          return areTradePoints(value) && !drawsSteps ? forSlopedLines(series) : series;
+        }),
         totalVolumeMarket: value.totalVolumeMarket ?? "",
         totalVolumeTokens: value.totalVolumeTokens ?? "",
         // Empty, not zero, on a blob the cron has not rewritten since liquidity was stored — the
