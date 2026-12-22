@@ -123,8 +123,8 @@ export async function planNestedTrade(at: Situation, given: Given): Promise<Plan
     failed.forEach(({ row, error }) => (error instanceof OutOfBoundsError ? unfair : unpriced).add(row.marketId));
   sort(presale.failed);
   const planned = new Map<string, PlannedMarket>();
-  // No more than its pools can take: the maths weighs one way of trading against the other by the whole
-  // amount, and with far too much of it a good trade looks worse than none
+  // No more than its pools can take. The maths copes with more by itself now; this keeps the script's plans
+  // from depending on it
   let todo = settled.map((row) => ({ ...row, amount: spendCapacity(row) > 0 ? exactAmount(spendCapacity(row), mint(row.amount) + reach(row)) : "0" }));
   // If a sale pays only its minimum, a repository needs a little more than planned. That must be there
   // as well, so its amount is brought down until it is.
