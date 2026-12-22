@@ -67,6 +67,9 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
   Never pick a pool by how much is in it, and never work from a list the index may have cut off (it gives 100 items
   unless asked, 1,000 at most). A run passes the person's number to every quote (`ownPrice`), so that no trade goes past
   it, and never trades a market without one. `contestRuns.test.ts` plays whole runs; add a new contest type there too.
+- The index can leave pools out of a list without an error, and give them again minutes later. Before treating a read of
+  a market's history as complete, compare its event count with the stored `poolTxCount`; if it is lower, keep what is stored
+  and read again later. `npm run rebuild:charts` stops before writing in that case: run it again.
 - The Run page (`/run`, titled "Trade with your AI agent."), its "Use your AI agent" side, the header's coloured button
   and every "Trade with your AI agent" button go by `agent/contests.ts` (through
   `src/utils/agentContests.ts`): a contest added there needs no second edit in the site. Every sentence in
