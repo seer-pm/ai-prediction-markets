@@ -39,6 +39,8 @@ export interface Entry {
   maxPriorityFeePerGas: string;
   /** The trade wallet just before: if this is unchanged after the number was used, it did nothing. */
   before: { money: string; holdings: Record<string, string>; exists: boolean };
+  /** For tokens turned back together: how many of each, and what the plan had counted on. */
+  joined?: { took: string; atLeast: string; about: string }[];
   /** The collateral it moves: between the two wallets, or at most from the trade wallet into markets. */
   amount?: string;
   /** Collateral that went into the contest; negative when it came out. */
@@ -104,14 +106,16 @@ function writeAll(file: number, text: string) {
  * Whole or not at all: a full disk or a crash leaves the old record as it was. `mine` stops it when
  * another run has taken over in the meantime, whose newer record this one would overwrite.
  */
-export function saveBook(book: Book, mine: () => void) {
-  const path = bookPath(book.chainId, book.owner);
+export const saveBook = (book: Book, mine: () => void) =>
+  replaceFile(bookPath(book.chainId, book.owner), JSON.stringify(book, null, 1), "The record of this run", mine);
+
+export function replaceFile(path: string, text: string, what: string, mine = () => {}) {
   const draft = `${path}.${process.pid}.tmp`;
   try {
     mkdirSync(stateDir(), { recursive: true });
     const file = openSync(draft, "w", 0o600);
     try {
-      writeAll(file, JSON.stringify(book, null, 1));
+      writeAll(file, text);
       fsyncSync(file);
     } finally {
       closeSync(file);
@@ -134,7 +138,7 @@ export function saveBook(book: Book, mine: () => void) {
       // it was never made
     }
     if (error instanceof Stop) throw error;
-    throw new Stop(`The record of this run could not be saved (${(error as NodeJS.ErrnoException).code ?? "error"}): ${path}`);
+    throw new Stop(`${what} could not be saved (${(error as NodeJS.ErrnoException).code ?? "error"}): ${path}`);
   }
 }
 

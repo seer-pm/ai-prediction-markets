@@ -5,6 +5,8 @@ import { RunAgentView } from "./RunAgentView";
 
 const ZCASH = { id: "zcash-q4", label: "Zcash · Grants Round 2" };
 const ROUND3 = { id: "round3", label: "Round 3 · Originality" };
+// One the script does not know
+const NEW = { id: "new", label: "New contest" };
 
 const clipboard = (writeText: ((text: string) => Promise<void>) | undefined) =>
   Object.defineProperty(navigator, "clipboard", { configurable: true, value: writeText && { writeText } });
@@ -83,18 +85,28 @@ it("uses no technical word outside the message, in any of its states", () => {
   cleanup();
   expect(own(show(ROUND3))).not.toMatch(TECHNICAL);
   cleanup();
+  expect(own(show(NEW))).not.toMatch(TECHNICAL);
+  cleanup();
   vi.setSystemTime(new Date("2026-12-29T20:00:00Z"));
   expect(own(show())).not.toMatch(TECHNICAL);
 });
 
-it("says plainly that Round 3 is not possible yet, with both ways on", () => {
-  const { text, onPickContest, onUpload, container } = show(ROUND3);
-  expect(text()).toMatch(/can't take part in Round 3 · Originality yet\. For now it works only in yes\/no contests, such as Zcash · Grants Round 2\./);
+it("Round 3: asks for its own kind of number, and names no closing day", () => {
+  const { text, container } = show(ROUND3);
+  expect(text()).toMatch(/Closes when the first result comes in\./);
+  expect(text()).toMatch(/Which projects, how original each one's work is, and how much to spend at most/);
+  fireEvent.click(screen.getByRole("button", { name: "See the whole message" }));
+  expect(container.querySelector(".rn-copy-text")!.textContent).toBe(agentMessage(agentContest("round3")!, ROUND3.label));
+});
+
+it("says plainly that a contest is not possible yet, with both ways on", () => {
+  const { text, onPickContest, onUpload, container } = show(NEW);
+  expect(text()).toMatch(/can't take part in New contest yet\. For now it works in Round 3 · Originality and Zcash · Grants Round 2\. You can still/);
   expect(container.querySelector(".rn-copy")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Upload a file" }));
   expect(onUpload).toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: /Use your AI agent in Zcash/ }));
-  expect(onPickContest).toHaveBeenCalledWith("zcash-q4");
+  fireEvent.click(screen.getByRole("button", { name: /Use your AI agent in Round 3/ }));
+  expect(onPickContest).toHaveBeenCalledWith("round3");
 });
 
 it("gives no instructions to join once the contest has closed", () => {
@@ -103,5 +115,5 @@ it("gives no instructions to join once the contest has closed", () => {
   expect(container.querySelector(".rn-copy")).toBeNull();
   expect(text()).toMatch(/Zcash · Grants Round 2 closed on 29 Dec 2026, 20:00 UTC/);
   cleanup();
-  expect(show(ROUND3).text()).toMatch(/only in yes\/no contests\. You can still/);
+  expect(show(ROUND3).container.querySelector(".rn-copy")).not.toBeNull();
 });

@@ -1,8 +1,9 @@
 import type { ZcashRow } from "@/types";
 import { canonicalLegs, isSubmissionContest, submissionSignatureMessage } from "@/utils/predictionSubmission";
+import { ORIGINALITY_UP_INDEX } from "@/utils/originalitySubmission";
 import { YES_INDEX } from "@/utils/zcashMarkets";
-import { getZcashRoundMarketByTitle } from "@/utils/zcashRounds";
 import type { PrivateKeyAccount } from "viem";
+import { BALLOTS } from "./ballot";
 import type { AgentContest } from "./contests";
 import { clean, Stop } from "./text";
 
@@ -19,8 +20,8 @@ export function siteUrl() {
 export const legsOf = (contest: AgentContest, rows: ZcashRow[]) =>
   canonicalLegs(
     rows.map((row) => ({
-      marketId: getZcashRoundMarketByTitle(contest.round, row.project)!.address,
-      outcomeIndex: YES_INDEX,
+      marketId: BALLOTS[contest.round].find(row.project)!.address,
+      outcomeIndex: contest.shape === "nested-up-down" ? ORIGINALITY_UP_INDEX : YES_INDEX,
       prediction: row.probability,
     })),
   );

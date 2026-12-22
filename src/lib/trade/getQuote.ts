@@ -5,7 +5,6 @@ import {
   L2QuoteProps,
   L2TableData,
   OriginalityQuoteProps,
-  OriginalityQuoteResult,
   OriginalityTableData,
   QuoteProps,
   QuoteTradeFn,
@@ -26,10 +25,9 @@ import {
 import { l2MarketOutcomes, l2OutcomeTokens } from "@/utils/l2MarketOutcomes";
 import pLimit from "p-limit";
 import { Address, encodeFunctionData, formatUnits, parseUnits, zeroAddress } from "viem";
-import { exactAmount } from "./exactAmount";
 import { getUniswapQuoteFast } from "./getQuoteFast";
-import { OutOfBoundsError } from "./ownNumber";
-import { settleWithRetry, type QuoteFailure } from "./settleWithRetry";
+import * as planner from "./planOriginalityQuotes";
+import type { OutcomeQuoter } from "./planOriginalityQuotes";
 
 export const getUniswapQuote: QuoteTradeFn = getUniswapQuoteFast;
 
@@ -636,367 +634,23 @@ export const getL2SellQuotes = async ({
   return marketsExecution;
 };
 
-type TradeSide = "UP" | "DOWN";
-type TradeAction = "buy" | "sell";
-const getBoundedOriginalityQuote = async ({
+/** The planning lives in `planOriginalityQuotes.ts`, shared with the command-line script. */
+const quoterFor =
+  (account: Address): OutcomeQuoter =>
+  (...args) =>
+    getUniswapQuote(CHAIN_ID, account, ...args);
+
+export const getSellFromBalanceQuotes = ({ account, tableData }: { account: Address; tableData: OriginalityTableData[] }) =>
+  planner.getSellFromBalanceQuotes({ quote: quoterFor(account), tableData });
+
+export const getSellAllQuotes = ({ account, tableData }: { account: Address; tableData: OriginalityTableData[] }) =>
+  planner.getSellAllQuotes({ quote: quoterFor(account), tableData });
+
+export const getOriginalityQuotes = ({
   account,
-  row,
-  amount,
-  side,
-  action,
-}: {
-  account: Address;
-  row: OriginalityTableData;
-  amount: string;
-  side: TradeSide;
-  action: TradeAction;
-}) => {
-  const chainId = CHAIN_ID;
-
-  const tokenIndex = side === "UP" ? 1 : 0;
-  const token = row.wrappedTokens[tokenIndex];
-
-  const volumeUntilPrice = side === "UP" ? row.volumeUntilUpPrice : row.volumeUntilDownPrice;
-
-  if (!volumeUntilPrice) return null;
-
-  const availableVolume = parseUnits(amount, DECIMALS);
-
-  const cappedVolume =
-    parseUnits(volumeUntilPrice.toString(), DECIMALS) > availableVolume
-      ? formatUnits(availableVolume, DECIMALS)
-      : volumeUntilPrice.toString();
-
-  if (Number(cappedVolume) < VOLUME_MIN) return null;
-
-  const number = row.predictedOriginality;
-  if (number === null) return null;
-
-  return getUniswapQuote(
-    chainId,
-    account,
-    cappedVolume,
-    {
-      address: token,
-      symbol: side,
-      decimals: DECIMALS,
-    },
-    {
-      address: row.collateralToken,
-      symbol: row.repo,
-      decimals: DECIMALS,
-    },
-    action,
-    side === "UP" ? number : 1 - number,
-  );
-};
-
-const simpleBuyOriginalityQuotes = async ({
-  account,
-  amount,
-  row,
-}: {
-  account: Address;
-  amount: string;
-  row: OriginalityTableData;
-}) => {
-  if (!row.upDifference || !row.downDifference) return [];
-
-  const side = row.upDifference > 0 ? "UP" : "DOWN";
-
-  const quote = await getBoundedOriginalityQuote({
-    account,
-    row,
-    amount,
-    side,
-    action: "buy",
-  });
-
-  return quote ? [quote] : [];
-};
-
-const complexBuyOriginalityQuotes = async ({
-  account,
-  amount,
-  row,
-}: {
-  account: Address;
-  amount: string;
-  row: OriginalityTableData;
-}) => {
-  if (!row.upDifference || !row.downDifference) return [];
-
-  const sellSide = row.upDifference < 0 ? "UP" : "DOWN";
-
-  // 1. sell overvalued side
-  const sellQuote = await getBoundedOriginalityQuote({
-    account,
-    row,
-    amount,
-    side: sellSide,
-    action: "sell",
-  });
-
-  if (!sellQuote) return [];
-
-  // 2. use proceeds to buy undervalued
-  const buyAmount = formatUnits(sellQuote.value, DECIMALS);
-
-  const buySide = sellSide === "UP" ? "DOWN" : "UP";
-
-  const buyQuote = await getBoundedOriginalityQuote({
-    account,
-    row,
-    amount: buyAmount,
-    side: buySide,
-    action: "buy",
-  });
-
-  return buyQuote ? [sellQuote, buyQuote] : [sellQuote];
-};
-
-const dualBuyOriginalityQuotes = async ({
-  account,
-  amount,
-  row,
-}: {
-  account: Address;
-  amount: string;
-  row: OriginalityTableData;
-}) => {
-  const half = formatUnits(parseUnits(amount, DECIMALS) / 2n, DECIMALS);
-
-  const [up, down] = await Promise.all([
-    getBoundedOriginalityQuote({ account, row, amount: half, side: "UP", action: "buy" }),
-    getBoundedOriginalityQuote({ account, row, amount: half, side: "DOWN", action: "buy" }),
-  ]);
-
-  return [up, down].filter(Boolean) as UniswapQuoteTradeResult[];
-};
-
-const dualSellOriginalityQuotes = async ({
-  account,
-  amount,
-  row,
-}: {
-  account: Address;
-  amount: string;
-  row: OriginalityTableData;
-}) => {
-  const [up, down] = await Promise.all([
-    getBoundedOriginalityQuote({ account, row, amount, side: "UP", action: "sell" }),
-    getBoundedOriginalityQuote({ account, row, amount, side: "DOWN", action: "sell" }),
-  ]);
-
-  return [up, down].filter(Boolean) as UniswapQuoteTradeResult[];
-};
-
-// UP+DOWN>1 arbitrage: mint complete sets and sell both sides until each pool reaches its
-// proportional share of 1. Only sets minted here are sold, never what is already held: a holding is
-// sold down to the person's number and no further (`getSellFromBalanceQuotes`). Null when the sets
-// would not bring back what they cost. A sell that fails to quote fails the row (retried, then
-// named) rather than selling one side alone.
-const arbSellOriginalityQuotes = async ({
-  account,
-  row,
-}: {
-  account: Address;
-  row: OriginalityTableData;
-}): Promise<OriginalityQuoteResult | null> => {
-  const size = Math.min(row.volumeUntilUpEqual, row.volumeUntilDownEqual, Number(row.amount ?? "0"));
-  if (size < VOLUME_MIN) return null;
-  const mint = exactAmount(size, parseUnits(row.amount ?? "0", DECIMALS));
-
-  const sellSide = (symbol: TradeSide) =>
-    getUniswapQuote(
-      CHAIN_ID,
-      account,
-      mint,
-      { address: row.wrappedTokens[symbol === "UP" ? 1 : 0], symbol, decimals: DECIMALS },
-      { address: row.collateralToken, symbol: row.repo, decimals: DECIMALS },
-      "sell",
-    );
-  const quotes = await Promise.all([sellSide("UP"), sellSide("DOWN")]);
-  if (quotes[0].value + quotes[1].value < parseUnits(mint, DECIMALS)) return null;
-
-  return { quoteType: "arb-sell", quotes, row, mintAmount: mint };
-};
-
-const compareOriginalityQuotes = async ({
-  account,
-  row,
-}: {
-  account: Address;
-  row: OriginalityTableData;
-}): Promise<OriginalityQuoteResult | undefined> => {
-  // A market without a number in the person's file is never touched.
-  if (!row.amount || !row.hasPrediction) return;
-  if (row.heldBack) throw new OutOfBoundsError();
-  const amount = row.amount;
-  // UP+DOWN>1 arbitrage takes priority, and does not depend on the number.
-  const arbQuote = await arbSellOriginalityQuotes({ account, row });
-  if (arbQuote) return arbQuote;
-  if (!row.upDifference || !row.downDifference) return;
-  // check if both are overvalued or undervalued
-  const isUpUndervalued = row.upDifference > 0;
-  const isDownUndervalued = row.downDifference > 0;
-  const isUpOvervalued = row.upDifference < 0;
-  const isDownOvervalued = row.downDifference < 0;
-  if (isUpUndervalued && isDownUndervalued) {
-    const quotes = await dualBuyOriginalityQuotes({ account, amount, row });
-    return {
-      quoteType: "dual-buy",
-      quotes,
-      row,
-    };
-  }
-  if (isUpOvervalued && isDownOvervalued) {
-    const quotes = await dualSellOriginalityQuotes({ account, amount, row });
-    return {
-      quoteType: "dual-sell",
-      quotes,
-      row,
-    };
-  }
-  const [complexQuoteResults, simpleQuoteResults] = await Promise.all([
-    complexBuyOriginalityQuotes({ account, amount, row }),
-    simpleBuyOriginalityQuotes({ account, amount, row }),
-  ]);
-  const complexBuyQuote = complexQuoteResults[1];
-  const simpleBuyQuote = simpleQuoteResults[0];
-  if (!simpleBuyQuote && !complexBuyQuote) return;
-  const isUseSimple =
-    simpleBuyQuote &&
-    simpleBuyQuote.value > (complexBuyQuote?.value ?? 0n) + parseUnits(amount, DECIMALS);
-  return isUseSimple
-    ? {
-        quoteType: "simple",
-        quotes: simpleQuoteResults,
-        row,
-      }
-    : {
-        quoteType: "complex",
-        quotes: complexQuoteResults,
-        row,
-      };
-};
-
-const getSellFromBalanceForSide = async ({
-  account,
-  row,
-  side,
-}: {
-  account: Address;
-  row: OriginalityTableData;
-  side: "UP" | "DOWN";
-}) => {
-  const isOvervalued =
-    side === "UP"
-      ? row.upDifference && row.upDifference < 0
-      : row.downDifference && row.downDifference < 0;
-
-  if (!isOvervalued) return null;
-
-  const balance = side === "UP" ? (row.upBalance ?? 0n) : (row.downBalance ?? 0n);
-
-  if (!balance || balance === 0n) return null;
-
-  const amount = formatUnits(balance, DECIMALS);
-
-  return getBoundedOriginalityQuote({
-    account,
-    row,
-    amount,
-    side,
-    action: "sell",
-  });
-};
-
-export const getSellFromBalanceQuotes = async ({
-  account,
-  tableData,
-}: {
-  account: Address;
-  tableData: OriginalityTableData[];
-}) => {
-  const legs: { row: OriginalityTableData; side: "UP" | "DOWN" }[] = [];
-
-  for (const row of tableData) {
-    if (!row.upDifference || !row.downDifference) continue;
-    legs.push({ row, side: "UP" }, { row, side: "DOWN" });
-  }
-
-  const { done, failed } = await settleWithRetry(legs, ({ row, side }) =>
-    getSellFromBalanceForSide({ account, row, side }),
-  );
-
-  return {
-    quotes: done
-      .map(({ value }) => value)
-      .filter((quote): quote is UniswapQuoteTradeResult => !!quote),
-    failed: failed.map(({ item, error }): QuoteFailure<OriginalityTableData> => ({ row: item.row, error })),
-  };
-};
-
-export const getSellAllQuotes = async ({
-  account,
-  tableData,
-}: {
-  account: Address;
-  tableData: OriginalityTableData[];
-}) => {
-  const legs: { row: OriginalityTableData; side: TradeSide; balance: bigint; token: Address }[] = [];
-  for (const row of tableData) {
-    if (row.upBalance) legs.push({ row, side: "UP", balance: row.upBalance, token: row.wrappedTokens[1] });
-    if (row.downBalance) {
-      legs.push({ row, side: "DOWN", balance: row.downBalance, token: row.wrappedTokens[0] });
-    }
-  }
-
-  // A sell that fails to quote is retried, then reported: dropped, it left that position unsold
-  // under a finished ledger.
-  const { done, failed } = await settleWithRetry(legs, ({ row, side, balance, token }) =>
-    getUniswapQuote(
-      CHAIN_ID,
-      account,
-      formatUnits(balance, DECIMALS),
-      { address: token, symbol: side, decimals: DECIMALS },
-      { address: row.collateralToken, symbol: row.repo, decimals: DECIMALS },
-      "sell",
-    ),
-  );
-
-  return {
-    quotes: done.map(({ value }) => value),
-    failed: failed.map(({ item, error }): QuoteFailure<OriginalityTableData> => ({ row: item.row, error })),
-  };
-};
-
-export const getOriginalityQuotes = async ({
-  account,
-  tableData,
-  onProgress,
-}: OriginalityQuoteProps & { onProgress?: ProgressCallback }) => {
-  if (!tableData.length) {
-    throw new Error("Quote Error: Amount too small");
-  }
-  // Counts repositories priced; one that fails every attempt is counted once it is given up on.
-  let priced = 0;
-  const { done, failed } = await settleWithRetry(tableData, (row) =>
-    compareOriginalityQuotes({ account, row }).then((result) => {
-      onProgress?.(++priced);
-      return result;
-    }),
-  );
-  if (failed.length) onProgress?.(priced + failed.length);
-
-  return {
-    results: done
-      .map(({ value }) => value)
-      .filter((result): result is OriginalityQuoteResult => !!result),
-    failed: failed.map(({ item, error }): QuoteFailure<OriginalityTableData> => ({ row: item, error })),
-  };
-};
+  ...props
+}: OriginalityQuoteProps & { onProgress?: ProgressCallback }) =>
+  planner.getOriginalityQuotes({ quote: quoterFor(account), ...props });
 
 export const getSellAllL1Quotes = async ({
   account,

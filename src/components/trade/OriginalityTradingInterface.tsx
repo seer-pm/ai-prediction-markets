@@ -1,4 +1,5 @@
-import { getOriginalityMinMint, useExecuteOriginalityStrategy } from "@/hooks/useExecuteOriginalityStrategy";
+import { useExecuteOriginalityStrategy } from "@/hooks/useExecuteOriginalityStrategy";
+import { getOriginalityMinMint } from "@/lib/trade/originalityRows";
 import type { LeaderboardSubmission } from "@/hooks/useSubmitPredictions";
 import { useTokenBalance } from "@/hooks/useTokenBalance";
 import { OriginalityTableData } from "@/types";

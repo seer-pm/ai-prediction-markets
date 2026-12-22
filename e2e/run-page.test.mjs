@@ -5,7 +5,7 @@
 //   npm run build && node --test e2e/run-page.test.mjs
 //
 // SHOTS=<folder> keeps screenshots, DIST=<folder> is another build, VIEW=desktop|phone one width.
-// Zcash Grants Round 2 must be open: it is the contest the agent can join.
+// Zcash Grants Round 2 must be open: with Round 3 it is what the agent can join, and the one that closes first.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
@@ -57,7 +57,7 @@ for (const { name: viewName, ...options } of VIEWS) {
           assert.equal(await ui.page.locator('#rn-with-csv').isVisible(), way === 'csv');
           await ui.page.waitForTimeout(1000);
           await ui.shot(`${id}-${way}`);
-          if (id === 'zcash-q4' && way === 'agent') {
+          if (way === 'agent') {
             await ui.page.getByRole('button', { name: 'See the whole message' }).click();
             await ui.shot(`${id}-${way}-open`);
           }
@@ -78,8 +78,8 @@ for (const { name: viewName, ...options } of VIEWS) {
     }
   }
 
-  check('the agent opens first for Zcash, the upload for Round 3, and an old /run still works', async () => {
-    for (const [path, contest, way] of [['/run?id=zcash-q4', 'zcash-q4', 'agent'], ['/run?id=round3', 'round3', 'csv'], ['/run', 'zcash-q4', 'agent']]) {
+  check('the agent opens first for both contests, and an old /run still works', async () => {
+    for (const [path, contest, way] of [['/run?id=zcash-q4', 'zcash-q4', 'agent'], ['/run?id=round3', 'round3', 'agent'], ['/run', 'zcash-q4', 'agent']]) {
       const ui = await open(path);
       try {
         assert.deepEqual([path, await ui.page.locator('#rn-contest').inputValue(), await selected(ui)], [path, contest, way]);
@@ -166,10 +166,8 @@ for (const { name: viewName, ...options } of VIEWS) {
     } finally { await closed.context.close(); }
     const bare = await open('/run', { setUp: later });
     try {
-      assert.deepEqual([await bare.page.locator('#rn-contest').inputValue(), await selected(bare)], ['round3', 'csv']);
-      await bare.tab('Use your AI agent').click();
-      await bare.page.getByText(/only in yes\/no contests\. You can still upload/).waitFor();
-      assert.equal(await bare.page.getByRole('button', { name: /Use your AI agent in/ }).count(), 0);
+      assert.deepEqual([await bare.page.locator('#rn-contest').inputValue(), await selected(bare)], ['round3', 'agent']);
+      await bare.page.getByText('Closes when the first result comes in.').waitFor();
       await bare.shot('run-after-close');
     } finally { await bare.context.close(); }
   });
@@ -278,8 +276,8 @@ for (const { name: viewName, ...options } of VIEWS) {
     try {
       await connect(page);
       for (const [name, account, address] of phone
-        ? [['Trade with AI', 1, '/run?with=agent']]
-        : [['Trade with AI', 1, '/run?with=agent'], ['Leaderboard', 0, '/leaderboard']]) {
+        ? [['Trade with AI', 1, '/run?id=round3&with=agent']]
+        : [['Trade with AI', 1, '/run?id=round3&with=agent'], ['Leaderboard', 0, '/leaderboard']]) {
         await page.goto(`${SITE}/contests/round3`, { waitUntil: 'domcontentloaded' });
         await page.locator('#dp-run[href*="id="]').waitFor({ timeout: 60_000 });
         await page.waitForTimeout(1500);
@@ -327,7 +325,7 @@ for (const { name: viewName, ...options } of VIEWS) {
         ['/', '#dp-ix-run', 'Trade with your AI agent →', '/run?id=zcash-q4'],
         ['/', '#dp-run-more', 'Upload a file →', '/run?id=round3&with=csv'],
         ['/contests/zcash-q4', '#dp-run', 'Trade with your AI agent →', '/run?id=zcash-q4'],
-        ['/contests/round3', '#dp-run', 'Upload a file →', '/run?id=round3'],
+        ['/contests/round3', '#dp-run', 'Trade with your AI agent →', '/run?id=round3'],
         ['/contests/octant', '#dp-run', 'Redeem your positions →', '/run?id=octant'],
       ]) {
         await page.goto(SITE + path, { waitUntil: 'domcontentloaded' });

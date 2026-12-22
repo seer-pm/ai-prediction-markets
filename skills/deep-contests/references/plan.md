@@ -13,15 +13,48 @@ Then the totals:
 
 - **Goes in**: sUSDS that stays in the contest, and the most that can be in use on the way, because a full set is paid before its unwanted side is sold. The second figure is what the limit is held against. What leaves the person's own wallet for the contest, less what came back, is held against the same limit. How far that can be relied on depends on the node: see "What the limit covers" in troubleshooting.md.
 - **Trading cost**: pool fees and the price the trades themselves move, measured from the price just before each trade. It is part of "Goes in" or "Comes back".
-- **Network fees**: paid in ETH, outside the limit, with their own cap: three times what is expected, unless `--max-fee` says otherwise. The cap is fixed when the plan is made.
+- **Network fees**: paid in ETH, outside the limit, with their own cap: three times what is expected and never under 0.0001 ETH, unless `--max-fee` says otherwise. The cap is fixed when the plan is made.
 
 A sale makes room under the limit again, up to what went in. A profit does not add to it.
 
-The limit is split into equal shares over the markets where the person's number differs from the market by at least half a point, as on deep.seer.pm. A share is the most a market can take. Usually less goes in: selling the unwanted side gives money back, and buying stops once the price reaches the person's number. If the limit is small, some shares are too small to trade; the plan says how many.
+Zcash: the limit is split into equal shares over the markets where the person's number differs from the market by at least half a point, as on deep.seer.pm. A share is the most a market can take. Usually less goes in: selling the unwanted side gives money back, and buying stops once the price reaches the person's number. If the limit is small, some shares are too small to trade; the plan says how many.
+
+## Round 3
+
+Round 3 has 98 repositories in three bundles (A, B and C). sUSDS turns into one token of every bundle, a bundle's token into one token of each of its repositories, and a repository's token into its Up and Down. So:
+
+- "Goes in" is put in once, and gives every repository in an opened bundle that same amount of its own token to trade with. A bundle in which the person has no number is not opened.
+- The amounts of each repository are in its own token, not in dollars. If N repositories are judged in the end, one such token pays 1/N sUSDS, shared between Up and Down by the score. A repository that is not judged pays nothing.
+- Only sUSDS counts towards the limit: what is turned in at the top, less what comes back there. Tokens in between are not counted a second time.
+- "Up" is worth the person's number of the repository's token, "Down" the rest. The rules above hold for both, with Up in the place of Yes and Down in that of No.
+
+A sale runs the same way backwards. A bundle only turns back whole, with one token of every repository in it, so the repository with the fewest tokens decides:
+
+- **Comes back now**: sUSDS, about and at least. At sending time the script turns back what is really in the trade wallet, and reports any difference. If that is less than "at least", the step stops, and a new plan takes the rest.
+- **Stays**: what can't be turned back yet, why, and the most it can pay. After a whole sale these are crumbs, because the trades never come out equal. An Invalid token pays only if its question can't be answered, and in its repository's own token: nothing if that repository is not judged.
+
+`sell --project` sells one repository's Up and Down for its own token. That gives no sUSDS until a whole sale takes it along.
+
+`redeem` follows the results: a repository's Up and Down pay its own token, those pay the bundle's, and the bundles pay sUSDS. Redeem again as more results come in.
+
+LFDT-web3j/web3j and hyperledger-web3j/web3j are one repository on GitHub, listed under two names with a market each. The script keeps them apart and never copies a number from one to the other; `check` says so.
+
+## Sending the money back
+
+`send-back` has up to three steps: the sUSDS of the trade wallet goes to the wallet, all sUSDS goes to the return address, and then the ETH that is left.
+
+- **Return address**: where it goes, in full, and since when that has been the address. If it was changed, the plan says what it was before: tell the person. It is written down with a signature of the wallet's key, and a plan with another address is refused.
+- **Stays**: what is still in a contest. The plan names the most it can still pay, which is the very best case and usually far more than a sale gives today; after a whole sale in Round 3 most of that has to wait for the results. The ETH stays too, because getting the rest out costs a network fee, unless everything left in a contest together can pay less than 1 sUSDS at the very most.
+- **`--take-eth`**: the ETH goes home although something stays. Only if the person chose it. The plan names what they leave behind; collecting that later needs a little ETH in the wallet again. The run stops before the ETH if 1 sUSDS or more on top of that is there by then.
+- If only such crumbs or Invalid tokens are left, the ETH goes as well. Invalid tokens pay only if their question is voided; getting that money would need a little ETH again.
+- A smart wallet that takes no ETH gets the sUSDS only; the plan says so.
+- A crumb of ETH always stays, because the exact fee is only known afterwards.
+
+Another return address, once the wallet was used, is set by the person in a terminal window of their own. The script refuses it inside Claude Code, Codex, Cursor and Gemini CLI, which mark what they start; it does not know other apps, and it can't be certain who is typing. This guards against mistakes and against an agent that was talked into another address. It can't hold back a program that reads the key itself.
 
 ## Options
 
-- `--slippage 0.5`: the most a price may get worse before a trade is refused, in percent (at most 5).
+- `--slippage 0.5`: the most that a trade may give less than the plan says, in percent (0.5 if left out, at most 5). In a sale this is the only price protection, because there is no number: "at least" is worked out with it.
 - `--max-fee <ETH>`: the most ETH the run may pay in network fees.
 - `--out plan.json`: where to write the plan. Nothing is ever overwritten.
 
@@ -29,7 +62,7 @@ The limit is split into equal shares over the markets where the person's number 
 
 JSON. Once it was run or is too old it can be deleted. `steps[].tx` holds each unsigned transaction: `{chainId, from, to, value, data}`. They can be read or simulated with any tool. `run` builds them again from the rest of the file and refuses if one differs.
 
-Approvals inside are always for the exact amount of the next call, never unlimited, and after every swap the approval is set back to 0. Every step that trades is all or nothing: if one price in it is worse than allowed, the whole step does not happen.
+Approvals inside are always for the exact amount of the next call, never unlimited, and after every swap the approval is set back to 0. Every step that trades is all or nothing: if one trade in it would give less than the plan allows, the whole step does not happen and only its network fee is paid. The one exception is the price limit above: a swap that reaches it stops there, and the rest stays in the trade wallet.
 
 ## Checking the script itself
 

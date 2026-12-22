@@ -23,7 +23,7 @@ it("opens the agent side, on the contest on screen when an agent can take part i
   const cases: Array<[View, string | undefined, string]> = [
     ["contests", undefined, "/run?with=agent"],
     ["markets", "zcash-q4", "/run?id=zcash-q4&with=agent"],
-    ["markets", "round3", "/run?with=agent"],
+    ["markets", "round3", "/run?id=round3&with=agent"],
     ["markets", "octant", "/run?with=agent"],
   ];
   for (const [view, id, href] of cases) {

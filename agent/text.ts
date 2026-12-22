@@ -2,6 +2,8 @@ import { formatUnits, parseUnits } from "viem";
 
 /** A refusal or a stop, in words for the person. Everything else that is thrown is a surprise. */
 export class Stop extends Error {}
+/** Not a problem: there is simply nothing to do. Shown as such, and no plan is written. */
+export class Nothing extends Stop {}
 
 const secrets = new Set<string>();
 /** From here on this text is taken out of everything the script prints. */
@@ -63,6 +65,9 @@ export function typed(amount: bigint): string {
 }
 
 /** ETH, with enough places to see a fee on a cheap chain. */
+/** For "at most": two decimals, rounded up. */
+export const showUp = (amount: bigint) => show(amount + 10n ** 16n - 1n, 2);
+
 export const showEth = (amount: bigint) => `${show(amount, 8)} ETH`;
 
 /** "50" → wei. Only plain decimal numbers: no signs, no exponents, no thousands separators. */

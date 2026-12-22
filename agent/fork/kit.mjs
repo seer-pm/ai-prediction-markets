@@ -101,7 +101,7 @@ const startSource = () =>
     return `http://127.0.0.1:${server.address().port}`;
   })());
 
-export async function startChain({ chainId = 10, fork = true } = {}) {
+export async function startChain({ chainId = 10, fork = true, contest = 'zcash-q4' } = {}) {
   const port = await freePort();
   const anvil = spawn(
     ANVIL,
@@ -124,13 +124,20 @@ export async function startChain({ chainId = 10, fork = true } = {}) {
   const balance = (token, who) => client.readContract({ address: token, abi, functionName: 'balanceOf', args: [who] });
   if (fork) {
     // A first read brings hundreds of storage slots over one by one; the script would not wait that long
-    const list = readFileSync(new URL('../../src/utils/zcashQ4Markets.ts', import.meta.url), 'utf8');
+    const list = readFileSync(new URL(`../../src/utils/${contest === 'round3' ? 'originalityR3V3Markets' : 'zcashQ4Markets'}.ts`, import.meta.url), 'utf8');
     const view = parseAbi(['function getMarket(address,address)']);
     await Promise.all(
       [...list.matchAll(/address: "(0x[0-9a-fA-F]{40})"/g)].map(([, market]) =>
         rpc('eth_call', [{ to: '0x336695ec9efbafd6322fb82eaadbcda02e38f348', data: encodeFunctionData({ abi: view, args: ['0x886Ef0A78faBbAE942F1dA1791A8ed02a5aF8BC6', market] }) }, 'latest']),
       ),
     );
+    if (contest === 'round3') {
+      // The same for the pools' prices and the bundles: the script itself, once, against this very copy
+      const first = person(url);
+      const { code, out } = await first.deep(['contest', contest], { withKey: false });
+      assert.equal(code, 0, out);
+      first.clean();
+    }
   }
   // anvil always suggests a tip of 1 gwei; Optimism's nodes say 0.001, and the fees in a plan follow from it
   const front = await startRelay(url);
@@ -211,15 +218,28 @@ export async function startRelay(target) {
   return relay;
 }
 
+/**
+ * The script with its built-in public node replaced by one here, so that no test asks the real one.
+ * `stop` removes the copy.
+ */
+export function withPublicNode(url) {
+  const folder = mkdtempSync(join(tmpdir(), 'deep-agent-script-'));
+  const parts = readFileSync(SCRIPT, 'utf8').split('https://mainnet.optimism.io');
+  assert.ok(parts.length > 1, 'the address of the public node is where it was');
+  const script = join(folder, 'deep.mjs');
+  writeFileSync(script, parts.join(url));
+  return { script, stop: () => rmSync(folder, { recursive: true, force: true }) };
+}
+
 /** One person: a throwaway key, a folder for files, and a folder for the script's record. */
-export function person(rpcUrl) {
+export function person(rpcUrl, usual = SCRIPT) {
   const key = `0x${randomBytes(32).toString('hex')}`;
   const { address } = privateKeyToAccount(key);
   const folder = mkdtempSync(join(tmpdir(), 'deep-agent-'));
   const state = join(folder, 'state');
   /** Starts the script; `.done` gives { code, out, files }. Its output must never hold the key. */
-  const start = (args, { env = {}, rpc = rpcUrl, withKey = true } = {}) => {
-    const child = spawn(process.execPath, [SCRIPT, ...args], {
+  const start = (args, { env = {}, rpc = rpcUrl, withKey = true, script = usual } = {}) => {
+    const child = spawn(process.execPath, [script, ...args], {
       cwd: folder,
       env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, TEMP: process.env.TEMP, DEEP_STATE_DIR: state, DEEP_RPC_URL: rpc, ...(withKey ? { MY_KEY: key } : {}), ...env },
     });
@@ -279,11 +299,11 @@ function files(folder) {
 }
 
 /** A numbers file for the first `count` proposals (or those given), from a template of the script. */
-export async function numbersFrom(who, probability) {
-  const { code, out } = await who.deep(['contest', 'zcash-q4', '--template', 'template.csv'], { withKey: false });
+export async function numbersFrom(who, probability, contest = 'zcash-q4') {
+  const { code, out } = await who.deep(['contest', contest, '--template', 'template.csv'], { withKey: false });
   assert.equal(code, 0, out);
-  const lines = who.read('template.csv').trim().split('\n').slice(1);
-  return `project,probability\n${lines.map((line, i) => `${line}${probability(i) ?? ''}`).join('\n')}\n`;
+  const [header, ...lines] = who.read('template.csv').trim().split('\n');
+  return `${header}\n${lines.map((line, i) => `${line}${probability(i) ?? ''}`).join('\n')}\n`;
 }
 
 // --- other people on the chain ---------------------------------------------------------------------
@@ -306,19 +326,19 @@ const others = parseAbi([
   'function setTemporaryPermission(address,uint256)',
 ]);
 export const call = (functionName, args) => encodeFunctionData({ abi: others, functionName, args });
-const isToken0 = (token) => token.toLowerCase() < SUSDS.toLowerCase();
+const isToken0 = (token, money = SUSDS) => token.toLowerCase() < money.toLowerCase();
 const sqrtX96 = (price) => BigInt(Math.floor(Math.sqrt(price) * 2 ** 48)) * 2n ** 48n;
 
 /** The price of a token, and how deep the pool is, in each of its pools. */
-export async function poolsOf(chain, token) {
+export async function poolsOf(chain, token, money = SUSDS) {
   const found = [];
   for (const fee of [100, 500, 3000, 10000]) {
-    const pool = await chain.client.readContract({ address: FACTORY, abi: parseAbi(['function getPool(address,address,uint24) view returns (address)']), functionName: 'getPool', args: [token, SUSDS, fee] });
+    const pool = await chain.client.readContract({ address: FACTORY, abi: parseAbi(['function getPool(address,address,uint24) view returns (address)']), functionName: 'getPool', args: [token, money, fee] });
     if (!BigInt(pool)) continue;
     const at = { address: pool, abi: parseAbi(['function liquidity() view returns (uint128)', 'function slot0() view returns (uint160,int24,uint16,uint16,uint16,uint8,bool)']) };
     const [sqrt] = await chain.client.readContract({ ...at, functionName: 'slot0' });
     const raw = (Number(sqrt) / 2 ** 96) ** 2;
-    found.push({ fee, pool, liquidity: Number(await chain.client.readContract({ ...at, functionName: 'liquidity' })) / 1e18, price: isToken0(token) ? raw : 1 / raw });
+    found.push({ fee, pool, liquidity: Number(await chain.client.readContract({ ...at, functionName: 'liquidity' })) / 1e18, price: isToken0(token, money) ? raw : 1 / raw });
   }
   return found;
 }
@@ -336,22 +356,22 @@ export async function otherPerson(chain, susds = 5000) {
     address: who.address,
     clean: who.clean,
     send,
-    sell: (token, amount) => swap(token, SUSDS, amount),
+    sell: (token, amount, money = SUSDS) => swap(token, money, amount),
     /** Buys until the token costs `price`. */
-    buyTo: (token, price, most = 2000) => swap(SUSDS, token, units(most), sqrtX96(isToken0(token) ? price : 1 / price)),
-    /** Full sets of a market, one sUSDS each. */
-    mint: async (market, amount) => {
-      await send(SUSDS, call('approve', [ROUTER, units(amount)]));
+    buyTo: (token, price, most = 2000, money = SUSDS) => swap(money, token, units(most), sqrtX96(isToken0(token, money) ? price : 1 / price)),
+    /** Full sets of a market, one sUSDS each, or one of the token the market is paid in. */
+    mint: async (market, amount, money = SUSDS) => {
+      await send(money, call('approve', [ROUTER, units(amount)]));
       await send(ROUTER, call('splitPosition', [SUSDS, market, units(amount)]));
     },
     /**
      * A pool in an unused tier, at any price, deep in one narrow spot. `parked`:
      * money on one side far from the price, which the pool then "holds" and they can take out again.
      */
-    newPool: async (token, price, liquidity, parked = 0) => {
+    newPool: async (token, price, liquidity, parked = 0, money = SUSDS) => {
       const [fee, spacing] = [500, 10];
-      const [token0, token1] = isToken0(token) ? [token, SUSDS] : [SUSDS, token];
-      const tick = Math.floor(Math.log(isToken0(token) ? price : 1 / price) / Math.log(1.0001) / spacing) * spacing;
+      const [token0, token1] = isToken0(token, money) ? [token, money] : [money, token];
+      const tick = Math.floor(Math.log(isToken0(token, money) ? price : 1 / price) / Math.log(1.0001) / spacing) * spacing;
       const at = (t) => 1.0001 ** (t / 2);
       const middle = at(tick + spacing / 2);
       await send(POSITIONS, call('createAndInitializePoolIfNecessary', [token0, token1, fee, sqrtX96(middle ** 2)]));
@@ -369,11 +389,13 @@ export async function otherPerson(chain, susds = 5000) {
   };
 }
 
-/** Somebody answers a market's question on Reality. 0 is Yes. */
+/** Somebody answers a market's question on Reality (0 is Yes), or all of them, given a list. */
 export async function answer(chain, market, result = 0n) {
   const other = await otherPerson(chain, 1);
-  const [question] = await chain.client.readContract({ address: market, abi: parseAbi(['function questionsIds() view returns (bytes32[])']), functionName: 'questionsIds' });
-  await other.send(REALITY, call('submitAnswer', [question, `0x${result.toString(16).padStart(64, '0')}`, 0n]), 10n ** 16n);
+  const questions = await chain.client.readContract({ address: market, abi: parseAbi(['function questionsIds() view returns (bytes32[])']), functionName: 'questionsIds' });
+  for (const [i, one] of [result].flat().entries()) {
+    await other.send(REALITY, call('submitAnswer', [questions[i], `0x${one.toString(16).padStart(64, '0')}`, 0n]), 10n ** 16n);
+  }
   other.clean();
 }
 

@@ -33,8 +33,13 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
 - `skills/deep-contests/scripts/deep.mjs` is built from `agent/` and the maths it shares with the site in `src/`. After
   changing either, or after a merge that touches them, run `npm run build:skill` and commit the result (never merge that
   file by hand); the build fails otherwise. A new contest also needs an entry in `agent/contests.ts`, whose
-  `poolFee` is the tier in `src/utils/contestPools.ts`. Changes to what
-  the script sends need `npm run test:agent` with `ANVIL` set: a private chain copy, never the real one.
+  `poolFee` is the tier in `src/utils/contestPools.ts`; it then shows on the Run page by itself. A closing date goes in
+  its `closes`, and only there. Changes to what the script sends need `npm run test:agent` with `ANVIL` set: a private
+  chain copy, never the real one.
+- The script sends money away only to the return address that the wallet's own key signed (`agent/returnAddress.ts`).
+  Never add another way to name a receiver, nor a way to change that address without a person at a terminal once the
+  wallet has been used. Whether it was used is never only the word of the person's own node (`wasUsed`), and what does not answer is not
+  "unused". An agent app is refused by the mark it sets (`agentApp`): add a name only from the app's own docs or source.
 - The Buy/Sell box (`src/lib/outcomeTrade`, `components/trade/OutcomeTrade*`) works from that same `seer` and reads the
   rest from the chain, so never add contest ids or lists to it. It shows only where each outcome on the page is a market
   of its own (`areOwnMarkets`), paid for in the chain's own collateral and not paid out: the manager wants it, and limit

@@ -80,5 +80,11 @@ export async function movesOnChain(
   }
 }
 
+/** How long that takes: the public node answers about 330 questions in a minute. */
+export function historyTime(chain: Chain, blocks: bigint): string {
+  const minutes = Math.round((Number(blocks) / chain.info.logsRange) * 2 / 330);
+  return minutes > 1 ? `about ${minutes} minutes` : "about a minute";
+}
+
 /** The part of a limit those trades used, counted as the script counts its own. */
 export const usedBy = (moves: Moves) => runningTotal(0n, moves.trades.map(({ cost }) => cost));
