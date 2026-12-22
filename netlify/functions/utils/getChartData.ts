@@ -15,6 +15,7 @@ import { TickMath } from "@uniswap/v3-sdk";
 import pLimit from "p-limit";
 import { Address } from "viem";
 import { gnosis, mainnet } from "viem/chains";
+import { byChainOrder } from "./tradeOrder";
 
 let count = 0;
 const GetPoolIdsDocument = gql(`
@@ -187,8 +188,11 @@ async function getPoolHourDatasByPoolIds(
   }
   return allData;
 }
+/** The SDK's type has no log index; this query asks for it */
+type Swap = GetSwapsQuery["swaps"][number] & { logIndex?: string | null };
+
 async function getSwapsByPoolIds(chainId: SupportedChain, poolIds: string[], since: number) {
-  let allData: GetSwapsQuery["swaps"] = [];
+  let allData: Swap[] = [];
   let currentId = undefined;
   const maxRetries = 3;
   let counter = 0;
@@ -214,6 +218,7 @@ async function getSwapsByPoolIds(chainId: SupportedChain, poolIds: string[], sin
                     amount0
                     amount1
                     timestamp
+                    logIndex
                     pool {
                         id
                         liquidity
@@ -289,7 +294,8 @@ async function getSwapsByTokenPairsAsPoolHourDatas(
 ) {
   try {
     const swaps = await getSwapsByPoolIds(chainId, poolIds, since);
-    const swapsAsPoolHourDatas = swaps.map((swap) => {
+    // In chain order, so that the last trade of a second is the one the chart keeps
+    const swapsAsPoolHourDatas = swaps.sort(byChainOrder).map((swap) => {
       const [token1Price, token0Price] = tickToPrice(Number(swap.tick));
       return {
         token0Price,
@@ -343,7 +349,7 @@ export async function getPoolHourDatas(
   const batches = chunk(poolIds, BATCH_SIZE);
 
   const limit = pLimit(BATCH_CONCURRENCY);
-  const totalSwaps: GetSwapsQuery["swaps"] = [];
+  const totalSwaps: Swap[] = [];
   const batchResults = await Promise.all(
     batches.map((batch) =>
       limit(async () => {
@@ -358,7 +364,7 @@ export async function getPoolHourDatas(
       }),
     ),
   );
-  totalSwaps.sort((a, b) => Number(a.timestamp) - Number(b.timestamp));
+  totalSwaps.sort(byChainOrder);
   console.log({ count });
   return { chartData: batchResults.flat(), swapsData: totalSwaps };
 }
