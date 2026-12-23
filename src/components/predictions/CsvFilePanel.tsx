@@ -11,6 +11,8 @@ export interface FileCheck {
   many: string;
   /** How many the contest has; 0 while they are not known yet */
   total: number;
+  /** How many of them the file has a number for: what a run goes by */
+  read: number;
   /** Names in the file that are not in the contest */
   unknown: string[];
 }
@@ -35,17 +37,16 @@ interface Props<T> {
 }
 
 /** What was read, what was skipped and what is left alone: nothing in a file goes missing without a word */
-function ReadReport({ storageKey, loadedCount, valueColumn, check }: { storageKey: string; loadedCount: number; valueColumn: string; check?: FileCheck }) {
+function ReadReport({ storageKey, valueColumn, check }: { storageKey: string; valueColumn: string; check: FileCheck }) {
   const blank = blankRowsOf(storageKey);
-  const unknown = check?.unknown ?? [];
-  const read = loadedCount - unknown.length;
-  const missing = check?.total ? Math.max(0, check.total - read) : 0;
+  const { read, unknown, total, one, many } = check;
+  const missing = Math.max(0, total - read);
   const rows = (n: number) => (n === 1 ? "1 row" : `${n} rows`);
   return (
     <ul className="dp-read" aria-live="polite">
       <li>
         <b>{read === 1 ? "1 prediction" : `${read} predictions`} read</b>
-        {check?.total ? ` of ${check.total} ${check.many}` : ""}
+        {total ? ` of ${total} ${many}` : ""}
       </li>
       {blank > 0 && (
         <li>
@@ -54,13 +55,13 @@ function ReadReport({ storageKey, loadedCount, valueColumn, check }: { storageKe
       )}
       {unknown.length > 0 && (
         <li className="is-problem">
-          {rows(unknown.length)} skipped: not a {check?.one} of this contest ({unknown.slice(0, 3).join(", ")}
+          {rows(unknown.length)} skipped: not a {one} of this contest ({unknown.slice(0, 3).join(", ")}
           {unknown.length > 3 ? ` and ${unknown.length - 3} more` : ""})
         </li>
       )}
       {missing > 0 && (
         <li>
-          {missing} {missing === 1 ? check?.one : check?.many} without a prediction: not traded
+          {missing} {missing === 1 ? one : many} without a prediction: not traded
         </li>
       )}
     </ul>
@@ -100,13 +101,14 @@ export function CsvFilePanel<T>({
         parseFn={parseFn}
         storageKey={storageKey}
         loadedCount={loadedCount}
+        readCount={check?.read}
         problem={problem}
         onDataParsed={onDataParsed}
       />
 
       {check && loadedCount > 0 && (
         <div className="dp-read-row">
-          <ReadReport storageKey={storageKey} loadedCount={loadedCount} valueColumn={formatInfo.valueColumn} check={check} />
+          <ReadReport storageKey={storageKey} valueColumn={formatInfo.valueColumn} check={check} />
           {onClear && (
             <Button size="sm" variant="ghost" onClick={onClear}>
               Clear

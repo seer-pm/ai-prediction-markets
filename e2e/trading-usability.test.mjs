@@ -320,6 +320,43 @@ for (const view of VIEWS) {
         assert.ok(before - (await chain.read(SUSDS, 'balanceOf', [holder])) <= shares(20), 'no more than was typed');
         await chain.gasFor(user);
       }, { seed });
+
+      await step('Round 3, repositories written in several ways: the window names the ones a run trades, and it trades no other', async (ui, page) => {
+        await optimismGas(ui.context, chain);
+        const r3 = await live('get-originality-r3-v3-markets-data?fresh=1');
+        const all = Object.entries(r3.marketsData);
+        const some = all.filter(([, m]) => m.upPrice > 0.2 && m.upPrice < 0.8 && m.downPrice).slice(0, 4);
+        const [http, slash, capitals, bare] = some.map(([repo]) => repo);
+        const written = [`http://github.com/${http}`, `https://github.com/${slash}/`, `https://github.com/${capitals.toUpperCase()}`, bare];
+        const file = ['repo,originality', ...written.map((repo, i) => `${repo},${nudged(some[i][1].upPrice)}`), 'https://github.com/not/here,0.5'].join('\n');
+        const tokensOf = ([, { id }]) => r3.markets.find((m) => m.id.toLowerCase() === id.toLowerCase()).wrappedTokens.slice(0, 2);
+        const held = async (list) => (await Promise.all(list.flatMap(tokensOf).map((token) => chain.read(token, 'balanceOf', [holder])))).filter((n) => n > 0n).length;
+        assert.equal(await held(all), 0);
+
+        await ranked(page).first().waitFor({ timeout: 60_000 });
+        await csvButton(page).click();
+        await csvWindow(page).locator('input[type=file]').setInputFiles({ name: 'mixed.csv', mimeType: 'text/csv', buffer: Buffer.from(file) });
+        const read = csvWindow(page).locator('.dp-read');
+        await read.getByText(`of ${all.length} repositories`).waitFor({ timeout: 60_000 });
+        const said = await read.innerText();
+        await ui.shot('round3-mixed-names');
+        await csvWindow(page).getByRole('button', { name: 'Continue' }).click();
+        const loaded = csvWindow(page).getByText(/\d+ predictions? loaded/);
+        const counted = await loaded.innerText();
+        await csvWindow(page).getByPlaceholder('0.00').and(page.locator(':enabled')).fill('10', { timeout: 60_000 });
+        await page.waitForTimeout(500);
+        const before = await chain.read(SUSDS, 'balanceOf', [holder]);
+        assert.match(await run(page), /Strategy executed/);
+        const spent = before - (await chain.read(SUSDS, 'balanceOf', [holder]));
+        assert.ok(spent > 0n && spent <= shares(10), `at most the 10 typed: ${spent}`);
+        const [ofFile, ofAll] = [await held(some), await held(all)];
+        assert.ok(ofFile >= some.length, `each repository of the file is traded: ${ofFile}`);
+        assert.equal(ofAll, ofFile, 'and no other');
+        assert.match(said, new RegExp(`^4 predictions read of ${all.length} repositories`));
+        assert.match(said, /1 row skipped: not a repository of this contest \(https:\/\/github\.com\/not\/here\)/);
+        assert.match(said, new RegExp(`${all.length - 4} repositories without a prediction: not traded`));
+        assert.match(counted, /4 predictions loaded/);
+      }, { path: '/contests/round3' });
     } finally {
       await browser?.close();
       chain.stop();

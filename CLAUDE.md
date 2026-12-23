@@ -55,6 +55,8 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
   agent". The window can be hidden during a run, so whatever takes
   money out of the trade wallet goes through `withRunLock`. What only adds to it (a deposit, a claim) may run beside it: a
   run spends the amount typed and its own sales, never "what the wallet has". Keep it so.
+- Whether a file's row belongs to the contest is decided once, for the counts, the skipped rows and the trade
+  (`matchRepos` in `utils/repoNames.ts`): a message with its own comparison said "0 read" of a file that was traded.
 - The CSV window trades the file and the amount it names at the press. A file can come in at any time (the Run page,
   another tab), so whatever waits between the press and the trade checks the file again after the wait. Whatever holds
   `withRunLock` while the wallet decides lets go when the wallet drops out with nothing sent.

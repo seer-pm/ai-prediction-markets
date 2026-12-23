@@ -70,8 +70,21 @@ for (const view of VIEWS) {
         await amount.waitFor();
       };
       const closeSheet = async () => {
-        const close = page.locator('#dp-sheet[data-open="true"]').getByRole('button', { name: /close/i }).first();
-        if (phone && await page.locator('#dp-sheet[data-open="true"]').count()) await close.tap();
+        if (!phone) return;
+        const open = page.locator('#dp-sheet[data-open="true"]');
+        for (let tries = 0; tries < 5; tries++) {
+          // New figures redraw the page: the sheet is a new element then, opened again a frame later
+          await page.waitForTimeout(100);
+          if (!(await open.count())) return;
+          await page.evaluate(() => { document.getElementById('dp-sheet').wasTapped = true; });
+          await open.getByRole('button', { name: /close/i }).first().tap();
+          await page.waitForTimeout(400);
+          if (!(await open.count())) return;
+          const isSame = await page.evaluate(() => !!document.getElementById('dp-sheet').wasTapped);
+          t.diagnostic(`the sheet is open after a tap on its close button; ${isSame ? 'the same sheet' : 'the page was redrawn meanwhile'}`);
+          assert.equal(isSame, false, 'a tap on Close closes the sheet');
+        }
+        assert.fail('the sheet can not be closed');
       };
       const picker = page.locator('.dp-pick select:visible');
       const csvButton = page.locator('.dp-csv-host button:visible');
@@ -694,13 +707,13 @@ for (const view of VIEWS) {
         await out.waitFor({ state: 'detached' });
         ui.steps.before = undefined;
         await ui.wallet.reconnect();
-        await closeSheet();
-        await page.waitForTimeout(1500);
+        await page.waitForTimeout(1500); // the wallet and its window come back by themselves
         if (!(await page.locator('.ef-pill-btn').count())) {
+          await closeSheet();
           await ui.connect();
           if (phone) await page.keyboard.press('Escape'); // the menu
         }
-        await openCard();
+        if (!(await out.count())) await openCard();
         if (!(await out.count())) await page.locator('.dp-card-wallet').getByRole('button', { name: 'Withdraw' }).click();
         await out.locator('input').fill('30');
         await withdraw.click();

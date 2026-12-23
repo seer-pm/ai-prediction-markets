@@ -1,5 +1,6 @@
 import { OriginalityRow, OriginalityTableData } from "@/types";
 import { isSettled } from "@/utils/freshData";
+import { matchRepos } from "@/utils/repoNames";
 import { ORIGINALITY_ROUND_2, OriginalityRound } from "@/utils/originalityRounds";
 import { useCallback, useMemo } from "react";
 import { useWalletAccount } from "@/stores/walletHoldStore";
@@ -28,6 +29,8 @@ export const toRows = (...args: Parameters<typeof originalityRows>): Originality
   }
   return rows;
 };
+
+const NONE: string[] = [];
 
 export const useProcessOriginalityPredictions = (
   predictions: OriginalityRow[],
@@ -60,16 +63,9 @@ export const useProcessOriginalityPredictions = (
     [balances, tokens],
   );
 
-  const repoToPredictionMapping = useMemo(
-    () =>
-      predictions.reduce(
-        (acc, curr) => {
-          acc[curr.repo.replace("https://github.com/", "")] = curr;
-          return acc;
-        },
-        {} as { [key: string]: OriginalityRow },
-      ),
-    [predictions],
+  const matched = useMemo(
+    () => (pricesOf(data) ? matchRepos(predictions, Object.keys(data!.marketsData)) : undefined),
+    [predictions, data],
   );
 
   // Memoized independently of `processedData` below so it stays populated even on
@@ -84,8 +80,8 @@ export const useProcessOriginalityPredictions = (
   }, [data?.marketsData]);
 
   const processedData = useMemo(
-    () => pricesOf(data) && toRows(data!, repoToPredictionMapping, balanceMapping),
-    [data, repoToPredictionMapping, balanceMapping],
+    () => matched && toRows(data!, matched.byRepo, balanceMapping),
+    [data, matched, balanceMapping],
   );
 
   // For a run: the same rows, from prices and balances read when it is called
@@ -93,9 +89,10 @@ export const useProcessOriginalityPredictions = (
   const readRows = useCallback(
     async () => {
       const now = await readOriginalityPricesForRun(round);
-      return toRows(now, repoToPredictionMapping, await readBalancesForRun(holder, now.markets));
+      const { byRepo } = matchRepos(predictions, Object.keys(now.marketsData));
+      return toRows(now, byRepo, await readBalancesForRun(holder, now.markets));
     },
-    [round, repoToPredictionMapping, holder],
+    [round, predictions, holder],
   );
   const prices: PricesState = {
     asOf: data?.asOf,
@@ -115,5 +112,9 @@ export const useProcessOriginalityPredictions = (
     prices,
     readRows,
     marketIdToRepo,
+    /** Names in the file that are none of this contest's repositories, once those are known: never traded */
+    unknownRepos: matched?.unknown ?? NONE,
+    /** How many of the contest's repositories the file has a number for: the most that a run can trade */
+    readCount: matched ? Object.keys(matched.byRepo).length : predictions.length,
   };
 };

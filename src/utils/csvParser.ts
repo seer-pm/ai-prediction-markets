@@ -1,6 +1,7 @@
 import { L2Row, OctantRow, OriginalityRow, PredictionRow, ZcashNu7Row, ZcashRow } from "@/types";
 import { getZcashRoundMarketByTitle, ZCASH_ROUNDS, type ZcashRoundId } from "@/utils/zcashRounds";
 import { ZCASH_NU7_MARKETS } from "@/utils/zcashNu7Markets";
+import { repoKey } from "@/utils/repoNames";
 
 /**
  * The cells of one data row, padded to the header's width.
@@ -165,11 +166,11 @@ export const parseOriginalityCSV = (csvText: string): OriginalityRow[] => {
       throw new Error(`Row ${i + 1}: Missing repo. Leave the originality blank to skip a row.`);
     }
 
-    // Check for duplicate repo
-    if (seenRepos.has(repo)) {
+    // Check for duplicate repo, also one written another way
+    if (seenRepos.has(repoKey(repo))) {
       throw new Error(`Row ${i + 1}: Duplicate repository "${repo}"`);
     }
-    seenRepos.add(repo);
+    seenRepos.add(repoKey(repo));
 
     // Validate originality
     const originality = parseFloat(originalityStr);

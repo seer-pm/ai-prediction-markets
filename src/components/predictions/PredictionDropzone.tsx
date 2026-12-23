@@ -15,6 +15,8 @@ interface PredictionDropzoneProps<T> {
   storageKey: string;
   /** How many predictions the tab holds now; 0 means no file is loaded, whatever name is stored. */
   loadedCount: number;
+  /** How many of them the contest has, where that is checked: the number shown */
+  readCount?: number;
   /** What was wrong with a file that did not come through here, until another one is dropped */
   problem?: string;
   /** Compact form for the empty-table state; full form for the dialog. */
@@ -32,6 +34,7 @@ export function PredictionDropzone<T>({
   onDataParsed,
   storageKey,
   loadedCount,
+  readCount = loadedCount,
   problem,
   compact = false,
   className,
@@ -85,7 +88,7 @@ export function PredictionDropzone<T>({
               {fileName || "Predictions file"}
             </p>
             <p className="text-body text-ink-3">
-              {loadedCount} {loadedCount === 1 ? "prediction" : "predictions"} loaded · drop another
+              {readCount} {readCount === 1 ? "prediction" : "predictions"} loaded · drop another
               file to replace it
             </p>
           </div>

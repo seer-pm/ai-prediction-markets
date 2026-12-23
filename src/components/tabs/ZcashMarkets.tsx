@@ -260,7 +260,7 @@ const ZcashGrantsMarkets = ({ roundId }: { roundId: ZcashRoundId }) => {
               { label: "Market prices", onClick: exportMarketView, disabled: !tableData || hasNoLiquidity },
             ]}
             // A proposal this round doesn't have stops the whole file (parseZcashCSV), so none is unknown here
-            check={{ one: "proposal", many: "proposals", total: round.markets.length, unknown: [] }}
+            check={{ one: "proposal", many: "proposals", total: round.markets.length, read: predictions.length, unknown: [] }}
             onClear={() => setPredictions([])}
           />
         ),

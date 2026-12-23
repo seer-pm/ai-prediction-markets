@@ -23,8 +23,12 @@ const state = vi.hoisted(() => ({
 
 vi.mock("@/hooks/useTradeWalletStatus", () => ({ useTradeWalletStatus: () => state.wallet }));
 vi.mock("@/hooks/useProcessOriginalityPredictions", () => ({
-  useProcessOriginalityPredictions: () => ({
+  useProcessOriginalityPredictions: (predictions: { repo: string }[]) => ({
     data: state.rows,
+    ...(() => {
+      const { byRepo, unknown } = matchRepos(predictions, ((state.rows ?? []) as { repo: string }[]).map(({ repo }) => repo));
+      return { unknownRepos: state.rows ? unknown : [], readCount: state.rows ? Object.keys(byRepo).length : predictions.length };
+    })(),
     isLoading: state.isLoading,
     isLoadingBalances: false,
     error: state.error,
@@ -102,6 +106,7 @@ vi.mock("../trade/SellAllTokensInterface", () => ({
 import { ContestProvider } from "@/components/contest/ContestContext";
 import type { MineRows } from "@/components/contest/contestMine";
 import { TooltipProvider } from "@/components/ui";
+import { matchRepos } from "@/utils/repoNames";
 import { ORIGINALITY_R3_V3_MARKET_IDS } from "@/utils/originalityR3V3Markets";
 import { ORIGINALITY_ROUND_3, ORIGINALITY_ROUND_3_INCORRECT } from "@/utils/originalityRounds";
 import { OriginalityR3IncorrectMarkets, OriginalityR3Markets } from "./OriginalityMarkets";

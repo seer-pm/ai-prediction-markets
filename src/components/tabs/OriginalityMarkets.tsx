@@ -69,12 +69,6 @@ export const OriginalityMarkets = ({ round = ORIGINALITY_ROUND_2 }: { round?: Or
 
   const [isSellAllDialogOpen, setIsSellAllDialogOpen] = useState(false);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
-  const csv = useCsvTrade({
-    storageKey: round.predictionsStorageKey,
-    loadedCount: predictions.length,
-    parseFn: parseOriginalityCSV,
-    onDataParsed: setPredictions,
-  });
   const [isRedeemDialogOpen, setIsRedeemDialogOpen] = useState(false);
 
   const {
@@ -85,7 +79,15 @@ export const OriginalityMarkets = ({ round = ORIGINALITY_ROUND_2 }: { round?: Or
     prices,
     readRows,
     marketIdToRepo,
+    unknownRepos,
+    readCount,
   } = useProcessOriginalityPredictions(predictions, round);
+  const csv = useCsvTrade({
+    storageKey: round.predictionsStorageKey,
+    loadedCount: readCount,
+    parseFn: parseOriginalityCSV,
+    onDataParsed: setPredictions,
+  });
 
   // What this round sends to the leaderboard — from the trade dialog's "Leaderboard submit" and from
   // "Submit predictions" alike, so the two always send the same numbers. Checked against the
@@ -303,12 +305,11 @@ export const OriginalityMarkets = ({ round = ORIGINALITY_ROUND_2 }: { round?: Or
   }, [tableData]);
 
   const disabledReason = tradeDisabledReason({
-    hasPredictions: predictions.length > 0,
+    hasPredictions: readCount > 0,
     hasDifferences: tradableCount > 0,
     isLoading,
   });
 
-  const known = new Set(tableData?.map((row) => row.repo));
   // Before the data as well as after: a file can be loaded and checked meanwhile. The key keeps it the same
   // window when the figures fail and come back: a trade under way in it goes on
   const csvWindow = (
@@ -333,8 +334,9 @@ export const OriginalityMarkets = ({ round = ORIGINALITY_ROUND_2 }: { round?: Or
             check={{
               one: "repository",
               many: "repositories",
-              total: known.size,
-              unknown: tableData ? predictions.filter((row) => !known.has(row.repo)).map((row) => row.repo) : [],
+              total: tableData?.length ?? 0,
+              read: readCount,
+              unknown: unknownRepos,
             }}
             onClear={() => setPredictions([])}
           />
