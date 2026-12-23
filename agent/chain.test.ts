@@ -1,7 +1,9 @@
 // @vitest-environment node
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { expect, it } from "vitest";
 import { ZCASH_Q4_MARKETS } from "@/utils/zcashQ4Markets";
-import { closedReason, readMarkets, readPools, type Chain, type Market } from "./chain";
+import { closedReason, connect, readMarkets, readPools, type Chain, type Market } from "./chain";
 import { CHAINS } from "./chains";
 import { CONTESTS, NOT_SUPPORTED } from "./contests";
 import { DEEP_CONTESTS, type Contest } from "@/utils/contests";
@@ -64,3 +66,62 @@ it("refuses a pool type it does not know, before it asks the chain anything", as
   const unknown = { ...contest, pool: "uniswap-v4-hook" } as never;
   await expect(readPools({} as Chain, unknown, [] as Market[], block)).rejects.toThrow(/"uniswap-v4-hook" pools, a type this script does not know/);
 });
+
+/** A node that says how it answers each request, and how many it had at once. */
+async function nodeThat(answer: (n: number) => { status?: number; retryAfter?: string }) {
+  const seen = { all: 0, now: 0, most: 0 };
+  const server = createServer((request, response) => {
+    let body = "";
+    seen.most = Math.max(seen.most, ++seen.now);
+    request.on("data", (part) => (body += part));
+    request.on("end", async () => {
+      const { status = 200, retryAfter } = answer(++seen.all);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      seen.now--;
+      const { id, method } = JSON.parse(body);
+      response.writeHead(status, { "content-type": "application/json", ...(retryAfter && { "retry-after": retryAfter }) });
+      response.end(JSON.stringify(status === 200 ? { jsonrpc: "2.0", id, result: method === "eth_chainId" ? "0xa" : "0x7" } : { jsonrpc: "2.0", id, error: { code: -32016, message: "too many" } }));
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  return { seen, url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, stop: () => (server.closeAllConnections(), server.close()) };
+}
+const askFor = (chain: Chain, n: number) =>
+  Promise.all(Array.from({ length: n }, (_, i) => chain.client.getBalance({ address: `0x${String(i).padStart(40, "0")}` })));
+
+it("never has more than 12 requests under way, and gets an answer to all of them", async () => {
+  const node = await nodeThat(() => ({}));
+  const chain = await connect(10, node.url);
+  expect(await askFor(chain, 100)).toEqual(Array(100).fill(7n));
+  node.stop();
+  expect(node.seen).toMatchObject({ all: 101, most: 12 });
+});
+
+it("goes on within seconds when a node had too many requests, however long it asks to wait", async () => {
+  const node = await nodeThat((n) => (n > 1 && n < 14 ? { status: 429, retryAfter: "3600" } : {}));
+  const chain = await connect(10, node.url);
+  const start = Date.now();
+  expect(await askFor(chain, 30)).toEqual(Array(30).fill(7n));
+  node.stop();
+  expect(Date.now() - start).toBeLessThan(8_000);
+}, 15_000);
+
+it.concurrent("sits out a node that refuses everything for longer than one round of tries", async ({ expect }) => {
+  const node = await nodeThat((n) => (n > 1 && n < 10 ? { status: 429 } : {}));
+  const chain = await connect(10, node.url);
+  expect(await askFor(chain, 1)).toEqual([7n]);
+  node.stop();
+}, 25_000);
+
+it.concurrent("waits a little longer after each refusal in a row, never twice as long each time", async ({ expect }) => {
+  const node = await nodeThat((n) => ((n > 1 && n < 7) || n === 8 ? { status: 429 } : {}));
+  const chain = await connect(10, node.url);
+  const start = Date.now();
+  await askFor(chain, 1); // refused five times: 1, 1, 2, 2 and 3 seconds
+  expect(Date.now() - start).toBeGreaterThan(8_500);
+  expect(Date.now() - start).toBeLessThan(11_000);
+  const again = Date.now();
+  await askFor(chain, 1); // refused once, after an answer: 1 second again
+  node.stop();
+  expect(Date.now() - again).toBeLessThan(2_000);
+}, 20_000);

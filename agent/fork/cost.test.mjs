@@ -14,6 +14,9 @@ const figure = (out, pattern) => {
   const [, text] = new RegExp(`${pattern.source}(less than 0\\.01|about [\\d.]+) sUSDS`).exec(out) ?? assert.fail(`${pattern} is not in ${out}`);
   return text.startsWith('less') ? 0 : Number(text.slice(6));
 };
+const MARKET_VIEW = '336695ec9efbafd6322fb82eaadbcda02e38f348';
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const NOT_KNOWN = /Selling again: NOT KNOWN for this plan, because not every price could be read in time\. Before the person agrees, tell them plainly: what they would lose by selling again right away is not known, and it can be more than these trades can win\. A new plan in a minute may say it\./;
 const ROUND_TRIP = /Selling again: making these trades and selling again right away costs /;
 
 for (const contest of ['zcash-q4', 'round3']) {
@@ -122,7 +125,7 @@ for (const contest of ['zcash-q4', 'round3']) {
     await chain.rpc('evm_mine');
     const { file, out, plan } = await buy(20);
     assert.ok(asked >= allowed, 'something was refused');
-    assert.match(out, /Selling again: what that would cost can't be said now, because not every price could be read in time\. A new plan in a minute may say it\./);
+    assert.match(out, NOT_KNOWN);
     assert.doesNotMatch(out, /Take care: |NaN|undefined/);
     assert.equal(plan.roundTrip, undefined);
     assert.deepEqual(plan.steps.map((step) => step.tx), good.plan.steps.map((step) => step.tx));
@@ -141,12 +144,47 @@ for (const contest of ['zcash-q4', 'round3']) {
     const { file, out, plan } = await buy(20);
     const seconds = (Date.now() - start) / 1000;
     assert.ok(asked >= allowed, 'something was never answered');
-    assert.ok(seconds < 25, `it took ${seconds} s`);
-    assert.match(out, /Selling again: what that would cost can't be said now, because not every price could be read in time\./);
+    assert.ok(seconds < 49, `it took ${seconds} s`);
+    assert.match(out, NOT_KNOWN);
     assert.match(out, /To carry it out, after the person said yes:/);
     assert.deepEqual(plan.steps.map((step) => step.tx), good.plan.steps.map((step) => step.tx));
     relay.reset();
     ok(await me.run(file, 20));
+  });
+
+  test(`${contest}: a node that takes long over the plan itself still gives the figure`, { ...opts, timeout: 180_000 }, async () => {
+    await numbers((i) => (i === 3 ? 0.9 : undefined));
+    await buyWithFigure(20);
+    const start = Date.now();
+    relay.on.eth_chainId = async (_, forward) => (await wait(10_000), forward());
+    let blocks = 0;
+    relay.on.eth_getBlockByNumber = async (_, forward) => (blocks++ || (await wait(9_000)), forward());
+    const { out } = await buy(20);
+    assert.ok(Date.now() - start > 19_000, 'the node was slow');
+    assert.match(out, ROUND_TRIP);
+  });
+
+  test(`${contest}: a plan reads the markets once, and again only if the node was before the last transaction`, opts, async () => {
+    await numbers((i) => (i === 3 ? 0.9 : undefined));
+    let views = 0;
+    relay.on.eth_call = (params, forward) => ((views += params[0].data.includes(MARKET_VIEW)), forward());
+    const { file } = await buy(20);
+    const [once] = [views, (views = 0)];
+    await me.deep(['positions', contest, '--key-env', 'MY_KEY']);
+    assert.ok(once > 0);
+    assert.equal(once, views, 'as often as a command that only looks');
+    ok(await me.run(file, 20));
+
+    // The first answer comes from a node that is still before the trade
+    await numbers((i) => (i === 3 ? 0.9 : i === 5 ? 0.9 : undefined));
+    const latest = Number(await chain.rpc('eth_blockNumber'));
+    let blocks = 0;
+    relay.on.eth_getBlockByNumber = async (_, forward, { id }) => (blocks++ ? forward() : { jsonrpc: '2.0', id, result: await chain.rpc('eth_getBlockByNumber', [`0x${(latest - 1).toString(16)}`, false]) });
+    views = 0;
+    const { out, plan } = await buy(40);
+    assert.equal(views, 2 * once);
+    assert.doesNotMatch(out, /no record of/);
+    assert.ok(Number(plan.block) >= latest);
   });
 
   test(`${contest}: a node that gives a call little gas: prices that didn't fit in it are asked for again, one by one`, opts, async () => {

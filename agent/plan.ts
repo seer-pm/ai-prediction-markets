@@ -356,8 +356,12 @@ type More = Pick<Plan, "slippageBps" | "leftOut" | "notes"> &
     roundTrip?: () => Promise<string | undefined>;
   };
 
-/** The figure for selling again asks the most of a node, and no trade needs it: a plan doesn't wait for it past this. */
-const FIGURE_BY_MS = 18_000;
+/**
+ * No trade needs the figure for selling again, so a plan doesn't wait for it past this, from the start of the
+ * command. A plan takes 10 to 20 seconds without it, and a node that had too many requests can refuse all for
+ * 30 more. Some of the tools that agents run commands with give up after 60.
+ */
+const FIGURE_BY_MS = 45_000;
 let isLeftOpen = false;
 /** Whether reads for a figure that nobody waits for any more are still going on. */
 export const leftOpen = () => isLeftOpen;

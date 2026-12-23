@@ -36,6 +36,9 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
   `poolFee` is the tier in `src/utils/contestPools.ts`; it then shows on the Run page by itself. A closing date goes in
   its `closes`, and only there. Changes to what the script sends need `npm run test:agent` with `ANVIL` set: a private
   chain copy, never the real one.
+- The script's public node takes about 250 requests in 30 seconds from one address, then refuses everything for 10 to
+  30 seconds (measured 2026-12-23). After a change to what a plan reads, count its requests on that node (about 65 for
+  all 98 repositories), and leave 35 seconds between two plans you compare.
 - The script sends money away only to the return address that the wallet's own key signed (`agent/returnAddress.ts`).
   Never add another way to name a receiver, nor a way to change that address without a person at a terminal once the
   wallet has been used. Whether it was used is never only the word of the person's own node (`wasUsed`), and what does not answer is not

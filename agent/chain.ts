@@ -14,12 +14,14 @@ import {
   createPublicClient,
   encodeAbiParameters,
   http,
+  HttpRequestError,
   parseAbi,
   parseUnits,
   type Address,
   type Hex,
   type PublicClient,
   type TransactionReceipt,
+  type Transport,
 } from "viem";
 import { BALLOTS, levelsOf, moneyOf, type Splitter } from "./ballot";
 import { CHAINS, viemChain, type AgentChain } from "./chains";
@@ -77,7 +79,33 @@ export interface Chain {
   servedAt: () => number | undefined;
 }
 
-/** Connects, and refuses a node that is on another chain than the contest. */
+/** Requests under way at the same moment. */
+const AT_ONCE = 12;
+/** The longest wait after one refusal, whatever the node asks for. */
+const LONGEST_PAUSE_S = 5;
+
+/** Lets `max` pieces of work go on at once. The others wait for their turn. */
+export function inTurn(max: number) {
+  let free = max;
+  const waiting: (() => void)[] = [];
+  return async <T>(work: () => Promise<T>): Promise<T> => {
+    if (free > 0) free--;
+    else await new Promise<void>((go) => waiting.push(go));
+    try {
+      return await work();
+    } finally {
+      const next = waiting.shift();
+      if (next) next();
+      else free++;
+    }
+  };
+}
+
+/**
+ * Connects, and refuses a node that is on another chain than the contest. The public node takes about 250
+ * requests in 30 seconds, and then refuses all for 10 to 30 seconds. So reads go out many in one request,
+ * and a request that is refused keeps its turn until that is over.
+ */
 export async function connect(chainId: number, rpcUrl: string | undefined, patience = { timeout: 20_000, retryCount: 6 }): Promise<Chain> {
   const info = CHAINS[chainId];
   if (!info) throw new Stop(`This script does not know chain ${chainId} yet, so it cannot trade there.`);
@@ -88,24 +116,40 @@ export async function connect(chainId: number, rpcUrl: string | undefined, patie
     for (const part of rpcUrl.split(/[/?&=#:@]+/)) if (part.length >= 16) hide(part);
   }
   let served: number | undefined;
-  const open = (batchSize: number) => createPublicClient({
-    chain: viemChain(info),
+  let refusals = 0; // in a row
+  const turn = inTurn(AT_ONCE);
+  const transport: Transport = (given) => {
     // Nothing the node answers may send this script to another address: no redirects, and no "ask
     // there instead" (EIP-3668), which viem follows unless told not to
-    transport: http(rpc, {
+    const node = http(rpc, {
       ...patience,
       retryDelay: 400,
       fetchOptions: { redirect: "error" },
+      // Left to itself, a refused request would wait twice as long each time, and sleep on when it could go out
+      fetchFn: async (url, init) => {
+        const answer = await fetch(url, init);
+        if (answer.ok) refusals = 0;
+        if (answer.status !== 429) return answer;
+        refusals++;
+        const wanted = Number.parseInt(answer.headers.get("retry-after") ?? "", 10);
+        const headers = new Headers(answer.headers);
+        headers.set("retry-after", String(Math.min(wanted > 0 ? wanted : Math.ceil(refusals / 2), LONGEST_PAUSE_S)));
+        return new Response(await answer.text(), { status: answer.status, headers });
+      },
       onFetchResponse: ({ headers }) => {
         const time = Date.parse(headers.get("date") ?? "") / 1000;
         served = time > 0 ? time : undefined;
       },
-    }),
-    ccipRead: false,
-    batch: { multicall: { batchSize, wait: 10 } },
-  }) as PublicClient;
-  const client = open(4_096);
-  const quoter = open(1_024);
+    })(given);
+    const isTooMany = (error: unknown) => error instanceof BaseError && !!error.walk((e) => e instanceof HttpRequestError && e.status === 429);
+    // One round of tries can be over before the node takes requests again
+    const patient = (asked: Parameters<typeof node.request>[0]) => node.request(asked).catch((error) => (isTooMany(error) ? node.request(asked) : Promise.reject(error)));
+    return { ...node, request: ((asked) => turn(() => patient(asked))) as typeof node.request };
+  };
+  const open = (batchSize: number) =>
+    createPublicClient({ chain: viemChain(info), transport, ccipRead: false, batch: { multicall: { batchSize, wait: 10 } } }) as PublicClient;
+  const client = open(16_384);
+  const quoter = open(4_096);
   const actual = await ask(`connect to ${info.name}`, () => client.getChainId());
   if (actual !== chainId) {
     throw new Stop(`Wrong chain: the contest is on ${info.name} (${chainId}), but the RPC address answers for chain ${actual}.`);
@@ -474,7 +518,7 @@ async function readOpenPools(chain: Chain, contest: AgentContest, tokens: { toke
     chain.client.multicall({
       allowFailure: false,
       blockNumber: block.number,
-      batchSize: 8_192,
+      batchSize: 65_536,
       contracts: pairs.map(({ token, collateral, fee }) => ({ address: chain.info.uniswapFactory, abi: factoryAbi, functionName: "getPool" as const, args: [token, collateral, fee] as const })),
     }),
   );

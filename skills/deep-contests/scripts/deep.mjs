@@ -34672,7 +34672,9 @@ function typed(amount) {
 }
 var about = (amount) => amount < 5e-3 ? "less than 0.01" : `about ${amount.toFixed(2)}`;
 var sayRoundTrip = (roundTrip, symbol, cost, more = "") => {
-  if (roundTrip === void 0) return say("Selling again: what that would cost can't be said now, because not every price could be read in time. A new plan in a minute may say it.");
+  if (roundTrip === void 0) return say(
+    "Selling again: NOT KNOWN for this plan, because not every price could be read in time. Before the person agrees, tell them plainly: what they would lose by selling again right away is not known, and it can be more than these trades can win. A new plan in a minute may say it."
+  );
   const lost = Number(roundTrip) / 1e18;
   const less = Math.round(lost * 100) < Math.round(cost * 100) ? " That is less than the trading cost alone, because selling again moves the prices back." : "";
   say(`Selling again: making these trades and selling again right away costs ${about(lost)} ${symbol} in all, at today's prices, without the network fees.${less}${more}`);
@@ -34729,6 +34731,23 @@ var FEE_TIERS = [
   { fee: 3e3, spacing: 60 },
   { fee: 1e4, spacing: 200 }
 ];
+var AT_ONCE = 12;
+var LONGEST_PAUSE_S = 5;
+function inTurn(max2) {
+  let free = max2;
+  const waiting = [];
+  return async (work) => {
+    if (free > 0) free--;
+    else await new Promise((go) => waiting.push(go));
+    try {
+      return await work();
+    } finally {
+      const next = waiting.shift();
+      if (next) next();
+      else free++;
+    }
+  };
+}
 async function connect(chainId, rpcUrl, patience = { timeout: 2e4, retryCount: 6 }) {
   const info = CHAINS[chainId];
   if (!info) throw new Stop(`This script does not know chain ${chainId} yet, so it cannot trade there.`);
@@ -34738,24 +34757,36 @@ async function connect(chainId, rpcUrl, patience = { timeout: 2e4, retryCount: 6
     for (const part of rpcUrl.split(/[/?&=#:@]+/)) if (part.length >= 16) hide(part);
   }
   let served;
-  const open = (batchSize) => createPublicClient({
-    chain: viemChain(info),
-    // Nothing the node answers may send this script to another address: no redirects, and no "ask
-    // there instead" (EIP-3668), which viem follows unless told not to
-    transport: http(rpc, {
+  let refusals = 0;
+  const turn = inTurn(AT_ONCE);
+  const transport = (given) => {
+    const node = http(rpc, {
       ...patience,
       retryDelay: 400,
       fetchOptions: { redirect: "error" },
+      // Left to itself, a refused request would wait twice as long each time, and sleep on when it could go out
+      fetchFn: async (url, init) => {
+        const answer = await fetch(url, init);
+        if (answer.ok) refusals = 0;
+        if (answer.status !== 429) return answer;
+        refusals++;
+        const wanted = Number.parseInt(answer.headers.get("retry-after") ?? "", 10);
+        const headers = new Headers(answer.headers);
+        headers.set("retry-after", String(Math.min(wanted > 0 ? wanted : Math.ceil(refusals / 2), LONGEST_PAUSE_S)));
+        return new Response(await answer.text(), { status: answer.status, headers });
+      },
       onFetchResponse: ({ headers }) => {
         const time = Date.parse(headers.get("date") ?? "") / 1e3;
         served = time > 0 ? time : void 0;
       }
-    }),
-    ccipRead: false,
-    batch: { multicall: { batchSize, wait: 10 } }
-  });
-  const client = open(4096);
-  const quoter = open(1024);
+    })(given);
+    const isTooMany = (error) => error instanceof BaseError && !!error.walk((e) => e instanceof HttpRequestError && e.status === 429);
+    const patient = (asked) => node.request(asked).catch((error) => isTooMany(error) ? node.request(asked) : Promise.reject(error));
+    return { ...node, request: ((asked) => turn(() => patient(asked))) };
+  };
+  const open = (batchSize) => createPublicClient({ chain: viemChain(info), transport, ccipRead: false, batch: { multicall: { batchSize, wait: 10 } } });
+  const client = open(16384);
+  const quoter = open(4096);
   const actual = await ask(`connect to ${info.name}`, () => client.getChainId());
   if (actual !== chainId) {
     throw new Stop(`Wrong chain: the contest is on ${info.name} (${chainId}), but the RPC address answers for chain ${actual}.`);
@@ -35012,7 +35043,7 @@ async function readOpenPools(chain, contest2, tokens, block) {
     () => chain.client.multicall({
       allowFailure: false,
       blockNumber: block.number,
-      batchSize: 8192,
+      batchSize: 65536,
       contracts: pairs.map(({ token, collateral: collateral2, fee }) => ({ address: chain.info.uniswapFactory, abi: factoryAbi, functionName: "getPool", args: [token, collateral2, fee] }))
     })
   );
@@ -36663,7 +36694,7 @@ function transactionOf(chain, contest2, owner, step) {
       return batch((step.markets ?? []).flatMap((market) => marketCalls(chain, contest2, wallet3.address, market)));
   }
 }
-var FIGURE_BY_MS = 18e3;
+var FIGURE_BY_MS = 45e3;
 var isLeftOpen = false;
 var leftOpen = () => isLeftOpen;
 async function inTime(work) {
@@ -39557,13 +39588,15 @@ async function planWithRecord(at, held, given) {
   const save = () => saveBook(book, held.check);
   const spent = given.spent === void 0 ? void 0 : readAmount(given.spent, "--already-spent");
   let lost;
+  const wasOpen = book.entries.some((entry) => entry.state === "open" || isUnseen(entry));
   try {
     await settle(chain, book, what, owner, save);
   } catch (error) {
     if (spent === void 0) throw error;
     lost = { ok: false };
   }
-  Object.assign(at, await look(chain, what, owner));
+  const isBefore = book.entries.some(({ state, nonce }) => (state === "done" || state === "failed") && nonce >= at.sent);
+  if (wasOpen || isBefore) Object.assign(at, await look(chain, what, owner));
   if (!lost) {
     const account2 = await accountedFor(book, at);
     if (!account2.ok) lost = account2;
@@ -39594,23 +39627,24 @@ async function makePlan(args) {
     throw new Stop("Nothing was planned.");
   }
   const chain = await connect(what.chainId, rpcOf(args));
-  const at = await look(chain, what, owner);
+  const held = limit === void 0 ? void 0 : lock(chain.info.id, owner);
+  let at;
   let plan;
-  if (limit !== void 0 && report) {
-    const closed = closedReason(what, at.markets, at.block.timestamp);
-    if (closed) throw new Stop(`${what.title} takes no new trades: ${closed}. Nothing was planned.`);
-    const held = lock(chain.info.id, owner);
-    try {
+  try {
+    at = await look(chain, what, owner);
+    if (held && limit !== void 0 && report) {
+      const closed = closedReason(what, at.markets, at.block.timestamp);
+      if (closed) throw new Stop(`${what.title} takes no new trades: ${closed}. Nothing was planned.`);
       plan = await planWithRecord(at, held, { rows: report.rows, limit, spent: options["already-spent"], slippageBps, maxFee });
-    } finally {
-      held.release();
-    }
-  } else if (command === "sell") {
-    const only = options.project === void 0 ? void 0 : tradable(at.markets).filter((m) => m.project.toLowerCase() === options.project.trim().toLowerCase());
-    if (only && !only.length) throw new Stop(`No market is called "${clean2(options.project)}".`);
-    plan = await (isNested(what) ? planNestedSell : planSell)(at, { only, slippageBps, maxFee });
-  } else if (command === "redeem") plan = await (isNested(what) ? planNestedRedeem : planRedeem)(at, { maxFee });
-  else plan = await planWithdraw(at, { amount: options.amount === void 0 ? void 0 : readAmount(options.amount, "--amount"), maxFee });
+    } else if (command === "sell") {
+      const only = options.project === void 0 ? void 0 : tradable(at.markets).filter((m) => m.project.toLowerCase() === options.project.trim().toLowerCase());
+      if (only && !only.length) throw new Stop(`No market is called "${clean2(options.project)}".`);
+      plan = await (isNested(what) ? planNestedSell : planSell)(at, { only, slippageBps, maxFee });
+    } else if (command === "redeem") plan = await (isNested(what) ? planNestedRedeem : planRedeem)(at, { maxFee });
+    else plan = await planWithdraw(at, { amount: options.amount === void 0 ? void 0 : readAmount(options.amount, "--amount"), maxFee });
+  } finally {
+    held?.release();
+  }
   printPlan(plan, what, at.tradeWalletExists);
   report?.notices.forEach((notice) => say(`Note:          ${notice}`));
   if (report?.missing.length) say(`No view:       ${plural(report.missing.length, ...report.noun)} without a number in your file.`);

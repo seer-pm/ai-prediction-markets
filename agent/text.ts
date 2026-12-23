@@ -69,7 +69,9 @@ export const about = (amount: number) => (amount < 0.005 ? "less than 0.01" : `a
 
 /** What a plan's trades cost with selling again. `roundTrip` is the plan's own figure, if there is one. */
 export const sayRoundTrip = (roundTrip: string | undefined, symbol: string, cost: number, more = "") => {
-  if (roundTrip === undefined) return say("Selling again: what that would cost can't be said now, because not every price could be read in time. A new plan in a minute may say it.");
+  if (roundTrip === undefined) return say(
+    "Selling again: NOT KNOWN for this plan, because not every price could be read in time. Before the person agrees, tell them plainly: what they would lose by selling again right away is not known, and it can be more than these trades can win. A new plan in a minute may say it.",
+  );
   const lost = Number(roundTrip) / 1e18;
   const less = Math.round(lost * 100) < Math.round(cost * 100) ? " That is less than the trading cost alone, because selling again moves the prices back." : "";
   say(`Selling again: making these trades and selling again right away costs ${about(lost)} ${symbol} in all, at today's prices, without the network fees.${less}${more}`);

@@ -400,14 +400,17 @@ async function planWithRecord(at: Situation, held: Lock, given: { rows: ZcashRow
   const save = () => saveBook(book, held.check);
   const spent = given.spent === undefined ? undefined : readAmount(given.spent, "--already-spent");
   let lost: Lost | undefined;
+  const wasOpen = book.entries.some((entry) => entry.state === "open" || isUnseen(entry));
   try {
     await settle(chain, book, what, owner, save);
   } catch (error) {
     if (spent === undefined) throw error;
     lost = { ok: false };
   }
-  // Again, now that nothing of an earlier run is open any more
-  Object.assign(at, await look(chain, what, owner));
+  // Again, now that nothing of an earlier run is open any more. The same if the node was still before the
+  // last transaction of the record. Otherwise `at` says how things stand: it is the slowest read of a plan
+  const isBefore = book.entries.some(({ state, nonce }) => (state === "done" || state === "failed") && nonce >= at.sent);
+  if (wasOpen || isBefore) Object.assign(at, await look(chain, what, owner));
   if (!lost) {
     const account = await accountedFor(book, at);
     if (!account.ok) lost = account;
@@ -441,23 +444,25 @@ async function makePlan(args: Args) {
     throw new Stop("Nothing was planned.");
   }
   const chain = await connect(what.chainId, rpcOf(args));
-  const at = await look(chain, what, owner);
+  // A trade goes by the record: from the first look on, no other run may change either
+  const held = limit === undefined ? undefined : lock(chain.info.id, owner);
+  let at: Situation;
   let plan: Plan;
-  if (limit !== undefined && report) {
-    const closed = closedReason(what, at.markets, at.block.timestamp);
-    if (closed) throw new Stop(`${what.title} takes no new trades: ${closed}. Nothing was planned.`);
-    const held = lock(chain.info.id, owner);
-    try {
+  try {
+    at = await look(chain, what, owner);
+    if (held && limit !== undefined && report) {
+      const closed = closedReason(what, at.markets, at.block.timestamp);
+      if (closed) throw new Stop(`${what.title} takes no new trades: ${closed}. Nothing was planned.`);
       plan = await planWithRecord(at, held, { rows: report.rows, limit, spent: options["already-spent"], slippageBps, maxFee });
-    } finally {
-      held.release();
-    }
-  } else if (command === "sell") {
-    const only = options.project === undefined ? undefined : tradable(at.markets).filter((m) => m.project.toLowerCase() === options.project.trim().toLowerCase());
-    if (only && !only.length) throw new Stop(`No market is called "${clean(options.project)}".`);
-    plan = await (isNested(what) ? planNestedSell : planSell)(at, { only, slippageBps, maxFee });
-  } else if (command === "redeem") plan = await (isNested(what) ? planNestedRedeem : planRedeem)(at, { maxFee });
-  else plan = await planWithdraw(at, { amount: options.amount === undefined ? undefined : readAmount(options.amount, "--amount"), maxFee });
+    } else if (command === "sell") {
+      const only = options.project === undefined ? undefined : tradable(at.markets).filter((m) => m.project.toLowerCase() === options.project.trim().toLowerCase());
+      if (only && !only.length) throw new Stop(`No market is called "${clean(options.project)}".`);
+      plan = await (isNested(what) ? planNestedSell : planSell)(at, { only, slippageBps, maxFee });
+    } else if (command === "redeem") plan = await (isNested(what) ? planNestedRedeem : planRedeem)(at, { maxFee });
+    else plan = await planWithdraw(at, { amount: options.amount === undefined ? undefined : readAmount(options.amount, "--amount"), maxFee });
+  } finally {
+    held?.release();
+  }
   printPlan(plan, what, at.tradeWalletExists);
   report?.notices.forEach((notice) => say(`Note:          ${notice}`));
   if (report?.missing.length) say(`No view:       ${plural(report.missing.length, ...report.noun)} without a number in your file.`);
