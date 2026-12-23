@@ -309,9 +309,11 @@ export const OriginalityMarkets = ({ round = ORIGINALITY_ROUND_2 }: { round?: Or
   });
 
   const known = new Set(tableData?.map((row) => row.repo));
-  // Before the data as well as after: a file can be loaded and checked meanwhile
+  // Before the data as well as after: a file can be loaded and checked meanwhile. The key keeps it the same
+  // window when the figures fail and come back: a trade under way in it goes on
   const csvWindow = (
     <OriginalityTradingInterface
+      key="csv-window"
       csv={{
         ...csv,
         storageKey: round.predictionsStorageKey,

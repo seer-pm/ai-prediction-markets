@@ -112,6 +112,15 @@ afterEach(() => {
 });
 
 describe("a refresh that fails", () => {
+  it("leaves the trade window the same one even when the old figures are gone: a trade under way in it goes on", async () => {
+    await open();
+    const before = dialog();
+    reply = async () => { throw new TypeError("Failed to fetch"); };
+    await act(() => queryClient.resetQueries({ queryKey: KEY }));
+    await screen.findByText("Market data could not be loaded", undefined, { timeout: 10_000 });
+    expect(dialog()).toBe(before);
+  }, 15_000);
+
   it("keeps the panel and the open trade dialog, and says the prices could not be refreshed", async () => {
     await open();
     reply = async () => { throw new TypeError("Failed to fetch"); };

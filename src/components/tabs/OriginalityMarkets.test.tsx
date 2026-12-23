@@ -10,6 +10,7 @@ const state = vi.hoisted(() => ({
   wallet: {} as Record<string, unknown>,
   rows: [] as Array<Record<string, unknown>>,
   isLoading: false,
+  error: null as Error | null,
   marketData: {} as Record<string, unknown>,
   balances: [] as bigint[],
   // Per-token balances, for reads whose answer depends on which tokens are asked about.
@@ -26,7 +27,7 @@ vi.mock("@/hooks/useProcessOriginalityPredictions", () => ({
     data: state.rows,
     isLoading: state.isLoading,
     isLoadingBalances: false,
-    error: null,
+    error: state.error,
     marketIdToRepo: { "0xmarket": "a16z/helios" },
   }),
 }));
@@ -125,6 +126,7 @@ beforeEach(() => {
   state.wallet = connected;
   state.rows = [HELD_ROW];
   state.isLoading = false;
+  state.error = null;
   state.marketData = { markets: [], parentWrappedTokens: [], parentMarketStatus: "open" };
   state.balances = [];
   state.balanceOf = undefined;
@@ -134,6 +136,20 @@ beforeEach(() => {
   state.sellAll.mockReset();
 });
 afterEach(cleanup);
+
+it("the CSV window stays the same one when the figures are lost and come back: a trade under way in it goes on", () => {
+  const panel = () => <TooltipProvider><OriginalityR3Markets /></TooltipProvider>;
+  const { rerender } = renderBare(panel());
+  const before = screen.getByTestId("csv-window");
+  state.error = new Error("no answer");
+  rerender(panel());
+  expect(screen.getByText("Market data could not be loaded")).toBeTruthy();
+  expect(screen.getByTestId("csv-window")).toBe(before);
+  state.error = null;
+  rerender(panel());
+  expect(screen.queryByText("Market data could not be loaded")).toBeNull();
+  expect(screen.getByTestId("csv-window")).toBe(before);
+});
 
 describe("the incorrect Round 3 set (withdraw page)", () => {
   it("shows only the Withdraw button to someone holding positions", () => {

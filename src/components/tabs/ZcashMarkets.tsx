@@ -238,9 +238,11 @@ const ZcashGrantsMarkets = ({ roundId }: { roundId: ZcashRoundId }) => {
           isLoading,
         });
 
-  // Before the data as well as after: a file can be loaded and checked meanwhile
+  // Before the data as well as after: a file can be loaded and checked meanwhile. The key keeps it the same
+  // window when the figures fail and come back: a trade under way in it goes on
   const csvWindow = (
     <ZcashTradingInterface
+      key="csv-window"
       csv={{
         ...csv,
         storageKey: round.storageKey,
