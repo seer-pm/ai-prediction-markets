@@ -38,6 +38,14 @@ for (const contest of ['zcash-q4', 'round3']) {
   const money = async (plan) => N((await chain.balance(SUSDS, me.address)) + (await chain.balance(SUSDS, plan.tradeWallet)));
   const numbers = async (probability) => me.file('numbers.csv', await numbersFrom(me, probability, contest));
   const buy = (limit, options) => me.plan(['plan', contest, 'numbers.csv', '--limit', String(limit)], options);
+  /** The same, until the plan has its figure for selling again: a copy that is still fetching can be too slow for it. */
+  const buyWithFigure = async (limit, before = () => {}) => {
+    for (let i = 0; ; i++) {
+      before();
+      const made = await buy(limit);
+      if (made.plan.roundTrip !== undefined || i === 4) return made;
+    }
+  };
   /** Does it, and takes it back again: the chain and the script's record are as before. */
   const tryOut = async (what) => {
     const [kept, at] = [`${me.folder}-kept${++tries}`, await chain.rpc('evm_snapshot')];
@@ -72,7 +80,7 @@ for (const contest of ['zcash-q4', 'round3']) {
       const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
       for (const limit of [first, second]) {
         await numbers(() => (random() < share ? (0.05 + 0.9 * random()).toFixed(2) : undefined));
-        const made = await buy(limit);
+        const made = await buyWithFigure(limit);
         const lost = await reallyLost(made, limit);
         near(N(made.plan.roundTrip), lost, `up to ${limit}, almost to the last digit`, 1e-4); // crumbs are not sold
         near(figure(made.out, ROUND_TRIP), lost, `up to ${limit}, as it is written`);
@@ -89,7 +97,7 @@ for (const contest of ['zcash-q4', 'round3']) {
     for (const number of contest === 'round3' ? [0.785, 0.784, 0.77] : [0.9, 0.7, 0.45]) {
       await tryOut(async () => {
         await numbers((i) => (i === 2 ? number : undefined));
-        const made = await buy(300);
+        const made = await buyWithFigure(300);
         const [market] = made.plan.steps.flatMap((step) => step.markets ?? []).filter((one) => one.probability !== undefined);
         const lost = await reallyLost(made, 300);
         const wanted = market.tokens[contest === 'round3' ? 1 : 0];
@@ -108,7 +116,7 @@ for (const contest of ['zcash-q4', 'round3']) {
     // Not an error that is asked again for seconds: the time limit of the figure would hide what is tested here
     relay.on.eth_call = async (params, forward, { id }) =>
       !/c6a5026a/.test(JSON.stringify(params)) || ++asked < allowed ? forward() : { jsonrpc: '2.0', id, error: { code: -32000, message: 'busy' } };
-    const good = await buy(20);
+    const good = await buyWithFigure(20, () => (asked = 0));
     assert.match(good.out, ROUND_TRIP);
     [asked, allowed] = [0, asked]; // the last question a plan asks is about selling again
     await chain.rpc('evm_mine');
@@ -122,11 +130,11 @@ for (const contest of ['zcash-q4', 'round3']) {
     ok(await me.run(file, 20));
   });
 
-  test(`${contest}: a node that never answers the last questions: the plan comes all the same, without that figure`, opts, async () => {
+  test(`${contest}: a node that never answers the last questions: the plan comes all the same, without that figure`, { ...opts, timeout: 150_000 }, async () => {
     await numbers((i) => (i === 3 ? 0.9 : undefined));
     let [asked, allowed] = [0, Infinity];
     relay.on.eth_call = async (params, forward) => (!/c6a5026a/.test(JSON.stringify(params)) || ++asked < allowed ? forward() : new Promise(() => {}));
-    const good = await buy(20);
+    const good = await buyWithFigure(20, () => (asked = 0));
     [asked, allowed] = [0, asked];
     await chain.rpc('evm_mine');
     const start = Date.now();

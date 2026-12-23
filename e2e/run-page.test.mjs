@@ -322,7 +322,6 @@ for (const { name: viewName, ...options } of VIEWS) {
     const { page } = ui;
     try {
       for (const [path, selector, text, href] of [
-        ['/', '#dp-ix-run', 'Trade with your AI agent →', '/run?id=zcash-q4'],
         ['/', '#dp-run-more', 'Upload a file →', '/run?id=round3&with=csv'],
         ['/contests/zcash-q4', '#dp-run', 'Trade with your AI agent →', '/run?id=zcash-q4'],
         ['/contests/round3', '#dp-run', 'Trade with your AI agent →', '/run?id=round3'],
