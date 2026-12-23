@@ -99,11 +99,11 @@ export const L2TradingInterface: React.FC<TradingInterfaceProps> = ({
         <>
           <p className="mb-2">These markets nest: each repository is a market inside the parent.</p>
           <ol className="list-inside list-decimal space-y-1.5 marker:font-medium marker:text-ink-3">
-            <li>Mint complete sets of the parent market with the sUSDS you supply.</li>
-            <li>For each repository, mint complete sets using that parent collateral.</li>
-            <li>Sell dependencies trading above your predicted weight, down to that weight.</li>
-            <li>Merge whatever complete sets remain back into parent collateral.</li>
-            <li>Spend it buying dependencies trading below your predicted weight.</li>
+            <li>Turn your sUSDS into complete sets of the parent market: one token of every outcome.</li>
+            <li>Turn each repository's token into complete sets of that repository's own market.</li>
+            <li>Sell the dependencies priced above your weight, until the price is down to your weight.</li>
+            <li>Turn the complete sets that are left back into the repository's token.</li>
+            <li>Use it to buy the dependencies priced below your weight.</li>
           </ol>
         </>
       }

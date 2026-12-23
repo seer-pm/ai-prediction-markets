@@ -71,7 +71,7 @@ export async function fetchLeaderboard(query: LeaderboardQuery): Promise<Leaderb
   const response = await fetch(leaderboardUrl(params));
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    throw new Error((body as { error?: string }).error ?? `Request failed (${response.status})`);
+    throw new Error((body as { error?: string }).error ?? `The server could not answer (error ${response.status}). Try again in a moment.`);
   }
   return response.json();
 }
@@ -89,7 +89,7 @@ export async function fetchLeaderboardRank(
   );
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    throw new Error((body as { error?: string }).error ?? `Request failed (${response.status})`);
+    throw new Error((body as { error?: string }).error ?? `The server could not answer (error ${response.status}). Try again in a moment.`);
   }
   return response.json();
 }

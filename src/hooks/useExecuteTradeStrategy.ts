@@ -19,7 +19,7 @@ import { Address, parseUnits } from "viem";
 import { Execution } from "./useCheck7702Support";
 import { getUnwindMintCalls, mergeFromRouter, splitFromRouter } from "./useExecuteL2Strategy";
 import { fetchTokensBalancesOrThrow } from "./useTokensBalances";
-import { noTradeError, UnconfirmedError } from "@/utils/errors";
+import { noTradeError, TradeError, UnconfirmedError } from "@/utils/errors";
 
 const collateral = COLLATERAL_TOKENS[CHAIN_ID].primary;
 
@@ -112,7 +112,7 @@ export const executeTradeStrategyContract = async ({
     throw noTradeError({ amount, minShare: VOLUME_MIN, symbol: collateral.symbol });
   }
   if (!tableData.length) {
-    throw new Error("No token found");
+    throw new Error("There is no prediction to trade on. Add your predictions and try again.");
   }
   const router = ROUTER_ADDRESSES[CHAIN_ID];
   const parsedSplitAmount = parseUnits(amount, collateral.decimals);
@@ -126,7 +126,7 @@ export const executeTradeStrategyContract = async ({
       await withdrawFundSessionKey();
       return new Error(reason);
     }
-    let unwindNote = "your minted tokens are still held, re-run the strategy with amount 0";
+    let unwindNote = "Your money is still in your trade wallet, as tokens of this contest. To trade with them, run again and leave the amount empty.";
     try {
       onStateChange({ phase: "unwind", label: "Returning your minted tokens to collateral" });
       const unwindInput = await getUnwindMintCalls(tradeExecutor, router, [
@@ -148,13 +148,14 @@ export const executeTradeStrategyContract = async ({
         { minPermissionSeconds: UNWIND_MIN_PERMISSION_SECONDS },
       );
       if (unwindResult.status) {
-        unwindNote = `your ${amount} ${collateral.symbol} was merged back`;
+        unwindNote = `Your ${amount} ${collateral.symbol} was merged back into your trade wallet.`;
       }
     } catch (e) {
       console.log("Cannot unwind mint ", e);
     }
     await withdrawFundSessionKey();
-    return new Error(`${reason} No trades were made — ${unwindNote}.`);
+    // A TradeError, so that it is shown whole: a long plain error is cut to a general sentence
+    return new TradeError(`${reason} No trades were made. ${unwindNote}`);
   };
 
   const calls: Execution[] = [];
@@ -214,7 +215,7 @@ export const executeTradeStrategyContract = async ({
     // The sells can still go through: nothing is merged back on a guess
     if (sellResult.error instanceof UnconfirmedError) throw sellResult.error;
     throw await abortAfterMint(
-      `Sell phase failed: ${sellResult.error?.shortMessage ?? sellResult.error?.message ?? "unknown error"}.`,
+      `The sales did not go through: ${sellResult.error?.shortMessage ?? sellResult.error?.message ?? "unknown error"}.`,
     );
   }
   onStateChange({ phase: "requote", label: "Re-reading balances and refreshing quotes" });

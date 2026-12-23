@@ -72,12 +72,12 @@ export const describeSellFailure = (
   collateralSymbol: string,
 ) => {
   if (result.executedCalls === 0 && result.prunedCalls === 0) {
-    return "Sell phase never ran: no sell orders were submitted.";
+    return "Nothing was sold, because no sale was sent.";
   }
   if (result.executedCalls === 0) {
-    return `Sell phase did not execute: all ${result.prunedCalls} sell calls reverted in simulation (stale quotes or insufficient token balance).`;
+    return "Nothing was sold, because every sale would have failed. Prices probably moved, or your trade wallet holds less than expected.";
   }
-  return `Sell orders executed but produced no ${collateralSymbol}${
-    result.prunedCalls > 0 ? ` (${result.prunedCalls} of the calls were dropped)` : ""
+  return `The sales were sent but brought in no ${collateralSymbol}${
+    result.prunedCalls > 0 ? " (some were left out, because they would have failed)" : ""
   }.`;
 };

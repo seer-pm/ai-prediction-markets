@@ -259,16 +259,10 @@ th.is-sorted { color: var(--text); }
 .dp-contest .dv-plot { margin: 0; }
 
 /* ---------- Index: agents first, contests or the repository map ---------- */
-.dp-intro--run { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-6); }
-.dp-intro-text { min-width: 0; }
 .dp-cards--live { margin-top: var(--space-4); }
 .dp-cards--live[hidden], .dp-ended[hidden] { display: none; }
 .dp-sec-h3 { margin: 0 0 var(--space-4); font-size: var(--fs-md); font-weight: var(--fw-medium); color: var(--text-2); }
 .dp-ended { margin-top: var(--space-12); }
-@media (max-width: 767px) {
-  .dp-intro--run { flex-direction: column; align-items: stretch; gap: var(--space-4); }
-  .dp-intro--run .dp-ctas .ef-btn { flex: 1 1 auto; }
-}
 
 /* ---------- Repository map ---------- */
 .dp-map-bar { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-3); }

@@ -158,10 +158,10 @@ export function RecoverPositions({ onOpenMarkets }: { onOpenMarkets: () => void 
         </ol>
 
         <p className="text-data text-ink-3">
-          Each step is one transaction you confirm in your wallet; a large wallet may need two for
-          steps 1 and 3. Step 2 lets your trade wallet take these positions from your wallet, and
-          step 4 takes that permission back. If anything stops, come back to this page — it picks
-          up where it left off.
+          You confirm each step in your wallet. With many positions, steps 1 and 3 can need two
+          confirmations each. Step 2 lets your trade wallet take these positions from your wallet,
+          and step 4 takes that permission back. If something stops, come back to this page: it goes
+          on where it stopped.
         </p>
 
         {data.unrecoverable.length > 0 && (

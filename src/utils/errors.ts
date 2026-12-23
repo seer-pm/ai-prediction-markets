@@ -70,14 +70,14 @@ export function noTradeError({
   if (entered && minAmount !== undefined && value < minAmount) {
     return new TradeError(
       `${amount} ${symbol} is not enough to trade.`,
-      `The amount is split across the markets you predicted, and each market's share has to reach ${minShare} ${symbol} before its pool will quote it. Enter at least ${minAmount} ${symbol}.`,
+      `The amount is split across the markets you predicted, and each share must be at least ${minShare} ${symbol} to trade. Enter at least ${minAmount} ${symbol}.`,
     );
   }
   return new TradeError(
     "None of your markets got a quote.",
     entered
-      ? `If the amount is small, it may not be enough: each market's share has to reach ${minShare} ${symbol} before its pool will quote it, so try a larger amount. Otherwise the quotes failed or the pools have no liquidity at your targets — reopen the dialog and try again.`
-      : "Reopen the dialog so fresh quotes are fetched. If it persists, the pools may have no liquidity at your targets.",
+      ? `The amount may be too small: each market's share of it must be at least ${minShare} ${symbol}. If a larger amount does not help, the prices could not be read, or the pools do not hold enough money to trade at your numbers. Close this window, open it again and retry.`
+      : "Close this window and open it again to get new prices. If it happens again, the pools may not hold enough money to trade at your numbers.",
   );
 }
 
@@ -123,7 +123,7 @@ const PATTERNS: Array<{ test: RegExp; headline: string; recovery?: string }> = [
   },
   {
     test: /nonce (too low|has already been used)|replacement transaction underpriced/i,
-    headline: "A transaction from this account is already in flight.",
+    headline: "Another transaction from this account is still being processed.",
     recovery: "Wait for the pending transaction to confirm, then try again.",
   },
   {
@@ -151,23 +151,23 @@ const PATTERNS: Array<{ test: RegExp; headline: string; recovery?: string }> = [
   },
   {
     test: /too many requests|rate limit|429/i,
-    headline: "The RPC provider is rate limiting this session.",
+    headline: "The network is getting too many requests at the moment.",
     recovery: "Wait a moment and try again.",
   },
   {
     test: /gas required exceeds|out of gas|exceeds block gas limit/i,
     headline: "The batch was too large to fit in one transaction.",
-    recovery: "Reduce the number of predictions or run the strategy in smaller passes.",
+    recovery: "Use fewer predictions at a time, and run the rest after that.",
   },
   {
     test: /slippage|sqrt_price_limit|spl\b|too little received/i,
     headline: "Prices moved while the trade was being submitted.",
-    recovery: "Reopen the strategy so fresh quotes are fetched, then execute again.",
+    recovery: "Close this window and open it again to get new prices, then try again.",
   },
   {
     test: /execution reverted/i,
-    headline: "The contract rejected the transaction.",
-    recovery: "Balances or quotes were probably stale. Reopen the dialog and try again.",
+    headline: "The network refused the transaction.",
+    recovery: "Prices or balances have probably changed. Close this window and open it again to get new prices, then try again.",
   },
   {
     // What wallets answer when their own network connection fails

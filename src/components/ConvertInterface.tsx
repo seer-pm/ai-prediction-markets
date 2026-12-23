@@ -164,7 +164,7 @@ export const ConvertInterface: React.FC<ConvertInterfaceProps> = ({
       open={open}
       onOpenChange={close}
       title="Convert sUSDS"
-      description="sUSDS is the collateral every market settles in, and it earns Sky savings yield while you hold it."
+      description="Every market here is paid in sUSDS. It earns the Sky savings rate while you hold it."
       size="sm"
       dismissible={canLeave}
       footer={
@@ -288,7 +288,7 @@ export const ConvertInterface: React.FC<ConvertInterfaceProps> = ({
                   ) : largest.isError ? (
                     "Try a smaller amount."
                   ) : (
-                    "The pool pays over 1% less than the sUSDS rate, even for small amounts. Try again later."
+                    "Right now the pool's price is more than 1% worse than the sUSDS rate, even for small amounts. Try again later."
                   )}
                 </Panel>
                 {/* Only here: a smaller amount has no need of the bridge. Below the panel, so that in a short

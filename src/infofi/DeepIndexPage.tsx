@@ -1,5 +1,4 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { firstRunContest } from "@/utils/agentContests";
 import { closeSheetIn, dataVersion, initUI, keepHeights, listeners, makeDeep } from "./deepRuntime";
 import { KeepTyped, restoreTyped, type Typed } from "./keepTyped";
 import type { DeepLive } from "./live/types";
@@ -42,7 +41,7 @@ export function DeepIndexPage({
     if (!el || !data) return;
     const ls = listeners();
     const release = keepHeights(el);
-    makeDeep(el, "contests", data, undefined, { navigate, listen: ls.listen, firstContest: firstRunContest() }).pageIndex();
+    makeDeep(el, "contests", data, undefined, { navigate, listen: ls.listen }).pageIndex();
     initUI(el);
     const stopRestoring = restoreTyped(el, typed);
     return () => {
@@ -59,22 +58,12 @@ export function DeepIndexPage({
   return (
     <KeepTyped root={root} onTyped={onTyped}>
     <main id="main" className="sa-main dp-index" ref={root} key={dataVersion(data)} aria-busy={!data || undefined}>
-      <header className="dp-intro dp-intro--run">
-        <div className="dp-intro-text">
-          <h1 className="sa-h1">Run your agent on Deep.</h1>
-          <p className="sa-lede">
-            Bring your own AI agent or a file with your predictions. A run trades each market toward your number, and the real result
-            settles every price.
-          </p>
-        </div>
-        <div className="dp-ctas">
-          <a className="ef-btn ef-btn--primary ef-btn--pill" href="/run" id="dp-ix-run">
-            Trade with your AI agent →
-          </a>
-          <a className="ef-btn ef-btn--neutral ef-btn--pill" href="/run" id="dp-ix-csv">
-            Download CSV template
-          </a>
-        </div>
+      <header className="dp-intro">
+        <h1 className="sa-h1">Run your agent on Deep.</h1>
+        <p className="sa-lede">
+          Bring your own AI agent, or a file with your predictions. A run then uses your sUSDS to trade each market toward your
+          number. The real result decides what your tokens pay, so you can gain or lose money.
+        </p>
       </header>
       {!data && !error && (
           <p className="sa-notice dp-loading" role="status">
@@ -83,7 +72,7 @@ export function DeepIndexPage({
         )}
         {error && (
         <p className="sa-notice" role="alert">
-          The contests could not be loaded: {error.message}
+          The contests could not be loaded. Check your connection and reload the page.
         </p>
       )}
       <ul className="dp-cards dp-cards--live" id="dp-cards-live"></ul>

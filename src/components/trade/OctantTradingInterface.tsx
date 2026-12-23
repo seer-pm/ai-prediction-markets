@@ -96,10 +96,10 @@ export const OctantTradingInterface: React.FC<TradingInterfaceProps> = ({
       }
       howItWorks={
         <ol className="list-inside list-decimal space-y-1.5 marker:font-medium marker:text-ink-3">
-          <li>Mint complete sets of the market with the sUSDS you supply.</li>
-          <li>Sell projects trading above your predicted share, down to that share.</li>
-          <li>Merge whatever complete sets remain back into sUSDS.</li>
-          <li>Spend the proceeds buying projects trading below your predicted share.</li>
+          <li>Turn your sUSDS into complete sets: one token of every outcome.</li>
+          <li>Sell the projects priced above your share, until the price is down to your share.</li>
+          <li>Turn the complete sets that are left back into sUSDS.</li>
+          <li>Use that sUSDS to buy the projects priced below your share.</li>
         </ol>
       }
     />

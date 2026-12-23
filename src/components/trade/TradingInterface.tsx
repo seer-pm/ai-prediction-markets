@@ -98,12 +98,12 @@ export const TradingInterface: React.FC<TradingInterfaceProps> = ({
       }
       howItWorks={
         <ol className="list-inside list-decimal space-y-1.5 marker:font-medium marker:text-ink-3">
-          <li>Mint complete sets from your sUSDS input.</li>
-          <li>Sell repositories priced above your weight, down to your weight or your balance.</li>
-          <li>Merge leftover complete sets back to sUSDS.</li>
+          <li>Turn your sUSDS into complete sets: one token of every outcome.</li>
+          <li>Sell the repositories priced above your weight, until the price is down to your weight or you have none left.</li>
+          <li>Turn the complete sets that are left back into sUSDS.</li>
           <li>
-            Split the proceeds across repositories priced below your weight, in proportion to the
-            gap, and buy each up to your weight.
+            Use that sUSDS to buy the repositories priced below your weight, up to your weight. The
+            bigger the gap, the more goes into it.
           </li>
         </ol>
       }

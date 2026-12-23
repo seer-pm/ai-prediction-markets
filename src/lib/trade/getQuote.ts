@@ -125,7 +125,7 @@ export const getL1SellQuotes = async ({
   }, [] as Promise<UniswapQuoteTradeResult>[]);
 
   if (!sellPromises.length) {
-    throw new Error("Quote Error: No sell route found");
+    throw new Error("There is nothing to sell: no price is far enough above your number, or the amount is too small.");
   }
   const sellTokenMapping: { [key: string]: bigint } = {};
   const sellQuoteResults = await Promise.allSettled(sellPromises);
@@ -137,7 +137,7 @@ export const getL1SellQuotes = async ({
     return quotes;
   }, [] as UniswapQuoteTradeResult[]);
   if (!sellQuotes.length) {
-    throw new Error("No quote found");
+    throw new Error("No price could be found for these trades. Try again in a minute, or try a larger amount.");
   }
   return {
     quotes: sellQuotes,
@@ -175,7 +175,7 @@ export const getL1BuyQuotes = async ({
   const totalCollateral = collateralFromSell + collateralFromMerge;
 
   if (!totalCollateral) {
-    throw new Error(`Quote Error: Cannot sell to ${collateral.symbol}`);
+    throw new Error(`There is no ${collateral.symbol} to buy with.`);
   }
 
   // get buy quotes
@@ -216,7 +216,7 @@ export const getL1BuyQuotes = async ({
   }, [] as Promise<UniswapQuoteTradeResult>[]);
 
   if (!buyPromises.length) {
-    throw new Error("Quote Error: Amount too small");
+    throw new Error("The sales went through, but there is nothing to buy: no price is far enough below your number, or the amount left is too small.");
   }
   const buyQuoteResult = await Promise.allSettled(buyPromises);
   const buyQuotes = buyQuoteResult.reduce((quotes, result) => {
@@ -283,7 +283,7 @@ export const getOctantSellQuotes = async ({
   }, [] as Promise<UniswapQuoteTradeResult>[]);
 
   if (!sellPromises.length) {
-    throw new Error("Quote Error: No sell route found");
+    throw new Error("There is nothing to sell: no price is far enough above your number, or the amount is too small.");
   }
   const sellQuoteResults = await Promise.allSettled(sellPromises);
   const sellQuotes = sellQuoteResults.reduce((quotes, result) => {
@@ -293,7 +293,7 @@ export const getOctantSellQuotes = async ({
     return quotes;
   }, [] as UniswapQuoteTradeResult[]);
   if (!sellQuotes.length) {
-    throw new Error("No quote found");
+    throw new Error("No price could be found for these trades. Try again in a minute, or try a larger amount.");
   }
   return {
     quotes: sellQuotes,
@@ -323,7 +323,7 @@ export const getOctantBuyQuotes = async ({
   const totalCollateral = collateralFromSell + collateralFromMerge;
 
   if (!totalCollateral) {
-    throw new Error(`Quote Error: Cannot sell to ${collateral.symbol}`);
+    throw new Error(`There is no ${collateral.symbol} to buy with.`);
   }
 
   // get buy quotes
@@ -364,7 +364,7 @@ export const getOctantBuyQuotes = async ({
   }, [] as Promise<UniswapQuoteTradeResult>[]);
 
   if (!buyPromises.length) {
-    throw new Error("Quote Error: Amount too small");
+    throw new Error("The sales went through, but there is nothing to buy: no price is far enough below your number, or the amount left is too small.");
   }
   const buyQuoteResult = await Promise.allSettled(buyPromises);
   const buyQuotes = buyQuoteResult.reduce((quotes, result) => {
@@ -629,7 +629,7 @@ export const getL2SellQuotes = async ({
     mergeAmount: bigint;
   }[];
   if (!marketsExecution.length) {
-    throw new Error("No quote found");
+    throw new Error("No price could be found for these trades. Try again in a minute, or try a larger amount.");
   }
   return marketsExecution;
 };

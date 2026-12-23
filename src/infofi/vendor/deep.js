@@ -819,8 +819,6 @@ export function createDeep(env) {
     $('#dp-snap').innerHTML = K.snapHTML();
     $('#dp-lb-line').innerHTML = esc(n0(lb.wallets)) + ' wallets have traded Deep. <a class="sa-link" href="/leaderboard">See the leaderboard →</a>';
     var runC = CONTESTS.filter(function (c) { return c.csv && c.status === 'live'; })[0] || null;
-    if (runC) { $('#dp-ix-run').setAttribute('href', '/run?id=' + encodeURIComponent(env.firstContest || runC.id)); csvLink($('#dp-ix-csv'), runC); }
-    else $('#dp-ix-csv').hidden = true;
     var ft = ixTree();
     ixMap(ft);
     ixCal();

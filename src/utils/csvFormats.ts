@@ -10,7 +10,7 @@ export const ORIGINALITY_CSV_FORMAT: CSVFormatInfo = {
     "https://github.com/ethereum/go-ethereum,0.15",
   ],
   description:
-    "One row per repository, and the share of it you predict is original work — 0.6 means 60% original, 40% carried by dependencies.",
+    "One row per repository: how much of it you think is original work. 0.6 means 60% original and 40% from its dependencies.",
   valueColumn: "originality",
 };
 
@@ -21,7 +21,7 @@ export const csvFormatOf = (roundId: ZcashRoundId): CSVFormatInfo => {
     headers: "project,probability",
     exampleRows: [`${markets[0].title},0.82`, `${markets[markets.length - 1].title},0.15`],
     description:
-      "One row per proposal, and how likely you think coinholders are to fund it — a number between 0 and 1, so 0.82 means 82%.",
+      "One row per proposal: how likely you think coinholders are to fund it, from 0 to 1. 0.82 means 82%.",
     valueColumn: "probability",
   };
 };

@@ -15,7 +15,7 @@ vi.mock("./useTokensBalances", () => {
   return { fetchTokensBalances: five, fetchTokensBalancesOrThrow: five };
 });
 
-import { unconfirmedBatch } from "@/utils/errors";
+import { describeError, unconfirmedBatch } from "@/utils/errors";
 import { executeL2StrategyContract } from "./useExecuteL2Strategy";
 import { executeTradeStrategyContract as executeOctant } from "./useExecuteOctantTradeStrategy";
 import { executeTradeStrategyContract as executeL1 } from "./useExecuteTradeStrategy";
@@ -51,4 +51,12 @@ it.each(Object.entries(runs))("%s still merges the mint back when the sells fail
     .mockResolvedValue({ status: true, executedCalls: 1, prunedCalls: 0 });
   await expect(run()).rejects.toThrow(/merged back/);
   expect(outside.send).toHaveBeenCalledTimes(3);
+});
+
+it.each(Object.entries(runs))("%s shows where the money is, also after a long reason", async (_, run) => {
+  outside.send
+    .mockResolvedValueOnce({ status: false, error: new Error("refused ".repeat(30)), completedBatches: 0 })
+    .mockResolvedValue({ status: true, executedCalls: 1, prunedCalls: 0 });
+  const error = await run().catch((reason: unknown) => reason);
+  expect(describeError(error).headline).toMatch(/merged back into your trade wallet/);
 });

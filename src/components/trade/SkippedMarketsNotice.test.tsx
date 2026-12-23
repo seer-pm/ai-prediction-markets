@@ -37,7 +37,7 @@ describe("SkippedMarketsNotice", () => {
     const [failed, held] = screen.getAllByRole("list");
     expect(failed.textContent).toBe("VIZOR");
     expect(held.textContent).toBe("NOZY");
-    expect(held.previousElementSibling?.textContent).toMatch(/stays within your number/);
+    expect(held.previousElementSibling?.textContent).toMatch(/stayed within your number/);
   });
 
   it("does not blame the network for a market held back", () => {
@@ -55,7 +55,7 @@ describe("SkippedMarketsNotice", () => {
 
   it.each([
     ["whose prices failed", { markets: ["VIZOR"] }, /could not be fetched/],
-    ["held back", { markets: [], heldBack: ["VIZOR"] }, /stays within your number/],
+    ["held back", { markets: [], heldBack: ["VIZOR"] }, /stayed within your number/],
   ])("says that only sales were made, beside a market %s, without calling it done", (_, left, why) => {
     const { container } = render(<SkippedMarketsNotice {...left} salesOnly retry={RETRY} />);
     expect(screen.getByText("1 market was not traded")).toBeTruthy();
@@ -69,14 +69,14 @@ describe("SkippedMarketsNotice", () => {
   it("reports calls taken out of a batch", () => {
     render(<SkippedMarketsNotice markets={[]} prunedCalls={2} retry={RETRY} />);
     expect(screen.getByText("2 calls were left out")).toBeTruthy();
-    expect(screen.getByText(/would have failed on chain/)).toBeTruthy();
+    expect(screen.getByText(/would have failed, so they were left out/)).toBeTruthy();
   });
 
   it("names the positions whose sale was left out, and counts only the other calls beside them", () => {
     render(<SkippedMarketsNotice markets={[]} prunedCalls={3} notSold={["VIZOR (YES)", "NOZY (NO)"]} retry={RETRY} />);
     expect(screen.getByText("2 positions were not sold")).toBeTruthy();
     expect(screen.getByText(/still in your trade wallet: VIZOR \(YES\), NOZY \(NO\)\./)).toBeTruthy();
-    expect(screen.getByText(/1 other call would have failed on chain and was taken out/)).toBeTruthy();
+    expect(screen.getByText(/1 other call would have failed, so it was left out/)).toBeTruthy();
     expect(screen.getByText(RETRY)).toBeTruthy();
   });
 

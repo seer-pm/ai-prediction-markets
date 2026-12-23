@@ -589,7 +589,7 @@ export function buildDeepLive(raw: DeepRaw): DeepLive {
           periods: ["1d", "1w", "1m", "all"], // [netlify/functions/utils/seerLeaderboard.ts] LEADERBOARD_PERIODS
           sortOptions: ["pnl", "volume", "roi", "score"], // LEADERBOARD_SORTS
           // [app:components/leaderboard/LeaderboardPanel.tsx]
-          copy: "Every wallet across all deep markets, ranked by profit/loss. Profit is realised and marked-to-market, in USD.",
+          copy: "Every wallet that traded on Deep, ranked by profit/loss. Profit is in USD and counts what was sold and what is still held, at its value now.",
           scoreNote: "Scores come with sortBy=score only; this board is ranked by profit/loss",
           rows: raw.board.rows.map((r) => lbRow(r, raw.profiles)),
           perContest,
@@ -602,10 +602,10 @@ export function buildDeepLive(raw: DeepRaw): DeepLive {
       // mint/sell/merge/buy [app:components/trade/TradingInterface.tsx] (the L1 strategy),
       // yesNoArb [app:components/trade/ZcashTradingInterface.tsx]
       stepCopy: {
-        mint: "Mint complete sets from your sUSDS input.",
-        sell: "Sell repositories priced above your weight, down to your weight or your balance.",
-        merge: "Merge leftover complete sets back to sUSDS.",
-        buy: "Split the proceeds across repositories priced below your weight, in proportion to the gap, and buy each up to your weight.",
+        mint: "Turn your sUSDS into complete sets: one token of every outcome.",
+        sell: "Sell the repositories priced above your weight, until the price is down to your weight or you have none left.",
+        merge: "Turn the complete sets that are left back into sUSDS.",
+        buy: "Use that sUSDS to buy the repositories priced below your weight, up to your weight. The bigger the gap, the more goes into it.",
         yesNoArb: "Where yes and no together cost more than 1.02, mint complete sets and sell both sides until they sum to 1 — this ignores your prediction.",
       },
       // The labels a run shows, in order: [app:utils/txPhases.ts] authorize; hooks/useExecute*Strategy.ts
