@@ -52,7 +52,9 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
 - An open contest page has one button at its top, "Trade with CSV", and one window behind it (`useCsvTrade`,
   `StrategyDialog`'s `csv`): the file with its downloads and check, submitting, the run and its result. Nothing of the
   file goes in the trade card, and never a dialog on top of that window. The agent's button is the header's "Use your
-  agent". The window can be hidden during a run, so whatever moves the trade wallet's money goes through `withRunLock`.
+  agent". The window can be hidden during a run, so whatever takes
+  money out of the trade wallet goes through `withRunLock`. What only adds to it (a deposit, a claim) may run beside it: a
+  run spends the amount typed and its own sales, never "what the wallet has". Keep it so.
 - New data redraws a contest page's markup. What the reader picked or typed must outlive that: the picked row is kept in
   `env.picked` (`DeepContestPage`), and the card's own parts are React portals in hosts that move to the new markup.
 - A limit order's tokens sit in Seer's limit-order contract, not in the trade wallet. Whatever empties or counts a trade
