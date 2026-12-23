@@ -113,6 +113,26 @@ it.concurrent("sits out a node that refuses everything for longer than one round
   node.stop();
 }, 25_000);
 
+it.concurrent("gives up on a node that goes on refusing, and sooner on whatever is asked after that", async ({ expect }) => {
+  const node = await nodeThat((n) => (n > 1 ? { status: 429 } : {}));
+  const chain = await connect(10, node.url, { timeout: 1_000, retryCount: 2 });
+  await expect(askFor(chain, 1)).rejects.toThrow();
+  expect(node.seen.all).toBe(1 + 3 + 2 + 2); // connecting, a round of tries, and two shorter ones
+  const start = Date.now();
+  await expect(askFor(chain, 1)).rejects.toThrow();
+  expect(node.seen.all).toBe(8 + 3); // one round
+  expect(Date.now() - start).toBeLessThan(6_500); // 2 and 3 seconds, not 5 and 5
+  node.stop();
+}, 25_000);
+
+it.concurrent("starts no other round of tries once a request was refused for long enough", async ({ expect }) => {
+  const node = await nodeThat((n) => (n > 1 ? { status: 429 } : {}));
+  const chain = await connect(10, node.url, { timeout: 1_000, retryCount: 2, refusedFor: 1_500 });
+  await expect(askFor(chain, 1)).rejects.toThrow();
+  node.stop();
+  expect(node.seen.all).toBe(1 + 3);
+}, 15_000);
+
 it.concurrent("waits a little longer after each refusal in a row, never twice as long each time", async ({ expect }) => {
   const node = await nodeThat((n) => ((n > 1 && n < 7) || n === 8 ? { status: 429 } : {}));
   const chain = await connect(10, node.url);

@@ -14,6 +14,7 @@ import {
   createPublicClient,
   encodeAbiParameters,
   http,
+  type HttpTransportConfig,
   HttpRequestError,
   parseAbi,
   parseUnits,
@@ -83,6 +84,9 @@ export interface Chain {
 const AT_ONCE = 12;
 /** The longest wait after one refusal, whatever the node asks for. */
 const LONGEST_PAUSE_S = 5;
+/** A request that has been refused for this long is not tried for another round. */
+const PATIENT_MS = 35_000;
+type Patience = { timeout: number; retryCount: number; refusedFor?: number };
 
 /** Lets `max` pieces of work go on at once. The others wait for their turn. */
 export function inTurn(max: number) {
@@ -104,9 +108,10 @@ export function inTurn(max: number) {
 /**
  * Connects, and refuses a node that is on another chain than the contest. The public node takes about 250
  * requests in 30 seconds, and then refuses all for 10 to 30 seconds. So reads go out many in one request,
- * and a request that is refused keeps its turn until that is over.
+ * and a request that is refused keeps its turn until that is over. A node that goes on refusing must not
+ * keep a command longer than the tool of an AI agent waits: only the first request to give up waits so long.
  */
-export async function connect(chainId: number, rpcUrl: string | undefined, patience = { timeout: 20_000, retryCount: 6 }): Promise<Chain> {
+export async function connect(chainId: number, rpcUrl: string | undefined, patience: Patience = { timeout: 20_000, retryCount: 6 }): Promise<Chain> {
   const info = CHAINS[chainId];
   if (!info) throw new Stop(`This script does not know chain ${chainId} yet, so it cannot trade there.`);
   const rpc = rpcUrl || info.rpc;
@@ -117,12 +122,14 @@ export async function connect(chainId: number, rpcUrl: string | undefined, patie
   }
   let served: number | undefined;
   let refusals = 0; // in a row
+  let gaveUp = false;
   const turn = inTurn(AT_ONCE);
   const transport: Transport = (given) => {
     // Nothing the node answers may send this script to another address: no redirects, and no "ask
     // there instead" (EIP-3668), which viem follows unless told not to
-    const node = http(rpc, {
-      ...patience,
+    const options: HttpTransportConfig = {
+      timeout: patience.timeout,
+      retryCount: patience.retryCount,
       retryDelay: 400,
       fetchOptions: { redirect: "error" },
       // Left to itself, a refused request would wait twice as long each time, and sleep on when it could go out
@@ -140,10 +147,26 @@ export async function connect(chainId: number, rpcUrl: string | undefined, patie
         const time = Date.parse(headers.get("date") ?? "") / 1000;
         served = time > 0 ? time : undefined;
       },
-    })(given);
+    };
+    const node = http(rpc, options)(given);
+    const shorter = http(rpc, { ...options, retryCount: Math.ceil(patience.retryCount / 2) })(given);
     const isTooMany = (error: unknown) => error instanceof BaseError && !!error.walk((e) => e instanceof HttpRequestError && e.status === 429);
     // One round of tries can be over before the node takes requests again
-    const patient = (asked: Parameters<typeof node.request>[0]) => node.request(asked).catch((error) => (isTooMany(error) ? node.request(asked) : Promise.reject(error)));
+    const patient = async (asked: Parameters<typeof node.request>[0]) => {
+      const since = Date.now();
+      for (let round = 0; ; round++) {
+        try {
+          return await (round ? shorter : node).request(asked);
+        } catch (error) {
+          if (!isTooMany(error)) throw error;
+          if (gaveUp || round === 2 || Date.now() - since > (patience.refusedFor ?? PATIENT_MS)) {
+            gaveUp = true;
+            refusals = 3; // what is asked next starts with short waits again
+            throw error;
+          }
+        }
+      }
+    };
     return { ...node, request: ((asked) => turn(() => patient(asked))) as typeof node.request };
   };
   const open = (batchSize: number) =>

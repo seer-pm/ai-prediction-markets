@@ -34733,6 +34733,7 @@ var FEE_TIERS = [
 ];
 var AT_ONCE = 12;
 var LONGEST_PAUSE_S = 5;
+var PATIENT_MS = 35e3;
 function inTurn(max2) {
   let free = max2;
   const waiting = [];
@@ -34758,10 +34759,12 @@ async function connect(chainId, rpcUrl, patience = { timeout: 2e4, retryCount: 6
   }
   let served;
   let refusals = 0;
+  let gaveUp = false;
   const turn = inTurn(AT_ONCE);
   const transport = (given) => {
-    const node = http(rpc, {
-      ...patience,
+    const options = {
+      timeout: patience.timeout,
+      retryCount: patience.retryCount,
       retryDelay: 400,
       fetchOptions: { redirect: "error" },
       // Left to itself, a refused request would wait twice as long each time, and sleep on when it could go out
@@ -34779,9 +34782,25 @@ async function connect(chainId, rpcUrl, patience = { timeout: 2e4, retryCount: 6
         const time = Date.parse(headers.get("date") ?? "") / 1e3;
         served = time > 0 ? time : void 0;
       }
-    })(given);
+    };
+    const node = http(rpc, options)(given);
+    const shorter = http(rpc, { ...options, retryCount: Math.ceil(patience.retryCount / 2) })(given);
     const isTooMany = (error) => error instanceof BaseError && !!error.walk((e) => e instanceof HttpRequestError && e.status === 429);
-    const patient = (asked) => node.request(asked).catch((error) => isTooMany(error) ? node.request(asked) : Promise.reject(error));
+    const patient = async (asked) => {
+      const since = Date.now();
+      for (let round3 = 0; ; round3++) {
+        try {
+          return await (round3 ? shorter : node).request(asked);
+        } catch (error) {
+          if (!isTooMany(error)) throw error;
+          if (gaveUp || round3 === 2 || Date.now() - since > (patience.refusedFor ?? PATIENT_MS)) {
+            gaveUp = true;
+            refusals = 3;
+            throw error;
+          }
+        }
+      }
+    };
     return { ...node, request: ((asked) => turn(() => patient(asked))) };
   };
   const open = (batchSize) => createPublicClient({ chain: viemChain(info), transport, ccipRead: false, batch: { multicall: { batchSize, wait: 10 } } });

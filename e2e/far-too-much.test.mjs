@@ -68,10 +68,8 @@ test(`Round 3, ${AMOUNT} sUSDS on one repository (${VIEW})`, { skip: !ANVIL && '
       await page.locator('#rn-to-3:not([disabled])').click();
       await page.locator('#rn-go:not([disabled])').click();
       await page.waitForURL(/\/contests\//);
-      const dialog = page.getByRole('dialog', { name: 'Start trading' });
-      await page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.includes('Start trading') && !b.disabled), null, { timeout: 90_000 });
-      await page.getByRole('button', { name: 'Start trading' }).click();
-      await dialog.locator('input').first().fill(String(AMOUNT), { timeout: 90_000 }); // the copy's first reads can be slow
+      const dialog = page.getByRole('dialog', { name: 'Trade with CSV' });
+      await dialog.getByLabel(/^Mint new positions/).fill(String(AMOUNT), { timeout: 90_000 }); // the copy's first reads can be slow
       await page.waitForTimeout(500);
       await dialog.getByRole('button', { name: 'Execute strategy' }).click();
       const end = dialog.getByText(/Strategy executed|The run stopped|None of your predictions produced a trade/).first();
