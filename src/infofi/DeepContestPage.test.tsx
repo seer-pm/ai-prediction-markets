@@ -166,6 +166,13 @@ describe("DeepContestPage trade card", () => {
     expect(container.querySelector("#dp-trade-cta")?.textContent).toBe("Trade an outcome");
   });
 
+  it("has no form for a market paid with another market's token, also where every row is a market of its own", async () => {
+    env.data = live();
+    const { container } = page("zcash-q4"); // `market` says it is conditional
+    await waitFor(() => expect(container.querySelector(".dp-facts")).toBeTruthy());
+    expect(container.querySelector("[data-form]")).toBeNull();
+  });
+
   it("shows prices and the way to trade, not a form, where outcomes are paid with another market's token", async () => {
     env.data = live();
     const Reporting = () => {
