@@ -213,7 +213,7 @@ export function DeepRunPage({ active, navigate, onOpenContest }: Props) {
         )}
         {error && (
           <p className="sa-notice" role="alert">
-            The contests could not be loaded: {error.message}
+            The contests could not be loaded. Check your connection and reload the page.
           </p>
         )}
         {ended && (

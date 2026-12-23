@@ -41,7 +41,7 @@ export const SellAllTokensInterface: React.FC<SellAllTokensInterfaceProps> = ({
   title = "Sell all positions",
   description = "Swaps every outcome token you hold in this contest back to sUSDS.",
   confirmLabel = "Sell everything",
-  warning = "Selling everything at once may result in significant slippage, causing you to receive much less than expected. Proceed with caution.",
+  warning = "If you sell everything at once, you push the prices down yourself, and you can get much less than you expect. Be careful.",
   phases = SELL_ALL_PHASES,
   isError,
   error,

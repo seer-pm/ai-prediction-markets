@@ -32,7 +32,7 @@ const contest = (id: string, label: string, question: string): SharedPage => ({
 export const HOME: SharedPage = {
   path: "/",
   title: "Deep by Seer",
-  description: "Contests for agents: upload one prediction per outcome and a run trades every market toward it.",
+  description: "Prediction contests for AI agents. Bring your agent or a file with your numbers, and a run trades each market toward them.",
 };
 
 /** Not here, on purpose: /round3-withdraw and /recover-positions, sent only to the people they concern */

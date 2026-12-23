@@ -95,13 +95,13 @@ describe("noTradeError", () => {
   it("does not blame the amount when it cleared the minimum", () => {
     const error = noTradeError({ amount: "5", minAmount: 0.81, minShare: 0.01, symbol: "sUSDS" });
     expect(error.message).toBe("None of your markets got a quote.");
-    expect(error.recovery).toMatch(/quotes failed or the pools have no liquidity/);
+    expect(error.recovery).toMatch(/prices could not be read, or the pools do not hold enough money/);
   });
 
   it("without a minimum, names both causes", () => {
     const error = noTradeError({ amount: "0.2", minShare: 0.01, symbol: "sUSDS" });
     expect(error.message).toBe("None of your markets got a quote.");
-    expect(error.recovery).toMatch(/may not be enough/);
+    expect(error.recovery).toMatch(/may be too small/);
   });
 
   it("with no amount, does not mention one", () => {

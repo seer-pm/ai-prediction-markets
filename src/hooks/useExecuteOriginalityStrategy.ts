@@ -99,7 +99,7 @@ export const executeOriginalityStrategy = async ({
   onStateChange({ phase: "prices", label: "Reading the current prices" });
   const tableData = await readRows();
   if (!tableData?.length) {
-    throw new Error("No prediction data");
+    throw new Error("There is no prediction to trade on. Add your predictions and try again.");
   }
 
   const { quotes: sellFromBalanceQuotes, failed: presaleFailed } = await getSellFromBalanceQuotes({
@@ -293,7 +293,7 @@ export const executeOriginalityStrategy = async ({
   // Every trade pruned in simulation: the run "succeeded" having only minted.
   if (didMint && tradeCalls > 0 && result.executedCalls <= mintBatches * 2) {
     throw await abortAfterMint(
-      "None of the trades could be executed: every one failed its check, usually because prices moved since the quote.",
+      "None of the trades went through: every one failed its check, usually because prices had moved.",
       false,
     );
   }
