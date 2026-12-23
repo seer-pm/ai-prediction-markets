@@ -105,8 +105,9 @@ for (const contest of ['zcash-q4', 'round3']) {
   test(`${contest}: a price that can't be read leaves the round trip open, in plain words, and the plan stays good`, opts, async () => {
     await numbers((i) => (i === 3 ? 0.9 : undefined));
     let [asked, allowed] = [0, Infinity];
+    // Not an error that is asked again for seconds: the time limit of the figure would hide what is tested here
     relay.on.eth_call = async (params, forward, { id }) =>
-      !/c6a5026a/.test(JSON.stringify(params)) || ++asked < allowed ? forward() : { jsonrpc: '2.0', id, error: { code: -32005, message: 'too many requests' } };
+      !/c6a5026a/.test(JSON.stringify(params)) || ++asked < allowed ? forward() : { jsonrpc: '2.0', id, error: { code: -32000, message: 'busy' } };
     const good = await buy(20);
     assert.match(good.out, ROUND_TRIP);
     [asked, allowed] = [0, asked]; // the last question a plan asks is about selling again
