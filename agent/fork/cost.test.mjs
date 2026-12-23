@@ -140,6 +140,28 @@ for (const contest of ['zcash-q4', 'round3']) {
     ok(await me.run(file, 20));
   });
 
+  test(`${contest}: a node that gives a call little gas: prices that didn't fit in it are asked for again, one by one`, opts, async () => {
+    await numbers((i) => (i % 4 === 1 ? 0.95 : undefined));
+    const made = await buy(300);
+    ok(await me.run(made.file, 300));
+    const usual = await me.plan(['sell', contest]);
+    let alone = 0;
+    let shared = 0;
+    relay.on.eth_call = async (params, forward) => {
+      const isPrice = /c6a5026a/.test(JSON.stringify(params));
+      if (params[0].gas) alone += isPrice;
+      else if (isPrice) {
+        shared++;
+        params[0].gas = '0x493e0'; // 300,000: less than the prices in one call need together
+      }
+      return forward();
+    };
+    const again = await me.plan(['sell', contest]);
+    assert.ok(shared > 0 && alone > 0, `${shared} calls, and ${alone} prices asked alone`);
+    assert.deepEqual(again.plan.steps.map((step) => step.tx), usual.plan.steps.map((step) => step.tx));
+    assert.deepEqual(again.plan.leftOut, usual.plan.leftOut);
+  });
+
   test(`${contest}: when selling again costs more than the numbers can win, one sentence says so`, opts, async () => {
     const BEST = contest === 'round3' ? /Take care: {5}selling again before the results would cost more than your numbers can win, even if they are all exactly right\./ : /Take care: {5}selling again before the results would cost more than these trades can win, even if every answer goes your way\./;
     const AVERAGE = /Take care: {5}selling again before the results would cost more than these trades win on average, even if your numbers are right\./;
