@@ -76,6 +76,7 @@ for (const contest of ['zcash-q4', 'round3']) {
         const lost = await reallyLost(made, limit);
         near(N(made.plan.roundTrip), lost, `up to ${limit}, almost to the last digit`, 1e-4); // crumbs are not sold
         near(figure(made.out, ROUND_TRIP), lost, `up to ${limit}, as it is written`);
+        assert.match(made.out, /right away costs .* sUSDS in all, at today's prices, without the network fees\./);
         console.log(`${contest}, up to ${limit}: said ${N(made.plan.roundTrip).toFixed(6)}, really ${lost.toFixed(6)}`);
       }
     });
@@ -259,4 +260,23 @@ test('round3: the trading cost of a plan is what its trades lose against the pri
   }
   assert.ok(lost / 98 > 0.1, 'enough to see');
   near(figure(out, /Trading cost:  /), lost / 98, 'the trading cost');
+});
+
+test('round3: a sale with a price that can\'t be read stops: one repository decides what all the others bring back', opts, async (t) => {
+  const chain = await startChain({ contest: 'round3' });
+  const relay = await startRelay(chain.url);
+  const me = person(relay.url);
+  t.after(() => (me.clean(), relay.stop(), chain.stop()));
+  await chain.fund(me.address, { susds: units(100) });
+  me.file('numbers.csv', await numbersFrom(me, (i) => (i === 3 ? 0.6 : undefined), 'round3'));
+  const { file } = await me.plan(['plan', 'round3', 'numbers.csv', '--limit', '50']);
+  ok(await me.run(file, 50));
+  relay.on.eth_call = async (params, forward, { id }) =>
+    /c6a5026a/.test(JSON.stringify(params)) ? { jsonrpc: '2.0', id, error: { code: -32005, message: 'too many requests' } } : forward();
+  const { code, out } = await me.deep(['sell', 'round3', '--out', 'none.json', ...KEY]);
+  assert.notEqual(code, 0);
+  assert.match(out, /1 repository could not be priced, and a sale without it could bring back next to nothing\. Nothing was planned\./);
+  assert.ok(!existsSync(`${me.folder}/none.json`));
+  relay.reset();
+  ok(await me.run((await me.plan(['sell', 'round3'])).file));
 });

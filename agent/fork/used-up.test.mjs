@@ -66,6 +66,9 @@ for (const contest of ['zcash-q4', 'round3']) {
     for (const [mine, limit] of [[{ 16: sure[0] }, isRound3 ? 1200 : 300], [{ 16: sure[0], 5: sure[1] }, isRound3 ? 2600 : 600]]) {
       const now = paid ? await tryOut(async () => await sold()) : 0;
       const made = await buy(mine, limit);
+      // Only a price above 1 is explained, and always when one is shown
+      const prices = made.plan.steps.flatMap((step) => step.markets ?? []).flatMap(({ legs }) => legs).filter((leg) => leg.do === 'swap').flatMap((leg) => [leg.priceBefore, leg.priceAfter]);
+      assert.equal(/A price above 1 is only where a pool stands/.test(made.out), prices.some((price) => price > 1));
       const start = await money(made.plan);
       ok(await me.run(made.file, limit));
       const { token, own } = tradedIn(made.plan);

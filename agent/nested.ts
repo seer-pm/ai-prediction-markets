@@ -323,7 +323,7 @@ export async function planNestedSell(at: Situation, given: { only?: Market[]; sl
 
   // One repository decides what all the others bring back: a plan without its price would be far off
   const unread = new Set(failed.filter(({ error }) => !isNoPool(error)).map(({ row }) => row.repo)).size;
-  if (unread) throw new Stop(`${repositories(unread)} could not be priced, and a sale without them could bring back next to nothing. Nothing was planned. Try again in a minute.`);
+  if (unread) throw new Stop(`${repositories(unread)} could not be priced, and a sale without ${unread === 1 ? "it" : "them"} could bring back next to nothing. Nothing was planned. Try again in a minute.`);
   const stays = whatStays(joining);
   const join = (splitter: Splitter, { least, about }: Turned) => splitterStep(splitter, [{ do: "join", amount: String(least), about: String(about) }]);
   const phases: Phase[] = [

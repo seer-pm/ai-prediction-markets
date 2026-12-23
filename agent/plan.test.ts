@@ -6,7 +6,7 @@ import { quoteDetails, type Chain, type Market } from "./chain";
 import { numberLimit } from "@/lib/trade/ownNumber";
 import { CHAINS } from "./chains";
 import { CONTESTS } from "./contests";
-import { fitsNumber, swapLegs, transactionOf, type Leg, type PlannedMarket } from "./plan";
+import { fitsNumber, goesAboveOne, swapLegs, transactionOf, type Leg, type PlannedMarket } from "./plan";
 
 const tokens = [1, 2, 3].map((n) => `0x${String(n).repeat(40)}`) as Market["tokens"];
 const market = { id: "0x0a", number: 1, project: "A", tokens } as unknown as Market;
@@ -139,4 +139,12 @@ describe("the calls of a swap", () => {
     const [, swap] = callsOf("buy", "YES", 0.6);
     expect((swap.args as unknown as [{ sqrtPriceLimitX96: bigint }])[0].sqrtPriceLimitX96).toBe(numberLimit("buy", 0.6, true)!.sqrtPriceX96);
   });
+});
+
+it("explains a price above 1, before or after a trade, and no other", () => {
+  const market = (priceBefore: number, priceAfter: number) => ({ legs: [{ do: "swap", priceBefore, priceAfter }] }) as unknown as PlannedMarket;
+  expect(goesAboveOne([market(0.4, 0.99), market(0.2, 1)])).toBe(false);
+  expect(goesAboveOne([market(0.4, 0.5), market(0.9, 1.0001)])).toBe(true);
+  expect(goesAboveOne([market(1.0002, 0.9)])).toBe(true);
+  expect(goesAboveOne([{ legs: [{ do: "mint" }] } as unknown as PlannedMarket])).toBe(false);
 });

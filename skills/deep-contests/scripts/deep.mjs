@@ -37730,7 +37730,7 @@ async function planNestedSell(at, given) {
     });
   }
   const unread = new Set(failed.filter(({ error }) => !isNoPool(error)).map(({ row }) => row.repo)).size;
-  if (unread) throw new Stop(`${repositories2(unread)} could not be priced, and a sale without them could bring back next to nothing. Nothing was planned. Try again in a minute.`);
+  if (unread) throw new Stop(`${repositories2(unread)} could not be priced, and a sale without ${unread === 1 ? "it" : "them"} could bring back next to nothing. Nothing was planned. Try again in a minute.`);
   const stays = whatStays(joining);
   const join3 = (splitter, { least: least2, about: about2 }) => splitterStep(splitter, [{ do: "join", amount: String(least2), about: String(about2) }]);
   const phases = [
