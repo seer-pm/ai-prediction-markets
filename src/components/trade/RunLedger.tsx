@@ -97,7 +97,7 @@ export function RunLedger({
       <div className="flex items-baseline justify-between border-b border-rule px-4 py-3">
         <p className="text-label font-semibold text-ink-3">Run progress</p>
         <p className="text-body font-medium text-ink-3">
-          {status === "running" && "Keep this window open"}
+          {status === "running" && "Keep this page open"}
           {status === "succeeded" && <span className="text-long">Completed</span>}
           {status === "failed" && <span className="text-short">Stopped</span>}
         </p>

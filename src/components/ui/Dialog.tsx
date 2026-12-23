@@ -1,6 +1,6 @@
 import * as RadixDialog from "@radix-ui/react-dialog";
 import { cn } from "@/utils/cn";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { XIcon } from "./icons";
 
 /** Reown's wallet window, which opens above a dialog whose wallet dropped out */
@@ -39,6 +39,8 @@ interface DialogProps {
    * mutation behind a dismissed UI.
    */
   dismissible?: boolean;
+  /** True: a press outside or Escape leaves it open, and only its own buttons close it */
+  staysOpen?: boolean;
 }
 
 export function Dialog({
@@ -50,9 +52,20 @@ export function Dialog({
   footer,
   size = "md",
   dismissible = true,
+  staysOpen = false,
 }: DialogProps) {
+  // Radix gives the focus back to its own Trigger only, which no dialog here has: without this a keyboard
+  // starts again at the top of the page
+  const opener = useRef<Element | null>(null);
+  const giveFocusBack = (event: Event) => {
+    event.preventDefault();
+    const el = opener.current;
+    // Not to a field on a phone: that would open its keyboard
+    if (!(el instanceof HTMLElement) || (el.matches("input, textarea") && window.matchMedia?.("(pointer: coarse)").matches)) return;
+    el.focus({ preventScroll: true });
+  };
   const block = (event: Event) => {
-    if (!dismissible || isWalletWindow(event.target)) event.preventDefault();
+    if (!dismissible || staysOpen || isWalletWindow(event.target)) event.preventDefault();
   };
   const onOutside = (event: CustomEvent<{ originalEvent: Event }>) => {
     block(event);
@@ -88,6 +101,8 @@ export function Dialog({
         */}
         <RadixDialog.Overlay className="ef-scrim" data-open="true" />
         <RadixDialog.Content
+          onOpenAutoFocus={() => void (opener.current = document.activeElement)}
+          onCloseAutoFocus={giveFocusBack}
           onEscapeKeyDown={onEscape}
           onPointerDownOutside={onOutside}
           onInteractOutside={onOutside}

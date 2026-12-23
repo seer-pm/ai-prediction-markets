@@ -19,6 +19,8 @@ vi.mock("./useDeepEnv", () => ({ useDeepEnvData: () => env }));
 vi.mock("@/components/ReadinessRail", () => ({ ReadinessRail: () => null }));
 vi.mock("@/components/trade/LimitOrders", () => ({ LimitOrders: () => null }));
 vi.mock("@/components/trade/OutcomeTrade", () => ({ OutcomeTrade: () => null }));
+vi.mock("@/components/trade/CardWallet", () => ({ CardWallet: () => null }));
+vi.mock("@/hooks/useTradeMarket", () => ({ useTradeMarket: () => ({ data: undefined, isLoading: true }) }));
 
 import { DeepContestPage } from "./DeepContestPage";
 

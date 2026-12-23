@@ -7,9 +7,10 @@ import { useContest } from "@/components/contest/contestState";
 import { tradeDisabledReason } from "@/utils/contest";
 import { balancesResolved, redeemAvailability } from "@/utils/redeem";
 import { WITHDRAW_PHASES, mergeFirstSellCopy } from "@/utils/txPhases";
-import { SubmitPredictionsButton } from "@/components/predictions/SubmitPredictionsButton";
+import { CsvFilePanel } from "@/components/predictions/CsvFilePanel";
 import { OriginalityTradingInterface } from "@/components/trade/OriginalityTradingInterface";
 import { Button, Card, ErrorPanel } from "@/components/ui";
+import { useCsvTrade } from "@/hooks/useCsvTrade";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { liveSeries, useMarketCharts } from "@/hooks/useMarketCharts";
 import { useOriginalityMarketsData } from "@/hooks/useOriginalityMarketsData";
@@ -19,7 +20,7 @@ import { useSellToCollateral } from "@/hooks/useSellToCollateral";
 import type { LeaderboardSubmission } from "@/hooks/useSubmitPredictions";
 import { useTokensBalances } from "@/hooks/useTokensBalances";
 import { useTradeWalletStatus } from "@/hooks/useTradeWalletStatus";
-import { OriginalityRow } from "@/types";
+import { OriginalityRow, OriginalityTableData } from "@/types";
 import { downloadCsv, minBigIntArray } from "@/utils/common";
 import { getContest } from "@/utils/contests";
 import { parseOriginalityCSV } from "@/utils/csvParser";
@@ -35,12 +36,14 @@ import { sampleOriginalityPredictions } from "@/utils/sampleOriginalityPredictio
 import { MarketStatus } from "@seer-pm/sdk";
 import { startTransition, useCallback, useMemo, useState } from "react";
 import { Address } from "viem";
+import { downloadSample, type SampleCsvConfig } from "@/utils/sampleCsv";
 import { GenericCSVUpload } from "../GenericCSVUpload";
-import type { SampleCsvConfig } from "../GenericCSVUpload";
 import { ORIGINALITY_CSV_FORMAT } from "@/utils/csvFormats";
 import { RedeemL2Interface } from "../trade/RedeemL2Interface";
 import { SellAllTokensInterface } from "../trade/SellAllTokensInterface";
 import { SkippedMarketsNotice } from "../trade/SkippedMarketsNotice";
+
+const NO_ROWS: OriginalityTableData[] = [];
 
 const ORIGINALITY_SAMPLE_CONFIG: SampleCsvConfig = {
   columns: [
@@ -65,8 +68,7 @@ export const OriginalityMarkets = ({ round = ORIGINALITY_ROUND_2 }: { round?: Or
   const { account, tradeExecutor, canTrade, isCreated, isUseOldWallet } = wallet;
 
   const [isSellAllDialogOpen, setIsSellAllDialogOpen] = useState(false);
-  const [isTradeDialogOpen, setIsTradeDialogOpen] = useState(false);
-  const [isCsvDialogOpen, setIsCsvDialogOpen] = useState(false);
+  const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [isRedeemDialogOpen, setIsRedeemDialogOpen] = useState(false);
 
   const {
@@ -77,7 +79,15 @@ export const OriginalityMarkets = ({ round = ORIGINALITY_ROUND_2 }: { round?: Or
     prices,
     readRows,
     marketIdToRepo,
+    unknownRepos,
+    readCount,
   } = useProcessOriginalityPredictions(predictions, round);
+  const csv = useCsvTrade({
+    storageKey: round.predictionsStorageKey,
+    loadedCount: readCount,
+    parseFn: parseOriginalityCSV,
+    onDataParsed: setPredictions,
+  });
 
   // What this round sends to the leaderboard — from the trade dialog's "Leaderboard submit" and from
   // "Submit predictions" alike, so the two always send the same numbers. Checked against the
@@ -294,15 +304,67 @@ export const OriginalityMarkets = ({ round = ORIGINALITY_ROUND_2 }: { round?: Or
     );
   }, [tableData]);
 
-  if (error) {
-    return <ErrorPanel title="Market data could not be loaded" error={error} />;
-  }
-
   const disabledReason = tradeDisabledReason({
-    hasPredictions: predictions.length > 0,
+    hasPredictions: readCount > 0,
     hasDifferences: tradableCount > 0,
     isLoading,
   });
+
+  // Before the data as well as after: a file can be loaded and checked meanwhile. The key keeps it the same
+  // window when the figures fail and come back: a trade under way in it goes on
+  const csvWindow = (
+    <OriginalityTradingInterface
+      key="csv-window"
+      csv={{
+        ...csv,
+        rows: predictions,
+        storageKey: round.predictionsStorageKey,
+        filePanel: (
+          <CsvFilePanel<OriginalityRow>
+            parseFn={parseOriginalityCSV}
+            onDataParsed={csv.load}
+            storageKey={round.predictionsStorageKey}
+            loadedCount={predictions.length}
+            problem={csv.problem}
+            formatInfo={ORIGINALITY_CSV_FORMAT}
+            downloads={[
+              { label: "CSV template", onClick: () => downloadSample(ORIGINALITY_SAMPLE_CONFIG) },
+              { label: "Market prices", onClick: exportWeight, disabled: !tableData },
+            ]}
+            check={{
+              one: "repository",
+              many: "repositories",
+              total: tableData?.length ?? 0,
+              read: readCount,
+              unknown: unknownRepos,
+            }}
+            onClear={() => setPredictions([])}
+          />
+        ),
+      }}
+      blockedReason={disabledReason}
+      open={csv.isOpen}
+      onOpenChange={csv.onOpenChange}
+      tradeExecutor={tradeExecutor}
+      markets={tableData ?? NO_ROWS}
+      isLoadingBalances={isLoadingBalances}
+      prices={prices}
+      readRows={readRows}
+      parentMarketId={round.parentMarketId}
+      parentInvalidToken={round.parentInvalidToken}
+      middleMarkets={round.middleMarkets}
+      leaderboardSubmission={leaderboardSubmission}
+    />
+  );
+
+  if (error) {
+    return (
+      <>
+        {!round.incorrect && csvWindow}
+        <ErrorPanel title="Market data could not be loaded" error={error} />
+      </>
+    );
+  }
 
   // Rendered at two sites below (the normal bar and the deprecated-wallet one), so the
   // "nothing to claim" guard lives on the element rather than at either call site.
@@ -440,7 +502,7 @@ export const OriginalityMarkets = ({ round = ORIGINALITY_ROUND_2 }: { round?: Or
 
       <ContestBar
         predictionCount={predictions.length}
-        onUpload={() => startTransition(() => setIsCsvDialogOpen(true))}
+        onUpload={() => startTransition(() => setIsUploadOpen(true))}
         onClear={() => startTransition(() => setPredictions([]))}
         onExport={exportWeight}
         exportDisabled={!tableData}
@@ -454,24 +516,6 @@ export const OriginalityMarkets = ({ round = ORIGINALITY_ROUND_2 }: { round?: Or
                 {redeemButton}
               </>
             )}
-            {/* Outside `canTrade`: submitting needs a signature, not a trade wallet. */}
-            {!finished && leaderboardSubmission && (
-              <SubmitPredictionsButton
-                submission={leaderboardSubmission}
-                hasPredictions={predictions.length > 0}
-              />
-            )}
-            {canTrade && !finished && (
-              <Button
-                size="sm"
-                variant="primary"
-                onClick={() => startTransition(() => setIsTradeDialogOpen(true))}
-                disabled={!!disabledReason || !account}
-                disabledReason={disabledReason}
-              >
-                Start trading
-              </Button>
-            )}
             {isCreated && isUseOldWallet && redeemButton}
           </>
         }
@@ -480,29 +524,15 @@ export const OriginalityMarkets = ({ round = ORIGINALITY_ROUND_2 }: { round?: Or
       <GenericCSVUpload<OriginalityRow>
         storageKey={round.predictionsStorageKey}
         loadedCount={predictions.length}
-        open={isCsvDialogOpen}
-        onOpenChange={setIsCsvDialogOpen}
+        open={isUploadOpen}
+        onOpenChange={setIsUploadOpen}
         onDataParsed={setPredictions}
         parseFn={parseOriginalityCSV}
         formatInfo={ORIGINALITY_CSV_FORMAT}
         sampleConfig={ORIGINALITY_SAMPLE_CONFIG}
       />
 
-      {tradeExecutor && tableData && (
-        <OriginalityTradingInterface
-          open={isTradeDialogOpen}
-          onOpenChange={setIsTradeDialogOpen}
-          tradeExecutor={tradeExecutor}
-          markets={tableData}
-          isLoadingBalances={isLoadingBalances}
-          prices={prices}
-          readRows={readRows}
-          parentMarketId={round.parentMarketId}
-          parentInvalidToken={round.parentInvalidToken}
-          middleMarkets={round.middleMarkets}
-          leaderboardSubmission={leaderboardSubmission}
-        />
-      )}
+      {csvWindow}
 
       {sellAllDialog}
 

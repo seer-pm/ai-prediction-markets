@@ -11,7 +11,7 @@ import type { LimitPool } from "@/lib/outcomeTrade/orderBook";
 import { isToken0, type Side } from "@/lib/outcomeTrade/pools";
 import { formatWeight, safeParseUnits } from "@/utils/format";
 import { formatCut } from "@/utils/susdsPool";
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { formatUnits, parseUnits, type Address } from "viem";
 import { Figure } from "./QuoteFigures";
@@ -30,15 +30,13 @@ interface Props {
   account?: Address;
   tradeExecutor?: Address;
   canTrade: boolean;
-  /** What the card's own steps still have to do first, in the button's place */
-  needs?: ReactNode;
   pool: LimitPool;
   /** The pool takes no orders any more: `pool` is how it last was */
   isGone: boolean;
 }
 
 /** Buy or sell at a price that is not there yet: Seer's two fields, the price and the shares */
-export default function LimitOrderForm({ chain, side, outcome, about, account, tradeExecutor, canTrade, needs, pool, isGone }: Props) {
+export default function LimitOrderForm({ chain, side, outcome, about, account, tradeExecutor, canTrade, pool, isGone }: Props) {
   const formId = useId();
   const [confirming, setConfirming] = useState<LimitPlan>();
   const { symbol, address: collateral } = chain.collateral;
@@ -107,7 +105,7 @@ export default function LimitOrderForm({ chain, side, outcome, about, account, t
         noValidate
         className="grid grid-cols-1 gap-3"
         onSubmit={handleSubmit(() => {
-          if (!needs && shown && !isGone) setConfirming(shown);
+          if (canTrade && shown && !isGone) setConfirming(shown);
         })}
       >
         <AmountInput
@@ -144,7 +142,7 @@ export default function LimitOrderForm({ chain, side, outcome, about, account, t
         <PriceMoved side={side} now={now} before={before} isUncompared={isUncompared} />
       )}
       {shown && <PlanFigures plan={shown} name={outcome.name} symbol={symbol} now={now} />}
-      {needs ?? (
+      {canTrade && (
         <Button type="submit" form={formId} fullWidth disabled={!isValid || !shown || isGone}>
           Place limit order
         </Button>

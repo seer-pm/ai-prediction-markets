@@ -4,6 +4,7 @@ import { TrashIcon, UploadIcon } from "@/components/ui/icons";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useContest } from "./contestState";
+import { CsvTradeLine } from "./CsvTradeButton";
 
 interface ContestBarProps {
   predictionCount: number;
@@ -47,7 +48,9 @@ export function ContestBar({
   exportDisabled,
   exportLabel,
 }: ContestBarProps) {
-  const { rail } = useContest();
+  const { rail, csv, finished } = useContest();
+  // An open contest's file, and all that is done with it, is in the page's "Trade with CSV" window
+  const fileInWindow = !finished && !!csv?.state;
   const hasPredictions = predictionCount > 0;
 
   const fileActions = (
@@ -73,19 +76,24 @@ export function ContestBar({
     // and actions in its label / button styles.
     return createPortal(
       <>
-        <p className="if-trade-label">Your predictions</p>
-        <div className="dp-run-file">
-          <p className="dp-run-count">
-            <PredictionCount count={predictionCount} />
-          </p>
-          <div className="dp-run-file-acts">{fileActions}</div>
-        </div>
+        <CsvTradeLine csv={csv} />
+        {!fileInWindow && (
+          <>
+            <p className="if-trade-label">Your predictions</p>
+            <div className="dp-run-file">
+              <p className="dp-run-count">
+                <PredictionCount count={predictionCount} />
+              </p>
+              <div className="dp-run-file-acts">{fileActions}</div>
+            </div>
+          </>
+        )}
         {notice}
         {/* `empty:hidden`: `actions` is a fragment whose children gate themselves; on a finished
             contest with nothing to redeem every one renders false. Reversed so the primary
             action, which callers pass last, leads the stack. */}
         {actions && <div className="dp-run-acts">{actions}</div>}
-        {onExport && (
+        {onExport && !fileInWindow && (
           <div className="dp-run-export">
             <ExportWeightsButton onClick={onExport} disabled={exportDisabled} label={exportLabel} />
           </div>

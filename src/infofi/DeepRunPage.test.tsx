@@ -18,6 +18,7 @@ vi.mock("./useDeepEnv", () => ({ useDeepEnvData: () => env }));
 vi.mock("@/components/ReadinessRail", () => ({ ReadinessRail: () => null }));
 vi.mock("./RunEndedView", () => ({ RunEndedView: () => <p>ended view</p> }));
 
+import { matchRepos } from "@/utils/repoNames";
 import { DeepRunPage } from "./DeepRunPage";
 
 // While Zcash Round 2 is open for the agent
@@ -57,6 +58,21 @@ it("hands the reader's file over, as it was read", async () => {
   press("#rn-to-3");
   press("#rn-go");
   expect(open).toHaveBeenLastCalledWith(select.value, { run: true, file: undefined });
+});
+
+it("counts a repository by the same rule as the contest, however the file writes it", async () => {
+  const page = await at("/run?id=round3&with=csv");
+  const names = Object.keys(raw.round3.marketsData);
+  const [a, b, c, d, e] = names;
+  const rows = [`http://github.com/${a}`, `https://github.com/${b}/`, `HTTPS://GitHub.com/${c.toUpperCase()}`, `https://www.github.com/${d}`, e, "not/here"];
+  Object.defineProperty(page.$("#rn-file"), "files", {
+    value: [new File([["repo,originality", ...rows.map((repo) => `${repo},0.5`)].join("\n")], "mixed.csv")],
+  });
+  fireEvent.change(page.$("#rn-file"));
+  await waitFor(() => expect(page.$("#rn-result").textContent).toContain("mixed.csv"));
+  const inContest = Object.keys(matchRepos(rows.map((repo) => ({ repo })), names).byRepo).length;
+  expect(inContest).toBe(5);
+  expect(page.$("#rn-result").textContent).toContain(`${rows.length} rows read, ${inContest} match`);
 });
 
 it("hands nothing over for the example rows", async () => {

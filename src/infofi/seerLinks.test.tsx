@@ -21,6 +21,11 @@ vi.mock("./useDeepEnv", () => ({ useDeepEnvData: () => env }));
 vi.mock("@/components/ReadinessRail", () => ({ ReadinessRail: () => null }));
 // The Buy/Sell box: only which outcome the page hands it
 vi.mock("@/components/trade/LimitOrders", () => ({ LimitOrders: () => null }));
+vi.mock("@/components/trade/CardWallet", () => ({ CardWallet: () => null }));
+vi.mock("@/components/trade/OutcomeFacts", () => ({ OutcomeFacts: () => null }));
+vi.mock("@/hooks/useTradeMarket", () => ({
+  useTradeMarket: (ref?: object) => ({ data: ref && { isConditional: false, isSettled: false, outcomes: [] }, isLoading: false }),
+}));
 vi.mock("@/components/trade/OutcomeTrade", () => ({
   OutcomeTrade: ({ picked }: { picked: PickedOutcome }) => <i data-box={seerMarketUrl(picked.seer)}>{picked.name}</i>,
 }));

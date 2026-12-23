@@ -1,6 +1,23 @@
 import { createContext, useContext } from "react";
 import type { HoldingsState, MineRows } from "./contestMine";
 
+/** Where a contest's CSV trade stands, for the button that opens its window */
+export interface CsvTradeState {
+  /** Predictions in the loaded file */
+  loaded: number;
+  /** "done" and "stopped" hold until the window has shown it */
+  run: "idle" | "running" | "done" | "stopped";
+}
+
+/** The contest page's "Trade with CSV" button and the window the contest's panel draws for it */
+export interface CsvTrade {
+  /** As last reported; absent until the panel has reported */
+  state?: CsvTradeState;
+  isOpen: boolean;
+  setOpen: (isOpen: boolean) => void;
+  report: (state: CsvTradeState) => void;
+}
+
 export interface ContestState {
   /** True once the contest has ended and its markets are no longer traded. */
   finished: boolean;
@@ -16,8 +33,8 @@ export interface ContestState {
    * drawn as a line under each row. Absent outside the contest page.
    */
   publishMine?: (rows: MineRows | null, holdings?: HoldingsState) => void;
-  /** Brings the trade card into view: on a phone it is in a sheet that starts closed. */
-  showCard?: () => void;
+  /** The page's "Trade with CSV" button; absent outside the contest page. */
+  csv?: CsvTrade;
   /** Beside the page's "traded" figure: where the volume refresh button renders. */
   refreshSlot?: HTMLElement | null;
   /** Above the page's ranking: where the contest's prices-over-time chart renders (ContestChart). */

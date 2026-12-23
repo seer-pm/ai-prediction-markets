@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render as renderBare, screen } from "@testing-library/react";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -10,6 +10,7 @@ const state = vi.hoisted(() => ({
   wallet: {} as Record<string, unknown>,
   rows: [] as Array<Record<string, unknown>>,
   isLoading: false,
+  error: null as Error | null,
   marketData: {} as Record<string, unknown>,
   balances: [] as bigint[],
   // Per-token balances, for reads whose answer depends on which tokens are asked about.
@@ -22,11 +23,15 @@ const state = vi.hoisted(() => ({
 
 vi.mock("@/hooks/useTradeWalletStatus", () => ({ useTradeWalletStatus: () => state.wallet }));
 vi.mock("@/hooks/useProcessOriginalityPredictions", () => ({
-  useProcessOriginalityPredictions: () => ({
+  useProcessOriginalityPredictions: (predictions: { repo: string }[]) => ({
     data: state.rows,
+    ...(() => {
+      const { byRepo, unknown } = matchRepos(predictions, ((state.rows ?? []) as { repo: string }[]).map(({ repo }) => repo));
+      return { unknownRepos: state.rows ? unknown : [], readCount: state.rows ? Object.keys(byRepo).length : predictions.length };
+    })(),
     isLoading: state.isLoading,
     isLoadingBalances: false,
-    error: null,
+    error: state.error,
     marketIdToRepo: { "0xmarket": "a16z/helios" },
   }),
 }));
@@ -63,16 +68,13 @@ vi.mock("@/hooks/useRedeemOriginality", () => ({
   useRedeemOriginality: () => ({ ...idle, mutate: vi.fn() }),
 }));
 
-vi.mock("@/components/predictions/SubmitPredictionsButton", () => ({
-  SubmitPredictionsButton: ({ submission }: { submission: { contest: string; legs: unknown[] } }) => (
-    <button data-contest={submission.contest} data-legs={JSON.stringify(submission.legs)}>
-      Submit predictions
-    </button>
-  ),
-}));
 vi.mock("../GenericCSVUpload", () => ({ GenericCSVUpload: () => null }));
 vi.mock("@/components/trade/OriginalityTradingInterface", () => ({
-  OriginalityTradingInterface: () => null,
+  OriginalityTradingInterface: ({ tradeExecutor, leaderboardSubmission, csv }: { tradeExecutor?: string; leaderboardSubmission: { contest: string; legs: unknown[] }; csv: { filePanel: ReactNode } }) => (
+    <div data-testid="csv-window" data-wallet={tradeExecutor ?? "none"} data-contest={leaderboardSubmission?.contest} data-legs={JSON.stringify(leaderboardSubmission?.legs)}>
+      {csv.filePanel}
+    </div>
+  ),
 }));
 vi.mock("../trade/RedeemL2Interface", () => ({ RedeemL2Interface: () => null }));
 vi.mock("../trade/SellAllTokensInterface", () => ({
@@ -104,6 +106,7 @@ vi.mock("../trade/SellAllTokensInterface", () => ({
 import { ContestProvider } from "@/components/contest/ContestContext";
 import type { MineRows } from "@/components/contest/contestMine";
 import { TooltipProvider } from "@/components/ui";
+import { matchRepos } from "@/utils/repoNames";
 import { ORIGINALITY_R3_V3_MARKET_IDS } from "@/utils/originalityR3V3Markets";
 import { ORIGINALITY_ROUND_3, ORIGINALITY_ROUND_3_INCORRECT } from "@/utils/originalityRounds";
 import { OriginalityR3IncorrectMarkets, OriginalityR3Markets } from "./OriginalityMarkets";
@@ -128,6 +131,7 @@ beforeEach(() => {
   state.wallet = connected;
   state.rows = [HELD_ROW];
   state.isLoading = false;
+  state.error = null;
   state.marketData = { markets: [], parentWrappedTokens: [], parentMarketStatus: "open" };
   state.balances = [];
   state.balanceOf = undefined;
@@ -137,6 +141,20 @@ beforeEach(() => {
   state.sellAll.mockReset();
 });
 afterEach(cleanup);
+
+it("the CSV window stays the same one when the figures are lost and come back: a trade under way in it goes on", () => {
+  const panel = () => <TooltipProvider><OriginalityR3Markets /></TooltipProvider>;
+  const { rerender } = renderBare(panel());
+  const before = screen.getByTestId("csv-window");
+  state.error = new Error("no answer");
+  rerender(panel());
+  expect(screen.getByText("Market data could not be loaded")).toBeTruthy();
+  expect(screen.getByTestId("csv-window")).toBe(before);
+  state.error = null;
+  rerender(panel());
+  expect(screen.queryByText("Market data could not be loaded")).toBeNull();
+  expect(screen.getByTestId("csv-window")).toBe(before);
+});
 
 describe("the incorrect Round 3 set (withdraw page)", () => {
   it("shows only the Withdraw button to someone holding positions", () => {
@@ -264,14 +282,38 @@ describe("the corrected Round 3 tab", () => {
     expect(slot.querySelector('[aria-label="Loading the chart"]')).toBeTruthy();
   });
 
-  it("keeps its full set of actions, and the market export", () => {
+  it("has only its wallet actions in the card, and the file with its downloads in the CSV window", () => {
+    const card = document.body.appendChild(document.createElement("div"));
+    render(
+      <ContestProvider
+        finished={false}
+        contestId="round3"
+        rail={card}
+        csv={{ isOpen: true, setOpen() {}, report() {}, state: { loaded: 0, run: "idle" } }}
+      >
+        <OriginalityR3Markets />
+      </ContestProvider>,
+    );
+    expect([...card.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Sell all positions"]);
+    const inWindow = [...screen.getByTestId("csv-window").querySelectorAll("button")].map((b) => b.textContent);
+    expect(inWindow).toEqual(expect.arrayContaining(["CSV template", "Market prices"]));
+    card.remove();
+  });
+
+  it("says what was read from the file, and names what is not in the contest", () => {
+    window.localStorage.setItem(
+      ORIGINALITY_ROUND_3.predictionsStorageKey,
+      JSON.stringify([{ repo: "a16z/helios", originality: 0.6 }, { repo: "not/here", originality: 0.4 }]),
+    );
+    window.localStorage.setItem(`${ORIGINALITY_ROUND_3.predictionsStorageKey}-blank`, "3");
+    state.rows = [HELD_ROW, { ...HELD_ROW, repo: "b/b" }];
     render(<OriginalityR3Markets />);
-    expect(buttons()).toEqual([
-      "Upload predictions",
-      "Sell all positions",
-      "Submit predictions",
-      "Start trading",
-      "Export market weights",
+    const lines = [...screen.getByTestId("csv-window").querySelectorAll(".dp-read li")].map((li) => li.textContent);
+    expect(lines).toEqual([
+      "1 prediction read of 2 repositories",
+      "3 rows skipped: no originality in them",
+      "1 row skipped: not a repository of this contest (not/here)",
+      "1 repository without a prediction: not traded",
     ]);
   });
 
@@ -327,17 +369,17 @@ describe("the corrected Round 3 tab", () => {
       { ...HELD_ROW, repo: "elsewhere", marketId: "0x00000000000000000000000000000000000000ff", predictedOriginality: 0.5 },
     ];
     render(<OriginalityR3Markets />);
-    const submit = screen.getByRole("button", { name: "Submit predictions" });
+    const submit = screen.getByTestId("csv-window");
     expect(submit.getAttribute("data-contest")).toBe("round3");
     expect(JSON.parse(submit.getAttribute("data-legs") ?? "[]")).toEqual([
       { marketId: repoMarket.toLowerCase(), outcomeIndex: 1, prediction: 0.62 },
     ]);
   });
 
-  it("offers Submit predictions to a wallet with no trade wallet, which can still sign", () => {
+  it("has the CSV window without a trade wallet too, where predictions can be checked and submitted", () => {
     state.wallet = { ...connected, tradeExecutor: undefined, canTrade: false, isCreated: false };
     render(<OriginalityR3Markets />);
-    expect(buttons()).toEqual(["Upload predictions", "Submit predictions", "Export market weights"]);
+    expect(screen.getByTestId("csv-window").dataset).toMatchObject({ wallet: "none", contest: "round3" });
   });
 
   it("keeps its Sell all name, and says matched pairs are merged before the rest is sold", () => {

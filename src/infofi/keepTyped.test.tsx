@@ -12,6 +12,8 @@ const env = vi.hoisted(() => ({ data: null as unknown, error: null }));
 vi.mock("./useDeepEnv", () => ({ useDeepEnvData: () => env }));
 vi.mock("@/components/ReadinessRail", () => ({ ReadinessRail: () => null }));
 vi.mock("@/components/trade/OutcomeTrade", () => ({ OutcomeTrade: () => null }));
+vi.mock("@/components/trade/CardWallet", () => ({ CardWallet: () => null }));
+vi.mock("@/hooks/useTradeMarket", () => ({ useTradeMarket: () => ({ data: undefined, isLoading: true }) }));
 vi.mock("@/components/trade/LimitOrders", () => ({ LimitOrders: () => null }));
 
 import { DeepContestPage } from "./DeepContestPage";

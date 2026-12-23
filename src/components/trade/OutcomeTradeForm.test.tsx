@@ -2,13 +2,14 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LimitPool } from "@/lib/outcomeTrade/orderBook";
 
-const now = vi.hoisted(() => ({ pool: undefined as unknown, earlier: {} as object }));
+const now = vi.hoisted(() => ({ pool: undefined as unknown, earlier: {} as object, canTrade: true, quote: undefined as unknown }));
 vi.mock("@/hooks/useOrderBook", () => ({ useLimitPool: () => ({ data: now.pool }), useEarlierPrices: () => now.earlier }));
-vi.mock("@/hooks/useOutcomeTrade", () => ({ useOutcomeQuote: () => ({}), useTradeOutcome: () => ({}) }));
+vi.mock("@/hooks/useOutcomePrices", () => ({ useOutcomePrices: () => ({ data: { 0: 0.5 } }) }));
+vi.mock("@/hooks/useOutcomeTrade", () => ({ useOutcomeQuote: () => ({ data: now.quote }), useTradeOutcome: () => ({}) }));
 vi.mock("@/hooks/useLimitOrders", () => ({ usePlaceOrder: () => ({ isPending: true }) }));
 vi.mock("@/hooks/useTokenBalance", () => ({ useTokenBalance: () => ({ data: { value: 10n ** 21n } }) }));
 vi.mock("@/hooks/useTradeWalletStatus", () => ({
-  useTradeWalletStatus: () => ({ account: "0x1", tradeExecutor: "0x2", isConnected: true, isCreated: true, canTrade: true }),
+  useTradeWalletStatus: () => ({ account: "0x1", tradeExecutor: "0x2", isConnected: true, isCreated: now.canTrade, canTrade: now.canTrade }),
 }));
 vi.mock("./TradeDialog", () => ({ TradeDialog: ({ children }: { children: React.ReactNode }) => <div role="dialog">{children}</div> }));
 
@@ -43,8 +44,36 @@ beforeAll(() => import("./LimitOrderForm"), 60_000);
 beforeEach(() => {
   now.pool = at(0.5);
   now.earlier = { data: [0.5, 0.49] };
+  [now.canTrade, now.quote] = [true, undefined];
 });
 afterEach(cleanup);
+
+describe("without a trade wallet that can trade", () => {
+  const enter = (label: string) => fireEvent.submit(screen.getByLabelText(label).closest("form")!);
+
+  it.each([[true, 1], [false, 0]])("(can trade: %s) a priced buy has %i buttons, and Enter opens as many reviews", async (canTrade, n) => {
+    now.canTrade = canTrade;
+    const amount = 10n * 10n ** 18n;
+    now.quote = { chain, side: "buy", token: TOKEN, collateral: chain.collateral.address, amountIn: amount, pool: { version: 3 }, out: 2n * amount, minOut: amount, price: 0.5, average: 0.5, impact: 0 };
+    render(form);
+    fireEvent.click(screen.getByRole("button", { name: `10 ${chain.collateral.symbol}` }));
+    await screen.findByText("Worth at most, if right", undefined, { timeout: 3000 });
+    expect(screen.queryAllByRole("button", { name: "Buy Yes" })).toHaveLength(n);
+    enter("You pay");
+    if (n) await screen.findByRole("dialog");
+    else await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(screen.queryAllByRole("dialog")).toHaveLength(n);
+  });
+
+  it("takes no limit order either, by button or by Enter", async () => {
+    now.canTrade = false;
+    await openLimit("Buy", "0.4");
+    expect(screen.queryByRole("button", { name: "Place limit order" })).toBeNull();
+    enter("Shares");
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
 
 describe("a limit-order pool that runs dry", () => {
   it("takes neither the open window nor what was typed away, and takes no new order", async () => {
