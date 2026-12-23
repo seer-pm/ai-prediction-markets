@@ -199,7 +199,7 @@ for (const { name: viewName, ...options } of VIEWS) {
       outside: boxes.filter((box) => box.left < 0 || box.right > innerWidth || box.top < 0 || box.bottom > 64).map((box) => box.name),
       cut: items.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent),
       twoLines: items.filter((el) => el.matches('.dp-tw, .ef-pill-btn') && el.getBoundingClientRect().height > 46).map((el) => el.textContent),
-      buttons: boxes.filter((box) => box.name === 'Trade with AI').length,
+      buttons: boxes.filter((box) => box.name === 'Use your agent').length,
       height: document.querySelector('.sa-top').getBoundingClientRect().height,
     };
   });
@@ -242,18 +242,18 @@ for (const { name: viewName, ...options } of VIEWS) {
       await page.getByRole('button', { name: 'Copy message' }).waitFor();
       assert.deepEqual([await selected(ui), ui.search()], ['agent', '?with=agent']);
       await page.goto(`${SITE}/contests/zcash-q4`, { waitUntil: 'domcontentloaded' });
-      await page.locator('#dp-run[href*="id="]').waitFor({ timeout: 60_000 });
+      await page.locator('#dp-tree .dp-br').first().waitFor({ timeout: 60_000 });
       assert.equal(await button.getAttribute('aria-current'), null);
       if (phone) {
         // One of the two: in the bar where it fits, else the menu's first item
-        const inMenu = page.getByRole('dialog').getByRole('link', { name: 'Trade with AI' });
+        const inMenu = page.getByRole('dialog').getByRole('link', { name: 'Use your agent' });
         await page.getByRole('button', { name: 'Menu' }).tap();
         await page.getByRole('dialog').waitFor();
         assert.deepEqual([await button.isVisible(), await inMenu.count()], [true, 0]);
         await page.setViewportSize({ width: 320, height: 640 });
         assert.deepEqual([await button.isVisible(), await inMenu.count()], [false, 1]);
         const first = page.getByRole('dialog').getByRole('link').first();
-        assert.equal((await first.innerText()).trim(), 'Trade with AI');
+        assert.equal((await first.innerText()).trim(), 'Use your agent');
         await first.tap();
         await page.getByRole('dialog').waitFor({ state: 'detached' });
       } else await button.click();
@@ -261,7 +261,7 @@ for (const { name: viewName, ...options } of VIEWS) {
       assert.deepEqual([await selected(ui), ui.search()], ['agent', '?id=zcash-q4&with=agent']);
       assert.equal(await page.title(), 'Trade with your AI agent · Deep by Seer');
       await page.goBack();
-      await page.locator('#dp-run').waitFor();
+      await page.locator('#dp-tree .dp-br').first().waitFor();
       ui.errors.check();
     } finally { await ui.context.close(); }
   });
@@ -276,10 +276,10 @@ for (const { name: viewName, ...options } of VIEWS) {
     try {
       await connect(page);
       for (const [name, account, address] of phone
-        ? [['Trade with AI', 1, '/run?id=round3&with=agent']]
-        : [['Trade with AI', 1, '/run?id=round3&with=agent'], ['Leaderboard', 0, '/leaderboard']]) {
+        ? [['Use your agent', 1, '/run?id=round3&with=agent']]
+        : [['Use your agent', 1, '/run?id=round3&with=agent'], ['Leaderboard', 0, '/leaderboard']]) {
         await page.goto(`${SITE}/contests/round3`, { waitUntil: 'domcontentloaded' });
-        await page.locator('#dp-run[href*="id="]').waitFor({ timeout: 60_000 });
+        await page.locator('#dp-tree .dp-br').first().waitFor({ timeout: 60_000 });
         await page.waitForTimeout(1500);
         const link = page.locator('.sa-top a:visible', { hasText: name });
         const box = await link.boundingBox();
@@ -323,14 +323,18 @@ for (const { name: viewName, ...options } of VIEWS) {
     try {
       for (const [path, selector, text, href] of [
         ['/', '#dp-run-more', 'Upload a file →', '/run?id=round3&with=csv'],
-        ['/contests/zcash-q4', '#dp-run', 'Trade with your AI agent →', '/run?id=zcash-q4'],
-        ['/contests/round3', '#dp-run', 'Trade with your AI agent →', '/run?id=round3'],
         ['/contests/octant', '#dp-run', 'Redeem your positions →', '/run?id=octant'],
       ]) {
         await page.goto(SITE + path, { waitUntil: 'domcontentloaded' });
         const link = page.locator(`${selector}[href*="id="]`);
         await link.waitFor({ timeout: 60_000 });
         assert.deepEqual([path, (await link.innerText()).trim(), await link.getAttribute('href')], [path, text, href]);
+      }
+      // An open contest has one button there, for a file; the agent's is the header's
+      for (const id of ['zcash-q4', 'round3']) {
+        await page.goto(`${SITE}/contests/${id}`, { waitUntil: 'domcontentloaded' });
+        await page.locator('.dp-csv-host button').waitFor({ timeout: 60_000 });
+        assert.deepEqual([id, await page.locator('.dp-ctas').locator('a:visible, button:visible').allInnerTexts()], [id, ['Trade with CSV']]);
       }
       await page.goto(`${SITE}/run?id=octant`, { waitUntil: 'domcontentloaded' });
       await page.locator('.rn-endview').waitFor({ timeout: 60_000 });

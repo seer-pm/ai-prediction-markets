@@ -38,11 +38,11 @@ Open a contest from the [contests page](/). Each one asks one question about man
 
 Ended contests stay on the contests page with their results: Zcash · NU7, Zcash · Grants, Octant, Round 2 · L1, L2 and Originality, and Round 1.
 
-A contest page shows the question, how much has been traded and how much is in the pools, a chart of every outcome's price over time, and the ranking: the top 15 outcomes by their current price (**Show all** lists the rest), with a filter that searches every one. In the open contests, **Mine** beside the filter shows only the outcomes your trade wallet holds. On the right is the trade card, where you get set up, load your file and start a run.
+A contest page shows the question, how much has been traded and how much is in the pools, a chart of every outcome's price over time, and the ranking: the top 15 outcomes by their current price (**Show all** lists the rest), with a filter that searches every one. In the open contests, **Mine** beside the filter shows only the outcomes your trade wallet holds. At the top, **Trade with CSV** opens the window where you load your file and start a run. On the right is the trade card for one outcome: pick it in the list above the card or in the ranking.
 
 ![A contest page: the question, the figures and the ranking, with the trade card on the right](/guide/contest-page.png)
 
-There are two ways to take part. In the two live contests, Zcash · Grants Round 2 and Round 3 · Originality, [your own AI agent](#use-your-ai-agent) can do it with you. In every contest you can upload a file on this site, in the same steps each time: get set up once, upload the file, run it, wait for the result, then redeem.
+There are two ways to take part. In the two live contests, Zcash · Grants Round 2 and Round 3 · Originality, [your own AI agent](#use-your-ai-agent) can do it with you. In every contest you can load a file on this site, in the same steps each time: get set up once, upload the file, run it, wait for the result, then redeem.
 
 ## Use your AI agent
 
@@ -81,9 +81,9 @@ You need:
 
 Click **Connect wallet** at the top right and pick your wallet. You can connect and read everything on any network; a small dot in the wallet button shows that your wallet is on another one. Trading runs on OP Mainnet (Optimism), so what needs it, such as a deposit or a trade, shows **Switch to Optimism** first.
 
-Until you are fully set up, the trade card on each contest page starts with the three set-up steps, with the next one to do highlighted.
+Until you are fully set up, the trade card on each contest page shows the next of the three set-up steps: connect your wallet, create a trade wallet, add sUSDS.
 
-![The three set-up steps in the trade card: connect your wallet, create a trade wallet, add sUSDS](/guide/setup-steps.png "=336")
+![The trade card with the first set-up step, connecting a wallet](/guide/setup-steps.png "=336")
 
 ## 2. Create a trade wallet
 
@@ -110,7 +110,7 @@ If you don't hold sUSDS yet:
 
 ## 4. Upload your predictions
 
-You can upload your file from the "Trade with your AI agent" page or from a contest's trade card.
+You can upload your file from the "Trade with your AI agent" page or from **Trade with CSV** at the top of a contest.
 
 ### On the "Trade with your AI agent" page
 
@@ -129,52 +129,54 @@ Below it, **Where you disagree most** lists the outcomes with the biggest gaps a
 
 ![Where you disagree most: market price, your number, and buy or sell](/guide/run-gaps.png)
 
-Click **Continue to the run**. Step 3 sums up what the run does and shows any set-up step you still need. **Run it in the contest** opens the contest with your file loaded, ready for **Start trading**. If the contest can't read the file, or you only tried the example rows, its upload dialog opens instead.
+Click **Continue to the run**. Step 3 sums up what the run does and shows any set-up step you still need. **Run it in the contest** opens the contest's **Trade with CSV** window with your file loaded, ready to run. If the contest can't read the file, or you only tried the example rows, the window asks for a file instead.
 
 ### On a contest page
 
-In the trade card, click **Upload predictions**. The dialog shows the columns that contest expects and offers a **Sample CSV** to download. Drop your file on it or click **Choose file**. You don't need to predict every outcome: leave a row out, or leave its number blank, and that outcome is skipped and never traded.
+Click **Trade with CSV** at the top of the page. You don't need a wallet for this first step. The window shows the columns that contest expects and offers two files to start from: **CSV template** lists every outcome, and **Market prices** has every outcome at its price now. Drop your file on the window or click **Choose file**. You don't need to predict every outcome: leave a row out, or leave its number blank, and that outcome is skipped and never traded.
 
-![The Upload predictions dialog: the expected columns, a sample CSV and the drop box](/guide/upload-dialog.png "=560")
+![The Trade with CSV window: the expected columns, the files to start from and the drop box](/guide/upload-dialog.png "=560")
 
-The card then says how many predictions are loaded, and each row of the ranking gets a line with your target, your balance (where you hold some) and the difference from the market. **Replace file** loads a new one, **Clear** removes it.
-
-The contest's **Download CSV template** button gives you a file with every outcome already listed. Fill in your numbers and upload it. The formats are in the [advanced guide](/guide/advanced#csv-formats).
+The window then says how many predictions it read and what it skipped, and each row of the ranking gets a line with your target, your balance (where you hold some) and the difference from the market. Your file stays loaded when you close the window. **Change file** loads a new one, **Clear** removes it. The formats are in the [advanced guide](/guide/advanced#csv-formats).
 
 ## 5. Run the strategy
 
-With your predictions loaded, click **Start trading** in the trade card.
+With your predictions loaded, click **Trade with CSV**, or **Continue** if the window is still open.
 
 1. Enter how much sUSDS from your trade wallet the run may use. To rebalance only with outcome tokens you already hold, leave it empty.
-2. If the dialog shows a minimum, use at least that much: the amount is split across many markets, and each needs enough to trade.
+2. If the window shows a minimum, use at least that much: the amount is split across many markets, and each needs enough to trade.
 3. Keep **Leaderboard submit** on to save your predictions for the leaderboard's Score at the same time (you sign them once; they stay hidden until the markets end).
-4. Start the run.
+4. Click **Execute strategy**.
 
 A run first asks you to **authorise the run**: you sign one permission that lets a temporary key in your browser drive your trade wallet for an hour, and approve a small ETH top-up for its gas. Then the run goes through its stages without more prompts: mint complete sets, sell what is priced above your numbers, refresh quotes, merge leftover sets back into sUSDS, buy what is priced below your numbers, finish up. Leftover gas goes back to your wallet afterwards.
 
-When it is done the dialog says **Strategy executed**, and the ranking shows your new balances. The outcome tokens stay in your trade wallet.
+You can hide the window during a run. The button at the top of the page then says that the trade is running, and brings the window back. Keep the page itself open until the run is done.
 
-<!-- TODO(screenshot): the Start trading dialog and a finished run. Need a connected, funded trade wallet; not taken headless. -->
+When it is done the window says **Strategy executed**, and the ranking shows your new balances. The outcome tokens stay in your trade wallet.
+
+<!-- TODO(screenshot): the Trade with CSV window on its second step and a finished run. Need a connected, funded trade wallet; not taken headless. -->
 
 ### Changing your mind
 
-Upload a new file and run again. Leave the amount empty to trade only with what you already hold: Deep sells what is now too high and buys what is now too low. This costs much less than selling everything and starting over.
+Load a new file and run again. Leave the amount empty to trade only with what you already hold: Deep sells what is now too high and buys what is now too low. This costs much less than selling everything and starting over.
 
 ### Buying or selling one outcome
 
-Where every outcome is a market of its own, paid for in sUSDS, such as Zcash Grants, the trade card also has **Buy or sell one outcome**. Pick an outcome in the ranking, open the box, choose **Buy** or **Sell** and enter an amount. It shows what you get, the least you can get, and how far the trade moves the price. If the price falls below that least amount before the trade goes through, nothing is traded.
+Where every outcome is a market of its own, paid for in sUSDS, such as Zcash Grants, the trade card trades one outcome at a time. Pick it in the list above the card or in the ranking, choose **Buy** or **Sell** and the side, and enter an amount. It shows what you get, the least you can get, and how far the trade moves the price. If the price falls below that least amount before the trade goes through, nothing is traded.
 
 It trades from your trade wallet, so there is nothing to withdraw first, and your wallet signs once. A later run in the same contest can sell or add to what you bought here.
 
-Where the outcome has a pool for limit orders, the box also offers **Limit**: name a price and a number of shares, and the order waits until the market reaches that price. While it waits, Seer's limit-order contract holds what you pay, not your trade wallet, so runs, Sell all, Redeem and Withdraw leave it out. Your orders are listed under **Your limit orders** in the trade card. Cancel one there while it waits, or withdraw it once it has filled.
+Contests whose outcomes are paid for with another market's token, such as Round 3, have no such form: there the card shows the picked outcome's prices and what you hold, and you trade with a CSV.
+
+Where the outcome has a pool for limit orders, the card also offers **Limit**: name a price and a number of shares, and the order waits until the market reaches that price. While it waits, Seer's limit-order contract holds what you pay, not your trade wallet, so runs, Sell all, Redeem and Withdraw leave it out. Your orders are listed under **Your limit orders** in the trade card. Cancel one there while it waits, or withdraw it once it has filled.
 
 ### Submitting without trading
 
-**Submit predictions** in the trade card signs your loaded file and saves it for the leaderboard Score without trading anything.
+**Submit predictions** in the **Trade with CSV** window signs your loaded file and saves it for the leaderboard Score without trading anything.
 
 ## 6. Follow the results
 
-Prices move as people trade. Each contest page charts every outcome's price over time, the highest eight in their own colours (point at a line or a name to pick it out) and ranks every outcome by its current price, and **Export market weights** in the trade card downloads them as a CSV. The contests page shows the funding tree, who gets the funding, and how well past markets did against their final results.
+Prices move as people trade. Each contest page charts every outcome's price over time, the highest eight in their own colours (point at a line or a name to pick it out) and ranks every outcome by its current price, and **Market prices** in the **Trade with CSV** window downloads them as a CSV. The contests page shows the funding tree, who gets the funding, and how well past markets did against their final results.
 
 The [Leaderboard](/leaderboard) ranks every wallet that has traded on Deep, across all contests or one at a time, over a day, a week, a month or all time. You can sort it by:
 

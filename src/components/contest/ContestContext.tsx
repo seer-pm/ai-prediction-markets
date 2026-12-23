@@ -6,14 +6,14 @@ export function ContestProvider({
   contestId,
   rail,
   publishMine,
-  showCard,
+  csv,
   refreshSlot,
   chartSlot,
   children,
 }: ContestState & { children: ReactNode }) {
   const value = useMemo(
-    () => ({ finished, contestId, rail, publishMine, showCard, refreshSlot, chartSlot }),
-    [finished, contestId, rail, publishMine, showCard, refreshSlot, chartSlot],
+    () => ({ finished, contestId, rail, publishMine, csv, refreshSlot, chartSlot }),
+    [finished, contestId, rail, publishMine, csv, refreshSlot, chartSlot],
   );
   return <ContestContext.Provider value={value}>{children}</ContestContext.Provider>;
 }

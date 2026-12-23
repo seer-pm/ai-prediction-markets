@@ -82,7 +82,12 @@ async function startChain([user, other]) {
   const send = async (account, address, functionName, args) => {
     const hash = await createWalletClient({ account, chain: optimism, transport })
       .writeContract({ address, abi, functionName, args, gas: 12_000_000n });
-    const receipt = await chain.waitForTransactionReceipt({ hash, pollingInterval: 100 });
+    // Not viem's own wait: see `receiptOf` in chain-copy.mjs
+    let receipt;
+    for (const until = Date.now() + 180_000; !receipt && Date.now() < until; await new Promise((r) => setTimeout(r, 100))) {
+      receipt = await chain.getTransactionReceipt({ hash }).catch(() => undefined);
+    }
+    assert.ok(receipt, `${functionName} has no receipt after 3 minutes`);
     assert.equal(receipt.status, 'success', functionName);
   };
   await rpcCall('evm_mine');

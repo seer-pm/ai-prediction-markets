@@ -43,18 +43,33 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
   Never add another way to name a receiver, nor a way to change that address without a person at a terminal once the
   wallet has been used. Whether it was used is never only the word of the person's own node (`wasUsed`), and what does not answer is not
   "unused". An agent app is refused by the mark it sets (`agentApp`): add a name only from the app's own docs or source.
-- The Buy/Sell box (`src/lib/outcomeTrade`, `components/trade/OutcomeTrade*`) works from that same `seer` and reads the
-  rest from the chain, so never add contest ids or lists to it. It shows only where each outcome on the page is a market
-  of its own (`areOwnMarkets`), paid for in the chain's own collateral and not paid out: the manager wants it, and limit
-  orders, for that kind of contest only. Limit orders also need a Seer v4 pool with some money in it for the outcome,
+- The Buy/Sell form in an open contest's trade card (`src/lib/outcomeTrade`, `components/trade/OutcomeTrade*`) works from
+  that same `seer` and reads the rest from the chain, so never add contest ids or lists to it. It shows only where each
+  outcome on the page is a market of its own (`areOwnMarkets`), paid for in the chain's own collateral and not paid out:
+  the manager wants it, and limit orders, for that kind of contest only. Nested ones (Round 3) were left out on
+  22 December 2026, because one item moves cents there and one full stake locks the whole budget. Their card shows the
+  picked item's prices and what the wallet holds (`OutcomeFacts`), and says that they are traded with the CSV. Limit orders also need a Seer v4 pool with some money in it for the outcome,
   which the app looks up itself. The contest's own v3 pool sets the price and must take the whole amount; without it
   nothing trades here. A new chain needs an entry in `chains.ts`. After any change, run `e2e/outcome-trade.test.mjs`
   (needs `ANVIL`).
+- An open contest page has one button at its top, "Trade with CSV", and one window behind it (`useCsvTrade`,
+  `StrategyDialog`'s `csv`): the file with its downloads and check, submitting, the run and its result. Nothing of the
+  file goes in the trade card, and never a dialog on top of that window. The agent's button is the header's "Use your
+  agent". The window can be hidden during a run, so whatever takes
+  money out of the trade wallet goes through `withRunLock`. What only adds to it (a deposit, a claim) may run beside it: a
+  run spends the amount typed and its own sales, never "what the wallet has". Keep it so.
+- Whether a file's row belongs to the contest is decided once, for the counts, the skipped rows and the trade
+  (`matchRepos` in `utils/repoNames.ts`): a message with its own comparison said "0 read" of a file that was traded.
+- The CSV window trades the file and the amount it names at the press. A file can come in at any time (the Run page,
+  another tab), so whatever waits between the press and the trade checks the file again after the wait. Whatever holds
+  `withRunLock` while the wallet decides lets go when the wallet drops out with nothing sent.
+- New data redraws a contest page's markup. What the reader picked or typed must outlive that: the picked row is kept in
+  `env.picked` (`DeepContestPage`), and the card's own parts are React portals in hosts that move to the new markup.
 - A limit order's tokens sit in Seer's limit-order contract, not in the trade wallet. Whatever empties or counts a trade
   wallet must say so (`LimitOrdersNotice`), also when the orders could not be read (`isUnread`): never show none then.
 - Optimism takes a data fee on top of a transaction's gas, and refuses one whose sender can't pay both; anvil does not.
   Anything that funds a key or reads "not enough ETH" is tested with `e2e/optimism-gas.mjs` over the chain copy. After a
-  change to the Run page's hand-over, the trade card's steps, a run's gas or the ranking's "Mine", run
+  change to the Run page's hand-over, the trade card's steps, the "Trade with CSV" window, a run's gas or the ranking's "Mine", run
   `e2e/trading-usability.test.mjs` (needs `ANVIL`).
 - A run key's batch is signed anew only when `fateOf` (`src/lib/on-chain/sentOnce.ts`) proves that the first can't land.
   What a provider answers to a send is no proof, "nonce too low" included, and no answer means "open": the run stops and
@@ -73,8 +88,8 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
 - The index can leave pools out of a list without an error, and give them again minutes later. Before treating a read of
   a market's history as complete, compare its event count with the stored `poolTxCount`; if it is lower, keep what is stored
   and read again later. `npm run rebuild:charts` stops before writing in that case: run it again.
-- The Run page (`/run`, titled "Trade with your AI agent."), its "Use your AI agent" side, the header's coloured button
-  and every "Trade with your AI agent" button go by `agent/contests.ts` (through
+- The Run page (`/run`, titled "Trade with your AI agent."), its "Use your AI agent" side, and the header's coloured
+  button "Use your agent" go by `agent/contests.ts` (through
   `src/utils/agentContests.ts`): a contest added there needs no second edit in the site. Every sentence in
   `src/infofi/RunAgentView.tsx` and the guides' agent sections is what `SKILL.md` and the script do, so change them
   together. After a change there, run `e2e/run-page.test.mjs`.

@@ -4,9 +4,10 @@ import { ContestVolumeRefresh } from "@/components/contest/ContestVolumeRefresh"
 import { balanceCell, diffCell, holdingsState, mineRows, targetCell, usePublishMine } from "@/components/contest/contestMine";
 import { OldPricesNotice } from "@/components/contest/OldPricesNotice";
 import { useContest } from "@/components/contest/contestState";
-import { SubmitPredictionsButton } from "@/components/predictions/SubmitPredictionsButton";
+import { CsvFilePanel } from "@/components/predictions/CsvFilePanel";
 import { ZcashTradingInterface } from "@/components/trade/ZcashTradingInterface";
 import { Button, ErrorPanel, Panel } from "@/components/ui";
+import { useCsvTrade } from "@/hooks/useCsvTrade";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { liveSeries, useMarketCharts } from "@/hooks/useMarketCharts";
 import { useProcessZcashPredictions } from "@/hooks/useProcessZcashPredictions";
@@ -16,7 +17,7 @@ import { useSellZcashToCollateral } from "@/hooks/useSellZcashToCollateral";
 import { useTokensBalances } from "@/hooks/useTokensBalances";
 import { useTradeWalletStatus } from "@/hooks/useTradeWalletStatus";
 import { useZcashMarketsData } from "@/hooks/useZcashMarketsData";
-import { ZcashRow } from "@/types";
+import { ZcashRow, ZcashTableData } from "@/types";
 import { downloadCsv } from "@/utils/common";
 import { tradeDisabledReason } from "@/utils/contest";
 import { getContest } from "@/utils/contests";
@@ -33,12 +34,14 @@ import { sampleZcashRoundPredictions, ZCASH_ROUNDS, type ZcashRoundId } from "@/
 import { MarketStatus } from "@seer-pm/sdk";
 import { startTransition, useCallback, useMemo, useState } from "react";
 import { Address } from "viem";
+import { downloadSample, type SampleCsvConfig } from "@/utils/sampleCsv";
 import { GenericCSVUpload } from "../GenericCSVUpload";
-import type { SampleCsvConfig } from "../GenericCSVUpload";
 import { csvFormatOf } from "@/utils/csvFormats";
 import { RedeemL2Interface } from "../trade/RedeemL2Interface";
 import { SellAllTokensInterface } from "../trade/SellAllTokensInterface";
 import { SkippedMarketsNotice } from "@/components/trade/SkippedMarketsNotice";
+
+const NO_ROWS: ZcashTableData[] = [];
 
 const sampleConfigOf = (roundId: ZcashRoundId): SampleCsvConfig => ({
   columns: [
@@ -70,8 +73,13 @@ const ZcashGrantsMarkets = ({ roundId }: { roundId: ZcashRoundId }) => {
   const { account, tradeExecutor, canTrade } = wallet;
 
   const [isSellAllDialogOpen, setIsSellAllDialogOpen] = useState(false);
-  const [isTradeDialogOpen, setIsTradeDialogOpen] = useState(false);
-  const [isCsvDialogOpen, setIsCsvDialogOpen] = useState(false);
+  const [isUploadOpen, setIsUploadOpen] = useState(false);
+  const csv = useCsvTrade({
+    storageKey: round.storageKey,
+    loadedCount: predictions.length,
+    parseFn: parseCsv,
+    onDataParsed: setPredictions,
+  });
   const [isRedeemDialogOpen, setIsRedeemDialogOpen] = useState(false);
 
   const {
@@ -221,10 +229,6 @@ const ZcashGrantsMarkets = ({ roundId }: { roundId: ZcashRoundId }) => {
     );
   }, [tableData, round.exportFilename]);
 
-  if (error) {
-    return <ErrorPanel title="Market data could not be loaded" error={error} />;
-  }
-
   const disabledReason =
     hasNoLiquidity && !isLoading
       ? "No liquidity has been seeded yet, so there is nothing to trade against."
@@ -233,6 +237,54 @@ const ZcashGrantsMarkets = ({ roundId }: { roundId: ZcashRoundId }) => {
           hasDifferences: tradableCount > 0,
           isLoading,
         });
+
+  // Before the data as well as after: a file can be loaded and checked meanwhile. The key keeps it the same
+  // window when the figures fail and come back: a trade under way in it goes on
+  const csvWindow = (
+    <ZcashTradingInterface
+      key="csv-window"
+      csv={{
+        ...csv,
+        rows: predictions,
+        storageKey: round.storageKey,
+        filePanel: (
+          <CsvFilePanel<ZcashRow>
+            parseFn={parseCsv}
+            onDataParsed={csv.load}
+            storageKey={round.storageKey}
+            loadedCount={predictions.length}
+            problem={csv.problem}
+            formatInfo={csvFormat}
+            downloads={[
+              { label: "CSV template", onClick: () => downloadSample(sampleConfig) },
+              { label: "Market prices", onClick: exportMarketView, disabled: !tableData || hasNoLiquidity },
+            ]}
+            // A proposal this round doesn't have stops the whole file (parseZcashCSV), so none is unknown here
+            check={{ one: "proposal", many: "proposals", total: round.markets.length, read: predictions.length, unknown: [] }}
+            onClear={() => setPredictions([])}
+          />
+        ),
+      }}
+      blockedReason={disabledReason}
+      leaderboardSubmission={leaderboardSubmission}
+      open={csv.isOpen}
+      onOpenChange={csv.onOpenChange}
+      tradeExecutor={tradeExecutor}
+      markets={tableData ?? NO_ROWS}
+      isLoadingBalances={isLoadingBalances}
+      prices={prices}
+      readRows={readRows}
+    />
+  );
+
+  if (error) {
+    return (
+      <>
+        {csvWindow}
+        <ErrorPanel title="Market data could not be loaded" error={error} />
+      </>
+    );
+  }
 
   return (
     <>
@@ -257,22 +309,14 @@ const ZcashGrantsMarkets = ({ roundId }: { roundId: ZcashRoundId }) => {
 
       <ContestBar
         predictionCount={predictions.length}
-        onUpload={() => startTransition(() => setIsCsvDialogOpen(true))}
+        onUpload={() => startTransition(() => setIsUploadOpen(true))}
         onClear={() => startTransition(() => setPredictions([]))}
         onExport={exportMarketView}
         exportDisabled={!tableData || hasNoLiquidity}
         exportLabel="Export market view"
         notice={!finished && <OldPricesNotice {...prices} />}
         actions={
-          <>
-            {/* Outside `canTrade`: submitting needs a signature, not a trade wallet. */}
-            {!finished && (
-              <SubmitPredictionsButton
-                submission={leaderboardSubmission}
-                hasPredictions={predictions.length > 0}
-              />
-            )}
-            {canTrade && (
+          canTrade && (
             <>
               {/* Trading stops with the contest; claiming what you already hold does not. */}
               {!finished && (
@@ -295,46 +339,23 @@ const ZcashGrantsMarkets = ({ roundId }: { roundId: ZcashRoundId }) => {
                   Redeem to sUSDS
                 </Button>
               )}
-              {!finished && (
-                <Button
-                  size="sm"
-                  variant="primary"
-                  onClick={() => startTransition(() => setIsTradeDialogOpen(true))}
-                  disabled={!!disabledReason || !account}
-                  disabledReason={disabledReason}
-                >
-                  Start trading
-                </Button>
-              )}
             </>
-            )}
-          </>
+          )
         }
       />
 
       <GenericCSVUpload<ZcashRow>
         storageKey={round.storageKey}
         loadedCount={predictions.length}
-        open={isCsvDialogOpen}
-        onOpenChange={setIsCsvDialogOpen}
+        open={isUploadOpen}
+        onOpenChange={setIsUploadOpen}
         onDataParsed={setPredictions}
         parseFn={parseCsv}
         formatInfo={csvFormat}
         sampleConfig={sampleConfig}
       />
 
-      {tradeExecutor && tableData && (
-        <ZcashTradingInterface
-          leaderboardSubmission={leaderboardSubmission}
-          open={isTradeDialogOpen}
-          onOpenChange={setIsTradeDialogOpen}
-          tradeExecutor={tradeExecutor}
-          markets={tableData}
-          isLoadingBalances={isLoadingBalances}
-          prices={prices}
-          readRows={readRows}
-        />
-      )}
+      {csvWindow}
 
       <SellAllTokensInterface
         open={isSellAllDialogOpen}

@@ -5,7 +5,7 @@ import type { LeaderboardSubmission } from "@/hooks/useSubmitPredictions";
 import { ZcashTableData } from "@/types";
 import { collateral } from "@/utils/constants";
 import { formatAmount } from "@/utils/format";
-import React, { useMemo, useState } from "react";
+import React, { type ComponentProps, useMemo, useState } from "react";
 import { Address } from "viem";
 import { OldPricesNotice, type PricesState } from "@/components/contest/OldPricesNotice";
 import { LIVE_STRATEGY_PHASES } from "@/utils/txPhases";
@@ -13,12 +13,16 @@ import { SkippedMarketsNotice } from "./SkippedMarketsNotice";
 import { StrategyDialog } from "./StrategyDialog";
 
 interface TradingInterfaceProps {
+  csv: ComponentProps<typeof StrategyDialog>["csv"];
+  /** Why there is nothing to trade, if there isn't */
+  blockedReason?: string;
   /** Built by the tab, so this dialog and its "Submit predictions" button send the same legs. */
   leaderboardSubmission: LeaderboardSubmission;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   markets: ZcashTableData[];
-  tradeExecutor: Address;
+  /** Absent until there is a trade wallet: the file can be checked without one */
+  tradeExecutor?: Address;
   isLoadingBalances: boolean;
   prices: PricesState;
   /** The same rows from prices read when it is called: what a run sizes its trades on. */
@@ -26,6 +30,8 @@ interface TradingInterfaceProps {
 }
 
 export const ZcashTradingInterface: React.FC<TradingInterfaceProps> = ({
+  csv,
+  blockedReason,
   leaderboardSubmission,
   open,
   onOpenChange,
@@ -77,7 +83,8 @@ export const ZcashTradingInterface: React.FC<TradingInterfaceProps> = ({
     <StrategyDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Start trading"
+      csv={csv}
+      title="Trade with CSV"
       leaderboardSubmission={leaderboardSubmission}
       stats={[
         { label: "Markets", value: String(fundableCount) },
@@ -113,15 +120,12 @@ export const ZcashTradingInterface: React.FC<TradingInterfaceProps> = ({
           ? undefined
           : {
               value: String(minMint),
-              reason: `it is split across ${fundableCount} markets, and each market's share has to be big enough for its pool to quote.`,
+              reason: `it is split across ${fundableCount} ${fundableCount === 1 ? "market" : "markets"}, and each market's share has to be big enough for its pool to quote.`,
             }
       }
-      blockedReason={
-        fundableCount === 0
-          ? "Every prediction you gave already matches the market, so there is nothing to trade."
-          : undefined
-      }
+      blockedReason={blockedReason}
       onSubmit={(value) =>
+        tradeExecutor &&
         executeTradeMutation.mutate({
           amount: value,
           readRows,

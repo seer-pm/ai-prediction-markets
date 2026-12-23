@@ -3,6 +3,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ComponentType,
@@ -12,11 +13,15 @@ import { createPortal } from "react-dom";
 import { Button, EmptyState } from "@/components/ui";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { ContestProvider } from "@/components/contest/ContestContext";
+import type { CsvTrade, CsvTradeState } from "@/components/contest/contestState";
+import { CsvTradeButton } from "@/components/contest/CsvTradeButton";
 import type { HoldingsState, MineRows } from "@/components/contest/contestMine";
 import { ReadinessRail } from "@/components/ReadinessRail";
+import { CardWallet } from "@/components/trade/CardWallet";
 import { LimitOrders } from "@/components/trade/LimitOrders";
+import { OutcomeFacts, type PricedOutcome } from "@/components/trade/OutcomeFacts";
 import { OutcomeTrade, type PickedOutcome } from "@/components/trade/OutcomeTrade";
-import { agentCanJoin } from "@/utils/agentContests";
+import { useTradeMarket } from "@/hooks/useTradeMarket";
 import { collateral, SEER_MARKETS_URL } from "@/utils/constants";
 import { useWalletStore } from "@/stores/walletStore";
 import { areOwnMarkets, seerMarketUrl } from "@/utils/seerLinks";
@@ -79,14 +84,40 @@ export function DeepContestPage({
     el.className = "dp-setup-host";
     return el;
   });
-  // Under the run's actions: buying or selling the picked outcome alone
+  // First in the card: buying or selling the picked outcome alone
   const [oneHost] = useState(() => {
     const el = document.createElement("div");
     el.className = "dp-one-host";
     return el;
   });
+  const [ordersHost] = useState(() => {
+    const el = document.createElement("div");
+    el.className = "dp-one-host";
+    return el;
+  });
+  // Beside the contest's name: "Trade with CSV"
+  const [csvHost] = useState(() => {
+    const el = document.createElement("div");
+    el.className = "dp-csv-host";
+    return el;
+  });
   const [picked, setPicked] = useState<PickedOutcome>();
-  const [rows, setRows] = useState<PickedOutcome[]>([]);
+  const [rows, setRows] = useState<PricedOutcome[]>([]);
+  const [unit, setUnit] = useState("outcomes");
+  const pickedRow = useRef<{ key?: string }>({});
+  // What the picked outcome's own market allows: a form of its own, or only a look at it
+  const isOpen = active && !finished;
+  const {
+    data: market,
+    isLoading: isReadingMarket,
+    isError: isMarketUnread,
+    refetch: readMarketAgain,
+  } = useTradeMarket(isOpen ? picked?.seer : undefined);
+  const isUnread = isMarketUnread && market === undefined;
+  const canTradeOne = !!market && areOwnMarkets(rows) && !market.isConditional && !market.isSettled;
+  // While the next pick's market is read the card keeps the shape it had for the last one
+  const [hasForm, setHasForm] = useState<boolean>();
+  if (isOpen && picked && !isReadingMarket && !isUnread && hasForm !== canTradeOne) setHasForm(canTradeOne);
   // Beside the "traded" figure: the contest panel's volume refresh
   const [refreshHost] = useState(() => {
     const el = document.createElement("span");
@@ -134,7 +165,7 @@ export function DeepContestPage({
   // again (the "Original against dependencies" chart came back empty after a round trip).
   const [shown, setShown] = useState(active ? data : null);
   if (active && data && data !== shown) setShown(data);
-  const key = `${contestId}|${searchRef.current}|${dataVersion(shown)}`;
+  const key = `${finished}|${contestId}|${searchRef.current}|${dataVersion(shown)}`;
 
   const root = useRef<HTMLDivElement>(null);
   // What was typed in a search box, across a redraw (keepTyped.ts)
@@ -148,14 +179,18 @@ export function DeepContestPage({
   useEffect(() => {
     if (!active) closeSheetIn(root.current);
   }, [active]);
-  // Asked for as the reader is on the way here, so it waits until the page is the one on screen
-  const [cardAsked, setCardAsked] = useState(false);
-  const showCard = useCallback(() => setCardAsked(true), []);
+  // The "Trade with CSV" window is the panel's; only the page on screen shows it, and leaving closes it
+  const [isCsvOpen, setIsCsvOpen] = useState(false);
+  const [csvState, setCsvState] = useState<CsvTradeState>();
+  const wasActive = useRef(active);
   useEffect(() => {
-    if (!active || !cardAsked || !root.current) return;
-    setCardAsked(false);
-    if (window.matchMedia("(max-width: 1023px)").matches) openSheetIn(root.current, "dp-sheet");
-  }, [active, cardAsked]);
+    if (wasActive.current && !active) setIsCsvOpen(false);
+    wasActive.current = active;
+  }, [active]);
+  const csv = useMemo<CsvTrade>(
+    () => ({ isOpen: isCsvOpen && active, setOpen: setIsCsvOpen, report: setCsvState, state: csvState }),
+    [isCsvOpen, active, csvState],
+  );
   useLayoutEffect(() => {
     const el = root.current;
     if (!el) return;
@@ -175,9 +210,7 @@ export function DeepContestPage({
           ? `<p class="if-trade-closed"><svg class="ef-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>` +
             `<span>This market has settled. Winning tokens redeem for ${collateral.symbol}.</span></p>`
           : "");
-      card.appendChild(setupHost);
-      card.appendChild(cardHost);
-      card.appendChild(oneHost);
+      card.append(oneHost, setupHost, cardHost, ordersHost);
       const seer = document.createElement("a");
       seer.className = "ef-btn ef-btn--ghost ef-btn--block dp-trade-seer";
       seer.target = "_blank";
@@ -199,7 +232,12 @@ export function DeepContestPage({
         seer.replaceChildren(finished ? "Open" : "Trade", what, "on Seer ↗");
       };
       label(o?.outcome);
-      setRows((model?.outcomes ?? []).flatMap(({ name, on, seer }) => (seer ? [{ name: on ?? name, seer }] : [])));
+      setRows(
+        (model?.outcomes ?? []).flatMap(({ name, on, seer, price }) =>
+          seer ? [{ name: on ?? name, label: name, price, seer }] : [],
+        ),
+      );
+      if (o?.unit) setUnit(o.unit);
       card.appendChild(seer);
       target.appendChild(card);
       return {
@@ -207,7 +245,7 @@ export function DeepContestPage({
         select: label,
         focus: () =>
           (
-            cardHost.querySelector("button, a, input") as HTMLElement | null
+            target.querySelector<HTMLElement>(".dp-pick select") ?? card.querySelector<HTMLElement>("button, a, input")
           )?.focus(),
       };
     };
@@ -234,6 +272,7 @@ export function DeepContestPage({
           listen: ls.listen,
           mine: (_id, row) => mineHTML(mineRef.current?.[row.key]),
           holdings,
+          picked: pickedRow.current,
           onTree: (t) => {
             treeRef.current = t;
           },
@@ -249,13 +288,7 @@ export function DeepContestPage({
     }
     if (!cardHost.isConnected) shell();
     initUI(el);
-    // An ended contest has nothing left to run: its Run page link opens the redeem view there. One the
-    // agent script can't trade opens the upload there.
-    const runA = el.querySelector<HTMLAnchorElement>("#dp-run");
-    if (runA?.getAttribute("href")?.startsWith("/run?id=")) {
-      if (finished) runA.textContent = "Redeem your positions →";
-      else if (!agentCanJoin(contestId)) runA.textContent = "Upload a file →";
-    }
+    el.querySelector("#dp-csv-slot")?.appendChild(csvHost);
     el.querySelector("#dp-app-slot")?.appendChild(appHost);
     el.querySelector("#dp-overtime-slot")?.appendChild(chartHost);
     el.querySelector("#dp-switch-slot")?.appendChild(switchHost);
@@ -275,6 +308,16 @@ export function DeepContestPage({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, shown]);
+
+  // Where the card only shows the picked outcome, the ways to it don't promise a trade. deep.js draws them
+  // anew on every pick and redraw; what the market allows is known a moment later.
+  useLayoutEffect(() => {
+    if (finished || hasForm !== false) return;
+    for (const id of ["dp-hint", "dp-trade-cta", "dp-tradebar-label"]) {
+      const el = root.current?.querySelector(`#${id}`);
+      if (el?.textContent) el.textContent = el.textContent.replace(/^Trade /, "See ").replace(/to trade it\.$/, "to see it.");
+    }
+  }, [finished, hasForm, picked, key, shown]);
 
   useEffect(() => {
     if (!active) return;
@@ -319,20 +362,18 @@ export function DeepContestPage({
               <p className="sa-lede" id="dp-q"></p>
             </div>
             <div className="dp-ctas">
-              <a
-                className="ef-btn ef-btn--primary ef-btn--pill"
-                href="/run"
-                id="dp-run"
-              >
-                Trade with your AI agent →
-              </a>
-              <a
-                className="ef-btn ef-btn--neutral ef-btn--pill"
-                href="/run"
-                id="dp-csv"
-              >
-                Download CSV template
-              </a>
+              <div id="dp-csv-slot" className="dp-csv-slot"></div>
+              {/* An ended contest has nothing left to run: its Run page link opens the redeem view there */}
+              {finished && (
+                <>
+                  <a className="ef-btn ef-btn--primary ef-btn--pill" href="/run" id="dp-run">
+                    Redeem your positions →
+                  </a>
+                  <a className="ef-btn ef-btn--neutral ef-btn--pill" href="/run" id="dp-csv">
+                    Download CSV template
+                  </a>
+                </>
+              )}
             </div>
           </header>
           <dl className="dp-stats" id="dp-stats"></dl>
@@ -454,7 +495,7 @@ export function DeepContestPage({
             contestId={contestId}
             rail={cardHost}
             publishMine={publishMine}
-            showCard={showCard}
+            csv={csv}
             refreshSlot={refreshHost}
             chartSlot={chartHost}
           >
@@ -466,17 +507,32 @@ export function DeepContestPage({
         </ErrorBoundary>,
         appHost,
       )}
-      {/* The three steps before a first trade, in the trade card; nothing once you are through or once it ended */}
-      {!finished && createPortal(<ReadinessRail variant="card" />, setupHost)}
-      {active &&
+      {createPortal(<CsvTradeButton csv={csv} finished={finished} />, csvHost)}
+      {/* The three steps before a first trade, in the trade card, then what there is to trade with; nothing
+          once it ended */}
+      {!finished &&
         createPortal(
           <>
-            {!finished && picked && areOwnMarkets(rows) && <OutcomeTrade picked={picked} />}
-            {/* Without figures too: an order has to be found, and cancelled, whatever the page can show */}
-            {(shown || error) && <LimitOrders rows={rows} />}
+            <ReadinessRail variant="step" />
+            <CardWallet />
           </>,
+          setupHost,
+        )}
+      {active &&
+        createPortal(
+          !finished &&
+            picked &&
+            (canTradeOne ? (
+              <OutcomeTrade picked={picked} market={market} />
+            ) : isReadingMarket && hasForm !== false ? (
+              <p className="dp-one-note dp-one-wait" role="status">Loading…</p>
+            ) : (
+              <OutcomeFacts picked={picked} rows={rows} market={market} unit={unit} csv={csv} onRetry={isUnread ? () => void readMarketAgain() : undefined} />
+            )),
           oneHost,
         )}
+      {/* Without figures too: an order has to be found, and cancelled, whatever the page can show */}
+      {active && (shown || error) && createPortal(<LimitOrders rows={rows} />, ordersHost)}
     </>
   );
 }

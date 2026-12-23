@@ -93,10 +93,19 @@ export async function startChain(anvilPath, block) {
   }
   await rpcCall('evm_mine');
   const read = (address, functionName, args = []) => client.readContract({ address, abi, functionName, args });
+  // Asked for again and again: viem's own wait looks once per new block, and here none comes after the one with
+  // the transaction in it, so on a busy computer it could wait for ever
+  const receiptOf = async (hash, what = 'transaction') => {
+    for (const until = Date.now() + 180_000; Date.now() < until; await new Promise((r) => setTimeout(r, 100))) {
+      const receipt = await client.getTransactionReceipt({ hash }).catch(() => null);
+      if (receipt) return receipt;
+    }
+    throw new Error(`the test's own ${what} has no receipt after 3 minutes`);
+  };
   const send = async (account, address, functionName, args, from = abi) => {
     const hash = await createWalletClient({ account, chain: optimism, transport })
       .writeContract({ address, abi: from, functionName, args, gas: 15_000_000n });
-    const receipt = await client.waitForTransactionReceipt({ hash, pollingInterval: 100 });
+    const receipt = await receiptOf(hash, functionName);
     assert.equal(receipt.status, 'success', functionName);
     return receipt;
   };
@@ -111,7 +120,7 @@ export async function startChain(anvilPath, block) {
   const under = (key, slot) => keccak256(encodeAbiParameters([{ type: 'uint256' }, { type: 'bytes32' }], [BigInt(key), slot]));
 
   return {
-    url, client, rpcCall, read, send, deal,
+    url, client, rpcCall, read, send, receiptOf, deal,
     stop: () => anvil.kill(),
     gasFor: (account) => rpcCall('anvil_setBalance', [account, '0x8ac7230489e80000']),
     tradeWalletOf: (owner) => getCreate2Address({ from: CREATE_CALL, salt: salt(owner), bytecode: initCode(owner) }),

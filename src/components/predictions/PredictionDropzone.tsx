@@ -2,7 +2,7 @@ import { Button } from "@/components/ui";
 import { CheckIcon, UploadIcon } from "@/components/ui/icons";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { cn } from "@/utils/cn";
-import { readPredictions } from "@/utils/readPredictions";
+import { fileNameKey, loadPredictions } from "@/utils/readPredictions";
 import { useCallback, useRef, useState } from "react";
 
 interface PredictionDropzoneProps<T> {
@@ -15,6 +15,8 @@ interface PredictionDropzoneProps<T> {
   storageKey: string;
   /** How many predictions the tab holds now; 0 means no file is loaded, whatever name is stored. */
   loadedCount: number;
+  /** How many of them the contest has, where that is checked: the number shown */
+  readCount?: number;
   /** What was wrong with a file that did not come through here, until another one is dropped */
   problem?: string;
   /** Compact form for the empty-table state; full form for the dialog. */
@@ -32,6 +34,7 @@ export function PredictionDropzone<T>({
   onDataParsed,
   storageKey,
   loadedCount,
+  readCount = loadedCount,
   problem,
   compact = false,
   className,
@@ -39,7 +42,7 @@ export function PredictionDropzone<T>({
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState(problem);
-  const [fileName, setFileName] = useLocalStorage(`${storageKey}-file`, "");
+  const [fileName, setFileName] = useLocalStorage(fileNameKey(storageKey), "");
   const hasFile = loadedCount > 0;
 
   const readFile = useCallback(
@@ -47,14 +50,14 @@ export function PredictionDropzone<T>({
       if (!file) return;
       setError(undefined);
       try {
-        const rows = readPredictions(parseFn, await file.text());
+        const rows = loadPredictions(storageKey, file.name, parseFn, await file.text());
         setFileName(file.name);
         onDataParsed(rows);
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : "That file could not be read as CSV.");
       }
     },
-    [parseFn, onDataParsed, setFileName],
+    [parseFn, onDataParsed, setFileName, storageKey],
   );
 
   return (
@@ -85,7 +88,7 @@ export function PredictionDropzone<T>({
               {fileName || "Predictions file"}
             </p>
             <p className="text-body text-ink-3">
-              {loadedCount} {loadedCount === 1 ? "prediction" : "predictions"} loaded · drop another
+              {readCount} {readCount === 1 ? "prediction" : "predictions"} loaded · drop another
               file to replace it
             </p>
           </div>

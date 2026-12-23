@@ -16,7 +16,7 @@ const show = (view: View, contestId?: string) => {
   const navigate = vi.fn();
   render(<SiteHeader view={view} contestId={contestId} navigate={navigate} wallet={null} menuWallet={null} />);
   const bar = within(document.querySelector<HTMLElement>(".sa-actions")!);
-  return { navigate, button: () => bar.getByRole("link", { name: "Trade with AI" }) };
+  return { navigate, button: () => bar.getByRole("link", { name: "Use your agent" }) };
 };
 
 it("opens the agent side, on the contest on screen when an agent can take part in it", () => {
@@ -66,7 +66,7 @@ it("is the menu's first item, and closes the menu", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Menu" }));
   const menu = screen.getByRole("dialog");
   const first = within(menu).getAllByRole("link")[0];
-  expect([first.textContent, first.getAttribute("href")]).toEqual(["Trade with AI", "/run?id=zcash-q4&with=agent"]);
+  expect([first.textContent, first.getAttribute("href")]).toEqual(["Use your agent", "/run?id=zcash-q4&with=agent"]);
   fireEvent.click(first);
   expect(navigate).toHaveBeenCalledWith("/run?id=zcash-q4&with=agent");
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
