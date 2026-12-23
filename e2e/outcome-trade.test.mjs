@@ -56,12 +56,12 @@ for (const view of VIEWS) {
       const dialog = page.getByRole('dialog', { name: /^(Buy|Sell) (Yes|No)( at a limit)?$|order$/ });
       const confirm = dialog.getByRole('button', { name: /^((Buy|Sell) (Yes|No)|Place limit order|Cancel order|Withdraw)$/ });
       const done = dialog.locator('[role=status]', { hasText: 'You received' });
-      const row = page.locator('#dp-tree .dp-br');
+      const row = page.locator('#dp-tree .dp-br:visible');
       const figure = async (where, label) => (await where.locator('dl > div', { hasText: label }).locator('dd').innerText()).trim();
       const drawn = () => row.first().waitFor({ timeout: 90_000 });
       const openCard = async () => {
         await drawn();
-        if (phone) await page.locator('#dp-tradebar button').tap();
+        if (phone) await page.locator('#dp-tradebar button:visible').tap();
         await box.waitFor();
       };
       /** The card with its form on the page's first outcome, as a fresh page shows it */
@@ -70,11 +70,11 @@ for (const view of VIEWS) {
         await amount.waitFor();
       };
       const closeSheet = async () => {
-        const close = page.locator('#dp-sheet').getByRole('button', { name: /close/i }).first();
+        const close = page.locator('#dp-sheet[data-open="true"]').getByRole('button', { name: /close/i }).first();
         if (phone && await page.locator('#dp-sheet[data-open="true"]').count()) await close.tap();
       };
       const picker = page.locator('.dp-pick select:visible');
-      const csvButton = page.locator('.dp-csv-host button');
+      const csvButton = page.locator('.dp-csv-host button:visible');
       const csvWindow = page.getByRole('dialog', { name: 'Trade with CSV' });
       /** A file with one prediction, loaded in the "Trade with CSV" window, which is left on the trade */
       const loadCsv = async (name, price) => {
@@ -525,6 +525,7 @@ for (const view of VIEWS) {
         await csvWindow.getByLabel(/^Mint new positions/).fill('10');
         const signed = csvWindow.getByRole('switch');
         if (await signed.getAttribute('aria-checked') === 'true') await signed.click();
+        const start = await balances();
         let go;
         const held = new Promise((resolve) => { go = resolve; });
         ui.steps.before = async () => { ui.steps.before = undefined; await held; };
@@ -549,13 +550,26 @@ for (const view of VIEWS) {
         await out.getByRole('button', { name: 'Withdraw', exact: true }).last().click();
         await out.getByText('Another trade is already running in this browser').waitFor();
         await out.getByRole('button', { name: 'Cancel', exact: true }).last().click();
+        // Money that comes in meanwhile is not the run's to spend
+        await chain.deal(holder, SUSDS, start[SUSDS] + shares(50));
+        // Another contest and back: it is still there, and goes on
+        await closeSheet();
+        const switcher = page.locator('.dp-switch select:visible');
+        await switcher.selectOption('round3');
+        await page.locator('#dp-h1:visible', { hasText: 'Round 3' }).waitFor();
+        await page.locator('.dp-switch select:visible').selectOption(CONTEST);
+        await csvButton.filter({ hasText: /^CSV trade running/ }).waitFor();
+        assert.match(await csvButton.innerText(), /^CSV trade running/);
+        await openCard();
         go();
         await page.locator('.dp-trade').getByText('Your CSV trade is done.').waitFor({ timeout: 180_000 });
         await page.locator('.dp-trade').getByRole('button', { name: 'Show it' }).click();
         await csvWindow.getByText('Strategy executed').waitFor();
         await ui.shot('46-run-result');
+        const left = (await balances())[SUSDS];
+        assert.ok(left >= start[SUSDS] + shares(40) && left < start[SUSDS] + shares(50), `spent at most the 10 typed: ${left}`);
         await csvWindow.getByRole('button', { name: 'Done' }).click();
-        await page.waitForFunction(() => /^Trade with CSV/.test(document.querySelector('.dp-csv-host button').textContent));
+        await csvButton.filter({ hasText: /^Trade with CSV/ }).waitFor();
       });
 
       /** A contest run on the page's first outcome, aiming at `price` */
@@ -688,7 +702,7 @@ for (const view of VIEWS) {
       };
       const showOrders = async () => {
         await drawn();
-        if (phone) await page.locator('#dp-tradebar button').tap();
+        if (phone) await page.locator('#dp-tradebar button:visible').tap();
       };
       /** The filled order as the page shows it, found by the search and then by its number alone */
       const showFilled = async (pool) => {
@@ -922,7 +936,7 @@ for (const view of VIEWS) {
         // An ended contest has no box, but an order is named there too
         await page.goto(`${SITE}/contests/zcash`, { waitUntil: 'domcontentloaded' });
         await drawn();
-        if (phone) await page.locator('#dp-tradebar button').tap();
+        if (phone) await page.locator('#dp-tradebar button:visible').tap();
         await orders.getByText('1 more in other contests').waitFor();
         assert.equal(await form.count(), 0);
         await ui.shot('33-other-contest');
@@ -1017,7 +1031,7 @@ for (const view of VIEWS) {
           await page.evaluate(() => new Promise((resolve) => { indexedDB.deleteDatabase('keyval-store').onsuccess = resolve; }));
           await page.goto(`${SITE}/contests/${CONTEST}`, { waitUntil: 'domcontentloaded' });
           await page.getByText(/The contest could not be loaded/).waitFor({ timeout: 120_000 });
-          if (phone) await page.locator('#dp-tradebar button').tap();
+          if (phone) await page.locator('#dp-tradebar button:visible').tap();
           await orders.getByText(/^Buy 10\.0\d .+ at 0\.\d+$/).waitFor({ timeout: 60_000 });
           await ui.shot('38-no-figures');
           await fitsCard();
