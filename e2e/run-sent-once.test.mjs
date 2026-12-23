@@ -111,7 +111,6 @@ test(`Each batch is sent once (${VIEW})`, { skip: !ANVIL && 'set ANVIL to the pa
           await ui.connect();
           await page.goto(`${SITE}/contests/zcash-q4`, { waitUntil: 'domcontentloaded' });
           await page.locator('#dp-tree .dp-br:visible').first().waitFor({ timeout: 60_000 });
-          if (view.name === 'phone') await page.locator('[data-sheet-open="dp-sheet"]:visible').click();
           await body(ui, page, rules);
         } catch (error) {
           await ui.shot(`FAILED-${name.replace(/\W+/g, '-')}`).catch(() => {});
