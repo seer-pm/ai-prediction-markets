@@ -52,7 +52,7 @@ export function useSaveProfile(account: Address | undefined) {
           error?: string;
           errorMessage?: string;
         };
-        throw new Error(body.error ?? body.errorMessage ?? `Request failed (${response.status})`);
+        throw new Error(body.error ?? body.errorMessage ?? `The server could not answer (error ${response.status}). Try again in a moment.`);
       }
 
       const { profile } = (await response.json()) as { profile: Profile | null };

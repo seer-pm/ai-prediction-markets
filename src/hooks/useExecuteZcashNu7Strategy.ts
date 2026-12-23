@@ -84,7 +84,7 @@ const executeZcashNu7Strategy = async ({
   onStateChange,
 }: ZcashNu7TradeProps & { onStateChange: TxStateChange }) => {
   if (!tableData?.length) {
-    throw new Error("No prediction data");
+    throw new Error("There is no prediction to trade on. Add your predictions and try again.");
   }
 
   onStateChange({ phase: "requote", label: "Pricing the questions you predicted" });

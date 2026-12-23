@@ -18,7 +18,7 @@ import { getL2BuyQuotes } from "@/lib/trade/getQuote";
 import { withdrawFundSessionKey, withRunLock } from "@/lib/on-chain/sessionKey";
 import { describeSellFailure, getQuoteTradeCalls } from "@/utils/trade";
 import { l2MarketOutcomes } from "@/utils/l2MarketOutcomes";
-import { noTradeError, UnconfirmedError } from "@/utils/errors";
+import { noTradeError, TradeError, UnconfirmedError } from "@/utils/errors";
 import { mergeFromRouter, redeemFromRouter, splitFromRouter } from "@/lib/on-chain/routerCalls";
 
 // Other contests' hooks take these from here
@@ -240,7 +240,7 @@ export const executeL2StrategyContract = async ({
     throw noTradeError({ amount, minShare: VOLUME_MIN, symbol: collateral.symbol });
   }
   if (!filteredTableData.length) {
-    throw new Error("No token found");
+    throw new Error("There is no prediction to trade on. Add your predictions and try again.");
   }
   const router = ROUTER_ADDRESSES[CHAIN_ID];
   const didMint = Number(amount) > 0;
@@ -253,7 +253,7 @@ export const executeL2StrategyContract = async ({
       await withdrawFundSessionKey();
       return new Error(reason);
     }
-    let unwindNote = "your minted tokens are still held, re-run the strategy with amount 0";
+    let unwindNote = "Your money is still in your trade wallet, as tokens of this contest. To trade with them, run again and leave the amount empty.";
     try {
       onStateChange({ phase: "unwind", label: "Returning your minted tokens to collateral" });
       // Same markets that were minted, but each with its complete outcome set — mergePositions
@@ -279,13 +279,14 @@ export const executeL2StrategyContract = async ({
         { minPermissionSeconds: UNWIND_MIN_PERMISSION_SECONDS },
       );
       if (unwindResult.status) {
-        unwindNote = `your ${amount} ${collateral.symbol} was merged back`;
+        unwindNote = `Your ${amount} ${collateral.symbol} was merged back into your trade wallet.`;
       }
     } catch (e) {
       console.log("Cannot unwind mint ", e);
     }
     await withdrawFundSessionKey();
-    return new Error(`${reason} No trades were made — ${unwindNote}.`);
+    // A TradeError, so that it is shown whole: a long plain error is cut to a general sentence
+    return new TradeError(`${reason} No trades were made. ${unwindNote}`);
   };
 
   const mintInput = getMintTradeExecutorCalls({
@@ -320,7 +321,7 @@ export const executeL2StrategyContract = async ({
     // The sells can still go through: nothing is merged back on a guess
     if (sellResult.error instanceof UnconfirmedError) throw sellResult.error;
     throw await abortAfterMint(
-      `Sell phase failed: ${sellResult.error?.shortMessage ?? sellResult.error?.message ?? "unknown error"}.`,
+      `The sales did not go through: ${sellResult.error?.shortMessage ?? sellResult.error?.message ?? "unknown error"}.`,
     );
   }
   if (sellInput.length > 0 && sellResult.executedCalls === 0) {

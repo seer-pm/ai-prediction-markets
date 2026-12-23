@@ -61,8 +61,8 @@ export function SkippedMarketsNotice({
       {heldBack.length > 0 && (
         <>
           <p className={markets.length ? "mt-1.5" : undefined}>
-            No trade could be sized that stays within your number, so none was made. That is usually
-            a price that moved while the run was being prepared.
+            No trade was made, because none would have stayed within your number. Usually this means
+            that a price moved while the run was being prepared.
           </p>
           <Names of={heldBack} />
         </>
@@ -74,8 +74,8 @@ export function SkippedMarketsNotice({
       )}
       {otherCalls > 0 && (
         <p className={notTraded || positions.length ? "mt-1.5" : undefined}>
-          {otherCalls} {positions.length ? "other " : ""}call{otherCalls === 1 ? "" : "s"} would have failed on chain and{" "}
-          {otherCalls === 1 ? "was" : "were"} taken out of the batch.
+          {otherCalls} {positions.length ? "other " : ""}call{otherCalls === 1 ? "" : "s"} would have failed, so{" "}
+          {otherCalls === 1 ? "it was" : "they were"} left out.
         </p>
       )}
       {(notTraded > 0 || prunedCalls > 0) && <p className="mt-1.5">{retry}</p>}

@@ -93,10 +93,10 @@ export const nothingPricedError = <Row>(
   return failures.every(({ error }) => error instanceof OutOfBoundsError)
     ? new TradeError(
         `${count} ${single ? "was" : "were"} held back, and nothing else had a trade to make.`,
-        `No trade could be sized that stays within your number, usually because a price moved while the run was being prepared. ${nothingDone}; try again in a minute.`,
+        `No trade would have stayed within your number, usually because a price moved while the run was being prepared. ${nothingDone}. Try again in a minute.`,
       )
     : new TradeError(
         `${count} could not be priced, and nothing else had a trade to make.`,
-        `Their quotes failed ${QUOTE_ATTEMPTS} times each, usually a network problem rather than the pools. ${nothingDone}; try again in a minute.`,
+        `Their prices could not be read, after ${QUOTE_ATTEMPTS} tries each. That is usually the network, not the pools. ${nothingDone}. Try again in a minute.`,
       );
 };

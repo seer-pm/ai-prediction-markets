@@ -121,8 +121,8 @@ export const RedeemL2Interface: React.FC<RedeemL2InterfaceProps> = ({
 
           {showPayout && payout && payout.amount === 0 && (
             <Panel title="These positions settled at zero">
-              The trade wallet still holds outcome tokens here, but none of them won — redeeming
-              returns no {payout.symbol ?? "sUSDS"}.
+              Your trade wallet still holds tokens here, but none of them won. If you redeem them, you
+              get no {payout.symbol ?? "sUSDS"}.
             </Panel>
           )}
 
@@ -139,7 +139,7 @@ export const RedeemL2Interface: React.FC<RedeemL2InterfaceProps> = ({
                 {payout.positions === 1
                   ? "From 1 settled position, at its resolved payout."
                   : `Across ${payout.positions} settled positions, at their resolved payouts.`}{" "}
-                The final on-chain amount can differ by rounding dust.
+                The final amount can differ by a tiny fraction.
               </p>
             </div>
           )}
