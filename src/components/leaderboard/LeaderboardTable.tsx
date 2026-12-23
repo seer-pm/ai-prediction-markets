@@ -151,7 +151,7 @@ export const LeaderboardTable = memo(function LeaderboardTable({
               onSortChange={onSortChange}
               // Conditional contests (Round 2 · L2, Originality) trade against a parent outcome
               // token, which has no pool against the collateral; Seer counts only the collateral leg.
-              title="Gross traded notional in USD. Not yet available on the conditional contests (Round 2 · L2, Originality)."
+              title="Everything this wallet traded, in USD. Not counted yet for Round 2 · L2 and the Originality contests."
             />
             <SortTh label="ROI" column="roi" sortBy={sortBy} sortDir={sortDir} onSortChange={onSortChange} />
             <th scope="col" className="num">
@@ -163,7 +163,7 @@ export const LeaderboardTable = memo(function LeaderboardTable({
               sortBy={sortBy}
               sortDir={sortDir}
               onSortChange={onSortChange}
-              title="Score of the wallet's latest leaderboard submission, 0–100, higher is better: 100 × (1 − average absolute error) against how each predicted market resolved, so 88 means off by 12 points on average. Predictions stay hidden until their markets end."
+              title="How close the wallet's latest submitted predictions were to the results, from 0 to 100. Higher is better: 88 means 12 points off on average. Predictions stay hidden until their markets end."
             />
           </tr>
         </thead>

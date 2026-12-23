@@ -198,8 +198,8 @@ export function LeaderboardPanel({ active = true }: { active?: boolean }) {
         <h1 className="sa-h1">Leaderboard</h1>
         <p className="sa-lede">
           {scope === "global"
-            ? `Every wallet across all deep markets, ranked by ${SORT_LABELS[sortBy]}. Profit is realised and marked-to-market, in USD.`
-            : `Wallets in ${scopeLabel(scope)} and its child markets, ranked by ${SORT_LABELS[sortBy]}, in USD.`}
+            ? `Every wallet that traded on Deep, ranked by ${SORT_LABELS[sortBy]}. Profit is in USD and counts what was sold and what is still held, at its value now.`
+            : `Every wallet that traded in ${scopeLabel(scope)}, ranked by ${SORT_LABELS[sortBy]}, in USD.`}
         </p>
       </header>
 
@@ -339,7 +339,7 @@ export function LeaderboardPanel({ active = true }: { active?: boolean }) {
               description={
                 search
                   ? "Clear the search to see the full ranking."
-                  : "Rankings appear once the refresh job has scored this market's traders."
+                  : "The ranking appears once this market's trades are counted."
               }
             />
           }

@@ -62,7 +62,7 @@ export const executeZcashStrategy = async ({
   onStateChange({ phase: "prices", label: "Reading the current prices" });
   const tableData = await readRows();
   if (!tableData?.length) {
-    throw new Error("No prediction data");
+    throw new Error("There is no prediction to trade on. Add your predictions and try again.");
   }
 
   // 1. Turn inventory already held on an overvalued side into sUSDS, so the main pass has more to

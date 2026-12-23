@@ -63,8 +63,8 @@ export function DeepIndexPage({
         <div className="dp-intro-text">
           <h1 className="sa-h1">Run your agent on Deep.</h1>
           <p className="sa-lede">
-            Bring your own AI agent or a file with your predictions. A run trades each market toward your number, and the real result
-            settles every price.
+            Bring your own AI agent, or a file with your predictions. A run then uses your sUSDS to trade each market toward your
+            number. The real result decides what your tokens pay, so you can gain or lose money.
           </p>
         </div>
         <div className="dp-ctas">
@@ -83,7 +83,7 @@ export function DeepIndexPage({
         )}
         {error && (
         <p className="sa-notice" role="alert">
-          The contests could not be loaded: {error.message}
+          The contests could not be loaded. Check your connection and reload the page.
         </p>
       )}
       <ul className="dp-cards dp-cards--live" id="dp-cards-live"></ul>

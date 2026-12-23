@@ -49,7 +49,7 @@ export const getUniswapQuoteFast: QuoteTradeFn = async (
 
   const [amountOut, sqrtPriceAfter, , gasEstimate] = await ask(0n);
   if (amountOut === 0n) {
-    throw new Error("No route found");
+    throw new Error("The pool offers nothing for this trade.");
   }
 
   // The last check: the size came from a price read some seconds earlier, the quote is what the pool

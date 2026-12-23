@@ -71,9 +71,9 @@ export function FigureLabel({
     <Tooltip
       content={
         <div>
-          Every trade in the pools, by what was paid.
+          What was paid in all trades in the pools.
           <br />
-          Notional volume: <span className="font-mono">{format(tokens)}</span>
+          Tokens traded, counted at 1 sUSDS each: <span className="font-mono">{format(tokens)}</span>
         </div>
       }
     >

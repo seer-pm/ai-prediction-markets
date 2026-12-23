@@ -239,7 +239,7 @@ const settleReceipt = (receipt: TransactionReceipt): ToastifyTxReturn =>
         status: false,
         error: new TradeError(
           "The transaction reverted on chain.",
-          "Nothing was applied. Reopen the dialog so fresh quotes are fetched, then try again.",
+          "It changed nothing. Close this window and open it again to get new prices, then try again.",
           receipt.transactionHash,
         ),
         hash: receipt.transactionHash,
