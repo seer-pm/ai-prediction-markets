@@ -251,7 +251,7 @@ test(`Each batch is sent once (${VIEW})`, { skip: !ANVIL && 'set ANVIL to the pa
       rules.onSend = async ({ key }, n) => {
         if (n > 1) return;
         const hash = await chain.rpcCall('eth_sendTransaction', [{ from: key, to: user, value: '0x1', gas: '0x7530' }]);
-        await chain.client.waitForTransactionReceipt({ hash, pollingInterval: 100 });
+        await chain.receiptOf(hash);
       };
       await openRun(page);
       const before = await susds();

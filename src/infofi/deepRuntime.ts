@@ -33,7 +33,7 @@ export type TradeHook = (el: HTMLElement, model: TradeModel | null, o: { outcome
  */
 export interface PageEnv {
   contestId?: string;
-  /** The contest "Run your agent" and a bare /run open (`firstRunContest`) */
+  /** The contest a bare /run opens (`firstRunContest`) */
   firstContest?: string;
   /** Run page: where the file read last is kept across a redraw */
   keep?: { file?: unknown };

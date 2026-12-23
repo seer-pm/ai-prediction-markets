@@ -80,8 +80,8 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
 - The index can leave pools out of a list without an error, and give them again minutes later. Before treating a read of
   a market's history as complete, compare its event count with the stored `poolTxCount`; if it is lower, keep what is stored
   and read again later. `npm run rebuild:charts` stops before writing in that case: run it again.
-- The Run page (`/run`, titled "Trade with your AI agent."), its "Use your AI agent" side, the header's coloured
-  button "Use your agent" and every "Trade with your AI agent" button go by `agent/contests.ts` (through
+- The Run page (`/run`, titled "Trade with your AI agent."), its "Use your AI agent" side, and the header's coloured
+  button "Use your agent" go by `agent/contests.ts` (through
   `src/utils/agentContests.ts`): a contest added there needs no second edit in the site. Every sentence in
   `src/infofi/RunAgentView.tsx` and the guides' agent sections is what `SKILL.md` and the script do, so change them
   together. After a change there, run `e2e/run-page.test.mjs`.
