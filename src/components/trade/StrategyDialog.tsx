@@ -22,7 +22,7 @@ import { collateral } from "@/utils/constants";
 import { loadedFileName } from "@/utils/readPredictions";
 import { formatAmount, safeParseUnits } from "@/utils/format";
 import { STRATEGY_PHASES, runStatus } from "@/utils/txPhases";
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { formatUnits } from "viem";
 import { RunLedger } from "./RunLedger";
@@ -107,7 +107,7 @@ export interface StrategyDialogProps {
    * An open contest's "Trade with CSV" window: loading the file is its first step, this run its second.
    * It opens without a wallet, and may be put away during a run, which the page's button then says.
    */
-  csv?: CsvTradeWindow & { storageKey: string; filePanel: ReactNode };
+  csv?: CsvTradeWindow & { storageKey: string; filePanel: ReactNode; /** The loaded file's */ rows: unknown[] };
   /** Shown under "Strategy executed": what the run left out, when it left anything out. */
   runNotice?: ReactNode;
 }
@@ -121,6 +121,9 @@ const TONES = {
   short: "text-short",
   neutral: "text-ink",
 } as const;
+
+const isSameFile = (a: unknown[] | undefined, b: unknown[] | undefined) =>
+  a === b || JSON.stringify(a) === JSON.stringify(b);
 
 /**
  * The strategy review dialog, shared by all four contests.
@@ -164,6 +167,7 @@ export function StrategyDialog({
     watch,
     trigger,
     getValues,
+    clearErrors,
   } = useForm<FormValues>({ mode: "onChange", defaultValues: { amount: "" } });
   useRecheckAmount({ getValues, trigger }, balance?.value);
 
@@ -184,6 +188,22 @@ export function StrategyDialog({
   // The wallet's network or account stopped the signature: said beside the button
   const [signStop, setSignStop] = useState<unknown>();
   const switchId = useId();
+  // A file can come in from the Run page or another tab at any time. What is traded is the one named here at
+  // the press, so when it changed since then, the reader has to see the new one and press again.
+  const forgetAmount = () => {
+    setValue("amount", "");
+    clearErrors("amount");
+  };
+  const rows = csv?.rows;
+  const rowsNow = useRef(rows);
+  useEffect(() => void (rowsNow.current = rows), [rows]);
+  /** What the last run was started with */
+  const [ranWith, setRanWith] = useState<unknown[]>();
+  const isOtherFile = !!csv && mutation.isError && !!ranWith && !isSameFile(ranWith, rows);
+  useEffect(() => {
+    if (isOtherFile) forgetAmount();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOtherFile, rows]);
 
   /**
    * Sign first, then run. A declined signature stops the run rather than trading anyway: with the
@@ -203,6 +223,8 @@ export function StrategyDialog({
         return null;
       });
       setIsSigning(false);
+      const isChanged = !isSameFile(rows, rowsNow.current);
+      if (isChanged) forgetAmount();
       if (stop) return setSignStop(stop);
       if (!signed) {
         setSignError(
@@ -210,8 +232,15 @@ export function StrategyDialog({
         );
         return;
       }
+      if (isChanged) {
+        setSignError(
+          "Another file was loaded while your wallet was asking, so nothing ran and nothing was submitted. Check the file above, enter the amount and execute again.",
+        );
+        return;
+      }
       void send(signed).then(toastSubmitted, toastSubmitFailed);
     }
+    setRanWith(rows);
     onSubmit(value);
   };
 
@@ -228,8 +257,9 @@ export function StrategyDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, reset]);
 
-  // The receipt stays until it is closed, also when the wallet is gone by then
-  useHoldWallet(mutation.isPending || (mutation.isSuccess && (open || !!csv)), true);
+  // The receipt stays until it is closed, also when the wallet is gone by then. One that waits behind a closed
+  // window holds on to nothing: the page follows the wallet to another account
+  useHoldWallet(mutation.isPending || (mutation.isSuccess && open), true);
   const status = runStatus(mutation);
   const onRun = csv?.onRun;
   useEffect(() => onRun?.(status), [onRun, status]);
@@ -320,16 +350,23 @@ export function StrategyDialog({
       )}
       {isOnFile ? csv.filePanel : (
       <div className="space-y-4">
-        {csv && status === "idle" && (
+        {csv && (status === "idle" || status === "failed") && (
           <div className="dp-file-row">
             <p>
               <b>{loadedFileName(csv.storageKey)}</b>
               {csv.loadedCount} {csv.loadedCount === 1 ? "prediction" : "predictions"} loaded
             </p>
-            <Button size="sm" onClick={csv.toFile} disabled={isSigning}>
-              Change file
-            </Button>
+            {status === "idle" && (
+              <Button size="sm" onClick={csv.toFile} disabled={isSigning}>
+                Change file
+              </Button>
+            )}
           </div>
+        )}
+        {isOtherFile && (
+          <p className="dp-one-note" role="status">
+            This is not the file that the stopped run traded. Check it and enter the amount again.
+          </p>
         )}
         {canPutAway && (
           <p className="text-body text-ink-3">

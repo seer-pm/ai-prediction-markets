@@ -316,6 +316,7 @@ export const OriginalityMarkets = ({ round = ORIGINALITY_ROUND_2 }: { round?: Or
       key="csv-window"
       csv={{
         ...csv,
+        rows: predictions,
         storageKey: round.predictionsStorageKey,
         filePanel: (
           <CsvFilePanel<OriginalityRow>

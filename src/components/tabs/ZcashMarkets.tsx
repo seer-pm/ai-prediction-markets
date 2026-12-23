@@ -245,6 +245,7 @@ const ZcashGrantsMarkets = ({ roundId }: { roundId: ZcashRoundId }) => {
       key="csv-window"
       csv={{
         ...csv,
+        rows: predictions,
         storageKey: round.storageKey,
         filePanel: (
           <CsvFilePanel<ZcashRow>

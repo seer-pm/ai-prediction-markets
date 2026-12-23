@@ -476,6 +476,16 @@ for (const view of VIEWS) {
         await amount.waitFor();
         assert.equal(await amount.inputValue(), '');
         assert.equal(await name.innerText(), await page.locator('.dp-trade-seer-name').innerText());
+        // And back to the one that was open before
+        await amount.fill('7');
+        if (phone) await page.keyboard.press('Escape');
+        await row.nth(0).click();
+        await page.waitForFunction((was) => document.querySelector('.dp-one-name')?.textContent === was, first);
+        await amount.waitFor();
+        assert.equal(await amount.inputValue(), '');
+        if (phone) await page.keyboard.press('Escape');
+        await row.nth(1).click();
+        await page.waitForFunction((was) => document.querySelector('.dp-one-name')?.textContent !== was, first);
         // And by keyboard from the picker, which the ranking follows
         await picker.focus();
         await page.keyboard.press('ArrowDown');
@@ -570,6 +580,159 @@ for (const view of VIEWS) {
         assert.ok(left >= start[SUSDS] + shares(40) && left < start[SUSDS] + shares(50), `spent at most the 10 typed: ${left}`);
         await csvWindow.getByRole('button', { name: 'Done' }).click();
         await csvButton.filter({ hasText: /^Trade with CSV/ }).waitFor();
+      });
+
+      /** From the Run page, reached inside the app: a file for the contest's outcome number `i`, handed over to its window */
+      const fromRunPage = async (file, i) => {
+        await page.getByRole('tab', { name: 'Upload a file' }).click();
+        await page.locator('#rn-example', { hasText: ',' }).waitFor({ timeout: 60_000 });
+        await page.waitForTimeout(2500); // the pool figures land and draw the page again
+        await page.locator('#rn-file').setInputFiles({ name: file, mimeType: 'text/csv', buffer: Buffer.from(`project,probability\n"${names[i]}",0.05\n`) });
+        await page.locator('#rn-to-3:not([disabled])').click();
+        await page.locator('#rn-go:not([disabled])').click();
+        await page.waitForURL(/\/contests\//);
+      };
+      let names;
+      const readNames = async () => {
+        await openBox();
+        names = await page.locator('.dp-pick select').first().evaluate((list) => [...list.options].map((one) => one.text));
+        await closeSheet();
+      };
+      const mint = csvWindow.getByLabel(/^Mint new positions/);
+      const execute = csvWindow.getByRole('button', { name: 'Execute strategy' });
+      const submits = async (on) => {
+        const toggle = csvWindow.getByRole('switch');
+        if ((await toggle.getAttribute('aria-checked') === 'true') !== on) await toggle.click();
+      };
+
+      await step('a newer file came in while a hidden run was going, and the run stops: it is named, and not traded with the old amount', async () => {
+        await readNames();
+        await page.goto(`${SITE}/run?id=${CONTEST}`, { waitUntil: 'domcontentloaded' });
+        await fromRunPage('old.csv', 0);
+        await mint.fill('20');
+        await submits(false);
+        const start = (await balances())[SUSDS];
+        let refuse;
+        ui.steps.before = () => new Promise((_, reject) => { refuse = () => reject(kit.rpcError(4001, 'User rejected the request.')); });
+        await execute.click();
+        await csvWindow.getByText('Keep this page open').waitFor();
+        await csvWindow.getByRole('button', { name: 'Hide' }).click();
+        await page.goBack();
+        await fromRunPage('new.csv', 1);
+        await csvWindow.getByText('Keep this page open').waitFor();
+        await page.waitForTimeout(500);
+        ui.steps.before = undefined;
+        refuse();
+        await csvWindow.getByText('The run stopped').waitFor();
+        await page.waitForTimeout(500);
+        await mint.press('Enter'); // at once, with whatever stands in the field
+        await page.waitForTimeout(8000); // time enough for a run to spend
+        assert.equal((await balances())[SUSDS], start, 'nothing is traded with the amount typed for the other file');
+        await csvWindow.getByText('new.csv').waitFor();
+        await csvWindow.getByText('This is not the file that the stopped run traded.').waitFor();
+        assert.equal(await mint.inputValue(), '');
+        assert.equal(await kit.sidewaysOverflow(page), 0);
+        await ui.shot('47-other-file-after-stop');
+        await mint.fill('5');
+        await execute.click();
+        await csvWindow.getByText('Strategy executed').waitFor({ timeout: 180_000 });
+        const after = await balances();
+        const spent = start - after[SUSDS];
+        assert.ok(spent > 0n && spent <= shares(5), `at most the 5 typed for the new file: ${spent}`);
+        assert.deepEqual([after[tokens[YES]], after[tokens[NO]]], [0n, 0n], "nothing in the old file's market");
+      });
+
+      await step('a newer file came in while the wallet was asked to sign: nothing is traded until it is pressed again', async () => {
+        await readNames();
+        await page.goto(`${SITE}/run?id=${CONTEST}`, { waitUntil: 'domcontentloaded' });
+        await fromRunPage('old.csv', 0);
+        await mint.fill('20');
+        await submits(true);
+        const start = (await balances())[SUSDS];
+        let sign;
+        ui.wallet.state.hooks.personal_sign = () => new Promise((resolve) => { sign = () => resolve(`0x${'11'.repeat(65)}`); });
+        try {
+          await execute.click();
+          for (let i = 0; i < 100 && !sign; i++) await page.waitForTimeout(100);
+          await page.goBack();
+          await fromRunPage('new.csv', 1);
+          await csvWindow.getByText('new.csv').waitFor();
+          sign();
+          await page.waitForTimeout(8000); // time enough for a run to spend
+          assert.equal((await balances())[SUSDS], start, 'the file that is no longer named is not traded');
+          await csvWindow.getByText('Another file was loaded while your wallet was asking').waitFor();
+          assert.equal(await mint.inputValue(), '');
+          assert.equal(await kit.sidewaysOverflow(page), 0);
+          await ui.shot('48-other-file-while-signing');
+        } finally {
+          delete ui.wallet.state.hooks.personal_sign;
+        }
+        await submits(false);
+        await mint.fill('5');
+        await execute.click();
+        await csvWindow.getByText('Strategy executed').waitFor({ timeout: 180_000 });
+        const after = await balances();
+        const spent = start - after[SUSDS];
+        assert.ok(spent > 0n && spent <= shares(5), `at most the 5 typed for the new file: ${spent}`);
+        assert.deepEqual([after[tokens[YES]], after[tokens[NO]]], [0n, 0n], "nothing in the old file's market");
+      });
+
+      await step('a withdrawal the wallet never answered, and the wallet dropped: the next one goes through without a reload', async () => {
+        await openCard();
+        const out = page.getByRole('dialog', { name: 'Withdraw sUSDS' });
+        const withdraw = out.getByRole('button', { name: 'Withdraw', exact: true }).last();
+        const mine = () => chain.read(SUSDS, 'balanceOf', [user]);
+        const before = await mine();
+        let isAsked = false;
+        ui.steps.before = () => { isAsked = true; return new Promise(() => {}); };
+        await page.locator('.dp-card-wallet').getByRole('button', { name: 'Withdraw' }).click();
+        await out.locator('input').fill('30');
+        await withdraw.click();
+        for (let i = 0; i < 100 && !isAsked; i++) await page.waitForTimeout(100);
+        assert.ok(isAsked, 'the wallet was asked');
+        await ui.wallet.drop();
+        await out.waitFor({ state: 'detached' });
+        ui.steps.before = undefined;
+        await ui.wallet.reconnect();
+        await closeSheet();
+        await page.waitForTimeout(1500);
+        if (!(await page.locator('.ef-pill-btn').count())) {
+          await ui.connect();
+          if (phone) await page.keyboard.press('Escape'); // the menu
+        }
+        await openCard();
+        if (!(await out.count())) await page.locator('.dp-card-wallet').getByRole('button', { name: 'Withdraw' }).click();
+        await out.locator('input').fill('30');
+        await withdraw.click();
+        for (let i = 0; i < 40 && (await mine()) === before; i++) await page.waitForTimeout(500);
+        assert.equal(await mine() - before, shares(30), 'once, and all of it');
+      });
+
+      await step('a hidden run has ended and the wallet changes accounts: the card follows, and the result is still there', async () => {
+        await chain.createTradeWallet(other);
+        await chain.deal(chain.tradeWalletOf(other), SUSDS, shares(70));
+        await openBox();
+        await loadCsv(await form.locator('.dp-one-name').getAttribute('title'), '0.05');
+        await mint.fill('10');
+        await submits(false);
+        await execute.click();
+        await csvWindow.getByText('Keep this page open').waitFor();
+        await csvWindow.getByRole('button', { name: 'Hide' }).click();
+        await openCard();
+        await page.locator('.dp-trade').getByText('Your CSV trade is done.').waitFor({ timeout: 180_000 });
+        const held = page.locator('.dp-card-wallet p');
+        await held.filter({ hasText: /4\d\d\.\d\d sUSDS/ }).waitFor();
+        try {
+          await ui.wallet.switchAccount(other);
+          await held.filter({ hasText: '70.00 sUSDS' }).waitFor();
+          await ui.shot('49-account-after-hidden-run');
+          await page.locator('.dp-trade').getByRole('button', { name: 'Show it' }).click();
+          await csvWindow.getByText('Strategy executed').waitFor();
+          await csvWindow.getByRole('button', { name: 'Done' }).click();
+          await held.filter({ hasText: '70.00 sUSDS' }).waitFor();
+        } finally {
+          await ui.wallet.switchAccount(user);
+        }
       });
 
       /** A contest run on the page's first outcome, aiming at `price` */

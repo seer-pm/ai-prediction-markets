@@ -93,6 +93,9 @@ it("tells the page of a run, shows that whatever happens to the file, and holds 
   expect(told["zcash-q4"].run).toBe("running");
   run(TWO);
   expect([q4().isOpen, q4().step, loaded["zcash-q4"].length]).toEqual([true, "trade", 3]);
+  act(() => q4().toFile()); // the run stays in view
+  expect(q4().step).toBe("trade");
+  act(() => q4().toTrade());
   act(() => q4().onRun("succeeded"));
   expect(told["zcash-q4"]).toEqual({ loaded: 2, run: "done" });
   act(() => q4().onRun("failed"));
