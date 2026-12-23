@@ -55,6 +55,9 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
   agent". The window can be hidden during a run, so whatever takes
   money out of the trade wallet goes through `withRunLock`. What only adds to it (a deposit, a claim) may run beside it: a
   run spends the amount typed and its own sales, never "what the wallet has". Keep it so.
+- The CSV window trades the file and the amount it names at the press. A file can come in at any time (the Run page,
+  another tab), so whatever waits between the press and the trade checks the file again after the wait. Whatever holds
+  `withRunLock` while the wallet decides lets go when the wallet drops out with nothing sent.
 - New data redraws a contest page's markup. What the reader picked or typed must outlive that: the picked row is kept in
   `env.picked` (`DeepContestPage`), and the card's own parts are React portals in hosts that move to the new markup.
 - A limit order's tokens sit in Seer's limit-order contract, not in the trade wallet. Whatever empties or counts a trade
