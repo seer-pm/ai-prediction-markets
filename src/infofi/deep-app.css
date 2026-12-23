@@ -819,7 +819,7 @@ body.sa-app-body[data-scroll-locked] {
 .dp-setup-blurb {
   margin-top: 2px;
   font-size: var(--fs-sm);
-  color: var(--text-3);
+  color: var(--text-2);
 }
 .dp-setup-act {
   margin-top: var(--space-2);
@@ -1071,7 +1071,7 @@ body.sa-app-body[data-scroll-locked] {
 }
 .dp-one-note {
   font-size: var(--fs-sm);
-  color: var(--text-3);
+  color: var(--text-2);
   text-wrap: pretty;
 }
 .dp-one-host {

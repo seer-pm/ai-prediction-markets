@@ -211,7 +211,7 @@ for (const view of VIEWS) {
             await page.setViewportSize({ width, height: 844 });
             await page.waitForTimeout(300);
             const seen = await page.evaluate(() => {
-              const shown = [...document.querySelectorAll('header a, header button')].filter((el) => el.checkVisibility() && el.getBoundingClientRect().width > 0);
+              const shown = [...document.querySelectorAll('.sa-top a, .sa-top button')].filter((el) => el.checkVisibility() && el.getBoundingClientRect().width > 0);
               const agent = shown.find((el) => /Use your agent/.test(el.textContent));
               const middle = shown.map((el) => el.getBoundingClientRect()).map((r) => r.top + r.height / 2);
               return {

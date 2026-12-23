@@ -96,7 +96,13 @@ export async function startChain(anvilPath, block) {
   const send = async (account, address, functionName, args, from = abi) => {
     const hash = await createWalletClient({ account, chain: optimism, transport })
       .writeContract({ address, abi: from, functionName, args, gas: 15_000_000n });
-    const receipt = await client.waitForTransactionReceipt({ hash, pollingInterval: 100 });
+    const receipt = await client.waitForTransactionReceipt({ hash, pollingInterval: 100 }).catch(async (error) => {
+      // Not the page's: a transaction of the test itself. Says which one, and what the copy has of it
+      const said = async (method, params) => JSON.stringify(await rpcCall(method, params).catch((e) => e.shortMessage ?? e.message));
+      const [latest, pending] = await Promise.all(['latest', 'pending'].map((tag) => said('eth_getTransactionCount', [account, tag])));
+      const { nonce, blockNumber } = await rpcCall('eth_getTransactionByHash', [hash]).catch(() => null) ?? {};
+      throw new Error(`the test's own ${functionName} was not mined: nonce ${nonce}, block ${blockNumber}, account at ${latest}, pending ${pending}, pool ${await said('txpool_status')}`, { cause: error });
+    });
     assert.equal(receipt.status, 'success', functionName);
     return receipt;
   };
