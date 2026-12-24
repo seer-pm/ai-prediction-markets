@@ -378,7 +378,7 @@ const ZcashGrantsMarkets = ({ roundId }: { roundId: ZcashRoundId }) => {
               prunedCalls={sellAll.data.prunedCalls}
               notSold={sellAll.data.notSold}
               tooLarge={sellAll.data.tooLarge}
-              whileUnsold={finished ? undefined : "You can also sell a smaller part now: pick the project on this page, then Sell."}
+              whileUnsold={finished ? undefined : "A smaller part may still sell now: pick the project on this page, then Sell."}
               retry="Those positions are still in your wallet. Run Sell all again to sell them."
             />
           )
