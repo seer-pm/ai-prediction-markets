@@ -350,7 +350,7 @@ export function DeepContestPage({
           )}
           {error && (
             <p className="sa-notice" role="alert">
-              The contest could not be loaded: {error.message}
+              The contest could not be loaded. Check your connection and reload the page.
             </p>
           )}
           <header className="dp-head">

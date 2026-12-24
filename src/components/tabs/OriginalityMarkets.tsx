@@ -498,7 +498,7 @@ export const OriginalityMarkets = ({ round = ORIGINALITY_ROUND_2 }: { round?: Or
         isLoading={isLoadingCharts}
         error={chartsError}
         title="Share of original work over time"
-        description="Each line is a repository's UP price — the market's estimate of how much of it is original."
+        description="Each line shows how much of a repository's work the market thinks is original (the UP price)."
         keys={ORIGINALITY_KEYS}
       />
 

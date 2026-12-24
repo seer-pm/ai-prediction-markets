@@ -455,7 +455,7 @@ export const withRunLock =
       if (!lock) {
         throw new TradeError(
           "Another trade is already running in this browser, in this tab or another one.",
-          "Wait for it to finish, then try again.",
+          "Wait for it to finish, then try again. If nothing happens there any more, reload the page where it was started.",
         );
       }
       return start();

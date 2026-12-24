@@ -119,7 +119,7 @@ export const OriginalityTradingInterface: React.FC<TradingInterfaceProps> = ({
           ? undefined
           : {
               value: String(minMint),
-              reason: "the amount is shared across the repositories that trade, and each needs enough to quote.",
+              reason: "the amount is shared across the repositories that trade, and each needs enough to trade.",
             }
       }
       onSubmit={(value) =>
@@ -136,14 +136,14 @@ export const OriginalityTradingInterface: React.FC<TradingInterfaceProps> = ({
       howItWorks={
         <>
           <p className="mb-2">
-            Each repository trades as a scalar pair, so UP and DOWN always sum to one.
+            Each repository has two tokens, UP and DOWN. Their prices add up to about one.
           </p>
           <ol className="list-inside list-decimal space-y-1.5 marker:font-medium marker:text-ink-3">
-            <li>Mint complete sets of the parent market with the sUSDS you supply.</li>
-            <li>Sell overvalued outcomes, never below the fair value your prediction implies.</li>
+            <li>Turn your sUSDS into complete sets: one token of every repository.</li>
+            <li>Sell the side priced above your number, never for less than your number says it is worth.</li>
             <li>
-              Per repository, either buy the undervalued side outright, or mint the UP/DOWN pair,
-              sell the overvalued side and buy the undervalued one.
+              For each repository, use its token to buy the side priced below your number. Or turn it into UP and
+              DOWN, sell the side priced too high and buy the one priced too low.
             </li>
           </ol>
         </>

@@ -120,7 +120,7 @@ export const ZcashTradingInterface: React.FC<TradingInterfaceProps> = ({
           ? undefined
           : {
               value: String(minMint),
-              reason: `it is split across ${fundableCount} ${fundableCount === 1 ? "market" : "markets"}, and each market's share has to be big enough for its pool to quote.`,
+              reason: `it is split across ${fundableCount} ${fundableCount === 1 ? "market" : "markets"}, and each market's share has to be big enough to trade.`,
             }
       }
       blockedReason={blockedReason}
@@ -135,25 +135,26 @@ export const ZcashTradingInterface: React.FC<TradingInterfaceProps> = ({
       howItWorks={
         <ol className="list-inside list-decimal space-y-1.5 marker:font-medium marker:text-ink-3">
           <li>
-            Sell tokens you already hold on a side priced above your prediction, down to your
-            prediction.
+            Sell the tokens you already hold on a side priced above your number, until the price is down
+            to your number.
           </li>
           <li>
-            Divide the sUSDS input equally across the markets you predicted that are still off by
-            half a point or more. For each market, sUSDS from the first step will also be added
-            here, if any.
+            Split the sUSDS you entered equally across the markets you predicted that are still half a
+            point or more away from your number. What a market&apos;s sales in step 1 brought in is added
+            to its share.
           </li>
           <li>
-            Where yes and no together cost more than 1.02 in one of those markets, mint complete sets
-            and sell both sides until they sum to 1. This step leaves what you already hold alone.
+            Where Yes and No together cost more than 1.02 in one of those markets, turn sUSDS into
+            complete sets (one Yes and one No) and sell both sides until the two prices add up to 1. This
+            step does not touch what you already hold.
           </li>
           <li>
-            Otherwise move both pools to your prediction: buy a side priced below it, sell a side
-            priced above it, minting a complete set when your balance falls short.
+            In the others, move both prices to your number: buy a side priced below it, sell a side
+            priced above it. If you hold too few tokens to sell, a complete set is made first.
           </li>
           <li>
-            When a market does not have enough sUSDS for the full move, both sides move the same
-            fraction of the way — never one side alone. Anything left over stays as sUSDS.
+            If a market&apos;s share is too small for the full move, both sides move the same part of the
+            way, never one side alone. Anything left over stays as sUSDS.
           </li>
         </ol>
       }
