@@ -12,6 +12,8 @@ export function SkippedMarketsNotice({
   heldBack = [],
   prunedCalls = 0,
   notSold = [],
+  tooLarge = [],
+  whileUnsold,
   salesOnly = false,
   retry,
 }: {
@@ -22,20 +24,27 @@ export function SkippedMarketsNotice({
   prunedCalls?: number;
   /** Positions whose sale was one of those calls. */
   notSold?: string[];
+  /** Positions that are more than their pool can buy. Running again sells none of them. */
+  tooLarge?: string[];
+  /** What else a person can do about those, or should know, in the dialog's own words. */
+  whileUnsold?: string;
   /** The run sold from the balance, and nothing after that had a trade to make. */
   salesOnly?: boolean;
   /** What running again does, in the dialog's own words. */
   retry: string;
 }) {
   const notTraded = markets.length + heldBack.length;
-  if (!notTraded && !prunedCalls && !salesOnly) return null;
+  if (!notTraded && !prunedCalls && !tooLarge.length && !salesOnly) return null;
 
   const positions = [...new Set(notSold)];
   const otherCalls = prunedCalls - notSold.length;
-  const title = notTraded
+  const unsold = positions.length + tooLarge.length;
+  const title = notTraded && tooLarge.length
+    ? "Not everything was sold"
+    : notTraded
     ? `${notTraded} market${notTraded === 1 ? " was" : "s were"} not traded`
-    : positions.length
-      ? `${positions.length} position${positions.length === 1 ? " was" : "s were"} not sold`
+    : unsold
+      ? `${unsold} position${unsold === 1 ? " was" : "s were"} not sold`
       : prunedCalls
         ? `${prunedCalls} call${prunedCalls === 1 ? " was" : "s were"} left out`
         : "Only sales were made";
@@ -79,6 +88,20 @@ export function SkippedMarketsNotice({
         </p>
       )}
       {(notTraded > 0 || prunedCalls > 0) && <p className="mt-1.5">{retry}</p>}
+      {tooLarge.length > 0 && (
+        <>
+          <p className={notTraded || prunedCalls ? "mt-3" : undefined}>
+            You hold more of {tooLarge.length === 1 ? "this" : "these"} than the market can buy right now, so{" "}
+            {tooLarge.length === 1 ? "it was" : "they were"} not sold. Still in your trade wallet:
+          </p>
+          <Names of={tooLarge} />
+          <p className="mt-1.5">
+            Selling again right away changes nothing. You can try again later, when others have traded, or keep{" "}
+            {tooLarge.length === 1 ? "it" : "them"} until the results are in and redeem what {tooLarge.length === 1 ? "it pays" : "they pay"}.
+            {whileUnsold && ` ${whileUnsold}`}
+          </p>
+        </>
+      )}
     </Panel>
   );
 }

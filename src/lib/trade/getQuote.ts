@@ -28,6 +28,7 @@ import { Address, encodeFunctionData, formatUnits, parseUnits, zeroAddress } fro
 import { getUniswapQuoteFast } from "./getQuoteFast";
 import * as planner from "./planOriginalityQuotes";
 import type { OutcomeQuoter } from "./planOriginalityQuotes";
+import { wholeSale } from "./wholeSale";
 
 export const getUniswapQuote: QuoteTradeFn = getUniswapQuoteFast;
 
@@ -644,7 +645,7 @@ export const getSellFromBalanceQuotes = ({ account, tableData }: { account: Addr
   planner.getSellFromBalanceQuotes({ quote: quoterFor(account), tableData });
 
 export const getSellAllQuotes = ({ account, tableData }: { account: Address; tableData: OriginalityTableData[] }) =>
-  planner.getSellAllQuotes({ quote: quoterFor(account), tableData });
+  planner.getSellAllQuotes({ quote: wholeSale(quoterFor(account)), tableData });
 
 export const getOriginalityQuotes = ({
   account,

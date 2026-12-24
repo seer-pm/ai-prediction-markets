@@ -2,9 +2,10 @@ import { queryClient, TRADE_RUN_MUTATION_KEY } from "@/config/queryClient";
 import { withdrawFundSessionKey, withRunLock } from "@/lib/on-chain/sessionKey";
 import { toastifyBatchTxSessionKey } from "@/lib/toastify";
 import { getSellAllZcashQuotes } from "@/lib/trade/getZcashQuote";
+import { leftUnsold, nothingToSell, saleBatches } from "@/lib/trade/wholeSale";
 import { CallBatchesInput, TxStateChange, ZcashTableData } from "@/types";
 import { planZcashSetMerges } from "@/utils/completeSets";
-import { getQuoteTradeCalls, saleNames, ZCASH_SIDES } from "@/utils/trade";
+import { getQuoteTrades, saleNames, ZCASH_SIDES } from "@/utils/trade";
 import { refreshAfterOwnTrade } from "@/utils/freshData";
 import { useMutation } from "@tanstack/react-query";
 import { Address } from "viem";
@@ -54,33 +55,21 @@ async function sellToCollateral({
     account: tradeExecutor,
     tableData: rows,
   });
-  const skippedMarkets = [...new Set(failed.map(({ row }) => row.project))];
-  const swapCalls = getQuoteTradeCalls(
+  const unsold = leftUnsold(failed, ({ project }) => project);
+  const sales = getQuoteTrades(
     tradeExecutor,
     sellAllQuotes,
     saleNames(rows, ZCASH_SIDES, ({ project }) => project),
   );
-  const BATCH_SIZE = 100;
-  const sellInput: CallBatchesInput = [];
-  for (let i = 0; i < swapCalls.length; i += BATCH_SIZE) {
-    sellInput.push({
-      calls: swapCalls.slice(i, i + BATCH_SIZE),
-      message: "Swapping outcome tokens back to sUSDS",
-      phase: "sell",
-      step: i / BATCH_SIZE + 1,
-      of: Math.ceil(swapCalls.length / BATCH_SIZE),
-      skipFailCalls: true,
-    });
-  }
-  if (!sellInput.length) {
-    onStateChange({
-      phase: "sell",
-      label: failed.length
-        ? "No position could be priced to sell"
-        : "Nothing left to sell after merging",
-      skipped: true,
-    });
-  }
+  const sellInput: CallBatchesInput = saleBatches(sellAllQuotes, sales, 100).map((calls, i, all) => ({
+    calls,
+    message: "Swapping outcome tokens back to sUSDS",
+    phase: "sell",
+    step: i + 1,
+    of: all.length,
+    skipFailCalls: true,
+  }));
+  if (!sellInput.length) onStateChange({ phase: "sell", label: nothingToSell(unsold), skipped: true });
   const sellResult = await toastifyBatchTxSessionKey(
     tradeExecutor,
     sellInput,
@@ -92,7 +81,7 @@ async function sellToCollateral({
     throw sellResult.error;
   }
   await withdrawFundSessionKey();
-  return { ...sellResult, skippedMarkets };
+  return { ...sellResult, ...unsold };
 }
 
 export const useSellZcashToCollateral = (onSuccess?: () => unknown) => {

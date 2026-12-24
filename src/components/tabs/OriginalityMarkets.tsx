@@ -415,6 +415,8 @@ export const OriginalityMarkets = ({ round = ORIGINALITY_ROUND_2 }: { round?: Or
             markets={sellAll.data.skippedMarkets}
             prunedCalls={sellAll.data.prunedCalls}
             notSold={sellAll.data.notSold}
+            tooLarge={sellAll.data.tooLarge}
+            whileUnsold="Until then, part of your sUSDS can stay tied up in other tokens in your trade wallet."
             retry="Those positions are still in your wallet, and part of the merge back to sUSDS waits on them. Run Sell all again to finish."
           />
         )
