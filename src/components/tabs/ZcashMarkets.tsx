@@ -296,14 +296,13 @@ const ZcashGrantsMarkets = ({ roundId }: { roundId: ZcashRoundId }) => {
         error={chartsError}
         title="Approval odds over time"
         keys={ODDS_KEYS}
-        description="Each line is one proposal's YES price — the market's estimate of its chance of being approved."
+        description="Each line shows how likely the market thinks one proposal is to be approved (the YES price)."
       />
 
       {hasNoLiquidity && !finished && (
         <Panel tone="info" title="Not tradable yet">
-          All {round.markets.length} markets are live on Optimism, but no liquidity has been
-          seeded, so there are no pools to price them. Predictions can be uploaded now. Prices and trading turn on once the
-          pools exist.
+          All {round.markets.length} markets are on Optimism, but there is no money in their pools yet, so there are no
+          prices. You can upload your predictions now. Prices and trading start when the pools have money.
         </Panel>
       )}
 

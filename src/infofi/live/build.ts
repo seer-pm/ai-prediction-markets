@@ -417,7 +417,7 @@ function originalitySample(raw: DeepRaw): OriginalitySample | null {
   return {
     contestId: "round3",
     // [app:components/trade/OriginalityTradingInterface.tsx]
-    copyOnPage: "Each repository trades as a scalar pair, so UP and DOWN always sum to one.",
+    copyOnPage: "Each repository has two tokens, UP and DOWN. Their prices add up to about one.",
     upPlusDownRange: [Math.min(...sums), Math.max(...sums)],
     upPlusDownMean: sums.reduce((a, b) => a + b, 0) / sums.length,
     top10ByUp: [...rows].sort((a, b) => b.up - a.up).slice(0, 10),

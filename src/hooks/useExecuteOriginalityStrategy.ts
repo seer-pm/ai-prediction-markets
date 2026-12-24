@@ -81,10 +81,11 @@ const getTradeExecutorCalls = ({
   });
 };
 
-const NO_TRADE_MESSAGE =
-  "None of your predictions produced a trade. Each repository needs at least " +
-  `${VOLUME_MIN} of its collateral to quote, and the amount is shared across the repositories that ` +
-  "trade — try a larger amount. If it persists, the pools may lack liquidity at your targets.";
+const noTradeMade = () =>
+  new TradeError(
+    "None of your predictions produced a trade.",
+    `If you entered an amount, it may be too small: it is shared across the repositories, and each needs at least ${VOLUME_MIN} of its own token to trade. Try a larger amount. If that does not help, the pools may not hold enough money to trade at your numbers.`,
+  );
 
 export const executeOriginalityStrategy = async ({
   amount,
@@ -174,7 +175,7 @@ export const executeOriginalityStrategy = async ({
     if (failed.length) {
       throw nothingPricedError(failed, ["repository", "repositories"], "Nothing was minted");
     }
-    throw new Error(NO_TRADE_MESSAGE);
+    throw noTradeMade();
   }
   const tradeExecutorCalls = getTradeExecutorCalls({
     quoteResults: tradeableQuoteResults,
