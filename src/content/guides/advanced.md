@@ -24,7 +24,7 @@ Every Deep contest is a set of [Seer](https://app.seer.pm) markets on OP Mainnet
 
 Each outcome token trades against sUSDS (or against its parent token, in nested markets) in a Uniswap v3 pool. The pool price is the market's estimate of what the token will pay. Because a complete set is always worth exactly 1 sUSDS, the prices of all outcomes in a market add up to about 1; when they don't, minting and selling (or buying and merging) earns the difference, which pulls them back.
 
-Trades pay the pool fee, about 1% each way, so small gaps between your number and the market are not worth trading.
+Each trade pays the pool fee, which is 0.01%. It also moves the price, and a run costs network fees, so a very small gap between your number and the market is often not worth trading.
 
 ## The kinds of market
 
@@ -55,7 +55,7 @@ Round 2 · L2 nests the same way: a parent asks which repositories will have the
 
 ### Yes/No and ballot markets
 
-The Zcash grants contests have one independent Yes/No market per proposal on the Coinholder-Directed Retroactive Grants ballot. Yes and No together cost about 1; where they cost more than 1.02, a run mints sets and sells both sides in the markets you gave a number for, because that profit is free.
+The Zcash grants contests have one independent Yes/No market per proposal on the Coinholder-Directed Retroactive Grants ballot. Yes and No together cost about 1. Where they cost more than 1.02, a run mints sets and sells both sides, in the markets you gave a number for: the two together then sell for more than a set costs.
 
 ## How a contest settles
 
@@ -139,7 +139,7 @@ What can stop a run:
 
 - **The batch was too large to fit in one transaction.**
 - **Prices moved while the trade was being submitted.**
-- **Quotes could not be fetched.** Close the error and open the dialog again.
+- **Quotes could not be fetched.** The prices could not be read. Close the window and open it again.
 - **A transaction was sent, but not confirmed yet.** Start again after a few minutes: the run looks that transaction up before it sends anything, so the same trades are never made twice.
 
 ## Worked example

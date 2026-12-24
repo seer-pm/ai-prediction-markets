@@ -187,13 +187,13 @@ export function createDeep(env) {
     if (c.id === 'octant' && DP.featuredContest) return DP.featuredContest.question;
     var t = c.screenTitles && c.screenTitles[c.screenTitles.length - 1];
     var map = {
-      round3: 'How much of each repository is original work, and how much is carried by its dependencies?',
-      'round2-l1': 'What weight will jurors give each repository in the Ethereum ecosystem?',
-      'round2-l2': 'What weight will each dependency carry for the repository that uses it?',
-      round2: 'How much of each repository is original work?',
+      round3: 'How much of each repository is its own original work, and how much do its dependencies carry?',
+      'round2-l1': 'How much does each repository matter to the Ethereum ecosystem?',
+      'round2-l2': 'How much of each repository\'s value do its dependencies carry, one by one?',
+      round2: 'How much of each repository is its own original work?',
       round1: 'How much did each repository contribute to Ethereum?',
-      zcash: 'Which Zcash grant proposals will coinholders fund?',
-      'zcash-nu7': 'Which option wins each question in the Zcash NU7 coinholder poll?'
+      zcash: 'Which proposals on Zcash\'s Q3 2026 grants ballot will be approved?',
+      'zcash-nu7': 'How will Zcash coinholders answer the five questions on the NU7 ballot?'
     };
     return map[c.id] || t || c.mechanism;
   }
@@ -762,7 +762,7 @@ export function createDeep(env) {
     rows.sort(function (a, b) { return a.r.value - b.r.value; });
     var wonN = rows.filter(function (x) { return x.won; }).length;
     var sum = isZ
-      ? 'Called <b>' + n0(rows.length - zg.calledWrongAt50pct) + ' of ' + n0(rows.length) + '</b> right at the 50% line · Brier ' + esc(fmt.num(zg.brierScore, 2)) + ' over the final prices.'
+      ? 'Called <b>' + n0(rows.length - zg.calledWrongAt50pct) + ' of ' + n0(rows.length) + '</b> right at the 50% line · Brier ' + esc(fmt.num(zg.brierScore, 2)) + ' over the final prices (0 is perfect, always saying 50% gives 0.25).'
       : 'The favourite won <b>' + n0(wonN) + ' of ' + n0(rows.length) + '</b> questions.';
     var open = d.rows.filter(function (r) { return isNum(r.value) && !r.flag; }).length;
     if (open) sum += ' ' + n0(open) + ' without a result yet ' + (open === 1 ? 'is' : 'are') + ' left out.';
@@ -1052,7 +1052,7 @@ export function createDeep(env) {
     if (c.id === 'zcash' && mw.zcashGrants && isNum(mw.zcashGrants.calledWrongAt50pct)) {
       var zg = mw.zcashGrants, zn = zg.rows.filter(function (r) { return r.marketCalledIt != null; }).length;
       jv.hidden = false;
-      jv.innerHTML = '<h2 class="sa-h2">How the market did</h2><p class="dp-acc"><b>' + n0(zn - zg.calledWrongAt50pct) + ' of ' + n0(zn) + '</b> proposals finished on the right side of 50%. Brier score ' + esc(fmt.num(zg.brierScore, 2)) + ' over the final prices.</p>';
+      jv.innerHTML = '<h2 class="sa-h2">How the market did</h2><p class="dp-acc"><b>' + n0(zn - zg.calledWrongAt50pct) + ' of ' + n0(zn) + '</b> proposals finished on the right side of 50%. Brier score ' + esc(fmt.num(zg.brierScore, 2)) + ' over the final prices (0 is perfect, always saying 50% gives 0.25).</p>';
     }
     var av = altView(c, d, t, onPick, host);
     chart = splitSection(c, d, function (i, keep) {
