@@ -461,7 +461,7 @@ export function StrategyDialog({
                 {needsAmount
                   ? "You hold no outcome tokens here, so the run has nothing to trade with until you fund it."
                   : "Leave empty to trade only with outcome tokens you already hold."}
-                {minAmount && ` Minimum ${minAmount.value} ${collateral.symbol} — ${minAmount.reason}`}
+                {minAmount && ` Minimum ${minAmount.value} ${collateral.symbol}: ${minAmount.reason}`}
                 {account && tradeExecutor && (
                   <>
                     {" "}

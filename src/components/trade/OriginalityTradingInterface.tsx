@@ -119,7 +119,7 @@ export const OriginalityTradingInterface: React.FC<TradingInterfaceProps> = ({
           ? undefined
           : {
               value: String(minMint),
-              reason: "the amount is shared across the repositories that trade, and each needs enough to quote.",
+              reason: "the amount is shared across the repositories that trade, and each needs enough to trade.",
             }
       }
       onSubmit={(value) =>

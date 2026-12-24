@@ -238,7 +238,7 @@ Its last transaction can still go through. Wait a few minutes, then start the ru
 
 ### Why do I get "not enough" for a small amount?
 
-The amount you enter is shared across all the markets that trade, and each needs enough to quote. The dialog states the minimum for that contest.
+The amount you enter is shared across all the markets that trade, and each needs enough to trade. The dialog states the minimum for that contest.
 
 ### What is the deprecated trade wallet?
 

@@ -120,7 +120,7 @@ export const ZcashTradingInterface: React.FC<TradingInterfaceProps> = ({
           ? undefined
           : {
               value: String(minMint),
-              reason: `it is split across ${fundableCount} ${fundableCount === 1 ? "market" : "markets"}, and each market's share has to be big enough for its pool to quote.`,
+              reason: `it is split across ${fundableCount} ${fundableCount === 1 ? "market" : "markets"}, and each market's share has to be big enough to trade.`,
             }
       }
       blockedReason={blockedReason}
