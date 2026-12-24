@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { BaseError, ContractFunctionRevertedError } from "viem";
+import { BaseError, ContractFunctionRevertedError, createPublicClient, custom, parseAbi } from "viem";
 import type { Execution } from "@/hooks/useCheck7702Support";
 import type { UniswapQuoteTradeResult } from "@/types";
 import { OPTIMISM_MAX_TX_GAS } from "@/utils/constants";
@@ -8,7 +8,7 @@ const readContract = vi.fn();
 vi.mock("@wagmi/core", async (real) => ({ ...(await real<object>()), readContract: (_: unknown, asked: unknown) => readContract(asked) }));
 vi.mock("@/config/wagmi", () => ({ config: {} }));
 
-import { getUniswapQuoteFast } from "./getQuoteFast";
+import { getUniswapQuoteFast, isRefusal } from "./getQuoteFast";
 import { settleWithRetry } from "./settleWithRetry";
 import { LargerThanPoolError, leftUnsold, nothingToSell, saleBatches, wholeSale } from "./wholeSale";
 
@@ -60,6 +60,25 @@ describe("the price of a whole holding", () => {
     await expect(sell()).rejects.toThrow("fetch failed");
     expect(readContract).toHaveBeenCalledTimes(1);
   });
+});
+
+/** What the library makes of a node's error, which is what the code has to read */
+it.each([
+  ["a refusal without a reason", { code: 3, message: "execution reverted", data: "0x" }, true],
+  ["a refusal that a node gives no data for", { code: 3, message: "execution reverted" }, true],
+  ["a refusal with a reason", { code: 3, message: "execution reverted: SPL", data: `0x08c379a0${"20".padStart(64, "0")}${"3".padStart(64, "0")}${"53504c".padEnd(64, "0")}` }, true],
+  ["a refusal under a general code", { code: -32603, message: "execution reverted" }, true],
+  ["a node with a fault of its own", { code: -32603, message: "Internal error" }, false],
+  ["a node that is too busy", { code: -32005, message: "limit exceeded" }, false],
+])("reads the node's own words: %s", async (_, answer, isRefused) => {
+  const request = async () => {
+    throw Object.assign(new Error(answer.message), answer);
+  };
+  const client = createPublicClient({ transport: custom({ request }, { retryCount: 0 }) });
+  const error = await client
+    .readContract({ address: `0x${"1".repeat(40)}`, abi: parseAbi(["function quote() view returns (uint256)"]), functionName: "quote" })
+    .catch((e: unknown) => e);
+  expect(isRefusal(error)).toBe(isRefused);
 });
 
 it("tells holdings too large for their pool from prices that could not be read", () => {

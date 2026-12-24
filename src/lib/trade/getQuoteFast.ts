@@ -17,9 +17,15 @@ const quoterAbi = [{ ...QuoterV2Abi[0], stateMutability: "view" }] as const;
  */
 const farthest = (isRising: boolean) => BigInt(Math.floor(Math.sqrt(isRising ? 1e9 : 1e-9) * 2 ** 48)) * 2n ** 48n;
 
-/** The pool said no. Anything else is a failed read. */
-export const isRefusal = (error: unknown) =>
-  error instanceof BaseError && !!error.walk((e) => e instanceof ContractFunctionRevertedError);
+/**
+ * The pool said no. Anything else is a failed read. viem also calls it a revert when a node says "Internal
+ * error": that one brings no data, only the node's own words.
+ */
+export const isRefusal = (error: unknown) => {
+  const revert = error instanceof BaseError && error.walk((e) => e instanceof ContractFunctionRevertedError);
+  if (!(revert instanceof ContractFunctionRevertedError)) return false;
+  return (revert.raw !== undefined && revert.raw !== "0x") || !revert.reason || /revert/i.test(revert.reason);
+};
 const isShortOfGas = (error: unknown) =>
   error instanceof BaseError && /out of gas|gas limit|gas cap/i.test(`${error.details ?? ""} ${error.message}`);
 
