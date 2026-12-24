@@ -13,6 +13,13 @@ export function newerIn(text: string, own = VERSION): string | undefined {
   return i >= 0 && there![i] > here[i] ? there!.join(".") : undefined;
 }
 
+let isLooking = false;
+/**
+ * Whether that reading is still open. The command must then end by itself: a connection that gave the start of
+ * an answer and no more can stay open after it was told to stop, and would keep the process alive.
+ */
+export const stillLooking = () => isLooking;
+
 /**
  * Starts to read which version is out: one small file on the website, asked for without a word about the
  * person. Gives a look at what has arrived so far, which ends the reading: a plan never waits for it, and
@@ -27,7 +34,8 @@ export function lookForNewer(): () => string | undefined {
     if (value && value.length < 20) newer = newerIn(new TextDecoder().decode(value));
     over.abort(); // whatever else the answer holds is not wanted
   };
-  read().catch(() => undefined);
+  isLooking = true;
+  read().catch(() => undefined).finally(() => (isLooking = false));
   return () => {
     over.abort();
     return newer;

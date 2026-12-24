@@ -35054,7 +35054,11 @@ var tickAt = (sqrtPrice) => {
   while (BigInt(TickMath.getSqrtRatioAtTick(tick).toString()) > sqrtPrice) tick--;
   return tick;
 };
-var isRefused = (error) => error instanceof BaseError && !!error.walk((e) => e instanceof ContractFunctionRevertedError);
+var isRefused = (error) => {
+  const revert = error instanceof BaseError && error.walk((e) => e instanceof ContractFunctionRevertedError);
+  if (!(revert instanceof ContractFunctionRevertedError)) return false;
+  return revert.raw !== void 0 && revert.raw !== "0x" || !revert.reason || /revert/i.test(revert.reason);
+};
 var LONG_TRIED_MS = 2e4;
 var givenUp = /* @__PURE__ */ new WeakSet();
 var askQuoter = async (chain, block, swap) => {
@@ -38331,6 +38335,8 @@ function newerIn(text, own = VERSION) {
   const i = there?.findIndex((n2, at) => n2 !== here[at]) ?? -1;
   return i >= 0 && there[i] > here[i] ? there.join(".") : void 0;
 }
+var isLooking = false;
+var stillLooking = () => isLooking;
 function lookForNewer() {
   let newer;
   const over = new AbortController();
@@ -38340,7 +38346,8 @@ function lookForNewer() {
     if (value && value.length < 20) newer = newerIn(new TextDecoder().decode(value));
     over.abort();
   };
-  read().catch(() => void 0);
+  isLooking = true;
+  read().catch(() => void 0).finally(() => isLooking = false);
   return () => {
     over.abort();
     return newer;
@@ -39993,4 +40000,4 @@ STOPPED: ${error.message}`);
 STOPPED by an error in the script: ${clean2(String(error?.stack ?? error), 1200)}
 Use positions to see where things stand.`);
 }
-if (leftOpen()) process.stdout.write("", () => process.exit());
+if (leftOpen() || stillLooking()) process.stdout.write("", () => process.exit());

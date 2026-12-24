@@ -17,7 +17,7 @@ import { atStake, costOf, goesAboveOne, holdingsAfter, MAX_SLIPPAGE_BPS, PLAN_LI
 import { planNestedRedeem, planNestedSell, planNestedTrade } from "./nested";
 import { printNestedMarkets, printNestedPlan, printNestedPositions } from "./nestedText";
 import { bookPath, isExplained, isSpeck, isUnseen, leftWallet, loadBook, lock, restate, saveBook, usedOf, type Book, type Lock } from "./record";
-import { lookForNewer, sayNewer } from "./newer";
+import { lookForNewer, sayNewer, stillLooking } from "./newer";
 import { legsOf, siteUrl, submitScore } from "./score";
 import { agentApp, isContract, readReturnAddress, saveReturnAddress, targetOf, wasUsed } from "./returnAddress";
 import { accountedFor, hasUnprovenTrade, look, returnAddressOf, run, settle } from "./send";
@@ -730,4 +730,4 @@ try {
   else say(`\nSTOPPED by an error in the script: ${clean(String((error as Error)?.stack ?? error), 1200)}\nUse positions to see where things stand.`);
 }
 // Nobody waits for these answers any more: end once all the text is out
-if (leftOpen()) process.stdout.write("", () => process.exit());
+if (leftOpen() || stillLooking()) process.stdout.write("", () => process.exit());

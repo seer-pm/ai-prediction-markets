@@ -1,8 +1,12 @@
 // @vitest-environment node
+import { spawn } from "node:child_process";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
+import { ZCASH_Q4_MARKETS } from "@/utils/zcashQ4Markets";
 import { lookForNewer, newerIn } from "./newer";
 import { VERSION } from "./version";
 
@@ -71,3 +75,36 @@ it("is not waited for", async () => {
   await wait(400);
   expect(newer()).toBeUndefined(); // the look ended the reading
 });
+
+it("does not keep the process alive with an answer that starts and never goes on", async () => {
+  // Its connection stays open for good once the reader was collected, whatever is said to it afterwards
+  const seen = await siteThat((response) => {
+    response.writeHead(200);
+    response.flushHeaders();
+  });
+  // A node on another chain ends the plan at once, long after the site's first words
+  const node = createServer((request, response) => {
+    let body = "";
+    request.on("data", (part) => (body += part));
+    request.on("end", () => setTimeout(() => response.end(JSON.stringify({ jsonrpc: "2.0", id: JSON.parse(body).id, result: "0x1" })), 600));
+  });
+  await new Promise<void>((resolve) => node.listen(0, "127.0.0.1", resolve));
+  const folder = mkdtempSync(join(tmpdir(), "deep-newer-"));
+  writeFileSync(join(folder, "n.csv"), `project,probability\n"${ZCASH_Q4_MARKETS[0].title}",0.5\n`);
+  const collect = "data:text/javascript,setInterval(gc,30).unref()";
+  const child = spawn(process.execPath, ["--expose-gc", "--import", collect, resolve("skills/deep-contests/scripts/deep.mjs"), "plan", "zcash-q4", "n.csv", "--limit", "10", "--address", `0x${"1".repeat(40)}`], {
+    cwd: folder,
+    env: { ...process.env, DEEP_STATE_DIR: join(folder, "state"), DEEP_RPC_URL: `http://127.0.0.1:${(node.address() as AddressInfo).port}` },
+  });
+  let out = "";
+  child.stdout.on("data", (text) => (out += text));
+  child.stderr.on("data", (text) => (out += text));
+  const late = setTimeout(() => child.kill(), 10_000);
+  const code = await new Promise((done) => child.on("close", done));
+  clearTimeout(late);
+  node.close();
+  rmSync(folder, { recursive: true, force: true });
+  expect(out).toMatch(/STOPPED: Wrong chain/);
+  expect(seen).toHaveLength(1);
+  expect(code).toBe(1); // null: it had to be stopped
+}, 20_000);

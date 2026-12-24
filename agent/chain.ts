@@ -527,8 +527,15 @@ const tickAt = (sqrtPrice: bigint) => {
   return tick;
 };
 
-/** The pool itself said no. Anything else is the network: it must not pass for "no price here". */
-const isRefused = (error: unknown) => error instanceof BaseError && !!error.walk((e) => e instanceof ContractFunctionRevertedError);
+/**
+ * The pool itself said no. Anything else is the network: it must not pass for "no price here". The library also
+ * calls it a revert when a node says "Internal error": that one brings no data, only the node's own words.
+ */
+const isRefused = (error: unknown) => {
+  const revert = error instanceof BaseError && error.walk((e) => e instanceof ContractFunctionRevertedError);
+  if (!(revert instanceof ContractFunctionRevertedError)) return false;
+  return (revert.raw !== undefined && revert.raw !== "0x") || !revert.reason || /revert/i.test(revert.reason);
+};
 
 /**
  * The quoter's answer to one exact swap in one pool: what comes out, the price after it, and the gas it

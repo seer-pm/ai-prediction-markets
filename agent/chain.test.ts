@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { BaseError, ContractFunctionRevertedError, HttpRequestError } from "viem";
+import { BaseError, ContractFunctionRevertedError, createPublicClient, custom, HttpRequestError } from "viem";
 import { expect, it, vi } from "vitest";
 import { ZCASH_Q4_MARKETS } from "@/utils/zcashQ4Markets";
 import { ask, closedReason, connect, isNoPool, quoterAt, readMarkets, readPools, type Chain, type Market, type Pools } from "./chain";
@@ -231,6 +231,26 @@ it("asks for a price alone when the request it shared failed, and only then", as
   const refused = await priceAfter(new ContractFunctionRevertedError({ abi: [], functionName: "quote" }), false);
   expect(refused.asked).toBe(2);
   expect(isNoPool(refused.result)).toBe(false);
+});
+
+it.each([
+  ["a refusal without a reason", { code: 3, message: "execution reverted", data: "0x" }, true],
+  ["a refusal that a node gives no data for", { code: 3, message: "execution reverted" }, true],
+  ["a refusal with a reason", { code: 3, message: "execution reverted: SPL", data: `0x08c379a0${"20".padStart(64, "0")}${"3".padStart(64, "0")}${"53504c".padEnd(64, "0")}` }, true],
+  ["a refusal under a general code", { code: -32603, message: "execution reverted" }, true],
+  ["a node with a fault of its own", { code: -32603, message: "Internal error" }, false],
+  ["a node that is too busy", { code: -32005, message: "limit exceeded" }, false],
+])("reads the node's own words: %s", async (_, answer, isRefused) => {
+  const request = async () => {
+    throw Object.assign(new Error(answer.message), answer);
+  };
+  const [token, collateral] = [market(ZCASH_Q4_MARKETS[0]).wrappedTokens[0].toLowerCase(), contest.collateral.address] as const;
+  const pools = { open: { [token]: [{ token, collateral, fee: contest.poolFee, tick: 0, liquidity: 1n }] }, site: {} } as unknown as Pools;
+  const quoter = createPublicClient({ transport: custom({ request }, { retryCount: 0 }) });
+  const quote = quoterAt({ info: CHAINS[10], quoter, answers: async () => true } as unknown as Chain, contest, pools, block);
+  const asToken = (address: string) => ({ address, symbol: "", decimals: 18 }) as never;
+  const error = await quote("1", asToken(token), asToken(collateral), "sell").catch((e: unknown) => e);
+  expect(isNoPool(error)).toBe(isRefused);
 });
 
 it("gives a price up that also failed alone for long, so that it can't use up the time of the others", async () => {
