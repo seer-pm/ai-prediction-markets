@@ -95,9 +95,9 @@ describe.each([["zcash", "zcash"], ["zcash-q4", "zcashQ4"]] as const)("%s, a yes
     expect(boxes(c)).toHaveLength(6);
     expect(squares(c)).toBe(20);
     // The Calls view: this contest's own figures, and only the three
-    expect(text(c, ".dp-calls .dv-sum")).toMatch(new RegExp(`^Called ${right} of 3 right at the 50% line · Brier 0\\.\\d{2} over the final prices\\. 17 without a result yet are left out\\.$`));
+    expect(text(c, ".dp-calls .dv-sum")).toMatch(new RegExp(`^Called ${right} of 3 right at the 50% line · Brier 0\\.\\d{2} over the final prices \\(0 is perfect, always saying 50% gives 0\\.25\\)\\. 17 without a result yet are left out\\.$`));
     expect(text(c, ".dp-calls-plot")).not.toMatch(/null|NaN/);
-    if (id === "zcash") expect(text(c, ".dp-acc")).toMatch(new RegExp(`^${right} of 3 proposals .* Brier score 0\\.\\d{2} over the final prices\\.$`));
+    if (id === "zcash") expect(text(c, ".dp-acc")).toMatch(new RegExp(`^${right} of 3 proposals .* Brier score 0\\.\\d{2} over the final prices \\(0 is perfect, always saying 50% gives 0\\.25\\)\\.$`));
   });
 
   it("with every result, reads as it always did", async () => {
@@ -105,7 +105,7 @@ describe.each([["zcash", "zcash"], ["zcash-q4", "zcashQ4"]] as const)("%s, a yes
     const right = [...c.querySelectorAll(".dp-cg .is-right .dp-cg-b")].length;
     expect(text(c, ".dp-sec-line")).toBe(`${right} of 20 proposals called right at 50% · shade: final YES price`);
     expect(boxes(c)).toHaveLength(4);
-    expect(text(c, ".dp-calls .dv-sum")).toMatch(new RegExp(`^Called ${right} of 20 right at the 50% line · Brier 0\\.\\d{2} over the final prices\\.$`));
+    expect(text(c, ".dp-calls .dv-sum")).toMatch(new RegExp(`^Called ${right} of 20 right at the 50% line · Brier 0\\.\\d{2} over the final prices \\(0 is perfect, always saying 50% gives 0\\.25\\)\\.$`));
   });
 });
 

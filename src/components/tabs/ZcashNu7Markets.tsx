@@ -273,9 +273,9 @@ export const ZcashNu7Markets = () => {
       {/* Pools can be pulled after resolution; on a settled contest that is not "not tradable yet". */}
       {hasNoLiquidity && !finished && (
         <Panel tone="info" title="Not tradable yet">
-          All five markets are live on Optimism, but no liquidity has been seeded, so there are no
-          pools to price them. Predictions can be uploaded now. Prices and trading turn on once the
-          pools exist.
+          All five markets are on Optimism, but there is no money in their pools yet, so there are no
+          prices. You can upload your predictions now. Prices and trading start when the pools have
+          money.
         </Panel>
       )}
 

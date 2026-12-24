@@ -276,7 +276,7 @@ export function StrategyDialog({
     if (mutation.isPending) return undefined;
     if (balancesLoading) return "Still reading your current balances.";
     if (quotesLoading) return "Still fetching quotes from the pools.";
-    if (quotesError) return "Quotes could not be fetched — dismiss the error and reopen.";
+    if (quotesError) return "The prices could not be read. Close this window and open it again.";
     if (errors.amount) return errors.amount.message;
     if (needsAmount && !amount?.trim()) return amountRequiredMessage;
     return blockedReason;
