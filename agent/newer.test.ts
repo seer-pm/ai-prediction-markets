@@ -52,7 +52,7 @@ it("finds a newer version, and asks for the file without a word about anybody", 
 it.each([
   ["a page instead of the file", (r: ServerResponse) => r.end("<!doctype html><title>Deep</title>")],
   ["an error", (r: ServerResponse) => r.writeHead(500).end("99.0.0")],
-  ["another address", (r: ServerResponse) => r.writeHead(302, { location: "/elsewhere" }).end("99.0.0")],
+  ["another address", (r: ServerResponse) => (r.req.url === "/elsewhere" ? r.end("99.0.0") : r.writeHead(302, { location: "/elsewhere" }).end())],
   ["a cut connection", (r: ServerResponse) => r.destroy()],
   ["no answer", () => {}],
   ["words behind the number", (r: ServerResponse) => r.end("99.0.0 is out")],

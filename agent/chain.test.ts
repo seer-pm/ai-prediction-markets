@@ -1,13 +1,14 @@
 // @vitest-environment node
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { ContractFunctionRevertedError, HttpRequestError } from "viem";
+import { BaseError, ContractFunctionRevertedError, HttpRequestError } from "viem";
 import { expect, it, vi } from "vitest";
 import { ZCASH_Q4_MARKETS } from "@/utils/zcashQ4Markets";
 import { ask, closedReason, connect, isNoPool, quoterAt, readMarkets, readPools, type Chain, type Market, type Pools } from "./chain";
 import { CHAINS } from "./chains";
 import { CONTESTS, NOT_SUPPORTED } from "./contests";
 import { DEEP_CONTESTS, type Contest } from "@/utils/contests";
+import { Stop } from "./text";
 
 /** A chain that answers for the contest's markets, with one of them bent. */
 const [contest] = CONTESTS;
@@ -69,16 +70,16 @@ it("refuses a pool type it does not know, before it asks the chain anything", as
 });
 
 /** A node that says how it answers each request, and how many it had at once. */
-async function nodeThat(answer: (n: number) => { status?: number; retryAfter?: string; hang?: boolean }) {
+async function nodeThat(answer: (n: number) => { status?: number; retryAfter?: string; hang?: boolean; after?: number }) {
   const seen = { all: 0, now: 0, most: 0 };
   const server = createServer((request, response) => {
     let body = "";
     seen.most = Math.max(seen.most, ++seen.now);
     request.on("data", (part) => (body += part));
     request.on("end", async () => {
-      const { status = 200, retryAfter, hang } = answer(++seen.all);
+      const { status = 200, retryAfter, hang, after = 20 } = answer(++seen.all);
       if (hang) return void seen.now--;
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      await new Promise((resolve) => setTimeout(resolve, after));
       seen.now--;
       const { id, method } = JSON.parse(body);
       response.writeHead(status, { "content-type": "application/json", ...(retryAfter && { "retry-after": retryAfter }) });
@@ -159,24 +160,30 @@ it.concurrent.each([
   ["hangs", { retryAfter: undefined, hang: true }, /has not answered for 2 seconds. Nothing was sent/],
   ["refuses", { status: 429 }, /had too many requests, and takes no more for now. Nothing was sent/],
 ])("ends a command that only reads soon after the node %s for good, however much is still to be asked", async (_, bad, message) => {
-  const node = await nodeThat((n) => (n > 5 ? bad : {}));
+  let isBack = false;
+  const node = await nodeThat((n) => (n > 5 && !isBack ? bad : {}));
   const chain = await connect(10, node.url, short);
   expect(await askFor(chain, 4)).toEqual(Array(4).fill(7n));
   const first = await seconds(ask("the prices", () => askFor(chain, 40)));
   expect(first.error?.message).toMatch(message);
   expect(first.took).toBeGreaterThan(1.3);
   expect(first.took).toBeLessThan(2.2);
+  // Also if the node is back by then: a plan with a hole in the middle is not wanted
+  isBack = true;
+  await new Promise((resolve) => setTimeout(resolve, 3_000));
   const next = await seconds(ask("the fees", () => askFor(chain, 40)));
   expect(next.error).toBe(chain.lost());
   expect(next.took).toBeLessThan(0.2);
   node.stop();
 }, 15_000);
 
-it.concurrent("does not give up on a node that answers now and then, or while nothing is asked", async ({ expect }) => {
-  const node = await nodeThat((n) => (n > 1 && n % 2 ? { status: 503 } : {}));
-  const chain = await connect(10, node.url, { ...short, lostAfter: 4_000 });
-  await new Promise((resolve) => setTimeout(resolve, 4_200));
-  expect(await askFor(chain, 6)).toEqual(Array(6).fill(7n));
+it.concurrent("does not give up on a node that is slow but answers, or while nothing is asked", async ({ expect }) => {
+  const node = await nodeThat((n) => (n > 1 ? { after: 300 } : {}));
+  const chain = await connect(10, node.url, { ...short, lostAfter: 2_000 });
+  await new Promise((resolve) => setTimeout(resolve, 2_200));
+  const start = Date.now();
+  expect(await askFor(chain, 150)).toEqual(Array(150).fill(7n));
+  expect(Date.now() - start).toBeGreaterThan(3_000); // longer than it would wait without an answer
   expect(chain.lost()).toBeUndefined();
   node.stop();
 }, 25_000);
@@ -188,6 +195,12 @@ it.concurrent("never ends a run this way", async ({ expect }) => {
   expect(chain.lost()).toBeUndefined();
   node.stop();
 }, 25_000);
+
+it("ends with the message of a lost node, also where the library wrapped it", async () => {
+  const end = new Stop("The node has not answered for 40 seconds.");
+  const wrapped = new BaseError("The contract function failed.", { cause: new BaseError("Request failed.", { cause: end }) });
+  await expect(ask("the prices", () => Promise.reject(wrapped))).rejects.toBe(end);
+});
 
 it("says that the node had too many requests, in words", async () => {
   const error = new HttpRequestError({ url: "http://node", status: 429 });
