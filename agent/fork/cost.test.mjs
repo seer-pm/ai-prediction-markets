@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { cpSync, existsSync, rmSync } from 'node:fs';
 import test, { after, before, beforeEach } from 'node:test';
 import { parseAbi } from 'viem';
-import { answer, numbersFrom, otherPerson, person, resolve, skip, startChain, startRelay, SUSDS, units } from './kit.mjs';
+import { answer, drop, numbersFrom, otherPerson, person, resolve, skip, startChain, startRelay, SUSDS, units } from './kit.mjs';
 import { BUNDLES, KEY, N, ok, opts, REPOS, TOP } from './round3-kit.mjs';
 
 const FACTORY = '0x1F98431c8aD98523631AE4a59f267346ea31F984';
@@ -347,5 +347,37 @@ test('round3: a sale with a price that can\'t be read stops: one repository deci
   assert.match(out, /1 repository could not be priced, and a sale without it could bring back next to nothing\. Nothing was planned\./);
   assert.ok(!existsSync(`${me.folder}/none.json`));
   relay.reset();
-  ok(await me.run((await me.plan(['sell', 'round3'])).file));
+  const small = await me.plan(['sell', 'round3']);
+  assert.doesNotMatch(small.out, /far less than today's value/);
+  ok(await me.run(small.file));
+});
+
+test('round3: a price the node never gives takes no other repository with it', opts, async (t) => {
+  const chain = await startChain({ contest: 'round3' });
+  const relay = await startRelay(chain.url);
+  const me = person(relay.url);
+  t.after(() => (me.clean(), relay.stop(), chain.stop()));
+  await chain.fund(me.address, { susds: units(100) });
+  me.file('numbers.csv', await numbersFrom(me, (i) => (i < 12 ? 0.6 : undefined), 'round3'));
+  const plan = ['plan', 'round3', 'numbers.csv', '--limit', '50'];
+  const whole = await me.plan(plan);
+  const all = whole.plan.steps.flatMap(({ markets }) => markets ?? []).filter(({ probability }) => probability !== undefined);
+  assert.ok(all.length > 8, `${all.length} repositories`);
+  assert.equal(whole.plan.leftOut.length, 0);
+  const [bad] = all.slice(5);
+  const tokens = bad.tokens.slice(0, 2).map((token) => token.slice(2).toLowerCase());
+  let [shared, cut] = [0, 0];
+  relay.on.eth_call = async (params, forward) => {
+    const data = JSON.stringify(params).toLowerCase();
+    if (!data.includes('c6a5026a') || !tokens.some((token) => data.includes(token))) return forward();
+    cut++;
+    if (data.split('c6a5026a').length > 2) shared++;
+    throw drop;
+  };
+  const { plan: rest, out } = await me.plan(plan);
+  assert.ok(shared, 'its price was asked for together with others');
+  assert.equal(rest.leftOut.length, 1, out);
+  assert.ok(rest.leftOut[0].startsWith(`${bad.project}: its price could not be read`), rest.leftOut[0]);
+  assert.equal(rest.steps.flatMap(({ markets }) => markets ?? []).filter(({ probability }) => probability !== undefined).length, all.length - 1);
+  console.log(`${cut} requests cut, ${shared} of them with others in them`);
 });

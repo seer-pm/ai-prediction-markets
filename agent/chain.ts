@@ -78,6 +78,10 @@ export interface Chain {
   rpc: string;
   /** The time in the node's last HTTP answer, in seconds. Undefined: it gave none. */
   servedAt: () => number | undefined;
+  /** When the node last took a request, in milliseconds. */
+  goodAt: () => number;
+  /** Set once a command that only reads has given the node up. Nothing is asked after that. */
+  lost: () => Stop | undefined;
 }
 
 /** Requests under way at the same moment. */
@@ -86,7 +90,21 @@ const AT_ONCE = 12;
 const LONGEST_PAUSE_S = 5;
 /** A request that has been refused for this long is not tried for another round. */
 const PATIENT_MS = 35_000;
-type Patience = { timeout: number; retryCount: number; refusedFor?: number };
+type Patience = { timeout: number; retryCount: number; refusedFor?: number; lostAfter?: number };
+/**
+ * For commands that only read. Without one good answer for `lostAfter`, the command ends, whatever is still
+ * asked: each read has its own tries, so a node that fails in the middle would keep a plan for minutes. It is
+ * longer than the public node refuses requests (10 to 30 seconds). Never for `run`: a run in the middle of its
+ * transactions has good reasons to wait longer.
+ */
+export const READING: Patience = { timeout: 20_000, retryCount: 6, lostAfter: 40_000 };
+
+let isLeftOpen = false;
+/** Whether requests that nobody waits for any more are still going on. */
+export const leftOpen = () => isLeftOpen;
+export const leaveOpen = () => void (isLeftOpen = true);
+
+const isTooMany = (error: unknown) => error instanceof BaseError && !!error.walk((e) => e instanceof HttpRequestError && e.status === 429);
 
 /** Lets `max` pieces of work go on at once. The others wait for their turn. */
 export function inTurn(max: number) {
@@ -123,6 +141,39 @@ export async function connect(chainId: number, rpcUrl: string | undefined, patie
   let served: number | undefined;
   let refusals = 0; // in a row
   let gaveUp = false;
+  let lost: Stop | undefined;
+  let goodAt = Date.now();
+  let [underWay, isGood, badSince] = [0, true, 0];
+  /** `work`, or the end of the command once the node gave nothing for `lostAfter`. */
+  const whileInReach = async <T>(work: () => Promise<T>): Promise<T> => {
+    const { lostAfter } = patience;
+    if (lost) throw lost;
+    if (!lostAfter) return work();
+    // Time without a request does not count against the node
+    if (!underWay++ && isGood) badSince = Date.now();
+    let timer: ReturnType<typeof setTimeout>;
+    const end = new Promise<never>((_, reject) => {
+      const look = () => {
+        const left = badSince + lostAfter - Date.now();
+        if (left > 0) return void (timer = setTimeout(look, left));
+        lost ??= new Stop(
+          `${refusals ? "The node had too many requests, and takes no more for now" : `The node has not answered for ${Math.round(lostAfter / 1000)} seconds`}. Nothing was sent. Wait a minute and run the same command again, or use another node: --rpc-env <NAME>.`,
+        );
+        leaveOpen();
+        reject(lost);
+      };
+      look();
+    });
+    try {
+      return await Promise.race([work(), end]);
+    } catch (error) {
+      isGood = false;
+      throw error;
+    } finally {
+      clearTimeout(timer!);
+      underWay--;
+    }
+  };
   const turn = inTurn(AT_ONCE);
   const transport: Transport = (given) => {
     // Nothing the node answers may send this script to another address: no redirects, and no "ask
@@ -135,7 +186,11 @@ export async function connect(chainId: number, rpcUrl: string | undefined, patie
       // Left to itself, a refused request would wait twice as long each time, and sleep on when it could go out
       fetchFn: async (url, init) => {
         const answer = await fetch(url, init);
-        if (answer.ok) refusals = 0;
+        if (answer.ok) {
+          refusals = 0;
+          isGood = true;
+          goodAt = badSince = Date.now();
+        }
         if (answer.status !== 429) return answer;
         refusals++;
         const wanted = Number.parseInt(answer.headers.get("retry-after") ?? "", 10);
@@ -150,7 +205,6 @@ export async function connect(chainId: number, rpcUrl: string | undefined, patie
     };
     const node = http(rpc, options)(given);
     const shorter = http(rpc, { ...options, retryCount: Math.ceil(patience.retryCount / 2) })(given);
-    const isTooMany = (error: unknown) => error instanceof BaseError && !!error.walk((e) => e instanceof HttpRequestError && e.status === 429);
     // One round of tries can be over before the node takes requests again
     const patient = async (asked: Parameters<typeof node.request>[0]) => {
       const since = Date.now();
@@ -167,7 +221,7 @@ export async function connect(chainId: number, rpcUrl: string | undefined, patie
         }
       }
     };
-    return { ...node, request: ((asked) => turn(() => patient(asked))) as typeof node.request };
+    return { ...node, request: ((asked) => turn(() => whileInReach(() => patient(asked)))) as typeof node.request };
   };
   const open = (batchSize: number) =>
     createPublicClient({ chain: viemChain(info), transport, ccipRead: false, batch: { multicall: { batchSize, wait: 10 } } }) as PublicClient;
@@ -177,7 +231,7 @@ export async function connect(chainId: number, rpcUrl: string | undefined, patie
   if (actual !== chainId) {
     throw new Stop(`Wrong chain: the contest is on ${info.name} (${chainId}), but the RPC address answers for chain ${actual}.`);
   }
-  return { info, client, quoter, rpc, servedAt: () => served };
+  return { info, client, quoter, rpc, servedAt: () => served, goodAt: () => goodAt, lost: () => lost };
 }
 
 /** One address often has several nodes behind it, and one of them may not have the block another just named. */
@@ -191,7 +245,9 @@ export async function ask<T>(what: string, read: () => Promise<T>, attempt = 0):
   try {
     return await read();
   } catch (error) {
-    if (error instanceof Stop) throw error;
+    // The library wraps what a request throws
+    for (let cause = error; cause instanceof Error; cause = cause.cause) if (cause instanceof Stop) throw cause;
+    if (isTooMany(error)) throw new Stop(`The node did not give a usable answer (${what}): it had too many requests, and takes no more for now. Wait a minute and run the same command again.`);
     if (isBehind(error)) {
       if (attempt < BEHIND_PAUSES_MS.length) {
         await new Promise((resolve) => setTimeout(resolve, BEHIND_PAUSES_MS[attempt]));
@@ -475,6 +531,8 @@ const isRefused = (error: unknown) => error instanceof BaseError && !!error.walk
  * The quoter's answer to one exact swap in one pool: what comes out, the price after it, and the gas it
  * takes. Quotes go out several in one call and share its gas. Where that ran out, a quote looks as if
  * the pool had refused it, so a refusal only counts once it was asked alone, with all a transaction may have.
+ * One quote that the node can't answer takes the others of its request with it. So they are asked alone too,
+ * if the node goes on answering: not when it has too many requests, is behind, or gives nothing at all.
  */
 const askQuoter = async (chain: Chain, block: Block, swap: { tokenIn: Address; tokenOut: Address; amountIn: bigint; fee: number; sqrtPriceLimitX96: bigint }) => {
   const read = (own: { gas?: bigint }) =>
@@ -486,8 +544,11 @@ const askQuoter = async (chain: Chain, block: Block, swap: { tokenIn: Address; t
       args: [swap],
       blockNumber: block.number,
     } as never) as Promise<readonly [bigint, bigint, number, bigint]>;
+  const start = Date.now();
   const [out, sqrtAfter, , gas] = await read({}).catch((error) => {
-    if (isRefused(error) || (error instanceof BaseError && /out of gas|gas limit|gas cap/i.test(`${error.details ?? ""} ${error.message}`))) return read({ gas: chain.info.maxTxGas });
+    const isShortOfGas = error instanceof BaseError && /out of gas|gas limit|gas cap/i.test(`${error.details ?? ""} ${error.message}`);
+    const isOnlyThis = !isTooMany(error) && !isBehind(error) && chain.goodAt() > start;
+    if (isRefused(error) || isShortOfGas || isOnlyThis) return read({ gas: chain.info.maxTxGas });
     throw error;
   });
   return { out, sqrtAfter, gas };

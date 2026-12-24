@@ -33,6 +33,9 @@ Every stop starts with `STOPPED:` and the exit code is 1. `NOTHING TO DO:` is no
 | "came in meanwhile", "something to sell or redeem", or "more to sell or redeem" (`send-back`) | The sUSDS went out, the ETH stayed. Make a new plan. |
 | "Sending money back ... was interrupted" | A `send-back` or `withdraw` was cut off. Make a new plan with the same command, show it, and run it after their yes. |
 | "Another run for this wallet is going on" | Wait for it. |
+| "had too many requests" | The public node takes only so many requests in half a minute, from everybody at the same internet address together. Nothing is wrong with the plan or the money. Wait a minute and run the same command again. |
+| "has not answered for" some seconds | The node is down, or your internet connection is. Nothing was sent. Try again in a minute, or with another node: `--rpc-env <NAME>`. |
+| "A newer version of this script is out" | Not a problem: this version goes on working. Tell the person after the run, and update only if they agree. |
 | "did not give a usable answer" | The node is busy or down. Try again in a minute, or with the person's own RPC address in an environment variable: `--rpc-env <NAME>`. |
 | "Wrong chain" | That RPC address is not for Optimism. |
 | "holds ..., and this plan needs ..." | The person sends sUSDS or ETH on Optimism to the address shown, or takes a lower limit. |

@@ -9,19 +9,20 @@ import { NO_INDEX, YES_INDEX } from "@/utils/zcashMarkets";
 import { getAddress, isAddress, type Address, type Hex, type PrivateKeyAccount } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { BALLOTS } from "./ballot";
-import { ask, closedReason, connect, describePools, hasCode, isPastEnd, latestBlock, oldTradeWalletOf, readMarkets, readPools, tradable } from "./chain";
+import { ask, closedReason, connect, describePools, hasCode, isPastEnd, latestBlock, leaveOpen, leftOpen, oldTradeWalletOf, READING, readMarkets, readPools, tradable, type Chain } from "./chain";
 import { CHAINS } from "./chains";
 import { checkFile, printReport } from "./check";
 import { CONTESTS, NOT_SUPPORTED, type AgentContest } from "./contests";
-import { atStake, costOf, goesAboveOne, holdingsAfter, leftOpen, MAX_SLIPPAGE_BPS, PLAN_LIFETIME_SECONDS, planRedeem, planSell, planTrade, planWithdraw, tradingCost, type Leg, type Plan, type PlannedMarket, type Situation } from "./plan";
+import { atStake, costOf, goesAboveOne, holdingsAfter, MAX_SLIPPAGE_BPS, PLAN_LIFETIME_SECONDS, planRedeem, planSell, planTrade, planWithdraw, tradingCost, type Leg, type Plan, type PlannedMarket, type Situation } from "./plan";
 import { planNestedRedeem, planNestedSell, planNestedTrade } from "./nested";
 import { printNestedMarkets, printNestedPlan, printNestedPositions } from "./nestedText";
 import { bookPath, isExplained, isSpeck, isUnseen, leftWallet, loadBook, lock, restate, saveBook, usedOf, type Book, type Lock } from "./record";
+import { lookForNewer, sayNewer } from "./newer";
 import { legsOf, siteUrl, submitScore } from "./score";
 import { agentApp, isContract, readReturnAddress, saveReturnAddress, targetOf, wasUsed } from "./returnAddress";
 import { accountedFor, hasUnprovenTrade, look, returnAddressOf, run, settle } from "./send";
 import { leftIn, LIMIT_ORDERS, needsPerson, planSendBack, printReturnAddress, printSendBack } from "./sendBack";
-import { ABOVE_ONE, about, clean, costsMore, hide, looksLikeKey, Nothing, plural, readAmount, say, sayRoundTrip, show, showEth, Stop, typed, wallet as walletName } from "./text";
+import { ABOVE_ONE, about, clean, costsMore, hide, looksLikeKey, Nothing, plural, readAmount, say, sayFarLess, sayRoundTrip, show, showEth, Stop, typed, wallet as walletName } from "./text";
 import { VERSION } from "./version";
 
 const HELP = `deep ${VERSION}: take part in a prediction contest on deep.seer.pm from the command line.
@@ -198,9 +199,13 @@ function contests() {
   say(`\nThis list is built into version ${VERSION}. A newer contest needs a newer version of the script.`);
 }
 
+/** The node of a command that sends nothing. Such a command ends once the node is lost. */
+let reading: Chain | undefined;
+const connectToRead = async (chainId: number, args: Args) => (reading = await connect(chainId, rpcOf(args), READING));
+
 async function contest(args: Args) {
   const what = contestOf(args.words[0]);
-  const chain = await connect(what.chainId, rpcOf(args));
+  const chain = await connectToRead(what.chainId, args);
   const block = await latestBlock(chain);
   const everything = await readMarkets(chain, what, block);
   const markets = tradable(everything);
@@ -373,7 +378,7 @@ function printPlan(plan: Plan, contest: AgentContest, tradeWalletExists: boolean
     const worth = Number(-cost) / 1e18 + lost;
     const less = swaps.length && worth > 0 ? lost / worth : 0;
     say(`Comes back:    about ${show(-cost)} ${symbol}, into the trade wallet${swaps.length ? `: ${percent(less)} less than it is worth at today's prices` : ""}. From there, send-back sends it to your return address, or withdraw to ${walletName(plan.owner)}.`);
-    if (less > 0.1) say("Note:          this sale gives far less than today's value, because it is big for its market.");
+    sayFarLess(less);
   }
   if (swaps.length) say(`Trading cost:  about ${lost.toFixed(4)} ${symbol} in pool fees and price movement (part of the figure above).`);
   if (plan.kind === "trade") {
@@ -443,7 +448,8 @@ async function makePlan(args: Args) {
     printReport(report);
     throw new Stop("Nothing was planned.");
   }
-  const chain = await connect(what.chainId, rpcOf(args));
+  const newer = report && lookForNewer();
+  const chain = await connectToRead(what.chainId, args);
   // A trade goes by the record: from the first look on, no other run may change either
   const held = limit === undefined ? undefined : lock(chain.info.id, owner);
   let at: Situation;
@@ -467,9 +473,11 @@ async function makePlan(args: Args) {
   report?.notices.forEach((notice) => say(`Note:          ${notice}`));
   if (report?.missing.length) say(`No view:       ${plural(report.missing.length, ...report.noun)} without a number in your file.`);
   writePlan(args, plan);
+  sayNewer(newer?.());
 }
 
 function writePlan({ options, command }: Args, plan: Plan) {
+  reading = undefined; // the plan is made: what fails from here on is not the node
   const path = options.out ?? `deep-${command}-${plan.id.slice(0, 8)}.json`;
   writeNew(path, `${JSON.stringify(plan, null, 1)}\n`);
   say(`\nWrote ${resolve(path)} (good for ${PLAN_LIFETIME_SECONDS / 60} minutes; the unsigned transactions are in it).`);
@@ -484,7 +492,7 @@ async function sendBack(args: Args) {
   const { options, words } = args;
   if (words.length || options["return-to"] || options.amount) throw new Stop("send-back takes no address and no amount: everything unused goes to the return address of this wallet. See: return-address");
   const owner = ownerOf(args);
-  const chain = await connect(CONTESTS[0].chainId, rpcOf(args));
+  const chain = await connectToRead(CONTESTS[0].chainId, args);
   const home = await returnAddressOf(chain, owner);
   if (!home.contract && (await isContract(chain, home.to))) throw new Stop(`There is a contract at the return address ${home.to} now, and there was none when it was set. Nothing was planned. Ask the person about it, and set the address again with --contract-ok.`);
   const all = await Promise.all(CONTESTS.filter((one) => one.chainId === chain.info.id).map((one) => look(chain, one, owner)));
@@ -596,7 +604,7 @@ function refuseUnexplained({ chain, contest, owner, sent }: Situation, book: Boo
 async function positions(args: Args) {
   const what = contestOf(args.words[0]);
   const owner = ownerOf(args);
-  const chain = await connect(what.chainId, rpcOf(args));
+  const chain = await connectToRead(what.chainId, args);
   const at = await look(chain, what, owner);
   const { symbol } = what.collateral;
   if (isNested(what)) {
@@ -712,7 +720,10 @@ try {
   const command = Object.hasOwn(COMMANDS, args.command) ? COMMANDS[args.command] : undefined;
   if (!command) throw new Stop(`There is no command "${clean(args.command, 40)}". See: help`);
   await command(args);
-} catch (error) {
+} catch (caught) {
+  // Once the node is lost, whatever failed after that failed because of it
+  const error = reading?.lost() ?? caught;
+  if (reading) leaveOpen(); // what is still being asked is of no use any more
   process.exitCode = 1;
   if (error instanceof Nothing) say(`\nNOTHING TO DO: ${error.message}`);
   else if (error instanceof Stop) say(`\nSTOPPED: ${error.message}`);

@@ -24,6 +24,7 @@ import {
   erc20,
   feesNow,
   isNoPool,
+  leaveOpen,
   quoteDetails,
   quoterAt,
   readPools,
@@ -362,9 +363,6 @@ type More = Pick<Plan, "slippageBps" | "leftOut" | "notes"> &
  * 30 more. Some of the tools that agents run commands with give up after 60.
  */
 const FIGURE_BY_MS = 45_000;
-let isLeftOpen = false;
-/** Whether reads for a figure that nobody waits for any more are still going on. */
-export const leftOpen = () => isLeftOpen;
 
 /** What `work` gives, or undefined if this command has taken too long by then. */
 async function inTime<T>(work: () => Promise<T>): Promise<T | undefined> {
@@ -373,7 +371,7 @@ async function inTime<T>(work: () => Promise<T>): Promise<T | undefined> {
   let timer: ReturnType<typeof setTimeout>;
   const late = new Promise<undefined>((resolve) => {
     timer = setTimeout(() => {
-      isLeftOpen = true;
+      leaveOpen();
       resolve(undefined);
     }, left);
   });

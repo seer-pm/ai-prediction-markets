@@ -47,9 +47,11 @@ Turn percent into the numbers the script reads (60% is 0.6) and read them back i
    - for Round 3, the section below.
 
    Then ask for a yes. A plan is only good for 15 minutes, so ask in the same message whether you may make a new one without asking again, with the same numbers, limit and fee cap, if this one has run out when they answer. Ask about the score (step 7) here too, or after the run if they told you not to wait for a yes.
-5. **Run.** `deep run <plan file> --confirm --limit <sUSDS> --key-env <NAME>`. It takes about a minute: let it finish. If the plan is too old or prices moved, make a new one. Run it only if they allowed that; otherwise show the new figures first.
+5. **Run.** `deep run <plan file> --confirm --limit <sUSDS> --key-env <NAME>`. It usually takes one to two minutes, and longer with many transactions: let it finish. If your app cuts it off, run the same command again: it looks up what happened and does only the rest. If the plan is too old or prices moved, make a new one. Run it only if they allowed that; otherwise show the new figures first.
 6. **Report** what "What happened" says, then what `deep positions <contest> --key-env <NAME>` shows. Mention sUSDS left over in the trade wallet: it can stay for later trades or go back with `withdraw`.
 7. **Score.** The leaderboard counts the trades by itself. The separate prediction score needs the numbers handed in: `deep submit-score <contest> numbers.csv --confirm --key-env <NAME>`. It costs nothing, moves no money and works before, during or after the trades, but the numbers go to deep.seer.pm under the person's address, so do it only if they said yes to it. Handing in again replaces them; selling does not change them.
+
+When it makes a trade plan, the script also reads one small public file on deep.seer.pm, to see whether a newer version of it exists; nothing about the person or the plan is in that request. If the plan ends with "A newer version of this script is out", go on with the one you have, and tell the person after the run. Update only if they agree, with the command shown there, and make a new plan afterwards: never update between a plan and its run.
 
 The trades live in the person's Deep trade wallet, a contract only their key controls. If the wallet is in an app of theirs, they can open deep.seer.pm with it and see and sell everything there.
 

@@ -251,11 +251,11 @@ export function person(rpcUrl, usual = SCRIPT) {
   const { address } = privateKeyToAccount(key);
   const folder = mkdtempSync(join(tmpdir(), 'deep-agent-'));
   const state = join(folder, 'state');
-  /** Starts the script; `.done` gives { code, out, files }. Its output must never hold the key. */
+  /** Starts the script, with no website to ask; `.done` gives { code, out, files }. Its output must never hold the key. */
   const start = (args, { env = {}, rpc = rpcUrl, withKey = true, script = usual } = {}) => {
     const child = spawn(process.execPath, [script, ...args], {
       cwd: folder,
-      env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, TEMP: process.env.TEMP, DEEP_STATE_DIR: state, DEEP_RPC_URL: rpc, ...(withKey ? { MY_KEY: key } : {}), ...env },
+      env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, TEMP: process.env.TEMP, DEEP_STATE_DIR: state, DEEP_SITE_URL: 'http://127.0.0.1:9', DEEP_RPC_URL: rpc, ...(withKey ? { MY_KEY: key } : {}), ...env },
     });
     let out = '';
     child.stdout.on('data', (d) => (out += d));

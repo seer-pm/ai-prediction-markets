@@ -1,9 +1,10 @@
 // @vitest-environment node
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { expect, it } from "vitest";
+import { ContractFunctionRevertedError, HttpRequestError } from "viem";
+import { expect, it, vi } from "vitest";
 import { ZCASH_Q4_MARKETS } from "@/utils/zcashQ4Markets";
-import { closedReason, connect, readMarkets, readPools, type Chain, type Market } from "./chain";
+import { ask, closedReason, connect, isNoPool, quoterAt, readMarkets, readPools, type Chain, type Market, type Pools } from "./chain";
 import { CHAINS } from "./chains";
 import { CONTESTS, NOT_SUPPORTED } from "./contests";
 import { DEEP_CONTESTS, type Contest } from "@/utils/contests";
@@ -68,14 +69,15 @@ it("refuses a pool type it does not know, before it asks the chain anything", as
 });
 
 /** A node that says how it answers each request, and how many it had at once. */
-async function nodeThat(answer: (n: number) => { status?: number; retryAfter?: string }) {
+async function nodeThat(answer: (n: number) => { status?: number; retryAfter?: string; hang?: boolean }) {
   const seen = { all: 0, now: 0, most: 0 };
   const server = createServer((request, response) => {
     let body = "";
     seen.most = Math.max(seen.most, ++seen.now);
     request.on("data", (part) => (body += part));
     request.on("end", async () => {
-      const { status = 200, retryAfter } = answer(++seen.all);
+      const { status = 200, retryAfter, hang } = answer(++seen.all);
+      if (hang) return void seen.now--;
       await new Promise((resolve) => setTimeout(resolve, 20));
       seen.now--;
       const { id, method } = JSON.parse(body);
@@ -145,3 +147,75 @@ it.concurrent("waits a little longer after each refusal in a row, never twice as
   node.stop();
   expect(Date.now() - again).toBeLessThan(2_000);
 }, 20_000);
+
+const short = { timeout: 400, retryCount: 6, lostAfter: 1_500 };
+const seconds = async (work: Promise<unknown>) => {
+  const start = Date.now();
+  const error = await work.then(() => undefined, (e: Error) => e);
+  return { error, took: (Date.now() - start) / 1000 };
+};
+
+it.concurrent.each([
+  ["hangs", { retryAfter: undefined, hang: true }, /has not answered for 2 seconds. Nothing was sent/],
+  ["refuses", { status: 429 }, /had too many requests, and takes no more for now. Nothing was sent/],
+])("ends a command that only reads soon after the node %s for good, however much is still to be asked", async (_, bad, message) => {
+  const node = await nodeThat((n) => (n > 5 ? bad : {}));
+  const chain = await connect(10, node.url, short);
+  expect(await askFor(chain, 4)).toEqual(Array(4).fill(7n));
+  const first = await seconds(ask("the prices", () => askFor(chain, 40)));
+  expect(first.error?.message).toMatch(message);
+  expect(first.took).toBeGreaterThan(1.3);
+  expect(first.took).toBeLessThan(2.2);
+  const next = await seconds(ask("the fees", () => askFor(chain, 40)));
+  expect(next.error).toBe(chain.lost());
+  expect(next.took).toBeLessThan(0.2);
+  node.stop();
+}, 15_000);
+
+it.concurrent("does not give up on a node that answers now and then, or while nothing is asked", async ({ expect }) => {
+  const node = await nodeThat((n) => (n > 1 && n % 2 ? { status: 503 } : {}));
+  const chain = await connect(10, node.url, { ...short, lostAfter: 4_000 });
+  await new Promise((resolve) => setTimeout(resolve, 4_200));
+  expect(await askFor(chain, 6)).toEqual(Array(6).fill(7n));
+  expect(chain.lost()).toBeUndefined();
+  node.stop();
+}, 25_000);
+
+it.concurrent("never ends a run this way", async ({ expect }) => {
+  const node = await nodeThat((n) => (n > 1 && n < 7 ? { status: 503 } : {}));
+  const chain = await connect(10, node.url, { timeout: 400, retryCount: 6 });
+  expect(await askFor(chain, 1)).toEqual([7n]); // after 6 seconds without an answer
+  expect(chain.lost()).toBeUndefined();
+  node.stop();
+}, 25_000);
+
+it("says that the node had too many requests, in words", async () => {
+  const error = new HttpRequestError({ url: "http://node", status: 429 });
+  await expect(ask("the prices", () => Promise.reject(error))).rejects.toThrow("The node did not give a usable answer (the prices): it had too many requests, and takes no more for now. Wait a minute and run the same command again.");
+});
+
+/** Asks for one price. Together with others the node fails with `together`; alone it gives an answer. */
+const priceAfter = async (together: Error, goodAt = Infinity) => {
+  const [token, collateral] = [market(ZCASH_Q4_MARKETS[0]).wrappedTokens[0].toLowerCase(), contest.collateral.address] as const;
+  const readContract = vi.fn(async ({ gas }: { gas?: bigint }) => {
+    if (gas === undefined) throw together;
+    return [5n * 10n ** 17n, 2n ** 96n, 0, 100_000n];
+  });
+  const pools = { open: { [token]: [{ token, collateral, fee: contest.poolFee, tick: 0, liquidity: 1n }] }, site: {} } as unknown as Pools;
+  const quote = quoterAt({ info: CHAINS[10], quoter: { readContract }, goodAt: () => goodAt } as unknown as Chain, contest, pools, block);
+  const asToken = (address: string) => ({ address, symbol: "", decimals: 18 }) as never;
+  const result = await quote("1", asToken(token), asToken(collateral), "sell").catch((error: Error) => error);
+  return { result, asked: readContract.mock.calls.length };
+};
+
+it("asks for a price alone when the request it shared failed, and only then", async () => {
+  expect(await priceAfter(new Error("connection cut"))).toMatchObject({ result: { value: 5n * 10n ** 17n }, asked: 2 });
+  // The node gave nothing since, so it is not this one price
+  expect(await priceAfter(new Error("connection cut"), 0)).toMatchObject({ result: { message: "connection cut" }, asked: 1 });
+  // It has enough to do
+  expect((await priceAfter(new HttpRequestError({ url: "http://node", status: 429 }))).asked).toBe(1);
+  // As before: a refusal counts only once it was asked alone
+  const refused = await priceAfter(new ContractFunctionRevertedError({ abi: [], functionName: "quote" }), 0);
+  expect(refused.asked).toBe(2);
+  expect(isNoPool(refused.result)).toBe(false);
+});
