@@ -36,6 +36,9 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
   `poolFee` is the tier in `src/utils/contestPools.ts`; it then shows on the Run page by itself. A closing date goes in
   its `closes`, and only there. Changes to what the script sends need `npm run test:agent` with `ANVIL` set: a private
   chain copy, never the real one.
+- The script's public node takes about 250 requests in 30 seconds from one address, then refuses everything for 10 to
+  30 seconds (measured 2026-12-23). After a change to what a plan reads, count its requests on that node (about 65 for
+  all 98 repositories), and leave 35 seconds between two plans you compare.
 - The script sends money away only to the return address that the wallet's own key signed (`agent/returnAddress.ts`).
   Never add another way to name a receiver, nor a way to change that address without a person at a terminal once the
   wallet has been used. Whether it was used is never only the word of the person's own node (`wasUsed`), and what does not answer is not
@@ -97,3 +100,6 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
   must show without the prices goes on that list; only a browser test with every read failing sees it, jsdom does not.
 - A floating box moved with `transform` (the chart's tooltip) goes back to its corner before it is filled and measured,
   and is reset when its plot changes width: a phone's page stays as wide as the box once reached, even for a moment.
+- When a fault is fixed in maths shared by the site and the script, reproduce it on the old and the new built site in the
+  exact pool state that triggers it, and give the page that state: its prices come from the live service, not from the
+  chain copy.

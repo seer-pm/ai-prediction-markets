@@ -7,17 +7,20 @@ import { planCompleteSetMerges } from "@/utils/completeSets";
 import { MIN_PRICE, VOLUME_MIN } from "@/utils/constants";
 import { formatUnits, type Address } from "viem";
 import { bundleOf, BUNDLES, levelsOf, moneyOf, type Splitter } from "./ballot";
-import { quoterAt, readPools, tradable, type Market } from "./chain";
+import { isNoPool, quoterAt, readPools, tradable, unsoldLine, type Market, type Pools } from "./chain";
 import {
   afterSales,
   balancesOf,
   DUST,
   finish,
   fitsNumber,
+  holdingsAfter,
+  lostBy,
   mint,
   moneySteps,
   needOf,
   protect,
+  quoterAfter,
   sum,
   swapLegs,
   type Leg,
@@ -41,13 +44,8 @@ const above = (value: bigint, floor = 0n) => (value > floor ? value - floor : 0n
 const heldOf = (at: Situation, token: string) => at.holdings[token.toLowerCase()] ?? 0n;
 export const repositories = (n: number) => plural(n, "repository", "repositories");
 
-/** The rows exactly as the website builds them, from prices read on the chain. */
-async function rowsOf(at: Situation, markets: Market[], predictions: OriginalityPredictions) {
-  const pools = await readPools(at.chain, at.contest, markets, at.block, (market, side) => {
-    const given = predictions[market.project]?.originality;
-    if (given === undefined) return [];
-    return [Math.max(side === 1 ? given : 1 - given, MIN_PRICE)];
-  });
+/** The website's rows from pools that were read already. */
+function rowsFrom(at: Situation, markets: Market[], pools: Pools, predictions: OriginalityPredictions) {
   const marketsData = Object.fromEntries(
     markets.map((market) => {
       const [down, up] = market.tokens.map((token) => pools.site[token]);
@@ -55,7 +53,17 @@ async function rowsOf(at: Situation, markets: Market[], predictions: Originality
     }),
   );
   const list = markets.map((market) => ({ id: market.id, wrappedTokens: market.tokens, collateralToken: moneyOf(at.contest, market.id) }));
-  return { rows: originalityRows({ marketsData, markets: list } as never, predictions, balancesOf(at)), pools };
+  return originalityRows({ marketsData, markets: list } as never, predictions, balancesOf(at));
+}
+
+/** The rows exactly as the website builds them, from prices read on the chain. */
+async function rowsOf(at: Situation, markets: Market[], predictions: OriginalityPredictions) {
+  const pools = await readPools(at.chain, at.contest, markets, at.block, (market, side) => {
+    const given = predictions[market.project]?.originality;
+    if (given === undefined) return [];
+    return [Math.max(side === 1 ? given : 1 - given, MIN_PRICE)];
+  });
+  return { rows: rowsFrom(at, markets, pools, predictions), pools };
 }
 
 interface Given {
@@ -115,8 +123,8 @@ export async function planNestedTrade(at: Situation, given: Given): Promise<Plan
     failed.forEach(({ row, error }) => (error instanceof OutOfBoundsError ? unfair : unpriced).add(row.marketId));
   sort(presale.failed);
   const planned = new Map<string, PlannedMarket>();
-  // No more than its pools can take: the maths weighs one way of trading against the other by the whole
-  // amount, and with far too much of it a good trade looks worse than none
+  // No more than its pools can take. The maths copes with more by itself now; this keeps the script's plans
+  // from depending on it
   let todo = settled.map((row) => ({ ...row, amount: spendCapacity(row) > 0 ? exactAmount(spendCapacity(row), mint(row.amount) + reach(row)) : "0" }));
   // If a sale pays only its minimum, a repository needs a little more than planned. That must be there
   // as well, so its amount is brought down until it is.
@@ -172,7 +180,22 @@ export async function planNestedTrade(at: Situation, given: Given): Promise<Plan
     ...opened.flatMap((step, b) => (step ? [{ markets: [step], title: () => `Turn ${BUNDLES[b]} tokens into tokens of its repositories` }] : [])),
     { markets: trades, title: ({ length }) => `Trade ${repositories(length)}` },
   ];
+  /** The collateral that selling everything brings back, or undefined if a price could not be read. */
+  const brings = async (state: Situation, quoter: OutcomeQuoter) => {
+    const chosen = markets.filter((market) => market.tokens.some((token) => heldOf(state, token) > 0n));
+    const { failed, joining } = await saleOf(state, chosen, rowsFrom(state, chosen, pools, {}), quoter, given.slippageBps);
+    return failed.every(({ error }) => isNoPool(error)) ? joining.back.about : undefined;
+  };
+  const everything = phases.flatMap(({ markets: some }) => some);
+  const roundTrip = async () => {
+    const [now, then] = await Promise.all([
+      brings(at, quoterAt(at.chain, contest, pools, at.block)),
+      brings({ ...at, holdings: holdingsAfter(at.holdings, everything, contest) }, quoterAfter(at, pools, everything)),
+    ]);
+    return lostBy(goesIn, now, then);
+  };
   return finish(at, "trade", phases, {
+    roundTrip,
     before: moneySteps(at, goesIn),
     limit: String(given.limit),
     used: String(given.used),
@@ -238,6 +261,28 @@ function whatStays({ top, joined, topTokens, back }: ReturnType<typeof joinUp>):
   return lines;
 }
 
+/** Everything held in `chosen`, as legs, and what it joins to. `rows` are theirs, in the same order. */
+async function saleOf(at: Situation, chosen: Market[], rows: OriginalityTableData[], quote: OutcomeQuoter, bps: number) {
+  const { merges, rows: left } = planCompleteSetMerges(rows, chosen.flatMap((market) => market.tokens.map((token) => heldOf(at, token))));
+  const worthwhile = left.map((row) => ({ ...row, upBalance: (row.upBalance ?? 0n) >= DUST ? row.upBalance : 0n, downBalance: (row.downBalance ?? 0n) >= DUST ? row.downBalance : 0n }));
+  const { quotes, failed } = await getSellAllQuotes({ quote, tableData: worthwhile });
+  const sales = chosen.flatMap((market, i): PlannedMarket[] => {
+    const set = merges.find((m) => m.marketId === market.id)?.amount ?? 0n;
+    const legs: Leg[] = set >= DUST ? [{ do: "merge", amount: String(set) }] : [];
+    const available = { DOWN: left[i].downBalance ?? 0n, UP: left[i].upBalance ?? 0n };
+    legs.push(...swapLegs(quotes.filter((q) => market.tokens.includes(q.sellToken.toLowerCase() as Address)), market, available, bps));
+    return legs.length ? [{ market: market.id, number: market.number, project: market.project, tokens: market.tokens, legs }] : [];
+  });
+  const gives = (sale: PlannedMarket, atLeast: boolean) =>
+    sum(sale.legs.map((leg) => (leg.do === "merge" ? BigInt(leg.amount) : leg.do === "swap" ? BigInt(atLeast ? leg.minOut : leg.out) : 0n)));
+  const sale = new Map(sales.map((s) => [s.project, s]));
+  const joining = joinUp(at, (repository, own) => {
+    const sold = sale.get(repository);
+    return { least: own + (sold ? gives(sold, true) : 0n), about: own + (sold ? gives(sold, false) : 0n) };
+  });
+  return { merges, sales, failed, gives, joining };
+}
+
 /** Joins matched sets, sells the rest for each repository's own token, and joins those upwards. */
 export async function planNestedSell(at: Situation, given: { only?: Market[]; slippageBps: number; maxFee?: bigint }): Promise<Plan> {
   const { contest } = at;
@@ -250,20 +295,9 @@ export async function planNestedSell(at: Situation, given: { only?: Market[]; sl
   const notes: string[] = [];
   if (paying.length) notes.push(`Already resolved: ${repositories(paying.length)} where you hold tokens that pay. Use redeem for those first: it gives the full value.`);
 
-  const { rows, pools } = chosen.length ? await rowsOf(at, chosen, {}) : { rows: [], pools: undefined };
-  const { merges, rows: left } = planCompleteSetMerges(rows, chosen.flatMap(heldIn));
-  const worthwhile = left.map((row) => ({ ...row, upBalance: (row.upBalance ?? 0n) >= DUST ? row.upBalance : 0n, downBalance: (row.downBalance ?? 0n) >= DUST ? row.downBalance : 0n }));
-  const { quotes, failed } = pools ? await getSellAllQuotes({ quote: quoterAt(at.chain, contest, pools, at.block), tableData: worthwhile }) : { quotes: [], failed: [] };
-  const sales = chosen.flatMap((market, i): PlannedMarket[] => {
-    const set = merges.find((m) => m.marketId === market.id)?.amount ?? 0n;
-    const legs: Leg[] = set >= DUST ? [{ do: "merge", amount: String(set) }] : [];
-    const available = { DOWN: left[i].downBalance ?? 0n, UP: left[i].upBalance ?? 0n };
-    legs.push(...swapLegs(quotes.filter((q) => market.tokens.includes(q.sellToken.toLowerCase() as Address)), market, available, given.slippageBps));
-    return legs.length ? [{ market: market.id, number: market.number, project: market.project, tokens: market.tokens, legs }] : [];
-  });
-  const gives = (sale: PlannedMarket, atLeast: boolean) =>
-    sum(sale.legs.map((leg) => (leg.do === "merge" ? BigInt(leg.amount) : leg.do === "swap" ? BigInt(atLeast ? leg.minOut : leg.out) : 0n)));
-  const leftOut = [...new Set(failed.map(({ row }) => `${row.repo}: no pool takes what you hold`))];
+  const { rows, pools } = chosen.length ? await rowsOf(at, chosen, {}) : { rows: [], pools: { open: {}, site: {} } };
+  const { merges, sales, failed, gives, joining } = await saleOf(at, chosen, rows, quoterAt(at.chain, contest, pools, at.block), given.slippageBps);
+  const leftOut = [...new Set(failed.map(({ row, error }) => unsoldLine(row.repo, error)))];
   const unsold = chosen.map((market) => heldIn(market)[2] - (merges.find((m) => m.marketId === market.id)?.amount ?? 0n)).filter((amount) => amount >= DUST);
   const invalid = sum(unsold);
   const invalidNote = `${show(invalid, 2)} Invalid tokens of ${repositories(unsold.length)}: nobody buys them. They pay only if their question is voided, and then in the repository's own token.`;
@@ -287,11 +321,9 @@ export async function planNestedSell(at: Situation, given: { only?: Market[]; sl
     });
   }
 
-  const sale = new Map(sales.map((s) => [s.project, s]));
-  const joining = joinUp(at, (repository, own) => {
-    const sold = sale.get(repository);
-    return { least: own + (sold ? gives(sold, true) : 0n), about: own + (sold ? gives(sold, false) : 0n) };
-  });
+  // One repository decides what all the others bring back: a plan without its price would be far off
+  const unread = new Set(failed.filter(({ error }) => !isNoPool(error)).map(({ row }) => row.repo)).size;
+  if (unread) throw new Stop(`${repositories(unread)} could not be priced, and a sale without ${unread === 1 ? "it" : "them"} could bring back next to nothing. Nothing was planned. Try again in a minute.`);
   const stays = whatStays(joining);
   const join = (splitter: Splitter, { least, about }: Turned) => splitterStep(splitter, [{ do: "join", amount: String(least), about: String(about) }]);
   const phases: Phase[] = [

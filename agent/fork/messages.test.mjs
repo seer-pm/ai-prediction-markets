@@ -75,6 +75,17 @@ for (const contest of ['zcash-q4', 'round3']) {
     const { file, plan } = await me.plan(['plan', contest, 'numbers.csv', '--limit', '10']);
     assert.equal((await me.run(file, 10)).code, 0);
     const market = plan.steps.at(-1).markets[0];
+    // The money is in the contest now: the wallet, asked about any contest or none, must not ask for more. A crumb is no money
+    await chain.rpc('anvil_dealERC20', [me.address, SUSDS, '0x3e8']);
+    await chain.rpc('anvil_dealERC20', [plan.tradeWallet, SUSDS, '0x0']);
+    for (const asked of [[], ['zcash-q4'], ['round3']]) {
+      const { out } = await me.deep(['wallet', ...asked, ...KEY]);
+      assert.doesNotMatch(out, /still needs|both things/, out);
+      assert.match(out, new RegExp(`There is no unused sUSDS here now\\. The trade wallet holds tokens of [^.]*\\(see: positions ${contest}\\)\\. Nothing more is needed to keep, sell or redeem them\\. Only a new trade would need more sUSDS`));
+    }
+    await chain.rpc('anvil_setBalance', [me.address, '0x0']);
+    assert.match((await me.deep(['wallet', ...KEY])).out, /Keeping them needs nothing more; selling or redeeming them takes a little ETH/);
+    await chain.rpc('anvil_setBalance', [me.address, '0x2386f26fc10000']);
     const holding = await me.deep(['positions', contest, ...KEY]);
     assert.match(holding.out, /the plan of sell shows how much/);
     assert.equal((await me.run((await me.plan(['sell', contest])).file)).code, 0);
@@ -93,8 +104,17 @@ for (const contest of ['zcash-q4', 'round3']) {
     assert.doesNotMatch(wallet.out, /still needs|the wallet needs/);
     assert.match(wallet.out, /It has both things it takes/);
     await chain.rpc('anvil_dealERC20', [me.address, SUSDS, '0x0']);
-    assert.match((await me.deep(['wallet', contest, ...KEY])).out, /still needs sUSDS \(0x[0-9a-f]{40}\), on/i);
+    // Zcash: nothing is left that can still be sold or redeemed. Round 3: what doesn't make a whole set is
+    const over = contest === 'zcash-q4';
+    assert.match((await me.deep(['wallet', contest, ...KEY])).out, over ? /still needs sUSDS \(0x[0-9a-f]{40}\), on/i : /There is no unused sUSDS here now\. The trade wallet holds tokens of .* Only a new trade would need more sUSDS \(0x[0-9a-f]{40}\), on/i);
     await chain.rpc('anvil_setBalance', [me.address, '0x0']);
-    assert.match((await me.deep(['wallet', contest, ...KEY])).out, /still needs sUSDS \(0x[0-9a-f]{40}\) and a little ETH/i);
+    assert.match((await me.deep(['wallet', contest, ...KEY])).out, over ? /still needs sUSDS \(0x[0-9a-f]{40}\) and a little ETH/i : /selling or redeeming them takes a little ETH .* Only a new trade would need more sUSDS/i);
+
+    // A wallet that never traded does need both
+    const fresh = person(relay.url);
+    assert.match((await fresh.deep(['wallet', contest, ...KEY])).out, /still needs sUSDS \(0x[0-9a-f]{40}\) and a little ETH/i);
+    await chain.rpc('anvil_setBalance', [fresh.address, '0x2386f26fc10000']);
+    assert.match((await fresh.deep(['wallet', contest, ...KEY])).out, /still needs sUSDS \(0x[0-9a-f]{40}\), on/i);
+    fresh.clean();
   });
 }

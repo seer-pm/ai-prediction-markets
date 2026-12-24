@@ -11,9 +11,8 @@ import { checkFile } from "./check";
 import { CONTESTS } from "./contests";
 import { historyTime } from "./history";
 import { joinUp } from "./nested";
-import { collateralNeed, DUST, type PlannedMarket, type Situation } from "./plan";
+import { atStake, collateralNeed, DUST, type PlannedMarket, type Situation } from "./plan";
 import { legsOf } from "./score";
-import { atStake } from "./nestedText";
 import { leftIn } from "./sendBack";
 
 const contest = CONTESTS.find(({ id }) => id === "round3")!;
@@ -147,10 +146,11 @@ it("says what the trades win and lose against holding each repository's own toke
   const up = market(0.9, [{ do: "mint", amount: e18(10) }, swap("sell", "DOWN", 10, 2), swap("buy", "UP", 2, 2.5)]);
   // 8 Down bought for 4: at a score of 0.25 they are worth 6; at 1 nothing
   const down = market(0.25, [swap("buy", "DOWN", 4, 8)]);
-  const both = atStake([up, down], 10);
-  expect(both.right).toBeCloseTo((1.25 + 2) / 10, 9);
-  expect(both.worst).toBeCloseTo((-10 - 4) / 10, 9);
-  expect(atStake([market(0.5, [])], 10)).toEqual({ right: 0, worst: 0 });
+  const both = atStake([up, down]);
+  expect(both.right).toBeCloseTo(1.25 + 2, 9);
+  expect(both.best).toBeCloseTo(2.5 + 4, 9);
+  expect(both.worst).toBeCloseTo(-10 - 4, 9);
+  expect(atStake([market(0.5, [])])).toEqual({ right: 0, best: 0, worst: 0 });
 });
 
 describe("what is still in the contest, for sending the ETH back", () => {
