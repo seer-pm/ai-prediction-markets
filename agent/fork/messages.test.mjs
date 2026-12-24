@@ -136,6 +136,9 @@ for (const contest of ['zcash-q4', 'round3']) {
       return { ...(await me.plan(['plan', contest, 'numbers.csv', '--limit', '20'], { env })), took: Date.now() - from };
     };
     try {
+      // A slow chain copy can take several tries for its first plan, and each of them asks
+      await planned((response) => response.end());
+      asked.length = 0;
       const first = await planned((response) => response.end('99.0.0\n'));
       assert.match(first.out, /\nA newer version of this script is out: 99\.0\.0, and this is \d+\.\d+\.\d+\. This plan is good as it is\. To update later, if the person agrees: npx skills add seer-pm\/ai-prediction-markets --skill deep-contests --yes\n$/);
       assert.deepEqual(asked, ['GET /agent-version.txt']);
