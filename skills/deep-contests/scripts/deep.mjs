@@ -34853,7 +34853,9 @@ async function connect(chainId, rpcUrl, patience = { timeout: 2e4, retryCount: 6
   if (actual !== chainId) {
     throw new Stop(`Wrong chain: the contest is on ${info.name} (${chainId}), but the RPC address answers for chain ${actual}.`);
   }
-  return { info, client, quoter, rpc, servedAt: () => served, goodAt: () => goodAt, lost: () => lost };
+  let asking;
+  const answers = async (since) => goodAt > since || (asking ??= client.getChainId().then(() => true, () => false).finally(() => asking = void 0));
+  return { info, client, quoter, rpc, servedAt: () => served, answers, lost: () => lost };
 }
 var isBehind = (error) => error instanceof BaseError && /(block|header|state)[^.]{0,80}not (found|available|exist)|unknown block|missing trie node|after last accepted block|future block|no state available/i.test(`${error.details ?? ""} ${error.message}`);
 var BEHIND_PAUSES_MS = [1e3, 2e3, 3e3, 4e3];
@@ -35053,6 +35055,8 @@ var tickAt = (sqrtPrice) => {
   return tick;
 };
 var isRefused = (error) => error instanceof BaseError && !!error.walk((e) => e instanceof ContractFunctionRevertedError);
+var LONG_TRIED_MS = 2e4;
+var givenUp = /* @__PURE__ */ new WeakSet();
 var askQuoter = async (chain, block, swap) => {
   const read = (own) => chain.quoter.readContract({
     ...own,
@@ -35063,11 +35067,15 @@ var askQuoter = async (chain, block, swap) => {
     blockNumber: block.number
   });
   const start = Date.now();
-  const [out, sqrtAfter, , gas] = await read({}).catch((error) => {
+  const [out, sqrtAfter, , gas] = await read({}).catch(async (error) => {
     const isShortOfGas = error instanceof BaseError && /out of gas|gas limit|gas cap/i.test(`${error.details ?? ""} ${error.message}`);
-    const isOnlyThis = !isTooMany(error) && !isBehind(error) && chain.goodAt() > start;
-    if (isRefused(error) || isShortOfGas || isOnlyThis) return read({ gas: chain.info.maxTxGas });
-    throw error;
+    const isAnswer = isRefused(error) || isShortOfGas;
+    const isOnlyThis = !isAnswer && !isTooMany(error) && !isBehind(error) && await chain.answers(start);
+    if (!isAnswer && !isOnlyThis) throw error;
+    return read({ gas: chain.info.maxTxGas }).catch((alone) => {
+      if (isOnlyThis && Date.now() - start > LONG_TRIED_MS) givenUp.add(alone);
+      throw alone;
+    });
   });
   return { out, sqrtAfter, gas };
 };
@@ -35205,7 +35213,7 @@ function quoterAt(chain, contest2, pools, block, fee) {
     const key = Object.values(swap).join();
     const answer = known.get(key) ?? askQuoter(chain, block, swap);
     known.set(key, answer);
-    answer.catch((error) => isRefused(error) || known.delete(key));
+    answer.catch((error) => isRefused(error) || givenUp.has(error) || known.delete(key));
     return answer;
   };
   return async (amount, outcomeToken, collateralToken, action, ownPrice) => {

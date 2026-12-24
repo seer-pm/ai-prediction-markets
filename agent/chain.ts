@@ -78,8 +78,8 @@ export interface Chain {
   rpc: string;
   /** The time in the node's last HTTP answer, in seconds. Undefined: it gave none. */
   servedAt: () => number | undefined;
-  /** When the node last took a request, in milliseconds. */
-  goodAt: () => number;
+  /** Whether the node answered something since that moment (in milliseconds). If nothing did, it is asked one small thing. */
+  answers: (since: number) => Promise<boolean>;
   /** Set once a command that only reads has given the node up. Nothing is asked after that. */
   lost: () => Stop | undefined;
 }
@@ -231,7 +231,10 @@ export async function connect(chainId: number, rpcUrl: string | undefined, patie
   if (actual !== chainId) {
     throw new Stop(`Wrong chain: the contest is on ${info.name} (${chainId}), but the RPC address answers for chain ${actual}.`);
   }
-  return { info, client, quoter, rpc, servedAt: () => served, goodAt: () => goodAt, lost: () => lost };
+  let asking: Promise<boolean> | undefined;
+  const answers = async (since: number) =>
+    goodAt > since || (asking ??= client.getChainId().then(() => true, () => false).finally(() => (asking = undefined)));
+  return { info, client, quoter, rpc, servedAt: () => served, answers, lost: () => lost };
 }
 
 /** One address often has several nodes behind it, and one of them may not have the block another just named. */
@@ -533,7 +536,10 @@ const isRefused = (error: unknown) => error instanceof BaseError && !!error.walk
  * the pool had refused it, so a refusal only counts once it was asked alone, with all a transaction may have.
  * One quote that the node can't answer takes the others of its request with it. So they are asked alone too,
  * if the node goes on answering: not when it has too many requests, is behind, or gives nothing at all.
+ * What failed for so long that way is given up: more tries would only use up the time of all the others.
  */
+const LONG_TRIED_MS = 20_000;
+const givenUp = new WeakSet<Error>();
 const askQuoter = async (chain: Chain, block: Block, swap: { tokenIn: Address; tokenOut: Address; amountIn: bigint; fee: number; sqrtPriceLimitX96: bigint }) => {
   const read = (own: { gas?: bigint }) =>
     chain.quoter.readContract({
@@ -545,11 +551,15 @@ const askQuoter = async (chain: Chain, block: Block, swap: { tokenIn: Address; t
       blockNumber: block.number,
     } as never) as Promise<readonly [bigint, bigint, number, bigint]>;
   const start = Date.now();
-  const [out, sqrtAfter, , gas] = await read({}).catch((error) => {
+  const [out, sqrtAfter, , gas] = await read({}).catch(async (error) => {
     const isShortOfGas = error instanceof BaseError && /out of gas|gas limit|gas cap/i.test(`${error.details ?? ""} ${error.message}`);
-    const isOnlyThis = !isTooMany(error) && !isBehind(error) && chain.goodAt() > start;
-    if (isRefused(error) || isShortOfGas || isOnlyThis) return read({ gas: chain.info.maxTxGas });
-    throw error;
+    const isAnswer = isRefused(error) || isShortOfGas;
+    const isOnlyThis = !isAnswer && !isTooMany(error) && !isBehind(error) && (await chain.answers(start));
+    if (!isAnswer && !isOnlyThis) throw error;
+    return read({ gas: chain.info.maxTxGas }).catch((alone) => {
+      if (isOnlyThis && Date.now() - start > LONG_TRIED_MS) givenUp.add(alone);
+      throw alone;
+    });
   });
   return { out, sqrtAfter, gas };
 };
@@ -726,13 +736,14 @@ export const isNoPool = (error: unknown) => error instanceof Error && error.mess
  * the person's number for this outcome, a trade that goes past it (`numberLimit`) throws.
  */
 export function quoterAt(chain: Chain, contest: AgentContest, pools: Pools, block: Block, fee?: number): ZcashLegQuoter {
-  // At one block a pool gives the same answer every time, also when it says no: only a failed read is asked again
+  // At one block a pool gives the same answer every time, also when it says no: only a failed read is asked
+  // again, and not for ever
   const known = new Map<string, ReturnType<typeof askQuoter>>();
   const askOnce = (swap: Parameters<typeof askQuoter>[2]) => {
     const key = Object.values(swap).join();
     const answer = known.get(key) ?? askQuoter(chain, block, swap);
     known.set(key, answer);
-    answer.catch((error) => isRefused(error) || known.delete(key));
+    answer.catch((error) => isRefused(error) || givenUp.has(error) || known.delete(key));
     return answer;
   };
   return async (amount, outcomeToken, collateralToken, action, ownPrice) => {

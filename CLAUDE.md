@@ -45,6 +45,8 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
 - A command that only reads ends once its node gave nothing for 40 seconds (`READING` in `agent/chain.ts`): some agents'
   tools give up after 60. `run` never ends that way. After a change to the waiting rules, time a node that starts to
   refuse, and one that starts to hang, at 80% of a plan, and look at when the process ends, not only at its message.
+  Do the same with a node that cuts every request for one single price and answers all else: the plan must still come,
+  with only that market left out. Its tries (25 seconds a round) and the rounds after them must stay under the limit.
 - The script sends money away only to the return address that the wallet's own key signed (`agent/returnAddress.ts`).
   Never add another way to name a receiver, nor a way to change that address without a person at a terminal once the
   wallet has been used. Whether it was used is never only the word of the person's own node (`wasUsed`), and what does not answer is not

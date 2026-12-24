@@ -166,6 +166,8 @@ for (const contest of ['zcash-q4', 'round3']) {
 
   test(`${contest}: a plan reads the markets once, and again only if the node was before the last transaction`, opts, async () => {
     await numbers((i) => (i === 3 ? 0.9 : undefined));
+    // The chain copy has all of it by then, so no command has to be repeated while they are counted
+    await buy(20);
     let views = 0;
     relay.on.eth_call = (params, forward) => ((views += params[0].data.includes(MARKET_VIEW)), forward());
     const { file } = await buy(20);
