@@ -23,6 +23,11 @@ test('round3: 2,000 sUSDS over all 98 repositories can be sold again, also after
   const sales = sale.plan.steps.filter(({ title }) => title.startsWith('Sell in'));
   assert.ok(sales.length > 3, `${sales.length} transactions for the sales`);
   assert.doesNotMatch(sale.out, /Left out/);
+  // An agent with a yes given beforehand asks again when it sees this sentence
+  const share = Number(/Trading cost: +about ([\d.]+)% of what is traded/.exec(sale.out)[1]);
+  console.log(`the sales lose ${share}% of what they trade`);
+  assert.ok(share > 10, 'enough for the note');
+  assert.match(sale.out, /Note: +this sale gives far less than today's value, because it is big for its market\./);
   // Cut off after the second transaction; the same command then does the rest, and nothing twice
   await at.cutAt(2, 'after', sale.file);
   ok(await at.me.run(sale.file));

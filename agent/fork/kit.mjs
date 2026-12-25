@@ -131,17 +131,17 @@ export async function startChain({ chainId = 10, fork = true, contest = 'zcash-q
         rpc('eth_call', [{ to: '0x336695ec9efbafd6322fb82eaadbcda02e38f348', data: encodeFunctionData({ abi: view, args: ['0x886Ef0A78faBbAE942F1dA1791A8ed02a5aF8BC6', market] }) }, 'latest']),
       ),
     );
-    if (contest === 'round3') {
-      // The same for the pools' prices and the bundles: the script itself, once, against this very copy
-      const first = person(url);
-      const { code, out } = await first.deep(['contest', contest], { withKey: false });
-      assert.equal(code, 0, out);
-      first.clean();
-    }
   }
   // anvil always suggests a tip of 1 gwei; Optimism's nodes say 0.001, and the fees in a plan follow from it
   const front = await startRelay(url);
   front.always.eth_maxPriorityFeePerGas = async (_, forward) => ({ ...(await forward()), result: '0xf4240' });
+  if (fork) {
+    // The same for the pools' prices, the bundles and the wallets: the script itself, once, against this very copy
+    const first = person(front.url);
+    const { code, out } = await first.deep(['positions', contest, '--key-env', 'MY_KEY']);
+    assert.equal(code, 0, out);
+    first.clean();
+  }
   return {
     url: front.url,
     client,
@@ -188,14 +188,20 @@ export async function startChain({ chainId = 10, fork = true, contest = 'zcash-q
  * `forward()`; what it returns is the answer. Throw `drop` to cut the connection.
  */
 export const drop = Symbol('drop');
+let coldAt = 0; // when a chain copy last kept a question for 10 seconds, because it had to fetch the answer first
 export async function startRelay(target) {
   // `date`: what its HTTP answers give as the time. Undefined: the real one, as every server does; "": none
   const relay = { on: {}, always: {}, seen: [], status: undefined, date: undefined };
   const answer = async (request) => {
     relay.seen.push(request.method);
     const forward = async () => {
-      const response = await fetch(target, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(request) });
-      return response.json();
+      const cold = setInterval(() => (coldAt = Date.now()), 10_000);
+      try {
+        const response = await fetch(target, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(request) });
+        return await response.json();
+      } finally {
+        clearInterval(cold);
+      }
     };
     const hook = relay.on[request.method] ?? relay.on['*'] ?? relay.always[request.method];
     return hook ? hook(request.params, forward, request) : forward();
@@ -251,11 +257,11 @@ export function person(rpcUrl, usual = SCRIPT) {
   const { address } = privateKeyToAccount(key);
   const folder = mkdtempSync(join(tmpdir(), 'deep-agent-'));
   const state = join(folder, 'state');
-  /** Starts the script; `.done` gives { code, out, files }. Its output must never hold the key. */
+  /** Starts the script, with no website to ask; `.done` gives { code, out, files }. Its output must never hold the key. */
   const start = (args, { env = {}, rpc = rpcUrl, withKey = true, script = usual } = {}) => {
     const child = spawn(process.execPath, [script, ...args], {
       cwd: folder,
-      env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, TEMP: process.env.TEMP, DEEP_STATE_DIR: state, DEEP_RPC_URL: rpc, ...(withKey ? { MY_KEY: key } : {}), ...env },
+      env: { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, TEMP: process.env.TEMP, DEEP_STATE_DIR: state, DEEP_SITE_URL: 'http://127.0.0.1:9', DEEP_RPC_URL: rpc, ...(withKey ? { MY_KEY: key } : {}), ...env },
     });
     let out = '';
     child.stdout.on('data', (d) => (out += d));
@@ -272,7 +278,15 @@ export function person(rpcUrl, usual = SCRIPT) {
     );
     return { child, done, get out() { return out; } };
   };
-  const deep = (args, options) => start(args, options).done;
+  /** Runs it to its end. Where the chain copy itself was too slow for the script, it does what the script says: the same again. */
+  const deep = async (args, options) => {
+    for (let i = 0; ; i++) {
+      const from = Date.now();
+      const result = await start(args, options).done;
+      if (i === 8 || coldAt < from || !/^STOPPED: The node has not answered for/m.test(result.out)) return result;
+      console.log(`the chain copy was slow: ${args[0]} once more`);
+    }
+  };
   let plans = 0;
   return {
     key,

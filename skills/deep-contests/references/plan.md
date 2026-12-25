@@ -71,4 +71,4 @@ Approvals inside are always for the exact amount of the next call, never unlimit
 
 `deep version` prints the version and the SHA-256 of the file. The file is built from `agent/` in github.com/seer-pm/ai-prediction-markets, is not minified, and comes out the same on every computer: `npm ci`, then `npm run build:skill`.
 
-Its only connections are to the RPC address, and to deep.seer.pm for `submit-score`. It follows no redirects, and no request of a node to look something up elsewhere.
+Its only connections are to the RPC address and to deep.seer.pm: for `submit-score`, and when it makes a trade plan, to read one small public file (`agent-version.txt`) that says which version is the newest. Nothing about the person or the plan is in that second request, only a version number is taken from the answer, and a plan never waits for it. The script never updates itself. It follows no redirects, and no request of a node to look something up elsewhere.

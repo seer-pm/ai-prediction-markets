@@ -3,7 +3,7 @@ import { describePools, readPools, tradable, type Market, type Pools } from "./c
 import type { AgentContest } from "./contests";
 import { joinUp, repositories } from "./nested";
 import { atStake, goesAboveOne, holdingsAfter, tokenIndex, tradingCost, type Leg, type Plan, type PlannedMarket, type Situation } from "./plan";
-import { ABOVE_ONE, about, clean, costsMore, say, sayRoundTrip, show, showEth, wallet } from "./text";
+import { ABOVE_ONE, about, clean, costsMore, say, sayFarLess, sayRoundTrip, show, showEth, wallet } from "./text";
 
 /** What the person reads about a nested contest: its markets, a plan, and what they hold. */
 
@@ -101,6 +101,7 @@ export function printNestedPlan(plan: Plan, contest: AgentContest, tradeWalletEx
     if (plan.stays?.length) say(`Stays:\n  - ${plan.stays.map((line) => clean(line, 600)).join("\n  - ")}\n  What stays is not money yet. It pays, if it does, once the contest has its results: use redeem then.`);
     else if (plan.kind === "sell") say("Stays:          nothing.");
     if (traded) say(`Trading cost:  about ${share}. It is taken off already in what comes back.`);
+    if (plan.kind === "sell" && traded) sayFarLess(lost / traded);
   }
   say(`Network fees:  ${showEth(BigInt(plan.expectedFee))} or a little less, not part of the limit; the run stops before ${showEth(BigInt(plan.maxFee))} (fixed in this plan).`);
   if (plan.leftOut.length) say(`Left out:\n  - ${plan.leftOut.map((line) => clean(line, 240)).join("\n  - ")}`);

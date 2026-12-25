@@ -34680,6 +34680,10 @@ var sayRoundTrip = (roundTrip, symbol, cost, more = "") => {
   say(`Selling again: making these trades and selling again right away costs ${about(lost)} ${symbol} in all, at today's prices, without the network fees.${less}${more}`);
 };
 var ABOVE_ONE = "A price above 1 is only where a pool stands before or after a trade. What a trade pays on average is never past your number, apart from the pool's small fee.";
+var FAR_LESS = 0.1;
+var sayFarLess = (part) => {
+  if (part > FAR_LESS) say("Note:          this sale gives far less than today's value, because it is big for its market.");
+};
 var costsMore = (roundTrip, win) => roundTrip !== void 0 && Math.round(Number(roundTrip) / 1e16) > Math.round(Math.max(win, 0) * 100);
 var showUp = (amount) => show(amount + 10n ** 16n - 1n, 2);
 var wallet = (address) => `wallet ${address.slice(0, 6)}…${address.slice(-4)}`;
@@ -34734,6 +34738,11 @@ var FEE_TIERS = [
 var AT_ONCE = 12;
 var LONGEST_PAUSE_S = 5;
 var PATIENT_MS = 35e3;
+var READING = { timeout: 2e4, retryCount: 6, lostAfter: 4e4 };
+var isLeftOpen = false;
+var leftOpen = () => isLeftOpen;
+var leaveOpen = () => void (isLeftOpen = true);
+var isTooMany = (error) => error instanceof BaseError && !!error.walk((e) => e instanceof HttpRequestError && e.status === 429);
 function inTurn(max2) {
   let free = max2;
   const waiting = [];
@@ -34760,6 +34769,37 @@ async function connect(chainId, rpcUrl, patience = { timeout: 2e4, retryCount: 6
   let served;
   let refusals = 0;
   let gaveUp = false;
+  let lost;
+  let goodAt = Date.now();
+  let [underWay, isGood, badSince] = [0, true, 0];
+  const whileInReach = async (work) => {
+    const { lostAfter } = patience;
+    if (lost) throw lost;
+    if (!lostAfter) return work();
+    if (!underWay++ && isGood) badSince = Date.now();
+    let timer;
+    const end = new Promise((_, reject) => {
+      const look2 = () => {
+        const left = badSince + lostAfter - Date.now();
+        if (left > 0) return void (timer = setTimeout(look2, left));
+        lost ??= new Stop(
+          `${refusals ? "The node had too many requests, and takes no more for now" : `The node has not answered for ${Math.round(lostAfter / 1e3)} seconds`}. Nothing was sent. Wait a minute and run the same command again, or use another node: --rpc-env <NAME>.`
+        );
+        leaveOpen();
+        reject(lost);
+      };
+      look2();
+    });
+    try {
+      return await Promise.race([work(), end]);
+    } catch (error) {
+      isGood = false;
+      throw error;
+    } finally {
+      clearTimeout(timer);
+      underWay--;
+    }
+  };
   const turn = inTurn(AT_ONCE);
   const transport = (given) => {
     const options = {
@@ -34770,7 +34810,11 @@ async function connect(chainId, rpcUrl, patience = { timeout: 2e4, retryCount: 6
       // Left to itself, a refused request would wait twice as long each time, and sleep on when it could go out
       fetchFn: async (url, init) => {
         const answer = await fetch(url, init);
-        if (answer.ok) refusals = 0;
+        if (answer.ok) {
+          refusals = 0;
+          isGood = true;
+          goodAt = badSince = Date.now();
+        }
         if (answer.status !== 429) return answer;
         refusals++;
         const wanted = Number.parseInt(answer.headers.get("retry-after") ?? "", 10);
@@ -34785,7 +34829,6 @@ async function connect(chainId, rpcUrl, patience = { timeout: 2e4, retryCount: 6
     };
     const node = http(rpc, options)(given);
     const shorter = http(rpc, { ...options, retryCount: Math.ceil(patience.retryCount / 2) })(given);
-    const isTooMany = (error) => error instanceof BaseError && !!error.walk((e) => e instanceof HttpRequestError && e.status === 429);
     const patient = async (asked) => {
       const since = Date.now();
       for (let round3 = 0; ; round3++) {
@@ -34801,7 +34844,7 @@ async function connect(chainId, rpcUrl, patience = { timeout: 2e4, retryCount: 6
         }
       }
     };
-    return { ...node, request: ((asked) => turn(() => patient(asked))) };
+    return { ...node, request: ((asked) => turn(() => whileInReach(() => patient(asked)))) };
   };
   const open = (batchSize) => createPublicClient({ chain: viemChain(info), transport, ccipRead: false, batch: { multicall: { batchSize, wait: 10 } } });
   const client = open(16384);
@@ -34810,7 +34853,9 @@ async function connect(chainId, rpcUrl, patience = { timeout: 2e4, retryCount: 6
   if (actual !== chainId) {
     throw new Stop(`Wrong chain: the contest is on ${info.name} (${chainId}), but the RPC address answers for chain ${actual}.`);
   }
-  return { info, client, quoter, rpc, servedAt: () => served };
+  let asking;
+  const answers = async (since) => goodAt > since || (asking ??= client.getChainId().then(() => true, () => false).finally(() => asking = void 0));
+  return { info, client, quoter, rpc, servedAt: () => served, answers, lost: () => lost };
 }
 var isBehind = (error) => error instanceof BaseError && /(block|header|state)[^.]{0,80}not (found|available|exist)|unknown block|missing trie node|after last accepted block|future block|no state available/i.test(`${error.details ?? ""} ${error.message}`);
 var BEHIND_PAUSES_MS = [1e3, 2e3, 3e3, 4e3];
@@ -34818,7 +34863,8 @@ async function ask(what, read, attempt = 0) {
   try {
     return await read();
   } catch (error) {
-    if (error instanceof Stop) throw error;
+    for (let cause = error; cause instanceof Error; cause = cause.cause) if (cause instanceof Stop) throw cause;
+    if (isTooMany(error)) throw new Stop(`The node did not give a usable answer (${what}): it had too many requests, and takes no more for now. Wait a minute and run the same command again.`);
     if (isBehind(error)) {
       if (attempt < BEHIND_PAUSES_MS.length) {
         await new Promise((resolve2) => setTimeout(resolve2, BEHIND_PAUSES_MS[attempt]));
@@ -35008,7 +35054,13 @@ var tickAt = (sqrtPrice) => {
   while (BigInt(TickMath.getSqrtRatioAtTick(tick).toString()) > sqrtPrice) tick--;
   return tick;
 };
-var isRefused = (error) => error instanceof BaseError && !!error.walk((e) => e instanceof ContractFunctionRevertedError);
+var isRefused = (error) => {
+  const revert = error instanceof BaseError && error.walk((e) => e instanceof ContractFunctionRevertedError);
+  if (!(revert instanceof ContractFunctionRevertedError)) return false;
+  return revert.raw !== void 0 && revert.raw !== "0x" || !revert.reason || /revert/i.test(revert.reason);
+};
+var LONG_TRIED_MS = 2e4;
+var givenUp = /* @__PURE__ */ new WeakSet();
 var askQuoter = async (chain, block, swap) => {
   const read = (own) => chain.quoter.readContract({
     ...own,
@@ -35018,9 +35070,16 @@ var askQuoter = async (chain, block, swap) => {
     args: [swap],
     blockNumber: block.number
   });
-  const [out, sqrtAfter, , gas] = await read({}).catch((error) => {
-    if (isRefused(error) || error instanceof BaseError && /out of gas|gas limit|gas cap/i.test(`${error.details ?? ""} ${error.message}`)) return read({ gas: chain.info.maxTxGas });
-    throw error;
+  const start = Date.now();
+  const [out, sqrtAfter, , gas] = await read({}).catch(async (error) => {
+    const isShortOfGas = error instanceof BaseError && /out of gas|gas limit|gas cap/i.test(`${error.details ?? ""} ${error.message}`);
+    const isAnswer = isRefused(error) || isShortOfGas;
+    const isOnlyThis = !isAnswer && !isTooMany(error) && !isBehind(error) && await chain.answers(start);
+    if (!isAnswer && !isOnlyThis) throw error;
+    return read({ gas: chain.info.maxTxGas }).catch((alone) => {
+      if (isOnlyThis && Date.now() - start > LONG_TRIED_MS) givenUp.add(alone);
+      throw alone;
+    });
   });
   return { out, sqrtAfter, gas };
 };
@@ -35158,7 +35217,7 @@ function quoterAt(chain, contest2, pools, block, fee) {
     const key = Object.values(swap).join();
     const answer = known.get(key) ?? askQuoter(chain, block, swap);
     known.set(key, answer);
-    answer.catch((error) => isRefused(error) || known.delete(key));
+    answer.catch((error) => isRefused(error) || givenUp.has(error) || known.delete(key));
     return answer;
   };
   return async (amount, outcomeToken, collateralToken, action, ownPrice) => {
@@ -36714,15 +36773,13 @@ function transactionOf(chain, contest2, owner, step) {
   }
 }
 var FIGURE_BY_MS = 45e3;
-var isLeftOpen = false;
-var leftOpen = () => isLeftOpen;
 async function inTime(work) {
   const left = FIGURE_BY_MS - performance.now();
   if (left <= 0) return void 0;
   let timer;
   const late = new Promise((resolve2) => {
     timer = setTimeout(() => {
-      isLeftOpen = true;
+      leaveOpen();
       resolve2(void 0);
     }, left);
   });
@@ -37951,6 +38008,7 @@ Transactions: ${plan.steps.length}`);
   What stays is not money yet. It pays, if it does, once the contest has its results: use redeem then.`);
     else if (plan.kind === "sell") say("Stays:          nothing.");
     if (traded) say(`Trading cost:  about ${share}. It is taken off already in what comes back.`);
+    if (plan.kind === "sell" && traded) sayFarLess(lost / traded);
   }
   say(`Network fees:  ${showEth(BigInt(plan.expectedFee))} or a little less, not part of the limit; the run stops before ${showEth(BigInt(plan.maxFee))} (fixed in this plan).`);
   if (plan.leftOut.length) say(`Left out:
@@ -38188,6 +38246,10 @@ function restate(book, contest2, used, at) {
   book.contests[contest2] = { base: String(used), holdings: holdingsText(at.holdings), seen: { nonce: at.sent, block: String(at.block.number), money: String(at.money) }, idle: String(at.money) };
 }
 
+// src/utils/agentContests.ts
+var OPEN = TAB_CONTESTS.filter((contest2) => !contest2.finished);
+var SKILL_INSTALL = "npx skills add seer-pm/ai-prediction-markets --skill deep-contests";
+
 // src/utils/predictionSubmission.ts
 var SUBMISSION_CONTESTS = ["round3", "zcash-q4", "zcash-nu7", "zcash"];
 function isSubmissionContest(id2) {
@@ -38261,6 +38323,40 @@ async function submitScore(contest2, rows, signer) {
   if (!response.ok) throw new Stop(`deep.seer.pm did not take the numbers (${response.status}): ${clean2(String(body.error ?? "no reason given"), 200)}`);
   return { accepted: Number(body.accepted ?? 0), ignored: Number(body.ignored ?? 0) };
 }
+
+// agent/version.ts
+var VERSION = "0.3.1";
+
+// agent/newer.ts
+var LONGEST_MS = 3e3;
+var numbersOf = (version14) => /^(\d{1,4})\.(\d{1,4})\.(\d{1,4})\s*$/.exec(version14)?.slice(1).map(Number);
+function newerIn(text, own = VERSION) {
+  const [there, here] = [numbersOf(text), numbersOf(own)];
+  const i = there?.findIndex((n2, at) => n2 !== here[at]) ?? -1;
+  return i >= 0 && there[i] > here[i] ? there.join(".") : void 0;
+}
+var isLooking = false;
+var stillLooking = () => isLooking;
+function lookForNewer() {
+  let newer;
+  const over = new AbortController();
+  const read = async () => {
+    const answer = await fetch(`${siteUrl()}/agent-version.txt`, { redirect: "error", signal: AbortSignal.any([over.signal, AbortSignal.timeout(LONGEST_MS)]) });
+    const { value } = answer.ok && answer.body ? await answer.body.getReader().read() : {};
+    if (value && value.length < 20) newer = newerIn(new TextDecoder().decode(value));
+    over.abort();
+  };
+  isLooking = true;
+  read().catch(() => void 0).finally(() => isLooking = false);
+  return () => {
+    over.abort();
+    return newer;
+  };
+}
+var sayNewer = (version14) => {
+  if (version14) say(`
+A newer version of this script is out: ${version14}, and this is ${VERSION}. This plan is good as it is. To update later, if the person agrees: ${SKILL_INSTALL} --yes`);
+};
 
 // agent/returnAddress.ts
 import { existsSync as existsSync2, readFileSync as readFileSync2 } from "node:fs";
@@ -39245,9 +39341,6 @@ Make a new plan for the rest.`);
   }
 }
 
-// agent/version.ts
-var VERSION = "0.3.0";
-
 // agent/cli.ts
 var HELP = `deep ${VERSION}: take part in a prediction contest on deep.seer.pm from the command line.
 
@@ -39403,9 +39496,11 @@ Ended: ${ended.join(", ")}`);
   say(`
 This list is built into version ${VERSION}. A newer contest needs a newer version of the script.`);
 }
+var reading;
+var connectToRead = async (chainId, args) => reading = await connect(chainId, rpcOf(args), READING);
 async function contest(args) {
   const what = contestOf(args.words[0]);
-  const chain = await connect(what.chainId, rpcOf(args));
+  const chain = await connectToRead(what.chainId, args);
   const block = await latestBlock(chain);
   const everything = await readMarkets(chain, what, block);
   const markets = tradable(everything);
@@ -39581,7 +39676,7 @@ Transactions: ${plan.steps.length}`);
     const worth = Number(-cost) / 1e18 + lost;
     const less = swaps.length && worth > 0 ? lost / worth : 0;
     say(`Comes back:    about ${show(-cost)} ${symbol}, into the trade wallet${swaps.length ? `: ${percent2(less)} less than it is worth at today's prices` : ""}. From there, send-back sends it to your return address, or withdraw to ${wallet(plan.owner)}.`);
-    if (less > 0.1) say("Note:          this sale gives far less than today's value, because it is big for its market.");
+    sayFarLess(less);
   }
   if (swaps.length) say(`Trading cost:  about ${lost.toFixed(4)} ${symbol} in pool fees and price movement (part of the figure above).`);
   if (plan.kind === "trade") {
@@ -39645,7 +39740,8 @@ async function makePlan(args) {
     printReport(report);
     throw new Stop("Nothing was planned.");
   }
-  const chain = await connect(what.chainId, rpcOf(args));
+  const newer = report && lookForNewer();
+  const chain = await connectToRead(what.chainId, args);
   const held = limit === void 0 ? void 0 : lock(chain.info.id, owner);
   let at;
   let plan;
@@ -39668,8 +39764,10 @@ async function makePlan(args) {
   report?.notices.forEach((notice) => say(`Note:          ${notice}`));
   if (report?.missing.length) say(`No view:       ${plural(report.missing.length, ...report.noun)} without a number in your file.`);
   writePlan(args, plan);
+  sayNewer(newer?.());
 }
 function writePlan({ options, command }, plan) {
+  reading = void 0;
   const path = options.out ?? `deep-${command}-${plan.id.slice(0, 8)}.json`;
   writeNew(path, `${JSON.stringify(plan, null, 1)}
 `);
@@ -39685,7 +39783,7 @@ async function sendBack(args) {
   const { options, words } = args;
   if (words.length || options["return-to"] || options.amount) throw new Stop("send-back takes no address and no amount: everything unused goes to the return address of this wallet. See: return-address");
   const owner = ownerOf(args);
-  const chain = await connect(CONTESTS[0].chainId, rpcOf(args));
+  const chain = await connectToRead(CONTESTS[0].chainId, args);
   const home = await returnAddressOf(chain, owner);
   if (!home.contract && await isContract(chain, home.to)) throw new Stop(`There is a contract at the return address ${home.to} now, and there was none when it was set. Nothing was planned. Ask the person about it, and set the address again with --contract-ok.`);
   const all = await Promise.all(CONTESTS.filter((one) => one.chainId === chain.info.id).map((one) => look(chain, one, owner)));
@@ -39776,7 +39874,7 @@ Ask the person how much of the limit to count as used, then plan again with --al
 async function positions(args) {
   const what = contestOf(args.words[0]);
   const owner = ownerOf(args);
-  const chain = await connect(what.chainId, rpcOf(args));
+  const chain = await connectToRead(what.chainId, args);
   const at = await look(chain, what, owner);
   const { symbol } = what.collateral;
   if (isNested(what)) {
@@ -39890,7 +39988,9 @@ try {
   const command = Object.hasOwn(COMMANDS, args.command) ? COMMANDS[args.command] : void 0;
   if (!command) throw new Stop(`There is no command "${clean2(args.command, 40)}". See: help`);
   await command(args);
-} catch (error) {
+} catch (caught) {
+  const error = reading?.lost() ?? caught;
+  if (reading) leaveOpen();
   process.exitCode = 1;
   if (error instanceof Nothing) say(`
 NOTHING TO DO: ${error.message}`);
@@ -39900,4 +40000,4 @@ STOPPED: ${error.message}`);
 STOPPED by an error in the script: ${clean2(String(error?.stack ?? error), 1200)}
 Use positions to see where things stand.`);
 }
-if (leftOpen()) process.stdout.write("", () => process.exit());
+if (leftOpen() || stillLooking()) process.stdout.write("", () => process.exit());

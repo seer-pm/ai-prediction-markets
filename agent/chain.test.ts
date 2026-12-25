@@ -1,12 +1,14 @@
 // @vitest-environment node
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { expect, it } from "vitest";
+import { BaseError, ContractFunctionRevertedError, createPublicClient, custom, HttpRequestError } from "viem";
+import { expect, it, vi } from "vitest";
 import { ZCASH_Q4_MARKETS } from "@/utils/zcashQ4Markets";
-import { closedReason, connect, readMarkets, readPools, type Chain, type Market } from "./chain";
+import { ask, closedReason, connect, isNoPool, quoterAt, readMarkets, readPools, type Chain, type Market, type Pools } from "./chain";
 import { CHAINS } from "./chains";
 import { CONTESTS, NOT_SUPPORTED } from "./contests";
 import { DEEP_CONTESTS, type Contest } from "@/utils/contests";
+import { Stop } from "./text";
 
 /** A chain that answers for the contest's markets, with one of them bent. */
 const [contest] = CONTESTS;
@@ -68,15 +70,16 @@ it("refuses a pool type it does not know, before it asks the chain anything", as
 });
 
 /** A node that says how it answers each request, and how many it had at once. */
-async function nodeThat(answer: (n: number) => { status?: number; retryAfter?: string }) {
+async function nodeThat(answer: (n: number) => { status?: number; retryAfter?: string; hang?: boolean; after?: number }) {
   const seen = { all: 0, now: 0, most: 0 };
   const server = createServer((request, response) => {
     let body = "";
     seen.most = Math.max(seen.most, ++seen.now);
     request.on("data", (part) => (body += part));
     request.on("end", async () => {
-      const { status = 200, retryAfter } = answer(++seen.all);
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      const { status = 200, retryAfter, hang, after = 20 } = answer(++seen.all);
+      if (hang) return void seen.now--;
+      await new Promise((resolve) => setTimeout(resolve, after));
       seen.now--;
       const { id, method } = JSON.parse(body);
       response.writeHead(status, { "content-type": "application/json", ...(retryAfter && { "retry-after": retryAfter }) });
@@ -145,3 +148,144 @@ it.concurrent("waits a little longer after each refusal in a row, never twice as
   node.stop();
   expect(Date.now() - again).toBeLessThan(2_000);
 }, 20_000);
+
+const short = { timeout: 400, retryCount: 6, lostAfter: 1_500 };
+const seconds = async (work: Promise<unknown>) => {
+  const start = Date.now();
+  const error = await work.then(() => undefined, (e: Error) => e);
+  return { error, took: (Date.now() - start) / 1000 };
+};
+
+it.concurrent.each([
+  ["hangs", { retryAfter: undefined, hang: true }, /has not answered for 2 seconds. Nothing was sent/],
+  ["refuses", { status: 429 }, /had too many requests, and takes no more for now. Nothing was sent/],
+])("ends a command that only reads soon after the node %s for good, however much is still to be asked", async (_, bad, message) => {
+  let isBack = false;
+  const node = await nodeThat((n) => (n > 5 && !isBack ? bad : {}));
+  const chain = await connect(10, node.url, short);
+  expect(await askFor(chain, 4)).toEqual(Array(4).fill(7n));
+  const first = await seconds(ask("the prices", () => askFor(chain, 40)));
+  expect(first.error?.message).toMatch(message);
+  expect(first.took).toBeGreaterThan(1.3);
+  expect(first.took).toBeLessThan(2.2);
+  // Also if the node is back by then: a plan with a hole in the middle is not wanted
+  isBack = true;
+  await new Promise((resolve) => setTimeout(resolve, 3_000));
+  const next = await seconds(ask("the fees", () => askFor(chain, 40)));
+  expect(next.error).toBe(chain.lost());
+  expect(next.took).toBeLessThan(0.2);
+  node.stop();
+}, 15_000);
+
+it.concurrent("does not give up on a node that is slow but answers, or while nothing is asked", async ({ expect }) => {
+  const node = await nodeThat((n) => (n > 1 ? { after: 300 } : {}));
+  const chain = await connect(10, node.url, { ...short, lostAfter: 2_000 });
+  await new Promise((resolve) => setTimeout(resolve, 2_200));
+  const start = Date.now();
+  expect(await askFor(chain, 150)).toEqual(Array(150).fill(7n));
+  expect(Date.now() - start).toBeGreaterThan(3_000); // longer than it would wait without an answer
+  expect(chain.lost()).toBeUndefined();
+  node.stop();
+}, 25_000);
+
+it.concurrent("never ends a run this way", async ({ expect }) => {
+  const node = await nodeThat((n) => (n > 1 && n < 7 ? { status: 503 } : {}));
+  const chain = await connect(10, node.url, { timeout: 400, retryCount: 6 });
+  expect(await askFor(chain, 1)).toEqual([7n]); // after 6 seconds without an answer
+  expect(chain.lost()).toBeUndefined();
+  node.stop();
+}, 25_000);
+
+it("ends with the message of a lost node, also where the library wrapped it", async () => {
+  const end = new Stop("The node has not answered for 40 seconds.");
+  const wrapped = new BaseError("The contract function failed.", { cause: new BaseError("Request failed.", { cause: end }) });
+  await expect(ask("the prices", () => Promise.reject(wrapped))).rejects.toBe(end);
+});
+
+it("says that the node had too many requests, in words", async () => {
+  const error = new HttpRequestError({ url: "http://node", status: 429 });
+  await expect(ask("the prices", () => Promise.reject(error))).rejects.toThrow("The node did not give a usable answer (the prices): it had too many requests, and takes no more for now. Wait a minute and run the same command again.");
+});
+
+/** Asks for one price. Together with others the node fails with `together`; alone it gives an answer. */
+const priceAfter = async (together: Error, answers = true) => {
+  const [token, collateral] = [market(ZCASH_Q4_MARKETS[0]).wrappedTokens[0].toLowerCase(), contest.collateral.address] as const;
+  const readContract = vi.fn(async ({ gas }: { gas?: bigint }) => {
+    if (gas === undefined) throw together;
+    return [5n * 10n ** 17n, 2n ** 96n, 0, 100_000n];
+  });
+  const pools = { open: { [token]: [{ token, collateral, fee: contest.poolFee, tick: 0, liquidity: 1n }] }, site: {} } as unknown as Pools;
+  const quote = quoterAt({ info: CHAINS[10], quoter: { readContract }, answers: async () => answers } as unknown as Chain, contest, pools, block);
+  const asToken = (address: string) => ({ address, symbol: "", decimals: 18 }) as never;
+  const result = await quote("1", asToken(token), asToken(collateral), "sell").catch((error: Error) => error);
+  return { result, asked: readContract.mock.calls.length };
+};
+
+it("asks for a price alone when the request it shared failed, and only then", async () => {
+  expect(await priceAfter(new Error("connection cut"))).toMatchObject({ result: { value: 5n * 10n ** 17n }, asked: 2 });
+  // The node gave nothing since, so it is not this one price
+  expect(await priceAfter(new Error("connection cut"), false)).toMatchObject({ result: { message: "connection cut" }, asked: 1 });
+  // It has enough to do
+  expect((await priceAfter(new HttpRequestError({ url: "http://node", status: 429 }))).asked).toBe(1);
+  // As before: a refusal counts only once it was asked alone
+  const refused = await priceAfter(new ContractFunctionRevertedError({ abi: [], functionName: "quote" }), false);
+  expect(refused.asked).toBe(2);
+  expect(isNoPool(refused.result)).toBe(false);
+});
+
+it.each([
+  ["a refusal without a reason", { code: 3, message: "execution reverted", data: "0x" }, true],
+  ["a refusal that a node gives no data for", { code: 3, message: "execution reverted" }, true],
+  ["a refusal with a reason", { code: 3, message: "execution reverted: SPL", data: `0x08c379a0${"20".padStart(64, "0")}${"3".padStart(64, "0")}${"53504c".padEnd(64, "0")}` }, true],
+  ["a refusal under a general code", { code: -32603, message: "execution reverted" }, true],
+  ["a node with a fault of its own", { code: -32603, message: "Internal error" }, false],
+  ["a node that is too busy", { code: -32005, message: "limit exceeded" }, false],
+])("reads the node's own words: %s", async (_, answer, isRefused) => {
+  const request = async () => {
+    throw Object.assign(new Error(answer.message), answer);
+  };
+  const [token, collateral] = [market(ZCASH_Q4_MARKETS[0]).wrappedTokens[0].toLowerCase(), contest.collateral.address] as const;
+  const pools = { open: { [token]: [{ token, collateral, fee: contest.poolFee, tick: 0, liquidity: 1n }] }, site: {} } as unknown as Pools;
+  const quoter = createPublicClient({ transport: custom({ request }, { retryCount: 0 }) });
+  const quote = quoterAt({ info: CHAINS[10], quoter, answers: async () => true } as unknown as Chain, contest, pools, block);
+  const asToken = (address: string) => ({ address, symbol: "", decimals: 18 }) as never;
+  const error = await quote("1", asToken(token), asToken(collateral), "sell").catch((e: unknown) => e);
+  expect(isNoPool(error)).toBe(isRefused);
+});
+
+it("gives a price up that also failed alone for long, so that it can't use up the time of the others", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  const [token, collateral] = [market(ZCASH_Q4_MARKETS[0]).wrappedTokens[0].toLowerCase(), contest.collateral.address] as const;
+  const pools = { open: { [token]: [{ token, collateral, fee: contest.poolFee, tick: 0, liquidity: 1n }] }, site: {} } as unknown as Pools;
+  const asToken = (address: string) => ({ address, symbol: "", decimals: 18 }) as never;
+  const askedWhenEachTryTakes = async (ms: number) => {
+    const readContract = vi.fn(async () => {
+      vi.setSystemTime(Date.now() + ms);
+      throw new Error("connection cut");
+    });
+    const quote = quoterAt({ info: CHAINS[10], quoter: { readContract }, answers: async () => true } as unknown as Chain, contest, pools, block);
+    for (let round = 0; round < 3; round++) await expect(quote("1", asToken(token), asToken(collateral), "sell")).rejects.toThrow("connection cut");
+    return readContract.mock.calls.length;
+  };
+  try {
+    expect(await askedWhenEachTryTakes(25_000)).toBe(2);
+    expect(await askedWhenEachTryTakes(100)).toBe(6); // a short trouble: every round asks again
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it.concurrent("knows a node that answers from one that is gone, with one small question for all who want to know", async ({ expect }) => {
+  let isGone = false;
+  const node = await nodeThat(() => ({ hang: isGone }));
+  const chain = await connect(10, node.url, short);
+  expect(await chain.answers(Date.now() - 5_000)).toBe(true);
+  expect(node.seen.all).toBe(1); // it had just answered
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  const all = (since: number) => Promise.all(Array.from({ length: 20 }, () => chain.answers(since)));
+  expect(await all(Date.now())).toEqual(Array(20).fill(true));
+  expect(node.seen.all).toBe(2);
+  isGone = true;
+  expect(await all(Date.now() + 1)).toEqual(Array(20).fill(false));
+  node.stop();
+}, 15_000);

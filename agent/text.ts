@@ -79,6 +79,12 @@ export const sayRoundTrip = (roundTrip: string | undefined, symbol: string, cost
 /** A token pays 1 at the most, so such a price looks like a mistake. */
 export const ABOVE_ONE = "A price above 1 is only where a pool stands before or after a trade. What a trade pays on average is never past your number, apart from the pool's small fee.";
 /** Whether that is more than `win`, by as much as the plan's two decimals show. */
+/** A sale that loses more than this part of what its tokens are worth today gets a note. An agent asks again then. */
+const FAR_LESS = 0.1;
+export const sayFarLess = (part: number) => {
+  if (part > FAR_LESS) say("Note:          this sale gives far less than today's value, because it is big for its market.");
+};
+
 export const costsMore = (roundTrip: string | undefined, win: number) =>
   roundTrip !== undefined && Math.round(Number(roundTrip) / 1e16) > Math.round(Math.max(win, 0) * 100);
 
