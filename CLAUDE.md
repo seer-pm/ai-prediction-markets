@@ -81,6 +81,12 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
   and the trade. The price limit has to be in the trade itself, not only in the quote.
 - When a program drops a signed or pending item because an outside service says it is finished, set it aside instead of
   deleting it. Test with that service wrong during planning, during the person's answer, and from the middle of a run.
+- A price question for a trade larger than its pool gets a far limit, never none (`getQuoteFast.ts`): without one it walks
+  through all empty prices, takes about 26M gas, and fails the questions that share its call (the site's provider gives a
+  call 50M in all). A refusal counts only once the price was asked alone. Test a change there with a position far larger
+  than the pools, on a chain copy behind a relay that caps a call's gas like the provider.
+- viem calls a node's "Internal error" (code -32603) a contract revert. Before code says "the pool refused", look at the
+  revert's data or words, as `isRefusal` in `getQuoteFast.ts` does; else a faulty node reads as a full pool.
 - Which pool is a contest's own is said in one place, `src/utils/contestPools.ts`; prices, sizes and quotes all go by it.
   Never pick a pool by how much is in it, and never work from a list the index may have cut off (it gives 100 items
   unless asked, 1,000 at most). A run passes the person's number to every quote (`ownPrice`), so that no trade goes past

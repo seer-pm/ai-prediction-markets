@@ -2,7 +2,7 @@ import { queryClient, TRADE_RUN_MUTATION_KEY } from "@/config/queryClient";
 import { withdrawFundSessionKey, withRunLock } from "@/lib/on-chain/sessionKey";
 import { toastifyBatchTxSessionKey, waitForSentBlock } from "@/lib/toastify";
 import { getSellAllQuotes } from "@/lib/trade/getQuote";
-import { skippedNames } from "@/lib/trade/settleWithRetry";
+import { leftUnsold, nothingToSell, saleBatches } from "@/lib/trade/wholeSale";
 import { CallBatchesInput, OriginalityTableData, TxStateChange } from "@/types";
 import { minBigIntArray } from "@/utils/common";
 import { CHAIN_ID, ROUTER_ADDRESSES } from "@/utils/constants";
@@ -13,7 +13,7 @@ import { Address } from "viem";
 import { mergeFromRouter } from "./useExecuteL2Strategy";
 import { fetchTokensBalancesOrThrow } from "./useTokensBalances";
 import { TradeError } from "@/utils/errors";
-import { getQuoteTradeCalls, ORIGINALITY_SIDES, saleNames } from "@/utils/trade";
+import { getQuoteTrades, ORIGINALITY_SIDES, saleNames } from "@/utils/trade";
 import { CompleteSetMerge, planCompleteSetMerges } from "@/utils/completeSets";
 import { OriginalityMiddleMarket } from "@/utils/originalityRounds";
 
@@ -110,38 +110,24 @@ async function sellToCollateral({
     account: tradeExecutor,
     tableData: rows,
   });
-  const skippedMarkets = skippedNames(failed, (row) => row.repo);
-  const swapCalls = getQuoteTradeCalls(
+  const unsold = leftUnsold(failed, (row) => row.repo);
+  const sales = getQuoteTrades(
     tradeExecutor,
     sellAllQuotes,
     saleNames(rows, ORIGINALITY_SIDES, ({ repo }) => repo),
   );
   const BATCH_SIZE = 100;
-  // An approve and a swap per sell. A large sell costs up to ~490k gas for the pair (60 calls
-  // measured 14.1M on a fork, 2026-10-02), so a 100-call batch lost its tail to the 2^24 cap —
-  // and a repo market left unsold leaves its whole bundle with nothing to merge. 40 stays under
-  // 10M.
-  const SELL_CALLS_PER_BATCH = 40;
-  const sellInput: CallBatchesInput = [];
-  for (let i = 0; i < swapCalls.length; i += SELL_CALLS_PER_BATCH) {
-    sellInput.push({
-      calls: swapCalls.slice(i, i + SELL_CALLS_PER_BATCH),
-      message: "Swapping outcome tokens back to collateral",
-      phase: "sell",
-      step: i / SELL_CALLS_PER_BATCH + 1,
-      of: Math.ceil(swapCalls.length / SELL_CALLS_PER_BATCH),
-      skipFailCalls: true,
-    });
-  }
-  if (!sellInput.length) {
-    onStateChange({
-      phase: "sell",
-      label: failed.length
-        ? "No position could be priced to sell"
-        : "Nothing left to sell after merging",
-      skipped: true,
-    });
-  }
+  // A batch over the gas cap loses its tail, and a repo market left unsold leaves its whole bundle
+  // with nothing to merge. So a batch goes by what its sells take, and by 40 calls as before.
+  const sellInput: CallBatchesInput = saleBatches(sellAllQuotes, sales, 40).map((calls, i, all) => ({
+    calls,
+    message: "Swapping outcome tokens back to collateral",
+    phase: "sell",
+    step: i + 1,
+    of: all.length,
+    skipFailCalls: true,
+  }));
+  if (!sellInput.length) onStateChange({ phase: "sell", label: nothingToSell(unsold), skipped: true });
   const sellResult = await toastifyBatchTxSessionKey(
     tradeExecutor,
     sellInput,
@@ -224,7 +210,7 @@ async function sellToCollateral({
     }
   }
   await withdrawFundSessionKey();
-  return { ...sellResult, skippedMarkets };
+  return { ...sellResult, ...unsold };
 }
 
 export const useSellToCollateral = (onSuccess?: () => unknown) => {

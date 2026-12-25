@@ -66,6 +66,33 @@ describe("SkippedMarketsNotice", () => {
     expect(screen.queryByText(/no market had a trade left/)).toBeNull();
   });
 
+  it("says that a position is more than its market can buy, without blaming the network or sending the person round again", () => {
+    const { container } = render(<SkippedMarketsNotice markets={[]} tooLarge={["argotorg/solidity (DOWN)"]} whileUnsold="One more way." retry={RETRY} />);
+    expect(screen.getByText("1 position was not sold")).toBeTruthy();
+    expect(screen.getByText("argotorg/solidity (DOWN)")).toBeTruthy();
+    expect(container.textContent).toMatch(/You hold more of this than the market can buy right now, so it was not sold\. Still in your trade wallet:/);
+    expect(container.textContent).toMatch(/Selling again right away changes nothing\. .*redeem what it pays\. One more way\./);
+    expect(container.textContent).not.toMatch(/network|could not be fetched/);
+    expect(screen.queryByText(RETRY)).toBeNull();
+  });
+
+  it("keeps positions that are too large apart from prices that failed and sales that were left out", () => {
+    const { container } = render(
+      <SkippedMarketsNotice markets={["VIZOR"]} tooLarge={["NOZY (YES)", "Zebra (NO)"]} prunedCalls={1} notSold={["ZecHub (NO)"]} retry={RETRY} />,
+    );
+    expect(screen.getByText("Not everything was sold")).toBeTruthy();
+    const [failed, large] = screen.getAllByRole("list");
+    expect(failed.textContent).toBe("VIZOR");
+    expect(large.textContent).toBe("NOZY (YES)Zebra (NO)");
+    // "Run it again" stands with what it helps, before the part that it does not help
+    expect(container.textContent!.indexOf(RETRY)).toBeLessThan(container.textContent!.indexOf("You hold more of these"));
+  });
+
+  it("counts every unsold position in the title", () => {
+    render(<SkippedMarketsNotice markets={[]} tooLarge={["NOZY (YES)"]} prunedCalls={1} notSold={["ZecHub (NO)"]} retry={RETRY} />);
+    expect(screen.getByText("2 positions were not sold")).toBeTruthy();
+  });
+
   it("reports calls taken out of a batch", () => {
     render(<SkippedMarketsNotice markets={[]} prunedCalls={2} retry={RETRY} />);
     expect(screen.getByText("2 calls were left out")).toBeTruthy();

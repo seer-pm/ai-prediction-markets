@@ -51,13 +51,29 @@ export const getQuoteTradeCalls = (...args: Parameters<typeof getQuoteTrades>) =
 /** The most calls in one transaction of a run */
 const BATCH_SIZE = 100;
 
+interface BatchLimits {
+  mostCalls: number;
+  mostGas: bigint;
+  gasOf: (group: Execution[]) => bigint;
+}
+
 /** Transactions of whole groups of calls: a trade, or a market's mint with its trades, is never cut in two. */
-export const inBatches = (groups: Execution[][]): Execution[][] => {
+export const inBatches = (
+  groups: Execution[][],
+  { mostCalls, mostGas, gasOf }: BatchLimits = { mostCalls: BATCH_SIZE, mostGas: 0n, gasOf: () => 0n },
+): Execution[][] => {
   const batches: Execution[][] = [];
+  let gas = 0n; // of the last batch
   for (const group of groups) {
     const last = batches[batches.length - 1];
-    if (last && last.length + group.length <= BATCH_SIZE) last.push(...group);
-    else if (group.length) batches.push([...group]);
+    const own = gasOf(group);
+    if (last && last.length + group.length <= mostCalls && gas + own <= mostGas) {
+      last.push(...group);
+      gas += own;
+    } else if (group.length) {
+      batches.push([...group]);
+      gas = own;
+    }
   }
   return batches;
 };

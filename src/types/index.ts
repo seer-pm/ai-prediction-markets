@@ -197,6 +197,8 @@ export interface UniswapQuoteTradeResult {
   /** With the person's number: the pool price the swap may not go past */
   sqrtPriceLimitX96?: bigint;
   gasEstimate?: bigint;
+  /** The pool's money ends before the whole amount is traded: `value` is for a part of it. */
+  isPoolEmptied?: boolean;
 }
 
 export interface QuoteProps {
