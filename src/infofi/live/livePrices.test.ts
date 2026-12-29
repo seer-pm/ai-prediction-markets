@@ -53,9 +53,7 @@ describe("withLivePrices", () => {
     const { repo, round3 } = moved(made + 1000);
     const out = withLivePrices(R, { round3 });
     expect(out.round3!.marketsData[repo].upPrice).toBe(0.987);
-    expect(out.readAt).toBe(R.readAt); // the grants were not read again
-    const both = withLivePrices(R, { round3, zcashQ4: { ...clone(R.zcashQ4!), asOf: made + 500 } });
-    expect(Date.parse(both.readAt)).toBe(made + 500);
+    expect(Date.parse(out.readAt)).toBe(made + 1000);
   });
 
   it("keeps the prepared prices over an older or undated read", () => {

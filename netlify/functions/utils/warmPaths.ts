@@ -10,7 +10,6 @@ import { SNAPSHOT_VERSION } from "@/infofi/live/sources";
 export const WARM_PATHS = [
   `get-deep-snapshot?v=${SNAPSHOT_VERSION}`,
   "get-originality-r3-v3-markets-data",
-  "get-zcash-markets-data?round=zcash-q4",
   "get-leaderboard?scope=global&period=all&sortBy=pnl&sortDir=desc&limit=25&offset=0",
   "get-leaderboard?scope=global&period=all&sortBy=pnl&sortDir=desc&limit=3&offset=0",
 ] as const;

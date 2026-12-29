@@ -40,6 +40,8 @@ vi.mock("@/components/trade/LimitOrders", () => ({ LimitOrders: ({ rows }: { row
 
 import { DeepContestPage } from "./DeepContestPage";
 
+vi.mock("@/utils/contests", async (original) => (await import("@/test/grantsRoundOpen")).grantsRoundOpen(await original()));
+
 const live = () => buildDeepLive(raw as unknown as DeepRaw);
 const Panel = () => <ContestBar predictionCount={0} onUpload={() => {}} />;
 
@@ -365,5 +367,22 @@ describe("DeepContestPage drawing", () => {
     rerender(<DeepContestPage contestId="round3" finished={false} Component={WithChart} active navigate={() => {}} />);
     await waitFor(() => expect(container.querySelectorAll("#dp-tree .dp-br").length).toBeGreaterThan(5));
     expect(where()).toEqual({ inSlot: "Share of original work over time", above: true, copies: 1 });
+  });
+});
+
+describe("DeepContestPage ended contest", () => {
+  const says = (c: HTMLElement) => c.querySelector("#dp-side .if-trade-closed")?.textContent;
+
+  it.each([
+    ["none", "This contest has ended. Winning tokens redeem for sUSDS once the result is in."],
+    ["some", "This contest has ended. Winning tokens redeem for sUSDS once the result is in."],
+    ["all", "This market has settled. Winning tokens redeem for sUSDS."],
+  ] as const)("says settled only once every market has: %s in", async (state, text) => {
+    const data = live();
+    env.data = { ...data, settlement: { ...data.settlement, "zcash-q4": state } };
+    const { container } = render(
+      <DeepContestPage contestId="zcash-q4" finished Component={Panel} active navigate={() => {}} />,
+    );
+    await waitFor(() => expect(says(container)).toBe(text));
   });
 });

@@ -202,13 +202,18 @@ export function DeepContestPage({
       // The winner's card title; Deep's run controls sit inside it
       const title = "Trade";
       card.setAttribute("aria-label", title);
-      // The winner's card head, then (ended contests) its settled notice, then Deep's controls
+      // The winner's card head, then (ended contests) where its result stands, then Deep's controls
+      // An ended contest can still wait for its result: "settled" only once every market says so
+      const result =
+        shown?.settlement?.[contestId] === "all"
+          ? `This market has settled. Winning tokens redeem for ${collateral.symbol}.`
+          : `This contest has ended. Winning tokens redeem for ${collateral.symbol} once the result is in.`;
       card.innerHTML =
         `<div class="if-trade-head"><h2 class="if-trade-title">${title}</h2>` +
         `<span class="if-trade-coll">${collateral.symbol} · <span class="if-chain" data-chain="10">OP Mainnet</span></span></div>` +
         (finished
           ? `<p class="if-trade-closed"><svg class="ef-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>` +
-            `<span>This market has settled. Winning tokens redeem for ${collateral.symbol}.</span></p>`
+            `<span>${result}</span></p>`
           : "");
       card.append(oneHost, setupHost, cardHost, ordersHost);
       const seer = document.createElement("a");

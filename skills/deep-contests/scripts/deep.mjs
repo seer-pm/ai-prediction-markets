@@ -15253,7 +15253,7 @@ var DEEP_CONTESTS = [
     id: "zcash-q4",
     label: "Zcash · Grants Round 2",
     marketIds: ZCASH_Q4_MARKET_IDS,
-    finished: false
+    finished: true
   },
   {
     // The first round-3 set, created 2026-09-22 without its middle level and replaced by the
