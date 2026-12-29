@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { closeSheetIn, dataVersion, initUI, keepHeights, listeners, makeDeep } from "./deepRuntime";
+import { EndedContestLinks } from "./EndedContestLinks";
 import { KeepTyped, restoreTyped, type Typed } from "./keepTyped";
 import type { DeepLive } from "./live/types";
 
@@ -76,6 +77,7 @@ export function DeepIndexPage({
         </p>
       )}
       <ul className="dp-cards dp-cards--live" id="dp-cards-live"></ul>
+      <EndedContestLinks />
       <section className="dp-sec dp-ft-sec" id="dp-ft" aria-labelledby="dp-ft-h">
         <h2 className="sa-h2" id="dp-ft-h">
           The funding tree.

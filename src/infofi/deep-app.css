@@ -146,6 +146,39 @@
   box-shadow: 0 0 0 1px var(--input-border);
 }
 
+/* Start page: the ended contests by name, under the live ones (EndedContestLinks) */
+.dp-past {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-4);
+  font-size: var(--fs-sm);
+}
+.dp-past-h {
+  flex: none;
+  color: var(--text-2);
+}
+.dp-past ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+/* A full finger's height to press, the row no taller for it */
+.dp-past a {
+  display: inline-block;
+  padding-block: 4px;
+  margin-block: -4px;
+  white-space: nowrap;
+}
+@media (max-width: 767px) {
+  .dp-past {
+    flex-direction: column;
+  }
+}
+
 /* Contest page: Deep's contest switcher on the winner's back-link row */
 .dp-backrow {
   display: flex;
@@ -617,7 +650,7 @@ body.sa-app-body[data-scroll-locked] {
 /* Loading: the winner's pages never wait for data; ours read it live, so until it lands a page shows
    its intro and one notice rather than headings over empty sections */
 .sa-main[aria-busy="true"]
-  > :not(.dp-intro):not(.dp-backrow):not(.dp-loading):not([role="alert"]):not(.dp-head):not(.dp-layout):not(.rn-ways):not(#rn-with-agent) {
+  > :not(.dp-intro):not(.dp-past):not(.dp-backrow):not(.dp-loading):not([role="alert"]):not(.dp-head):not(.dp-layout):not(.rn-ways):not(#rn-with-agent) {
   display: none;
 }
 /* Of a contest's heading only "Trade with CSV", which needs none of those figures */
