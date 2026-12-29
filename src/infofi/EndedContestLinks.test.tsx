@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { DEEP_CONTESTS, type Contest } from "@/utils/contests";
 import { DeepIndexPage } from "./DeepIndexPage";
 
 vi.hoisted(() => {
@@ -22,14 +23,17 @@ const links = () =>
 
 it("names every ended contest on the start page, in the list's order, before any data", () => {
   render(<DeepIndexPage data={null} error={null} navigate={() => {}} />);
-  expect(links()).toEqual([
-    ["Zcash · NU7", "/contests/zcash-nu7"],
-    ["Zcash · Grants", "/contests/zcash"],
-    ["Octant", "/contests/octant"],
-    ["Round 2 · L2", "/contests/round2-l2"],
-    ["Round 2 · L1", "/contests/round2-l1"],
-    ["Round 2 · Originality", "/contests/round2"],
-    ["Round 1", "/contests/round1"],
+  // Against the list itself, so that ending a contest needs no change here
+  const ended = (DEEP_CONTESTS as readonly Contest[]).filter((c) => c.finished && !c.hidden && !c.incorrect);
+  expect(links()).toEqual(ended.map((c) => [c.label, `/contests/${c.id}`]));
+  expect(links().slice(-7).map(([name]) => name)).toEqual([
+    "Zcash · NU7",
+    "Zcash · Grants",
+    "Octant",
+    "Round 2 · L2",
+    "Round 2 · L1",
+    "Round 2 · Originality",
+    "Round 1",
   ]);
 });
 
