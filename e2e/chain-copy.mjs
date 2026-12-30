@@ -11,6 +11,7 @@ import {
 import { optimism } from 'viem/chains';
 import { TradeExecutorBytecode } from '../src/abis/TradeExecutorAbi.ts';
 import { keepContestsOpen } from './keep-contests-open.mjs';
+import { OPEN_BLOCK, zcashAtOpen } from './zcash-at-open.mjs';
 
 export const SITE = 'https://deep.seer.pm';
 export const SUSDS = '0xb5B2dc7fd34C249F4be7fB1fCea07950784229e0';
@@ -76,6 +77,17 @@ const freePort = () => new Promise((resolve, reject) => {
 });
 
 /** Starts the copy, of now or of an earlier `block`. Every account may send there: there are no keys. */
+/** A copy from before Zcash Grants Round 2 closed, with that day's figures for it: see zcash-at-open.mjs */
+export async function startZcashChain(anvilPath) {
+  const chain = await startChain(anvilPath, OPEN_BLOCK);
+  try {
+    return Object.assign(chain, { zcash: await zcashAtOpen(chain, SITE) });
+  } catch (error) {
+    chain.stop();
+    throw error;
+  }
+}
+
 export async function startChain(anvilPath, block) {
   const port = await freePort();
   // The address in the source holds a key: it is never printed
@@ -220,6 +232,10 @@ export async function openSite(browser, kit, chain, { view, user, dist = 'dist',
   await keepContestsOpen(context, dist, SITE);
   // The site's own data is read from the live site, never written
   await context.route(`${SITE}/.netlify/functions/**`, (route) => (route.request().method() === 'GET' ? route.continue() : route.abort()));
+  if (chain.zcash) {
+    await context.route(/get-zcash-markets-data\?(.*&)?round=zcash-q4/, (route) =>
+      route.fulfill({ json: chain.zcash, headers: { 'access-control-allow-origin': '*' } }));
+  }
   const ask = async (body) => (await fetch(chain.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })).json();
   const net = { down: false, receipts: undefined, search: undefined, hook: undefined, earlier: undefined };
   await context.route('**/*', async (route) => {

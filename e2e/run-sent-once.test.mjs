@@ -8,7 +8,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { keccak256, parseTransaction, recoverTransactionAddress } from 'viem';
-import { openSite, shares, SITE, startChain, SUSDS } from './chain-copy.mjs';
+import { openSite, shares, SITE, startZcashChain, SUSDS } from './chain-copy.mjs';
 
 const { ANVIL, SHOTS, ONLY, VIEW = 'desktop', DIST = 'dist' } = process.env;
 const view = {
@@ -78,13 +78,13 @@ async function relay(context, chain) {
 test(`Each batch is sent once (${VIEW})`, { skip: !ANVIL && 'set ANVIL to the path of anvil (foundry)', timeout: 30 * 60_000 }, async (t) => {
   const { kit, chromium } = await import('./dev-kit.mjs');
   const [user] = kit.PRETEND_ADDRESSES;
-  const { marketsData, markets } = await (await fetch(`${SITE}/.netlify/functions/get-zcash-markets-data?round=zcash-q4&fresh=1`)).json();
+  const chain = await startZcashChain(ANVIL);
+  const { marketsData, markets } = chain.zcash;
   const priced = Object.entries(marketsData).filter(([, m]) => m.yesPrice > 0.1 && m.yesPrice < 0.9 && m.noPrice);
   const rows = priced.map(([project, m]) => ({ project, probability: nudged(m.yesPrice) }));
   const yesOf = ([, { id }]) => markets.find((m) => m.id.toLowerCase() === id.toLowerCase()).wrappedTokens[0];
   const held = priced.slice(0, 2).map(yesOf);
 
-  const chain = await startChain(ANVIL);
   let browser;
   try {
     const holder = chain.tradeWalletOf(user);

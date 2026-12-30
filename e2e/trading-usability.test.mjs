@@ -11,7 +11,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { encodeAbiParameters, encodePacked, keccak256 } from 'viem';
 import { OldTradeExecutorBytecode } from '../src/abis/TradeExecutorAbi.ts';
-import { openSite, shares, SITE, startChain, SUSDS } from './chain-copy.mjs';
+import { openSite, shares, SITE, startZcashChain, SUSDS } from './chain-copy.mjs';
 import { optimismGas } from './optimism-gas.mjs';
 
 const { ANVIL, SHOTS, ONLY, VIEW, SCHEME, DIST = 'dist' } = process.env;
@@ -31,14 +31,14 @@ for (const view of VIEWS) {
     const { kit, chromium } = await import('./dev-kit.mjs');
     const [user] = kit.PRETEND_ADDRESSES;
     const isPhone = view.name === 'phone';
-    const { marketsData, markets } = await live('get-zcash-markets-data?round=zcash-q4&fresh=1');
+    const chain = await startZcashChain(ANVIL);
+    const { marketsData, markets } = chain.zcash;
     const zcash = Object.entries(marketsData);
     const yesOf = ([, { id }]) => markets.find((m) => m.id.toLowerCase() === id.toLowerCase()).wrappedTokens[0];
     const priced = zcash.filter(([, m]) => m.yesPrice > 0.1 && m.yesPrice < 0.9 && m.noPrice);
     const rows = priced.slice(0, 4).map(([project, m]) => ({ project, probability: nudged(m.yesPrice) }));
     const csv = ['project,probability', ...rows.map((r) => `"${r.project}",${r.probability}`)].join('\n');
 
-    const chain = await startChain(ANVIL);
     let browser;
     try {
       const holder = chain.tradeWalletOf(user);
