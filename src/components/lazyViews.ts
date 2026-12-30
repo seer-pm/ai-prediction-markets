@@ -33,6 +33,7 @@ export function view<T extends ComponentType<any>>(load: () => Promise<T>) {
 }
 
 export const Tab = view(() => import("./Tab").then((m) => m.Tab));
+export const DeepEndedPage = view(() => import("@/infofi/DeepEndedPage").then((m) => m.DeepEndedPage));
 export const DeepRunPage = view(() => import("@/infofi/DeepRunPage").then((m) => m.DeepRunPage));
 export const LeaderboardPanel = view(() => import("./leaderboard/LeaderboardPanel").then((m) => m.LeaderboardPanel));
 export const GuidePage = view(() => import("./pages/GuidePage").then((m) => m.GuidePage));
@@ -66,6 +67,7 @@ export async function preloadRoute(view: View): Promise<void> {
     markets: Tab,
     leaderboard: LeaderboardPanel,
     run: DeepRunPage,
+    ended: DeepEndedPage,
     guide: GuidePage,
   };
   // A failed one is asked for again when the view is drawn, which then says so

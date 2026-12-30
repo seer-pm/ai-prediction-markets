@@ -23,6 +23,8 @@ import { OutcomeFacts, type PricedOutcome } from "@/components/trade/OutcomeFact
 import { OutcomeTrade, type PickedOutcome } from "@/components/trade/OutcomeTrade";
 import { useTradeMarket } from "@/hooks/useTradeMarket";
 import { collateral, SEER_MARKETS_URL } from "@/utils/constants";
+import { isEndedContest } from "@/utils/endedContests";
+import { ENDED_PATH } from "@/utils/views";
 import { useWalletStore } from "@/stores/walletStore";
 import { areOwnMarkets, seerMarketUrl } from "@/utils/seerLinks";
 import {
@@ -337,8 +339,8 @@ export function DeepContestPage({
       <div ref={root} key={key} data-sheet-scope>
         <main className="sa-main dp-contest" aria-busy={!shown || undefined}>
           <div className="dp-backrow">
-            <a className="sa-back" href="/">
-              ← All contests
+            <a className="sa-back" href={isEndedContest(contestId) ? ENDED_PATH : "/"}>
+              {isEndedContest(contestId) ? "← Ended contests" : "← All contests"}
             </a>
             <div className="dp-switch-slot" id="dp-switch-slot"></div>
           </div>

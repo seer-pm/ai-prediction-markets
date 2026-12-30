@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { pillButtonClass, useAppDocument } from "@seer-pm/ui-kit";
 import Footer from "@/components/Footer";
@@ -55,11 +55,11 @@ function Screen() {
   return (
     <>
       <SiteHeader view={route.view} contestId={route.contestId} navigate={navigate} wallet={<ConnectWallet />} menuWallet={<ConnectWallet block />} />
-      {route.view === "contests" ? (
+      {route.view === "contests" || route.view === "ended" ? (
         <>
           {/* Empty, as the app has it: where a connected wallet's unclaimed payouts go */}
           <div className="dp-unclaimed" />
-          <Contests navigate={navigate} />
+          <Contests key={route.view} navigate={navigate} ended={route.view === "ended"} />
           <Footer />
         </>
       ) : (
@@ -75,7 +75,10 @@ function Screen() {
   );
 }
 
-function Contests({ navigate }: { navigate: (path: string) => void }) {
+// Fetched only for a visit to /ended: the front page does without it
+const DeepEndedPage = lazy(() => import("@/infofi/DeepEndedPage").then((m) => ({ default: m.DeepEndedPage })));
+
+function Contests({ navigate, ended }: { navigate: (path: string) => void; ended: boolean }) {
   const { data: core } = useQuery(deepCoreQuery);
   const data = useMemo(() => {
     if (!core) return null;
@@ -86,7 +89,21 @@ function Contests({ navigate }: { navigate: (path: string) => void }) {
     return applyFigures(buildDeepLive(raw), raw, figures, susdsUsd ?? undefined, pending);
   }, [core]);
   // A failed read is left to the app, which is about to make it again and says so if it fails
-  return <DeepIndexPage data={data} error={null} navigate={navigate} />;
+  if (!ended) return <DeepIndexPage data={data} error={null} navigate={navigate} />;
+  // Its own file, which src/Root.tsx has asked for already on a visit that starts here
+  return (
+    <Suspense
+      fallback={
+        <main className="sa-main dp-index" aria-busy>
+          <p className="sa-notice dp-loading" role="status">
+            Loading…
+          </p>
+        </main>
+      }
+    >
+      <DeepEndedPage data={data} error={null} navigate={navigate} />
+    </Suspense>
+  );
 }
 
 /** The app's "Connect wallet" (components/WalletConnect), remembered until the wallet code is here */

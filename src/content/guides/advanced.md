@@ -78,7 +78,7 @@ For an ended contest, the ["Trade with your AI agent" page](/run) says how far i
 
 The Deep Funding contests (Rounds 1 to 3) are settled by a panel of expert jurors. Jurors compare repositories against each other, and their answers are turned into weights. For Round 2 · L1, for example, the market asks for "the juror weight (computed through Huber loss minimization in the log domain with δ = 1.345σ)" of each repository. For originality, jurors score how much of each evaluated repository is its own work, and the market settles on the average score.
 
-On the [contests page](/), **Who gets the funding** shows Round 2 · L1's jury weight next to its last market price for every repository, and **How well the market did** compares an ended contest's last prices with its final result, project by project.
+On the [Ended contests page](/ended), **Who gets the funding** shows Round 2 · L1's jury weight next to its last market price for every repository, and **How well the market did** compares an ended contest's last prices with its final result, project by project.
 
 ## CSV formats
 
@@ -192,7 +192,7 @@ npx skills add seer-pm/ai-prediction-markets --skill deep-contests
 
 It asks which agent you use. With `--yes` it asks nothing and installs for the agents it knows.
 
-- **Contests:** Zcash · Grants Round 2 and Round 3 · Originality. It refuses the others by name.
+- **Contests:** Round 3 · Originality. It refuses the others by name.
 - **Your numbers:** the same file this site takes, `project,probability` or, for Round 3, `repo,originality`. A market without a number is never touched.
 - **Your limit:** the most sUSDS the contest may take, over all runs together. A sale makes room again, up to what went in; a profit does not add to it. Network fees come on top, with their own cap.
 - **The plan:** it shows every trade, the trading cost in sUSDS, what buying and selling again right away would cost, and what the trades can win on your numbers. If selling again would cost more than you can win, it says so. It sends nothing. It is good for 15 minutes. If prices moved too far, the run stops and you need a new plan.

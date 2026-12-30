@@ -27,3 +27,24 @@ it("the first screen imports no wallet or trading code", async () => {
   expect([...packages].filter((p) => /wagmi|@reown|@uniswap|@seer-pm\/(react|sdk)|^marked|lightweight/.test(p))).toEqual([]);
   expect(files).toContain("src/infofi/DeepIndexPage.tsx"); // it does draw the contests
 });
+
+it("fetches the Ended contests page only for a visit that opens it", async () => {
+  const out = await build({
+    entryPoints: ["src/FirstScreen.tsx"],
+    bundle: true,
+    write: false,
+    splitting: true,
+    outdir: "out",
+    metafile: true,
+    format: "esm",
+    packages: "external",
+    alias: { "@": path.resolve("src") },
+    logLevel: "silent",
+  });
+  const entry = Object.values(out.metafile.outputs).find((o) => o.entryPoint === "src/FirstScreen.tsx")!;
+  // What the front page waits for: the entry and what it imports outright
+  const needed = [entry, ...entry.imports.filter((i) => i.kind === "import-statement" && !i.external).map((i) => out.metafile.outputs[i.path])];
+  const files = needed.flatMap((o) => Object.keys(o.inputs));
+  expect(files).toContain("src/infofi/DeepIndexPage.tsx");
+  expect(files).not.toContain("src/infofi/DeepEndedPage.tsx");
+});

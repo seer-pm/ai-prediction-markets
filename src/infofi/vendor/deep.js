@@ -797,33 +797,45 @@ export function createDeep(env) {
   /* ---------- Pages ---------- */
   /* The app renders the shell and calls the page function itself (see src/infofi/DeepPage.tsx) */
 
+  function contestCard(c) {
+    var d = data(c), live = c.status === 'live';
+    var priced = !!d.rows[0];
+    var lead = priced ? '<p class="dp-card-lead"><span class="dp-card-k">' + (d.kind === 'orig' ? 'Most original' : d.kind === 'odds' ? 'Highest yes' : d.kind === 'ballot' ? 'Top favourite' : d.kind === 'deps' ? 'Largest dependency share' : 'Leads') + '</span> ' + esc(d.kind === 'deps' ? d.rows[0].flag + ' in ' + shortName(d.rows[0].name) : shortName(d.rows[0].name)) + ' <b>' + esc(d.kind === 'orig' ? pct(d.rows[0].value, 0) : pct(d.rows[0].value)) + '</b></p>' : '<p class="dp-card-lead dp-card-lead--none">' + (live ? 'Live' : 'Ended') + ' · prices not published</p>';
+    return '<li class="dp-card' + (live ? ' dp-card--live' : '') + (priced ? '' : ' dp-card--bare') + '"><a class="dp-card-a" href="/contests/' + encodeURIComponent(c.id) + '">' +
+      '<span class="dp-card-top">' + statusBadge(c) + (c.valuesApproximate ? '<span class="dp-approx" title="Deep shows these values as approximate">≈ values</span>' : '') + '</span>' +
+      (priced ? '<span class="dp-card-tree">' + miniTree(c) + '</span>' : '') +
+      '<span class="dp-card-body"><span class="dp-card-title">' + esc(c.label) + '</span>' + lead +
+      '<span class="dp-card-meta">' + esc([n0(c.outcomeCount) + ' ' + unitWord(c), isNum(c.volumeUsd) ? usd(c.volumeUsd, c.valuesApproximate) + ' traded' : '', c.leaderboardWallets ? n0(c.leaderboardWallets) + ' wallets' : ''].filter(Boolean).join(' · ')) + '</span></span>' +
+      (live ? '<span class="ef-btn ef-btn--secondary ef-btn--pill dp-card-cta" aria-hidden="true">Open the contest</span>' : '<span class="dp-card-go" aria-hidden="true">Open →</span>') +
+      '</a></li>';
+  }
+
   function pageIndex() {
     var lb = DP.leaderboard || {};
-    function card(c) {
-      var d = data(c), live = c.status === 'live';
-      var priced = !!d.rows[0];
-      var lead = priced ? '<p class="dp-card-lead"><span class="dp-card-k">' + (d.kind === 'orig' ? 'Most original' : d.kind === 'odds' ? 'Highest yes' : d.kind === 'ballot' ? 'Top favourite' : d.kind === 'deps' ? 'Largest dependency share' : 'Leads') + '</span> ' + esc(d.kind === 'deps' ? d.rows[0].flag + ' in ' + shortName(d.rows[0].name) : shortName(d.rows[0].name)) + ' <b>' + esc(d.kind === 'orig' ? pct(d.rows[0].value, 0) : pct(d.rows[0].value)) + '</b></p>' : '<p class="dp-card-lead dp-card-lead--none">' + (live ? 'Live' : 'Ended') + ' · prices not published</p>';
-      return '<li class="dp-card' + (live ? ' dp-card--live' : '') + (priced ? '' : ' dp-card--bare') + '"><a class="dp-card-a" href="/contests/' + encodeURIComponent(c.id) + '">' +
-        '<span class="dp-card-top">' + statusBadge(c) + (c.valuesApproximate ? '<span class="dp-approx" title="Deep shows these values as approximate">≈ values</span>' : '') + '</span>' +
-        (priced ? '<span class="dp-card-tree">' + miniTree(c) + '</span>' : '') +
-        '<span class="dp-card-body"><span class="dp-card-title">' + esc(c.label) + '</span>' + lead +
-        '<span class="dp-card-meta">' + esc([n0(c.outcomeCount) + ' ' + unitWord(c), isNum(c.volumeUsd) ? usd(c.volumeUsd, c.valuesApproximate) + ' traded' : '', c.leaderboardWallets ? n0(c.leaderboardWallets) + ' wallets' : ''].filter(Boolean).join(' · ')) + '</span></span>' +
-        (live ? '<span class="ef-btn ef-btn--secondary ef-btn--pill dp-card-cta" aria-hidden="true">Open the contest</span>' : '<span class="dp-card-go" aria-hidden="true">Open →</span>') +
-        '</a></li>';
-    }
-    var liveCs = CONTESTS.filter(function (c) { return c.status === 'live'; }), endedCs = CONTESTS.filter(function (c) { return c.status !== 'live'; });
-    $('#dp-cards-live').innerHTML = liveCs.map(card).join('');
+    var liveCs = CONTESTS.filter(function (c) { return c.status === 'live'; });
+    $('#dp-cards-live').innerHTML = liveCs.map(contestCard).join('');
     $('#dp-cards-live').hidden = !liveCs.length;
-    $('#dp-cards').innerHTML = endedCs.map(card).join('');
-    $('#dp-ix-contests').hidden = !endedCs.length;
-    $('#dp-snap').innerHTML = K.snapHTML();
-    $('#dp-lb-line').innerHTML = esc(n0(lb.wallets)) + ' wallets have traded Deep. <a class="sa-link" href="/leaderboard">See the leaderboard →</a>';
     var runC = CONTESTS.filter(function (c) { return c.csv && c.status === 'live'; })[0] || null;
     var ft = ixTree();
-    ixMap(ft);
-    ixCal();
     ixLeaders(lb);
     ixRun(runC);
+    return {
+      showRepo: function (key) {
+        if (!ft) return;
+        ft.open(key);
+        requestAnimationFrame(function () { $('#dp-ft').scrollIntoView({ block: 'start' }); });
+      }
+    };
+  }
+
+  function pageEnded() {
+    var endedCs = CONTESTS.filter(function (c) { return c.status !== 'live'; });
+    $('#dp-cards').innerHTML = endedCs.map(contestCard).join('');
+    $('#dp-ix-contests').hidden = !endedCs.length;
+    $('#dp-snap').innerHTML = K.snapHTML();
+    var showMap = ixMap();
+    ixCal();
+    return { showMap: showMap };
   }
 
   /* ---------- Index sections (SPEC-v11 §2): each object plays once when half in view ---------- */
@@ -848,25 +860,21 @@ export function createDeep(env) {
     if (repo) requestAnimationFrame(function () { sec.scrollIntoView({ block: 'start' }); });
     return ft;
   }
-  // A map tile opens its repository in the funding tree
-  function openInTree(ft, key) {
-    if (!ft) { env.navigate('/contests/round2-l1'); return; }
-    ft.open(key); setQS({ repo: key });
-    $('#dp-ft').scrollIntoView({ block: 'start', behavior: K.rm() ? 'auto' : 'smooth' });
-  }
-
-  function ixMap(ft) {
+  // The map is on the Ended contests page; a tile's repository opens in the start page's funding tree
+  function ixMap() {
     var sec = $('#dp-map'), host = $('#dp-map-host'), deep = K.qs('view') === 'map', drawn = null, l1 = contest('round2-l1');
     $('#dp-map-line').textContent = [l1 ? l1.label : 'Round 2 · L1', 'Ethereum', l1 ? n0(l1.outcomeCount) + ' repositories' : ''].filter(Boolean).join(' · ');
-    function build() { if (!drawn) drawn = repoMap(host, function (k) { openInTree(ft, k); }); }
-    if (deep) { build(); requestAnimationFrame(function () { sec.scrollIntoView({ block: 'start' }); }); return; }
-    if (!('IntersectionObserver' in window)) { build(); return; }
+    function build() { if (!drawn) drawn = repoMap(host, function (k) { env.navigate('/?repo=' + encodeURIComponent(k)); }); }
+    function show() { build(); requestAnimationFrame(function () { sec.scrollIntoView({ block: 'start' }); }); }
+    if (deep) { show(); return show; }
+    if (!('IntersectionObserver' in window)) { build(); return show; }
     var near = new IntersectionObserver(function (es) {
       if (!es[0].isIntersecting) return;
       near.disconnect(); build();
       playOnce(host, function (anim) { if (anim) play(host); });
     }, { rootMargin: '600px 0px' });
     near.observe(sec);
+    return show;
   }
 
   function ixCal() {
@@ -1063,7 +1071,7 @@ export function createDeep(env) {
     if (chart && chart.mark && current) chart.mark(d.rows.indexOf(current));
     var lb = DP.leaderboard && DP.leaderboard.perContest && DP.leaderboard.perContest[c.id];
     $('#dp-links').innerHTML = (lb ? '<a class="sa-link" href="/leaderboard?contest=' + encodeURIComponent(c.id) + '">Top wallets in this contest →</a>' : '') +
-      (unitWord(c) === 'repositories' && !withTree ? '<a class="sa-link" href="/?view=map">Every repository on the map →</a>' : '') +
+      (unitWord(c) === 'repositories' && !withTree ? '<a class="sa-link" href="/ended?view=map">Every repository on the map →</a>' : '') +
       '<a class="sa-link" href="' + env.guideUrl + '" target="_blank" rel="noopener noreferrer">How Deep settles →</a>' + K.snapHTML();
   }
 
@@ -1653,5 +1661,5 @@ export function createDeep(env) {
     });
     render();
   }
-  return { pageIndex: pageIndex, pageContest: pageContest, pageRun: pageRun, pageLeaderboard: pageLeaderboard, data: data, exampleText: exampleText, contest: contest, contests: CONTESTS, tree: tree, fundTree: fundTree, legend: legend, miniTree: miniTree, question: question, unitWord: unitWord, statusBadge: statusBadge };
+  return { pageIndex: pageIndex, pageEnded: pageEnded, pageContest: pageContest, pageRun: pageRun, pageLeaderboard: pageLeaderboard, data: data, exampleText: exampleText, contest: contest, contests: CONTESTS, tree: tree, fundTree: fundTree, legend: legend, miniTree: miniTree, question: question, unitWord: unitWord, statusBadge: statusBadge };
 }

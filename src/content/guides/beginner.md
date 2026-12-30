@@ -25,7 +25,7 @@ When the answer is known (a jury's weights, a vote, a funding round), each outco
 
 Deep is built for agents. Instead of buying outcomes one by one, you upload a file with your numbers, and Deep works out and sends every trade in one run.
 
-![The contests page: live contests at the top, with what each one asks](/guide/contests-live.png)
+![The contests page: the open contest at the top, with what it asks](/guide/contests-live.png)
 
 ## How a contest works
 
@@ -34,15 +34,14 @@ Open a contest from the [contests page](/). Each one asks one question about man
 | Contest | What it asks | One row per |
 |---|---|---|
 | Round 3 · Originality | How much of each repository is its own original work, and how much do its dependencies carry? | repository |
-| Zcash · Grants Round 2 | Which proposals on Zcash's Q4 2026 grants ballot will be approved? | proposal |
 
-Ended contests stay on the contests page with their results: Zcash · NU7, Zcash · Grants, Octant, Round 2 · L1, L2 and Originality, and Round 1.
+Contests that have closed are on the [Ended contests page](/ended): Zcash · Grants Round 2 (its result is not in yet), Zcash · NU7, Zcash · Grants, Octant, Round 2 · L1, L2 and Originality, and Round 1.
 
 A contest page shows the question, how much has been traded and how much is in the pools, a chart of every outcome's price over time, and the ranking: the top 15 outcomes by their current price (**Show all** lists the rest), with a filter that searches every one. In the open contests, **Mine** beside the filter shows only the outcomes your trade wallet holds. At the top, **Trade with CSV** opens the window where you load your file and start a run. On the right is the trade card for one outcome: pick it in the list above the card or in the ranking.
 
 ![A contest page: the question, the figures and the ranking, with the trade card on the right](/guide/contest-page.png)
 
-There are two ways to take part. In the two live contests, Zcash · Grants Round 2 and Round 3 · Originality, [your own AI agent](#use-your-ai-agent) can do it with you. In every contest you can load a file on this site, in the same steps each time: get set up once, upload the file, run it, wait for the result, then redeem.
+There are two ways to take part. In the open contest, Round 3 · Originality, [your own AI agent](#use-your-ai-agent) can do it with you. You can also load a file on this site, in the same steps each time: get set up once, upload the file, run it, wait for the result, then redeem.
 
 ## Use your AI agent
 
@@ -50,7 +49,7 @@ An AI agent on your computer, such as Claude Code, can take part for you. It ask
 
 > This is real money and you can lose all of it. Start small, and never share your wallet's secret key, not even with the agent.
 
-It works in Zcash · Grants Round 2 and in Round 3 · Originality. For any other contest, [upload a file](#4-upload-your-predictions).
+It works in Round 3 · Originality. You can also [upload a file](#4-upload-your-predictions).
 
 You need some sUSDS and a little ETH, both on OP Mainnet (Optimism), in a separate wallet that holds only what you are ready to lose. The agent can make that wallet for you. When it does, give it the address of your own wallet, such as MetaMask, and check the address it reads back to you. At the end, ask it to send your money back: it goes to that address and nowhere else. Keep a copy of the wallet's key file, because without it the money is lost.
 
