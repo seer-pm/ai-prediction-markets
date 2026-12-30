@@ -10,7 +10,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { decodeFunctionData, formatUnits, parseUnits } from 'viem';
-import { abi, HOOK, minimumOf, openSite, same, shares, SITE, startChain, SUSDS, V3_FACTORY, V3_ROUTER, V4_ROUTER } from './chain-copy.mjs';
+import { abi, HOOK, minimumOf, openSite, same, shares, SITE, startChain, startZcashChain, SUSDS, V3_FACTORY, V3_ROUTER, V4_ROUTER } from './chain-copy.mjs';
 
 const { ANVIL, SHOTS, ONLY, VIEW, DIST = 'dist', CONTEST = 'zcash-q4' } = process.env;
 
@@ -35,7 +35,7 @@ for (const view of VIEWS) {
   test(`Buy/Sell box on a ${view.name}`, { skip: !ANVIL && 'set ANVIL to the path of anvil (foundry)', timeout: 30 * 60_000 }, async (t) => {
     const { kit, chromium } = await import('./dev-kit.mjs');
     const [user, other] = kit.PRETEND_ADDRESSES;
-    const chain = await startChain(ANVIL);
+    const chain = await (CONTEST === 'zcash-q4' ? startZcashChain : startChain)(ANVIL);
     let browser;
     try {
       const holder = chain.tradeWalletOf(user);
