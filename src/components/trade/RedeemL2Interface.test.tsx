@@ -37,3 +37,25 @@ describe("the Redeem window, with something to redeem and no payout to show", ()
     expect(screen.queryByText(/limit order/i)).toBeNull();
   });
 });
+
+describe("the Redeem window, once the wallet holds nothing more", () => {
+  afterEach(cleanup);
+  const show = (isSuccess: boolean) => {
+    orders.now = { data: [], isUnread: false };
+    render(
+      <RedeemL2Interface
+        open onOpenChange={() => {}} isError={false} error={null} isPending={false} isSuccess={isSuccess}
+        progress={progress} reset={() => {}} onRedeem={() => {}} isLoading={false} hasRedeemable={false}
+      />,
+    );
+  };
+
+  it("says there is nothing to redeem, but not under the receipt of the run that redeemed it", () => {
+    show(false);
+    expect(screen.getByText("No settled positions to redeem")).toBeTruthy();
+    cleanup();
+    show(true);
+    expect(screen.getByRole("button", { name: "Done" })).toBeTruthy();
+    expect(screen.queryByText("No settled positions to redeem")).toBeNull();
+  });
+});

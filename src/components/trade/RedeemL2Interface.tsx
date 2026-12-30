@@ -159,7 +159,8 @@ export const RedeemL2Interface: React.FC<RedeemL2InterfaceProps> = ({
             <Panel tone="working" title="Reading your balances">
               Checking which settled markets you still hold tokens in.
             </Panel>
-          ) : !hasRedeemable ? (
+          ) : !hasRedeemable && status !== "succeeded" ? (
+            // After a run of one's own the receipt above says what happened: the wallet is empty because of it
             <EmptyState
               title="No settled positions to redeem"
               description="Either these markets have not resolved yet, or you have already redeemed them."
