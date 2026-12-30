@@ -1,6 +1,5 @@
 import { useSusdsUsdRateQuery } from "@/hooks/useConvertSavingsTokens";
 import { useOriginalityMarketsData } from "@/hooks/useOriginalityMarketsData";
-import { useZcashMarketsData } from "@/hooks/useZcashMarketsData";
 import { ORIGINALITY_ROUND_3 } from "@/utils/originalityRounds";
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -16,8 +15,8 @@ import type { DeepLive } from "./types";
  * Live data for the winner's Deep pages: `{ D: { deep }, DT, juror, readAt }`.
  *
  * One prepared answer (get-deep-snapshot: every read the pages need, a few minutes old at most on a
- * normal day) draws the page. The two contests still trading are read beside it and replace their
- * prepared prices as soon as both are in (see ./livePrices).
+ * normal day) draws the page. The contest still trading is read beside it and replaces its
+ * prepared prices as soon as it is in (see ./livePrices).
  *
  * If the prepared answer cannot be had, the page makes the reads itself, as it did before: the
  * prices, payouts and boards first (about 4 MB), then the pool figures behind each contest's volume
@@ -30,15 +29,9 @@ export function useDeepData(opts?: { enabled?: boolean }): UseQueryResult<DeepLi
   const core = useQuery({ ...deepCoreQuery, enabled });
 
   const round3 = useOriginalityMarketsData(ORIGINALITY_ROUND_3, { enabled });
-  const zcashQ4 = useZcashMarketsData("zcash-q4", { enabled });
-  // Taken over together once neither is being read, so their arrival redraws the page once, not twice
+  // Taken over once it is no longer being read, so its arrival redraws the page once
   const [live, setLive] = useState<LivePrices>({});
-  if (
-    !round3.isFetching &&
-    !zcashQ4.isFetching &&
-    (live.round3 !== round3.data || live.zcashQ4 !== zcashQ4.data)
-  )
-    setLive({ round3: round3.data, zcashQ4: zcashQ4.data });
+  if (!round3.isFetching && live.round3 !== round3.data) setLive({ round3: round3.data });
 
   const prepared = core.data?.raw;
   const raw = useMemo(() => prepared && withLivePrices(prepared, live), [prepared, live]);

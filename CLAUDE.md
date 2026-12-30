@@ -120,3 +120,7 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
 - When a fault is fixed in maths shared by the site and the script, reproduce it on the old and the new built site in the
   exact pool state that triggers it, and give the page that state: its prices come from the live service, not from the
   chain copy.
+- Ending a contest is `finished: true` in `src/utils/contests.ts`, plus: take it out of `LIVE_SOURCES`
+  (`livePrices.ts`) and `WARM_PATHS`, run `npm run build:skill`, and keep tests of the open state on
+  `src/test/grantsRoundOpen.ts` or a like stand-in. Ended does not mean resolved: a text says "settled" only when the
+  data's `settlement` is `all`.

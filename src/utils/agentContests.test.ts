@@ -2,7 +2,7 @@
 /** The Run page's list of agent contests is the script's own, and brings none of the script along */
 import { build } from "esbuild";
 import path from "path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { CONTESTS } from "../../agent/contests";
 import {
   agentCanJoin,
@@ -16,6 +16,8 @@ import {
 import readme from "../../README.md?raw";
 import advanced from "@/content/guides/advanced.md?raw";
 import skill from "../../skills/deep-contests/SKILL.md?raw";
+
+vi.mock("@/utils/contests", async (original) => (await import("@/test/grantsRoundOpen")).grantsRoundOpen(await original()));
 
 const OPEN = Date.parse("2026-12-21T12:00:00Z");
 const [zcash, round3] = CONTESTS;

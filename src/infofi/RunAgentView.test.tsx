@@ -3,6 +3,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { agentContest, agentMessage } from "@/utils/agentContests";
 import { RunAgentView } from "./RunAgentView";
 
+vi.mock("@/utils/contests", async (original) => (await import("@/test/grantsRoundOpen")).grantsRoundOpen(await original()));
+
 const ZCASH = { id: "zcash-q4", label: "Zcash · Grants Round 2" };
 const ROUND3 = { id: "round3", label: "Round 3 · Originality" };
 // One the script does not know

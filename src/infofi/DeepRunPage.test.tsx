@@ -21,6 +21,8 @@ vi.mock("./RunEndedView", () => ({ RunEndedView: () => <p>ended view</p> }));
 import { matchRepos } from "@/utils/repoNames";
 import { DeepRunPage } from "./DeepRunPage";
 
+vi.mock("@/utils/contests", async (original) => (await import("@/test/grantsRoundOpen")).grantsRoundOpen(await original()));
+
 // While Zcash Round 2 is open for the agent
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-21T12:00:00Z") });
