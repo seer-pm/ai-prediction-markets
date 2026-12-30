@@ -51,6 +51,11 @@ export const PAGES: SharedPage[] = [
   contest("round2", "Round 2 · Originality", "How much of each repository is its own original work?"),
   contest("round1", "Round 1", "How much did each repository contribute to Ethereum?"),
   {
+    path: "/ended",
+    title: "Ended contests · Deep by Seer",
+    description: "Deep's prediction contests that have closed: how the market priced each one, and where to redeem what you hold.",
+  },
+  {
     path: "/leaderboard",
     title: "Leaderboard · Deep by Seer",
     description: "Every wallet in Deep's prediction contests, ranked by profit, volume, ROI or submission score.",

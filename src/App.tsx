@@ -8,6 +8,7 @@ import { useAppDocument } from "@seer-pm/ui-kit";
 import ErrorBoundary from "./components/ErrorBoundary";
 import Footer from "./components/Footer";
 import {
+  DeepEndedPage,
   DeepRunPage,
   GuidePage,
   LeaderboardPanel,
@@ -40,12 +41,18 @@ import { useThemeStore } from "./stores/themeStore";
 import { useWalletAccount } from "./stores/walletHoldStore";
 import { useDropRequestOnceConnected } from "./stores/walletRequestStore";
 import { ORIGINALITY_ROUND_3_INCORRECT } from "./utils/originalityRounds";
-import { contestPath, PATHS, type View } from "./utils/views";
+import { contestPath, PATHS, type View, namesAPlace } from "./utils/views";
 
 /** The front page, from the app's data: the first screen's, then the live contests' newer prices */
 function ContestsPage({ navigate, active }: { navigate: (path: string) => void; active: boolean }) {
   const { data, error } = useDeepEnvData();
   return <DeepIndexPage data={data} error={error} navigate={navigate} active={active} />;
+}
+
+/** The Ended contests page, from the same data as the front page */
+function EndedPage({ navigate, active }: { navigate: (path: string) => void; active: boolean }) {
+  const { data, error } = useDeepEnvData();
+  return <DeepEndedPage data={data} error={error} navigate={navigate} active={active} />;
 }
 
 /** A view whose file is on its way, and what to do if it cannot be had (see lazyViews.ts) */
@@ -146,6 +153,7 @@ const AppContent: React.FC = () => {
       contests: "Deep by Seer",
       run: "Trade with your AI agent · Deep by Seer",
       leaderboard: "Leaderboard · Deep by Seer",
+      ended: "Ended contests · Deep by Seer",
       "round3-withdraw": "Round 3, first market set · Deep by Seer",
       "recover-positions": "Recover positions · Deep by Seer",
     };
@@ -159,7 +167,7 @@ const AppContent: React.FC = () => {
       firstPage.current = false;
       return;
     }
-    window.scrollTo({ top: 0 });
+    if (!namesAPlace(window.location)) window.scrollTo({ top: 0 });
   }, [route.view, route.contestId, route.guideSlug]);
 
   // The wallet modal follows the app's theme.
@@ -194,6 +202,14 @@ const AppContent: React.FC = () => {
             {mounted.has("contests") && (
               <div style={{ display: route.view === "contests" ? "block" : "none" }}>
                 <ContestsPage navigate={navigate} active={route.view === "contests"} />
+              </div>
+            )}
+
+            {mounted.has("ended") && (
+              <div style={{ display: route.view === "ended" ? "block" : "none" }}>
+                <View title="This page could not be displayed">
+                  <EndedPage navigate={navigate} active={route.view === "ended"} />
+                </View>
               </div>
             )}
 

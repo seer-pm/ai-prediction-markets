@@ -10,6 +10,7 @@ import {
 } from 'viem';
 import { optimism } from 'viem/chains';
 import { TradeExecutorBytecode } from '../src/abis/TradeExecutorAbi.ts';
+import { keepContestsOpen } from './keep-contests-open.mjs';
 
 export const SITE = 'https://deep.seer.pm';
 export const SUSDS = '0xb5B2dc7fd34C249F4be7fB1fCea07950784229e0';
@@ -216,6 +217,7 @@ export async function openSite(browser, kit, chain, { view, user, dist = 'dist',
   const context = await browser.newContext(view.options);
   await kit.blockNetlifyToolbar(context);
   await kit.serveDir(context, dist, { origin: SITE });
+  await keepContestsOpen(context, dist, SITE);
   // The site's own data is read from the live site, never written
   await context.route(`${SITE}/.netlify/functions/**`, (route) => (route.request().method() === 'GET' ? route.continue() : route.abort()));
   const ask = async (body) => (await fetch(chain.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })).json();

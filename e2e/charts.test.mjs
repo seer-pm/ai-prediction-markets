@@ -6,6 +6,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { kit, chromium } from './dev-kit.mjs';
+import { keepSiteContestsOpen } from './keep-contests-open.mjs';
 
 const SITE = process.env.SITE ?? 'https://deep.seer.pm';
 const DESKTOP = { viewport: { width: 1440, height: 900 } };
@@ -37,10 +38,12 @@ async function open(contest, device, { ages = [0], series = {}, then = series, e
     }]));
     await route.fulfill({ json: body, headers: { ...cors, age: `${ages[Math.min(times, ages.length) - 1]}` } });
   });
+  const listSeen = await keepSiteContestsOpen(context, SITE);
   const page = await context.newPage();
   const errors = kit.watchPageErrors(page);
   await page.goto(`${SITE}/contests/${contest}`, { waitUntil: 'domcontentloaded' });
   await page.locator('.dp-ot-canvas canvas').first().waitFor({ timeout: 45_000 });
+  listSeen();
   await page.waitForTimeout(2500);
   await page.locator('.dp-ot-canvas').first().scrollIntoViewIfNeeded();
   return { context, page, asked, errors };

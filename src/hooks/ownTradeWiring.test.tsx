@@ -9,6 +9,9 @@ vi.mock("@/lib/on-chain/sessionKey", async (real) => ({
   withRunLock: (run: unknown) => run,
   withdrawFundSessionKey: vi.fn(),
 }));
+// A sell-all first waits until the node has the last sent block: the real one asks a public node,
+// which can take longer than `waitFor` does
+vi.mock("@/lib/toastify", async (real) => ({ ...(await real<object>()), waitForSentBlock: async () => {} }));
 
 import { queryClient } from "@/config/queryClient";
 import { useOwnTradeStore } from "@/stores/ownTradeStore";

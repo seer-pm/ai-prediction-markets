@@ -1,11 +1,13 @@
 import { AppHeader, type NavItem } from "@seer-pm/ui-kit";
 import { createContext, useContext, type AnchorHTMLAttributes, type ReactNode } from "react";
 import { runAgentPath } from "@/utils/agentContests";
+import { isEndedContest } from "@/utils/endedContests";
 import { PATHS, type View } from "@/utils/views";
 
 const NAV: Array<{ label: string; view: View; current: View[] }> = [
   { label: "Contests", view: "contests", current: ["contests", "markets"] },
   { label: "Leaderboard", view: "leaderboard", current: ["leaderboard"] },
+  { label: "Ended contests", view: "ended", current: ["ended"] },
 ];
 
 const TRADE_WITH = "Use your agent";
@@ -75,9 +77,13 @@ interface Props {
 export function SiteHeader({ view, contestId, navigate, wallet, menuWallet, onProfile }: Props) {
   // The coloured button is in the menu sheet's list for the narrowest phones only, where the bar has no
   // room for it. The kit has one list for the bar and the sheet; deep-app.css shows one of the two.
+  // The page of a closed contest belongs to "Ended contests", not to "Contests"
+  const past = view === "markets" && isEndedContest(contestId);
+  const here = (item: (typeof NAV)[number]) =>
+    past ? item.view === "ended" : item.current.includes(view);
   const navItems: NavItem[] = [
     { label: TRADE_WITH, href: PATHS.run, current: view === "run" },
-    ...NAV.map((item) => ({ label: item.label, href: PATHS[item.view], current: item.current.includes(view) })),
+    ...NAV.map((item) => ({ label: item.label, href: PATHS[item.view], current: here(item) })),
   ];
 
   const profileButton = onProfile && (

@@ -17,6 +17,8 @@
  * `guide` is the user guide at `/guide/<slug>` (`beginner`, `advanced`): Markdown from
  * `src/content/guides`, opened by the header's Guide link.
  *
+ * `ended` lists the contests that have closed, with who got the funding and how well the market did.
+ *
  * The URL is the source of truth, so a view is linkable and survives a reload. This needs the
  * SPA redirect in `netlify.toml`; without it a direct hit on a path 404s.
  */
@@ -25,6 +27,7 @@ export type View =
   | "markets"
   | "run"
   | "leaderboard"
+  | "ended"
   | "round3-withdraw"
   | "recover-positions"
   | "guide";
@@ -32,6 +35,7 @@ export type View =
 export const ROUND3_WITHDRAW_PATH = "/round3-withdraw";
 export const RECOVER_POSITIONS_PATH = "/recover-positions";
 export const CONTESTS_PATH = "/contests";
+export const ENDED_PATH = "/ended";
 export const GUIDE_PATH = "/guide";
 /**
  * Where a contest page's "How Deep settles →" link goes (deep.js's `guideUrl`, passed through
@@ -48,10 +52,32 @@ export const PATHS: Record<View, string> = {
   markets: CONTESTS_PATH,
   run: "/run",
   leaderboard: "/leaderboard",
+  ended: ENDED_PATH,
   "round3-withdraw": ROUND3_WITHDRAW_PATH,
   "recover-positions": RECOVER_POSITIONS_PATH,
   guide: `${GUIDE_PATH}/beginner`,
 };
+
+/**
+ * Where an address that moved now is, or null. The closed contests and the funding map were on the
+ * start page until they got a page of their own, and links to them are about.
+ */
+export function movedPath({ pathname, search, hash }: { pathname: string; search: string; hash: string }): string | null {
+  if (pathname !== "/") return null;
+  const map = new URLSearchParams(search).get("view") === "map";
+  return map || hash === "#dp-ix-contests" ? `${ENDED_PATH}${search}` : null;
+}
+
+/**
+ * Whether the address names a place on its page: a repository in the start page's funding tree, or
+ * the map on the Ended contests page. The page scrolls there itself, so the app must not then take it
+ * to the top.
+ */
+export function namesAPlace({ pathname, search }: { pathname: string; search: string }): boolean {
+  const query = new URLSearchParams(search);
+  if (pathname === "/") return query.has("repo");
+  return viewFromPath(pathname) === "ended" && query.get("view") === "map";
+}
 
 /** Tolerate a trailing slash and any casing, so `/Leaderboard/` is not silently the index. */
 function normalise(pathname: string): string {
@@ -62,6 +88,7 @@ export function viewFromPath(pathname: string): View {
   const path = normalise(pathname);
   if (path === PATHS.leaderboard) return "leaderboard";
   if (path === PATHS.run) return "run";
+  if (path === ENDED_PATH) return "ended";
   if (path === PATHS["round3-withdraw"]) return "round3-withdraw";
   if (path === PATHS["recover-positions"]) return "recover-positions";
   if (path === GUIDE_PATH || /^\/guide\/[a-z0-9-]+$/.test(path)) return "guide";

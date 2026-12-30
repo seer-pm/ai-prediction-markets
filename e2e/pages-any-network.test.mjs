@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { kit, chromium } from './dev-kit.mjs';
 
 const SITE = process.env.SITE ?? 'https://deep.seer.pm';
-const PAGES = ['/', '/contests', '/run', '/leaderboard', '/guide/beginner', '/guide/advanced', '/round3-withdraw',
+const PAGES = ['/', '/contests', '/ended', '/run', '/leaderboard', '/guide/beginner', '/guide/advanced', '/round3-withdraw',
   '/recover-positions', '/contests/round3', '/contests/zcash-q4', '/contests/zcash-nu7', '/contests/zcash',
   '/contests/octant', '/contests/round2-l2', '/contests/round2-l1', '/contests/round2', '/contests/round1'];
 // What a wallet is asked without the user seeing anything.

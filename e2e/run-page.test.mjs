@@ -10,6 +10,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { kit, chromium } from './dev-kit.mjs';
+import { keepContestsOpen } from './keep-contests-open.mjs';
 
 const { SHOTS, VIEW, DIST = 'dist' } = process.env;
 const SITE = 'https://deep.seer.pm';
@@ -18,6 +19,8 @@ const VIEWS = [
   { name: 'phone', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
 ].filter((view) => !VIEW || view.name === VIEW);
 const INSTALL = 'npx skills add seer-pm/ai-prediction-markets --skill deep-contests --yes';
+/** While Zcash Grants Round 2 was still open: the Run page also goes by the closing time */
+const BEFORE_CLOSE = new Date('2026-12-29T00:00:00Z');
 
 let browser;
 before(async () => { browser = await chromium.launch({ headless: true }); });
@@ -28,10 +31,12 @@ for (const { name: viewName, ...options } of VIEWS) {
     const context = await browser.newContext({ ...options, colorScheme, reducedMotion: 'reduce' });
     context.setDefaultTimeout(20_000);
     await kit.serveDir(context, DIST, { origin: SITE });
+    await keepContestsOpen(context, DIST, SITE);
     // The live site's own functions answer, or none do
     await context.route(`${SITE}/.netlify/**`, (route) => (prices ? route.continue() : route.abort()));
     const page = await context.newPage();
     const errors = kit.watchPageErrors(page);
+    await page.clock.setFixedTime(BEFORE_CLOSE);
     await setUp?.(page, context);
     await page.goto(SITE + path, { waitUntil: 'domcontentloaded' });
     const drawn = () => page.locator('#rn-contest option').first().waitFor({ state: 'attached', timeout: 60_000 });

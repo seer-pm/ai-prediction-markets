@@ -16,6 +16,8 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
 - When a fix adds an app-wide mark or flag (such as "the user just traded"), test it:
   - with a second contest already opened in the same visit;
   - after a run type that sets the flag but never clears it.
+- When you mark a contest ended, run the browser suite (`npm run test:browser`, with `ANVIL`) on that change: tests
+  that trade on the contest must open it themselves (`e2e/keep-contests-open.mjs`).
 - Put Deep's Netlify function tests in `netlify/functions/utils/`, never at the top of `netlify/functions`.
 - To confirm a Deep merge is live, compare the script file name in deep.seer.pm's page with the PR preview's (or a
   local build's), instead of waiting for a Netlify status on the main commit.

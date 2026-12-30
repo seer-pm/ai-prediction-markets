@@ -71,3 +71,18 @@ it("is the menu's first item, and closes the menu", async () => {
   expect(navigate).toHaveBeenCalledWith("/run?id=zcash-q4&with=agent");
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
+
+it("marks Ended contests, not Contests, on a closed contest's page", () => {
+  const marked = (view: View, contestId?: string) => {
+    show(view, contestId);
+    const current = [...document.querySelectorAll(".sa-nav a[aria-current]")].map((a) => a.textContent);
+    cleanup();
+    return current;
+  };
+  expect(marked("contests")).toEqual(["Contests"]);
+  expect(marked("ended")).toEqual(["Ended contests"]);
+  expect(marked("markets", "round3")).toEqual(["Contests"]);
+  expect(marked("markets", "octant")).toEqual(["Ended contests"]);
+  show("contests");
+  expect(document.querySelector('.sa-nav a[href="/ended"]')!.textContent).toBe("Ended contests");
+});
