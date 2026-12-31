@@ -169,6 +169,40 @@ describe("what became of one transaction", () => {
   });
 });
 
+describe("what a page loaded again can still look up", () => {
+  const HASH = `0x${"ab".repeat(32)}` as const;
+  const kept = () => localStorage.getItem("deep:sent") ?? "";
+  beforeEach(() => {
+    localStorage.clear();
+    chain.getTransactionReceipt.mockReset();
+    vi.useFakeTimers();
+  });
+  afterEach(() => void vi.useRealTimers());
+  const ends = async (receipt: object | undefined) => {
+    chain.waitForTransactionReceipt.mockRejectedValue(new Error("Timed out"));
+    if (receipt) chain.getTransactionReceipt.mockResolvedValue({ blockNumber: 100n, transactionHash: HASH, ...receipt });
+    else chain.getTransactionReceipt.mockRejectedValue(new Error("not found"));
+    const { handleTx } = await load();
+    const result = handleTx(async () => HASH);
+    await vi.advanceTimersByTimeAsync(1);
+    const during = kept();
+    await vi.advanceTimersByTimeAsync(75_000);
+    return { during, ...(await result) };
+  };
+
+  it("is one that nobody confirmed", async () => {
+    expect((await ends(undefined)).status).toBe(false);
+    expect(kept()).toContain(HASH);
+  });
+
+  it("is not one that went through or was refused", async () => {
+    for (const status of ["success", "reverted"]) {
+      await ends({ status });
+      expect(kept()).toBe("");
+    }
+  });
+});
+
 describe("what counts as a trade of the user's own", () => {
   it("is a run that sent something, not one that stopped before", async () => {
     chain.simulateContract.mockRejectedValue(new Error("execution reverted"));
