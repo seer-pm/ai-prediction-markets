@@ -326,10 +326,12 @@ export const ConvertInterface: React.FC<ConvertInterfaceProps> = ({
                 <Figure label="Price impact, fee included">{formatGap(quote.gap)}</Figure>
               </dl>
             ) : isQuotable && parsedAmount > 0n ? (
-              <p className="text-body text-ink-3" role="status">
-                {quoteQuery.isError && settledAmount === parsedAmount
-                  ? "The rate could not be read. This tries again by itself."
-                  : "Checking the current rate…"}
+              <p className="text-body text-ink-3">
+                {quoteQuery.isError && settledAmount === parsedAmount ? (
+                  <span role="status">The rate could not be read. This tries again by itself.</span>
+                ) : (
+                  <Wait>Checking the current rate…</Wait>
+                )}
               </p>
             ) : null}
           </>

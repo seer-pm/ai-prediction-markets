@@ -83,8 +83,8 @@ async function checkAndDeployWithFactory({
         chainId: CHAIN_ID,
       }),
     {
-      txSent: { title: "Deploying Trade Executor..." },
-      txSuccess: { title: "Trade Executor deployed!" },
+      txSent: { title: "Creating your trade wallet..." },
+      txSuccess: { title: "Your trade wallet is ready" },
     }
   );
   if (!result.status) {

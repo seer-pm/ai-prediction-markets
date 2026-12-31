@@ -2,7 +2,7 @@ import { OptimismAction } from "@/components/OptimismAction";
 import { SubmitPredictionsButton } from "@/components/predictions/SubmitPredictionsButton";
 import { ReadinessRail } from "@/components/ReadinessRail";
 import { useHoldWallet } from "@/stores/walletHoldStore";
-import { AmountInput, Button, Dialog, ErrorPanel, Panel, StateBox, Switch, Tooltip, Wait } from "@/components/ui";
+import { AmountInput, Button, Dialog, ErrorPanel, Panel, StateBox, Switch, Tooltip, Wait, Spin } from "@/components/ui";
 import { InfoIcon } from "@/components/ui/icons";
 import type { CsvTradeWindow } from "@/hooks/useCsvTrade";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
@@ -456,7 +456,9 @@ export function StrategyDialog({
         )}
 
         {csv && status === "idle" && blockedReason && (
-          <p className="dp-one-note" role="status">{blockedReason}</p>
+          <p className="dp-one-note" role="status">
+            {blockedReason.endsWith("…") && <Spin />} {blockedReason}
+          </p>
         )}
 
         {needsWallet && (isCheckingExecutor
