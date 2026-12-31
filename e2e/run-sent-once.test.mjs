@@ -151,7 +151,7 @@ test(`Each batch is sent once (${VIEW})`, { skip: !ANVIL && 'set ANVIL to the pa
     const run = async (page, { hurry } = {}) => {
       const execute = dialog(page).getByRole('button', { name: 'Execute strategy' });
       await execute.click();
-      await dialog(page).getByText('Keep this page open').waitFor();
+      await dialog(page).getByText(/^Step \d+ of \d+$/).waitFor();
       const end = dialog(page).getByText(/Strategy executed|The run stopped|not confirmed yet|did go through/).first();
       const until = Date.now() + 240_000;
       while (!(await end.isVisible())) {

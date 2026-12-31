@@ -5,6 +5,9 @@ const orders = vi.hoisted(() => ({ now: {} as { data?: object[]; isUnread?: bool
 vi.mock("@/hooks/useOrderBook", () => ({ usePlacedOrders: () => orders.now }));
 vi.mock("@/components/OptimismAction", () => ({ OptimismAction: ({ children }: { children: React.ReactNode }) => children }));
 vi.mock("@/stores/walletHoldStore", () => ({ useHoldWallet: () => {} }));
+vi.mock("@/hooks/useTradeWalletStatus", () => ({ useTradeWalletStatus: () => ({ tradeExecutor: "0xwallet" }) }));
+const holdings = vi.hoisted(() => ({ isUnread: false, readAgain: vi.fn() }));
+vi.mock("@/hooks/useUnreadBalances", () => ({ useUnreadBalances: () => holdings }));
 
 import { RedeemL2Interface } from "./RedeemL2Interface";
 
@@ -57,5 +60,27 @@ describe("the Redeem window, once the wallet holds nothing more", () => {
     show(true);
     expect(screen.getByRole("button", { name: "Done" })).toBeTruthy();
     expect(screen.queryByText("No settled positions to redeem")).toBeNull();
+  });
+});
+
+describe("the Redeem window, when what the wallet holds could not be read", () => {
+  afterEach(() => {
+    cleanup();
+    holdings.isUnread = false;
+  });
+
+  it("says so and asks again, never that there is nothing", () => {
+    orders.now = { data: [] };
+    holdings.isUnread = true;
+    render(
+      <RedeemL2Interface
+        open onOpenChange={() => {}} isError={false} error={null} isPending={false} isSuccess={false}
+        progress={progress} reset={() => {}} onRedeem={() => {}} isLoading={false} hasRedeemable={false}
+      />,
+    );
+    expect(screen.getByRole("alert").textContent).toMatch(/Could not read what you hold.*safe in your trade wallet/);
+    expect(screen.queryByText("No settled positions to redeem")).toBeNull();
+    screen.getByRole("button", { name: "Try again" }).click();
+    expect(holdings.readAgain).toHaveBeenCalledTimes(1);
   });
 });

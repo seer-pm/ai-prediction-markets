@@ -17,7 +17,7 @@ import { seerMarketUrl } from "@/utils/seerLinks";
  */
 export function Round3WithdrawNotice({ onOpenRound3 }: { onOpenRound3: () => void }) {
   return (
-    <Panel tone="error" title="This market set is incorrect — withdraw your funds">
+    <Panel tone="warn" title="This market set is incorrect — withdraw your funds">
       <p>
         These Round 3 markets were created with a level missing and have been replaced. Trading
         here is closed. If you hold positions, use <strong>Withdraw</strong> below to convert

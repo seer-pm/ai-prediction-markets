@@ -1,3 +1,5 @@
+import { useUnreadBalances } from "@/hooks/useUnreadBalances";
+import { retryFailedReads } from "@/utils/retryReads";
 import { ContestBar } from "@/components/contest/ContestBar";
 import { ContestChart } from "@/components/contest/ContestChart";
 import { ContestVolumeRefresh } from "@/components/contest/ContestVolumeRefresh";
@@ -74,6 +76,7 @@ export const L1Markets = () => {
   const [predictions, setPredictions] = useLocalStorage<PredictionRow[]>("l1-default", []);
   const { finished } = useContest();
   const { account, tradeExecutor, canTrade } = useTradeWalletStatus();
+  const { isUnread } = useUnreadBalances(tradeExecutor);
 
   const [isSellAllDialogOpen, setIsSellAllDialogOpen] = useState(false);
   const [isTradeDialogOpen, setIsTradeDialogOpen] = useState(false);
@@ -236,7 +239,7 @@ export const L1Markets = () => {
   }, [tableData]);
 
   if (error) {
-    return <ErrorPanel title="Market data could not be loaded" error={error} />;
+    return <ErrorPanel className="dp-tab-failed" title="Market data could not be loaded" error={error} onRetry={retryFailedReads} />;
   }
 
   const disabledReason = tradeDisabledReason({
@@ -267,6 +270,7 @@ export const L1Markets = () => {
         data={chartData}
         isLoading={isLoadingChart}
         error={chartError}
+        onRetry={retryFailedReads}
         keys={WEIGHT_KEYS}
         title="Repository weight in the Ethereum ecosystem"
       />
@@ -285,8 +289,8 @@ export const L1Markets = () => {
                 <Button
                   size="sm"
                   onClick={() => startTransition(() => setIsSellAllDialogOpen(true))}
-                  disabled={!hasSellTokens}
-                  disabledReason={!hasSellTokens ? "You hold no outcome tokens here." : undefined}
+                  disabled={!hasSellTokens && !isUnread}
+                  disabledReason={!hasSellTokens && !isUnread ? "You hold no outcome tokens here." : undefined}
                 >
                   Sell all positions
                 </Button>

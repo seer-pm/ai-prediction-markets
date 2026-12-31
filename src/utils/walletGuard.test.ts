@@ -218,7 +218,7 @@ describe("no code goes around it", () => {
 
   it("every transaction and signature names the account it was started with", () => {
     const calls = sources.flatMap(({ file, text }) =>
-      [...text.matchAll(/\b(writeContract|sendTransaction|sendCalls|signMessage)\((config|wagmiConfig), \{\s*(\w+)/g)].map(
+      [...text.matchAll(/\b(writeContract|sendTransaction|sendCalls|signMessage)\((?:"\w+"|config\.of)\)\((config|wagmiConfig), \{\s*(\w+)/g)].map(
         (match) => ({ file, first: match[3] }),
       ),
     );

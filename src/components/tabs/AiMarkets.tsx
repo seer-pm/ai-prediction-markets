@@ -1,7 +1,9 @@
+import { retryFailedReads } from "@/utils/retryReads";
 import { balanceCell, mineRows, usePublishMine } from "@/components/contest/contestMine";
 import { useContest } from "@/components/contest/contestState";
 import { RedeemInterface } from "@/components/trade/RedeemInterface";
-import { Button, Card, ErrorPanel } from "@/components/ui";
+import { Button, Card, ErrorPanel, Unread, Wait } from "@/components/ui";
+import { useUnreadBalances } from "@/hooks/useUnreadBalances";
 import { useAiRedeemable } from "@/hooks/useAiRedeemable";
 import { useProcessPredictions } from "@/hooks/useProcessPredictions";
 import { useTradeWalletStatus } from "@/hooks/useTradeWalletStatus";
@@ -15,6 +17,7 @@ export const AiMarkets = () => {
   const [isRedeemDialogOpen, setIsRedeemDialogOpen] = useState(false);
 
   const { isRedeemable, availability: redeemState } = useAiRedeemable(tradeExecutor);
+  const { isUnread, readAgain } = useUnreadBalances(tradeExecutor);
   const { rail } = useContest();
 
   // The ranking's line per repository: your balance, as the old table showed it (contest page only)
@@ -28,7 +31,7 @@ export const AiMarkets = () => {
   usePublishMine(mine);
 
   if (error) {
-    return <ErrorPanel title="Market data could not be loaded" error={error} />;
+    return <ErrorPanel className="dp-tab-failed" title="Market data could not be loaded" error={error} onRetry={retryFailedReads} />;
   }
 
   // The copy used to promise payouts unconditionally, including to wallets holding nothing and
@@ -40,7 +43,9 @@ export const AiMarkets = () => {
         ? isRedeemable
           ? "This contest has settled. You hold nothing left to claim here."
           : "This contest is still resolving. Payouts open once it settles."
-        : "Checking whether you have payouts to claim…";
+        : isUnread
+          ? <Unread onRetry={readAgain}>Could not read whether you have payouts to claim.</Unread>
+          : <Wait>Checking whether you have payouts to claim…</Wait>;
   const redeemButton = redeemState === "some" && (
     <Button size="sm" variant="success" onClick={() => startTransition(() => setIsRedeemDialogOpen(true))}>
       Redeem to sUSDS

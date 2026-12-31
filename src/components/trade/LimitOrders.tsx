@@ -1,4 +1,5 @@
 import ErrorBoundary from "@/components/ErrorBoundary";
+import { Wait } from "@/components/ui/StateBox";
 import { usePlacedOrders } from "@/hooks/useOrderBook";
 import type { PlacedOrder } from "@/lib/outcomeTrade/orderBook";
 import { lazy, Suspense, useState } from "react";
@@ -22,7 +23,7 @@ export function LimitOrders({ rows }: { rows: PickedOutcome[] }) {
       </p>
     );
   }
-  if (isSlow && !open) return <p className="dp-one-note" role="status">Still looking for your limit orders…</p>;
+  if (isSlow && !open) return <p className="dp-one-note"><Wait>Still looking for your limit orders…</Wait></p>;
   if (!data?.length && !open) return null;
   return (
     <ErrorBoundary fallback={() => <p className="dp-one-note">Your limit orders could not be shown. Reload the page to try again.</p>}>

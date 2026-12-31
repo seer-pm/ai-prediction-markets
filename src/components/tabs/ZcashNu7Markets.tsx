@@ -1,3 +1,5 @@
+import { useUnreadBalances } from "@/hooks/useUnreadBalances";
+import { retryFailedReads } from "@/utils/retryReads";
 import { ContestBar } from "@/components/contest/ContestBar";
 import { ContestVolumeRefresh } from "@/components/contest/ContestVolumeRefresh";
 import ZcashNu7Charts from "./ZcashNu7Charts";
@@ -69,6 +71,7 @@ export const ZcashNu7Markets = () => {
   );
   const { finished } = useContest();
   const { account, tradeExecutor, canTrade } = useTradeWalletStatus();
+  const { isUnread } = useUnreadBalances(tradeExecutor);
 
   const [isSellAllDialogOpen, setIsSellAllDialogOpen] = useState(false);
   const [isRedeemDialogOpen, setIsRedeemDialogOpen] = useState(false);
@@ -203,7 +206,7 @@ export const ZcashNu7Markets = () => {
   }, [tableData]);
 
   if (error) {
-    return <ErrorPanel title="Market data could not be loaded" error={error} />;
+    return <ErrorPanel className="dp-tab-failed" title="Market data could not be loaded" error={error} onRetry={retryFailedReads} />;
   }
 
   const disabledReason =
@@ -237,8 +240,8 @@ export const ZcashNu7Markets = () => {
                   <Button
                     size="sm"
                     onClick={() => startTransition(() => setIsSellAllDialogOpen(true))}
-                    disabled={!hasSellTokens}
-                    disabledReason={!hasSellTokens ? "You hold no outcome tokens here." : undefined}
+                    disabled={!hasSellTokens && !isUnread}
+                    disabledReason={!hasSellTokens && !isUnread ? "You hold no outcome tokens here." : undefined}
                   >
                     Sell all positions
                   </Button>
@@ -281,7 +284,7 @@ export const ZcashNu7Markets = () => {
 
       {issues.length > 0 && (
         <Panel
-          tone="error"
+          tone="warn"
           title={`${issues.length} ${issues.length === 1 ? "row" : "rows"} in your file did not match the ballot`}
         >
           <ul className="list-inside list-disc space-y-1">

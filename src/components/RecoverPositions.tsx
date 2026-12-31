@@ -4,6 +4,8 @@ import { useMarketsData } from "@/hooks/useMarketsData";
 import { useOriginalityMarketsData } from "@/hooks/useOriginalityMarketsData";
 import { useOtherNetwork } from "@/hooks/useOtherNetwork";
 import { useRecoverPositions } from "@/hooks/useRecoverPositions";
+import { TxProgress } from "@/components/TxStatus";
+import { StepList } from "@/components/ui/StateBox";
 import { useTradeWalletStatus } from "@/hooks/useTradeWalletStatus";
 import { RecoveryStep, STEP_LABELS } from "@/lib/recovery/strandedPositions";
 import {
@@ -26,8 +28,8 @@ const STEPS: Exclude<RecoveryStep, "done">[] = ["unwrap", "approve", "rewrap", "
  * Reached only by its link (`RECOVER_POSITIONS_PATH`); nothing in the app points here.
  */
 export function RecoverPositions({ onOpenMarkets }: { onOpenMarkets: () => void }) {
-  const { account, tradeExecutor, isCreated } = useTradeWalletStatus();
-  const { isElsewhere, network, problem, askToSwitch, label } = useOtherNetwork();
+  const { account, tradeExecutor, isCreated, isCheckingExecutor, isExecutorUnread, lookAgain } = useTradeWalletStatus();
+  const { isElsewhere, network, problem, isAsking, askToSwitch, label } = useOtherNetwork();
 
   // Every contest that had the button: the AI markets and each originality round.
   const { data: aiMarkets } = useMarketsData();
@@ -70,6 +72,18 @@ export function RecoverPositions({ onOpenMarkets }: { onOpenMarkets: () => void 
       if (isWalletStop(run.error)) return <ErrorPanel title="The recovery stopped" error={run.error} />;
       return <EmptyState title="Connect your wallet" description="Connect the wallet that holds the positions." />;
     }
+    if (isExecutorUnread) {
+      return (
+        <ErrorPanel
+          title="Could not look up your trade wallet"
+          error="This page could not reach Optimism."
+          onRetry={lookAgain}
+        />
+      );
+    }
+    if (isCheckingExecutor) {
+      return <Panel tone="working" title="Looking up your trade wallet">This can take a few seconds.</Panel>;
+    }
     if (!isCreated || !tradeExecutor) {
       return (
         <EmptyState
@@ -90,7 +104,8 @@ export function RecoverPositions({ onOpenMarkets }: { onOpenMarkets: () => void 
         <ErrorPanel
           title="Could not read your wallet"
           error={scan.error}
-          onDismiss={() => scan.refetch()}
+          onRetry={scan.refetch}
+          isRetrying={scan.isFetching}
         />
       );
     }
@@ -133,29 +148,17 @@ export function RecoverPositions({ onOpenMarkets }: { onOpenMarkets: () => void 
           </p>
         )}
 
-        <ol className="space-y-2">
-          {STEPS.map((step, i) => {
-            const state = i < currentIndex ? "done" : i === currentIndex ? "current" : "todo";
-            return (
-              <li key={step} className="flex items-baseline gap-3 text-body">
-                <span
-                  className={
-                    state === "done"
-                      ? "text-long"
-                      : state === "current"
-                        ? "font-semibold text-primary"
-                        : "text-ink-3"
-                  }
-                >
-                  {i + 1}. {STEP_LABELS[step]}
-                  {state === "current" && run.isPending && progress?.count
-                    ? ` (${progress.count} position${progress.count === 1 ? "" : "s"})`
-                    : ""}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
+        <StepList
+          steps={STEPS.map((step, i) => ({
+            key: step,
+            title: STEP_LABELS[step],
+            state: i < currentIndex ? "done" : i === currentIndex ? "now" : "todo",
+            note:
+              i === currentIndex && run.isPending && progress?.count
+                ? `${progress.count} position${progress.count === 1 ? "" : "s"}`
+                : undefined,
+          }))}
+        />
 
         <p className="text-data text-ink-3">
           You confirm each step in your wallet. With many positions, steps 1 and 3 can need two
@@ -165,16 +168,21 @@ export function RecoverPositions({ onOpenMarkets }: { onOpenMarkets: () => void 
         </p>
 
         {data.unrecoverable.length > 0 && (
-          <Panel tone="error" title={`${data.unrecoverable.length} token(s) can't be moved here`}>
+          <Panel tone="warn" title={`${data.unrecoverable.length} token(s) can't be moved here`}>
             They don't match the contest markets this page knows how to rebuild. They are still in
             your wallet; contact us and we'll help with these.
           </Panel>
         )}
 
+        {run.isPending && (
+          <TxProgress of="recover" step={currentIndex < 0 ? undefined : `Step ${currentIndex + 1} of ${STEPS.length}`} />
+        )}
         {run.isError && (
           <ErrorPanel
+            follow
             title="The recovery stopped"
             error={run.error}
+            money="where it was, in your wallet or your trade wallet"
             onDismiss={() => {
               run.reset();
               resetProgress();
@@ -184,8 +192,8 @@ export function RecoverPositions({ onOpenMarkets }: { onOpenMarkets: () => void 
 
         {isElsewhere && !run.isPending ? (
           <div className="dp-net-act">
-            <NetworkNote>
-              {problem ?? `Your wallet is on ${network}. Moving your positions needs Optimism.`}
+            <NetworkNote isAsking={isAsking} problem={problem}>
+              {`Your wallet is on ${network}. Moving your positions needs Optimism.`}
             </NetworkNote>
             <Button variant="primary" onClick={() => void askToSwitch()}>
               {label}

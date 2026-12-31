@@ -124,7 +124,7 @@ export const executeZcashStrategy = async ({
   const { skippedMarkets, heldBackMarkets } = leftOut([...presaleFailed, ...failed], (row) => row.project);
   const notTraded = skippedMarkets.length + heldBackMarkets.length;
   const finish = async (result: RunReceipt, salesOnly = false) => {
-    onStateChange({ phase: "settle", label: "Returning unused gas" });
+    onStateChange({ phase: "settle", label: "Returning the network fee that was not used" });
     await withdrawFundSessionKey();
     const left = notTraded ? `${notTraded} market${notTraded === 1 ? " was" : "s were"} not traded.` : "";
     toastSuccess({

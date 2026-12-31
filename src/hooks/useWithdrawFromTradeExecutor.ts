@@ -31,7 +31,7 @@ function askWithdrawal({ account, tradeExecutor, tokens, amounts }: WithdrawProp
       }),
     };
   });
-  return writeContract(config, {
+  return writeContract("withdraw")(config, {
     account,
     address: tradeExecutor,
     abi: TradeExecutorAbi,
@@ -43,6 +43,7 @@ function askWithdrawal({ account, tradeExecutor, tokens, amounts }: WithdrawProp
 
 async function followWithdrawal(asked: Promise<`0x${string}`>, account: Address) {
   const result = await toastifyTx(() => asked, {
+    of: "withdraw",
     txSent: { title: "Withdrawing token..." },
     txSuccess: {
       title: "Token withdrawn!",

@@ -1,6 +1,7 @@
 import { cn } from "@/utils/cn";
 import { forwardRef, useId, type InputHTMLAttributes, type ReactNode } from "react";
 import { Skeleton } from "./Skeleton";
+import { Unread } from "./StateBox";
 
 interface FieldProps {
   label: ReactNode;
@@ -44,11 +45,13 @@ export interface AmountInputProps
   /** When the balance is in something else than the field */
   balanceUnit?: string;
   balanceLoading?: boolean;
+  /** Set when it could not be read: asks again */
+  onReadBalance?: () => unknown;
   onMax?: () => void;
 }
 
 export const AmountInput = forwardRef<HTMLInputElement, AmountInputProps>(function AmountInput(
-  { label, unit, hint, error, balance, balanceUnit = unit, balanceLoading, onMax, className, disabled, ...rest },
+  { label, unit, hint, error, balance, balanceUnit = unit, balanceLoading, onReadBalance, onMax, className, disabled, ...rest },
   ref,
 ) {
   const id = useId();
@@ -60,9 +63,12 @@ export const AmountInput = forwardRef<HTMLInputElement, AmountInputProps>(functi
       hint={hint}
       error={error}
       aside={
-        balance !== undefined || balanceLoading ? (
+        balance === undefined && !balanceLoading && onReadBalance ? (
+          <Unread onRetry={onReadBalance}>Could not read your balance.</Unread>
+        ) : balance !== undefined || balanceLoading ? (
           <>
-            <span className="text-ink-3">
+            <span className="text-ink-3" role={balanceLoading ? "status" : undefined}>
+              {balanceLoading && <span className="sr-only">Reading your balance</span>}
               Balance{" "}
               {balanceLoading ? (
                 <Skeleton className="ml-1 inline-block align-middle" width={60} height={13} />

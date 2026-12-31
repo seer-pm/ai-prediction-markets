@@ -21,7 +21,7 @@ export const DepositInterface: React.FC<DepositInterfaceProps> = ({
 }) => {
   const [isConvertOpen, setIsConvertOpen] = useState(false);
 
-  const { data: balanceData, isLoading: isBalanceLoading, isError: isBalanceUnreadable } = useTokenBalance({
+  const { data: balanceData, isLoading: isBalanceLoading, isError: isBalanceUnreadable, refetch: readBalance } = useTokenBalance({
     address: account,
     token: collateral.address,
   });
@@ -31,6 +31,7 @@ export const DepositInterface: React.FC<DepositInterfaceProps> = ({
   return (
     <>
       <AmountDialog
+        of="deposit"
         open={open}
         onOpenChange={onOpenChange}
         title={`Deposit ${collateral.symbol}`}
@@ -41,6 +42,8 @@ export const DepositInterface: React.FC<DepositInterfaceProps> = ({
         balance={balanceData}
         balanceLoading={isBalanceLoading}
         balanceUnreadable={isBalanceUnreadable}
+        onReadBalance={readBalance}
+        money="in your wallet"
         isPending={deposit.isPending}
         isError={deposit.isError}
         error={deposit.error}

@@ -1,3 +1,4 @@
+import { retryFailedReads } from "@/utils/retryReads";
 import { ContestBar } from "@/components/contest/ContestBar";
 import { ContestVolumeRefresh } from "@/components/contest/ContestVolumeRefresh";
 import L2Charts from "./L2Charts";
@@ -200,7 +201,7 @@ export const L2Markets = () => {
   }, [tableData]);
 
   if (error) {
-    return <ErrorPanel title="Market data could not be loaded" error={error} />;
+    return <ErrorPanel className="dp-tab-failed" title="Market data could not be loaded" error={error} onRetry={retryFailedReads} />;
   }
 
   const disabledReason = tradeDisabledReason({

@@ -1,6 +1,6 @@
 import * as Popover from "@radix-ui/react-popover";
 import { NetworkNote } from "@/components/OptimismAction";
-import { Avatar, Badge, Button, Skeleton } from "@/components/ui";
+import { Avatar, Badge, Button, Skeleton, Unread } from "@/components/ui";
 import { ChevronDownIcon, ExternalIcon } from "@/components/ui/icons";
 import { useCheckOldTradeExecutorCreated } from "@/hooks/useCheckTradeExecutorCreated";
 import { useOtherNetwork } from "@/hooks/useOtherNetwork";
@@ -23,8 +23,10 @@ const EXPLORER = SUPPORTED_CHAINS[CHAIN_ID].blockExplorers.default.url;
  * card pushing the actual content down the page.
  */
 export function TradeWalletMenu() {
-  const { account, tradeExecutor, isCreated, balance, isBalanceLoading, isUseOldWallet } =
-    useTradeWalletStatus();
+  const {
+    account, tradeExecutor, isCreated, isExecutorUnread, lookAgain, balance, isBalanceLoading, isBalanceUnread, readBalance,
+    isUseOldWallet,
+  } = useTradeWalletStatus();
   const toggleIsUseOldWallet = useWalletStore((s) => s.toggleIsUseOldWallet);
   // Only surfaced to accounts that actually deployed one — there is nothing to
   // switch to otherwise, and naming it just raises a question new users can do
@@ -32,7 +34,7 @@ export function TradeWalletMenu() {
   const { data: oldExecutor } = useCheckOldTradeExecutorCreated(account);
   const hasDeprecatedWallet = !!oldExecutor?.isCreated;
   const { disconnect } = useDisconnect();
-  const { isElsewhere, network, problem, askToSwitch, label } = useOtherNetwork();
+  const { isElsewhere, network, problem, isAsking, askToSwitch, label } = useOtherNetwork();
 
   const [depositOpen, setDepositOpen] = useState(false);
   const [withdrawOpen, setWithdrawOpen] = useState(false);
@@ -53,7 +55,11 @@ export function TradeWalletMenu() {
           <Avatar address={account} src={profile?.avatarUrl} size={22} />
           {isCreated ? (
             isBalanceLoading ? (
-              <Skeleton width={64} height={14} />
+              <span role="status" aria-label="Reading your balance">
+                <Skeleton width={64} height={14} />
+              </span>
+            ) : isBalanceUnread ? (
+              <span className="text-ink-2">{formatAddress(account)}</span>
             ) : (
               <span className="font-mono font-semibold text-ink">
                 {formatTokenAmount(balance, collateral.decimals)}
@@ -96,9 +102,8 @@ export function TradeWalletMenu() {
             {isElsewhere && (
               <div className="border-b border-rule px-4 py-3">
                 <p className="dp-net-name">{network.replace(/^a/, "A")}</p>
-                <NetworkNote className="mt-1">
-                  {problem ??
-                    "You can read everything from here. Trading and your trade wallet need Optimism."}
+                <NetworkNote className="mt-2" isAsking={isAsking} problem={problem} title="Trading needs Optimism">
+                  You can read everything from here. Trading and your trade wallet need Optimism.
                 </NetworkNote>
                 <Button
                   size="sm"
@@ -109,6 +114,12 @@ export function TradeWalletMenu() {
                 >
                   {label}
                 </Button>
+              </div>
+            )}
+
+            {isExecutorUnread && (
+              <div className="border-b border-rule px-4 py-3 text-body text-ink-2">
+                <Unread onRetry={lookAgain}>Could not look up your trade wallet.</Unread>
               </div>
             )}
 
@@ -144,6 +155,8 @@ export function TradeWalletMenu() {
                   </a>
                   {isBalanceLoading ? (
                     <Skeleton width={80} height={16} />
+                  ) : isBalanceUnread ? (
+                    <Unread onRetry={readBalance} className="text-body">Could not read it.</Unread>
                   ) : (
                     <span className="font-mono text-lede font-bold text-ink">
                       {formatTokenAmount(balance, collateral.decimals)}

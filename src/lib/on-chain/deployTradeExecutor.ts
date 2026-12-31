@@ -74,7 +74,7 @@ async function checkAndDeployWithFactory({
 
   const result = await toastifyTx(
     () =>
-      writeContract(config, {
+      writeContract("create")(config, {
         account: ownerAddress,
         address: factoryAddress,
         abi: CreateCallAbi,
@@ -83,8 +83,9 @@ async function checkAndDeployWithFactory({
         chainId: CHAIN_ID,
       }),
     {
-      txSent: { title: "Deploying Trade Executor..." },
-      txSuccess: { title: "Trade Executor deployed!" },
+      of: "create",
+      txSent: { title: "Creating your trade wallet..." },
+      txSuccess: { title: "Your trade wallet is ready" },
     }
   );
   if (!result.status) {

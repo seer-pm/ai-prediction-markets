@@ -1,3 +1,4 @@
+import { Wait } from "@/components/ui";
 import { useOutcomeQuote, useTradeOutcome } from "@/hooks/useOutcomeTrade";
 import { isQuote, type Order } from "@/lib/outcomeTrade/quote";
 import { isOver } from "@/lib/outcomeTrade/send";
@@ -62,12 +63,16 @@ export function OutcomeTradeConfirm({ order, name, about, account, tradeExecutor
           </p>
         </>
       ) : (
-        <p className="text-body text-ink-3" role="status">
-          {data
-            ? "There is no longer enough liquidity for this amount."
-            : isError
-              ? "The price could not be read. This tries again by itself."
-              : "Checking the price…"}
+        <p className="text-body text-ink-3">
+          {data || isError ? (
+            <span role="status">
+              {data
+                ? "There is no longer enough liquidity for this amount."
+                : "The price could not be read. This tries again by itself."}
+            </span>
+          ) : (
+            <Wait>Checking the price…</Wait>
+          )}
         </p>
       )}
     </TradeDialog>

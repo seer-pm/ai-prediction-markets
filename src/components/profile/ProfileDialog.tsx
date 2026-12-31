@@ -1,5 +1,8 @@
 import { OptimismAction } from "@/components/OptimismAction";
-import { AccountLabel, Button, Dialog, ErrorPanel, Field, TextInput } from "@/components/ui";
+import { WalletAsks } from "@/components/TxStatus";
+import { AccountLabel, Button, Dialog, ErrorPanel, Field, StateBox, TextInput } from "@/components/ui";
+import { useSentTx } from "@/stores/sentTxStore";
+import { errorKind } from "@/utils/errors";
 import { AvatarPicker } from "./AvatarPicker";
 import { useProfiles } from "@/hooks/useProfiles";
 import { useSaveProfile } from "@/hooks/useSaveProfile";
@@ -44,6 +47,7 @@ export function ProfileDialog({
   const [touched, setTouched] = useState(false);
 
   const save = useSaveProfile(account);
+  const { asking } = useSentTx("profile");
 
   // Reload from the stored profile each time the dialog opens, so a cancelled edit is discarded
   // and a save made in another tab is picked up.
@@ -95,6 +99,22 @@ export function ProfileDialog({
       title="Your profile"
       description="Shown against your wallet on the leaderboard. Anyone can see it."
       dismissible={!save.isPending}
+      status={
+        save.isPending ? (
+          asking ? (
+            <WalletAsks asking={asking} what="It proves that this wallet is yours." />
+          ) : (
+            <StateBox kind="working" title="Saving your profile">Keep this page open.</StateBox>
+          )
+        ) : save.isError && errorKind(save.error) === "stopped" ? (
+          <StateBox follow kind="stopped" title="Nothing was saved">
+            You rejected the request in your wallet. What you typed is still here.
+          </StateBox>
+        ) : (
+          save.isError &&
+          !isWalletStop(save.error) && <ErrorPanel follow title="Your profile was not saved" error={save.error} />
+        )
+      }
       footer={
         <>
           <Button onClick={() => onOpenChange(false)} disabled={save.isPending} fullWidth>
@@ -165,7 +185,6 @@ export function ProfileDialog({
           </div>
         </div>
 
-        {save.isError && !isWalletStop(save.error) && <ErrorPanel title="Your profile was not saved" error={save.error} />}
       </div>
     </Dialog>
   );

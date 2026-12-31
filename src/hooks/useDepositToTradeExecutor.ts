@@ -50,6 +50,7 @@ export async function depositToTradeExecutor({
 
   if (use7702) {
     const result = await toastifySendCallsTx(account, calls, config, {
+      of: "deposit",
       txSent: { title: "Depositing tokens..." },
       txSuccess: { title: "Tokens deposited!" },
     });
@@ -65,7 +66,7 @@ export async function depositToTradeExecutor({
   for (let i = 0; i < tokens.length; i++) {
     const result = await toastifyTx(
       () =>
-        writeContract(config, {
+        writeContract("deposit")(config, {
           account,
           address: tokens[i],
           abi: erc20Abi,
@@ -73,6 +74,7 @@ export async function depositToTradeExecutor({
           args: [tradeExecutor, amounts[i]],
         }),
       {
+        of: "deposit",
         txSent: {
           title: "Depositing token...",
           subtitle: tokens.length > 1 ? `${i + 1} of ${tokens.length}` : undefined,

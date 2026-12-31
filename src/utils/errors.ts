@@ -92,6 +92,21 @@ export interface DescribedError {
   hash?: string;
 }
 
+/**
+ * What the same action had sent before this stopped it, for the reader. "Nothing was sent" would be untrue over it,
+ * so ErrorPanel says this instead.
+ */
+export const withDone = <T,>(error: T, done: string | undefined): T => {
+  if (done && error instanceof Error) Object.assign(error, { done });
+  return error;
+};
+export const doneBefore = (error: unknown) => (error as { done?: string } | undefined)?.done;
+
+/**
+ * How it is shown: a No in the wallet is no failure, and one that is sent but not confirmed is not known yet.
+ */
+export type ErrorKind = "stopped" | "unknown" | "failed";
+
 interface ErrorLike {
   name?: string;
   message?: string;
@@ -102,6 +117,8 @@ interface ErrorLike {
   body?: { description?: string };
 }
 
+const REJECTED = "You rejected the request in your wallet.";
+
 /**
  * Matched against the whole error text, first hit wins. Ordered most specific
  * first — "insufficient funds for gas" must beat the bare "insufficient".
@@ -109,11 +126,11 @@ interface ErrorLike {
 const PATTERNS: Array<{ test: RegExp; headline: string; recovery?: string }> = [
   {
     test: /user rejected|user denied|rejected the request|action_rejected/i,
-    headline: "You cancelled the request in your wallet.",
+    headline: REJECTED,
   },
   {
     test: /insufficient funds for (gas|intrinsic)/i,
-    headline: "Not enough ETH to pay for gas.",
+    headline: "Not enough ETH for the network fee.",
     recovery: "Add a small amount of ETH on Optimism to the connected account and try again.",
   },
   {
@@ -207,7 +224,9 @@ export function describeError(error: unknown): DescribedError {
   if (!error) return { headline: "Something went wrong." };
 
   if (error instanceof TradeError) {
-    return { headline: error.message, recovery: error.recovery, hash: error.hash };
+    // The code reads the word in the message (useSusdsPool, outcomeTrade/send); the reader gets a plain one
+    const headline = /reverted on chain/.test(error.message) ? "The network refused the transaction." : error.message;
+    return { headline, recovery: error.recovery, hash: error.hash };
   }
 
   if (error instanceof WalletStopError) {
@@ -240,6 +259,11 @@ export function describeError(error: unknown): DescribedError {
 
   return { headline: "The transaction could not be completed.", raw };
 }
+
+export const errorKind = (error: unknown): ErrorKind => {
+  if (error instanceof UnconfirmedError) return "unknown";
+  return describeError(error).headline === REJECTED ? "stopped" : "failed";
+};
 
 /** Single-line form, for toasts and other tight spaces. */
 export function getErrorHeadline(error: unknown): string {

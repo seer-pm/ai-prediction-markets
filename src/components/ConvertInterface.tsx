@@ -1,5 +1,7 @@
 import { OptimismAction } from "@/components/OptimismAction";
-import { AmountInput, Button, Dialog, ErrorPanel, Panel, TxLink } from "@/components/ui";
+import { TxStatus } from "@/components/TxStatus";
+import { againLabel } from "@/utils/againLabel";
+import { AmountInput, Button, Dialog, Panel, TxLink, Wait } from "@/components/ui";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useCanLeave } from "@/hooks/useCanLeave";
 import useDebounce from "@/hooks/useDebounce";
@@ -23,7 +25,6 @@ import {
   tokensFor,
   type SwapDirection,
 } from "@/utils/susdsPool";
-import { isWalletStop } from "@/utils/walletGuard";
 import React, { useId, useState, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { Address, formatUnits, parseUnits } from "viem";
@@ -81,7 +82,7 @@ const SwapDone = ({ swap }: { swap: SwapReceipt }) => {
   const { tokenIn, tokenOut } = tokensFor(swap.direction);
   return (
     <Panel tone="success" title="Converted">
-      <div role="status" className="space-y-1.5">
+      <div className="space-y-1.5">
         <dl className="space-y-1">
           <Figure label="You paid">
             {formatCut(swap.paid, tokenIn.decimals)} {tokenIn.symbol}
@@ -117,11 +118,16 @@ export const ConvertInterface: React.FC<ConvertInterfaceProps> = ({
     getValues,
   } = useForm<ConvertFormData>({ mode: "onChange", defaultValues: { amount: "" } });
 
-  const { data: balanceData, isLoading: isBalanceLoading } = useTokenBalance({
+  const {
+    data: balanceData,
+    isLoading: isBalanceLoading,
+    isError: isBalanceUnread,
+    refetch: readBalance,
+  } = useTokenBalance({
     address: account,
     token: tokenIn.address,
   });
-  useRecheckAmount({ getValues, trigger }, balanceData?.value);
+  useRecheckAmount({ getValues, trigger }, balanceData?.value, isBalanceUnread);
 
   const pool = useSusdsPool(open);
   const status = pool.data && poolStatus(pool.data, direction);
@@ -167,6 +173,17 @@ export const ConvertInterface: React.FC<ConvertInterfaceProps> = ({
       description="Every market here is paid in sUSDS. It earns the Sky savings rate while you hold it."
       size="sm"
       dismissible={canLeave}
+      status={
+        <TxStatus
+          of="convert"
+          isOneOfMany
+          busy={swap.isPending}
+          error={swap.isError && swap.error}
+          title="Conversion failed"
+          money="in your wallet"
+          onDismiss={swap.reset}
+        />
+      }
       footer={
         <>
           <Button onClick={() => close(false)} disabled={!canLeave} fullWidth>
@@ -182,7 +199,7 @@ export const ConvertInterface: React.FC<ConvertInterfaceProps> = ({
                 disabled={isBlocked || !isValid}
                 fullWidth
               >
-                {direction === "buy" ? "Buy sUSDS" : "Sell sUSDS"}
+                {againLabel(direction === "buy" ? "Buy sUSDS" : "Sell sUSDS", swap.error)}
               </Button>
             </OptimismAction>
           )}
@@ -201,10 +218,6 @@ export const ConvertInterface: React.FC<ConvertInterfaceProps> = ({
           }}
         />
 
-        {swap.isError && !isWalletStop(swap.error) && (
-          <ErrorPanel title="Conversion failed" error={swap.error} onDismiss={swap.reset} />
-        )}
-
         {swap.isSuccess && <SwapDone swap={swap.data} />}
 
         {!status &&
@@ -213,7 +226,9 @@ export const ConvertInterface: React.FC<ConvertInterfaceProps> = ({
               Check your connection. This tries again by itself.
             </Panel>
           ) : (
-            <Panel tone="working" title="Checking the pool…" />
+            <Panel tone="working" title="Checking the pool">
+              This reads if the pool can swap sUSDS now.
+            </Panel>
           ))}
 
         {status === "unavailable" && (
@@ -242,6 +257,7 @@ export const ConvertInterface: React.FC<ConvertInterfaceProps> = ({
                     : undefined
                 }
                 balanceLoading={isBalanceLoading}
+                onReadBalance={isBalanceUnread ? readBalance : undefined}
                 onMax={maxValue ? () => setValue("amount", maxValue, { shouldValidate: true }) : undefined}
                 error={errors.amount?.message}
                 {...register("amount", {
@@ -251,10 +267,12 @@ export const ConvertInterface: React.FC<ConvertInterfaceProps> = ({
                     if (parsed <= 0n) return "Enter an amount greater than zero.";
                     if (parsed < parseUnits(SMALLEST_SWAP, tokenIn.decimals))
                       return `The smallest swap is ${SMALLEST_SWAP} ${tokenIn.symbol}.`;
-                    if (parsed > (balanceData?.value ?? 0n)) {
-                      const available = balanceData
-                        ? formatAmount(Number(formatUnits(balanceData.value, balanceData.decimals)))
-                        : "0.00";
+                    if (!balanceData)
+                      return isBalanceUnread
+                        ? "Your balance could not be read. Press Try again above."
+                        : "Still reading your balance.";
+                    if (parsed > balanceData.value) {
+                      const available = formatAmount(Number(formatUnits(balanceData.value, balanceData.decimals)));
                       return `That is more than your ${available} ${tokenIn.symbol} balance.`;
                     }
                     return true;
@@ -266,7 +284,7 @@ export const ConvertInterface: React.FC<ConvertInterfaceProps> = ({
             {isTooLarge ? (
               <>
                 <Panel
-                  tone="error"
+                  tone="warn"
                   title={limit || largest.isPending ? "Too large for the pool right now" : "No fair price right now"}
                 >
                   {limit ? (
@@ -284,7 +302,7 @@ export const ConvertInterface: React.FC<ConvertInterfaceProps> = ({
                       .
                     </>
                   ) : largest.isPending ? (
-                    "Finding the largest amount that works now…"
+                    <Wait>Finding the largest amount that works now…</Wait>
                   ) : largest.isError ? (
                     "Try a smaller amount."
                   ) : (
@@ -309,10 +327,12 @@ export const ConvertInterface: React.FC<ConvertInterfaceProps> = ({
                 <Figure label="Price impact, fee included">{formatGap(quote.gap)}</Figure>
               </dl>
             ) : isQuotable && parsedAmount > 0n ? (
-              <p className="text-body text-ink-3" role="status">
-                {quoteQuery.isError && settledAmount === parsedAmount
-                  ? "The rate could not be read. This tries again by itself."
-                  : "Checking the current rate…"}
+              <p className="text-body text-ink-3">
+                {quoteQuery.isError && settledAmount === parsedAmount ? (
+                  <span role="status">The rate could not be read. This tries again by itself.</span>
+                ) : (
+                  <Wait>Checking the current rate…</Wait>
+                )}
               </p>
             ) : null}
           </>

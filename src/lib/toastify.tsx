@@ -3,9 +3,11 @@ import { config as wagmiConfig } from "@/config/wagmi";
 import { Execution } from "@/hooks/useCheck7702Support";
 import { BatchTxResult, CallBatchesInput, TxProgress, TxStateChange } from "@/types";
 import { useOwnTradeStore } from "@/stores/ownTradeStore";
+import { setTxState, type TxOf } from "@/stores/sentTxStore";
 import { CHAIN_ID, OPTIMISM_MAX_TX_GAS } from "@/utils/constants";
-import { describeError, TradeError, unconfirmedBatch, UnconfirmedError } from "@/utils/errors";
+import { describeError, errorKind, TradeError, unconfirmedBatch, UnconfirmedError } from "@/utils/errors";
 import { sendCalls, writeContract } from "@/utils/onOptimism";
+import { forgetSent, rememberSent } from "@/utils/sentBefore";
 import { safeInTradeWallet, withNote } from "@/utils/walletGuard";
 import {
   Config,
@@ -26,6 +28,7 @@ import {
   encodeFunctionData,
   keccak256,
 } from "viem";
+import { InfoIcon } from "@/components/ui/icons";
 import { Spinner } from "@/components/ui/Spinner";
 import { TxLink } from "@/components/ui/TxLink";
 import { CheckCircleIcon, CloseCircleIcon } from "./icons";
@@ -66,6 +69,8 @@ type ToastifyTxReturn =
       // Set when the transaction was broadcast but we lost track of it (e.g. receipt timeout).
       // Resending in that case would execute the same calls twice, so callers must not retry.
       hash?: `0x${string}`;
+      /** The wallet took it. Without a hash even that hash never came */
+      isSent?: boolean;
     };
 
 type ToastifyConfig = {
@@ -87,6 +92,8 @@ type ToastifyConfig = {
   };
   /** The open dialog shows the outcome itself: on a phone, where the toast would cover its title, only there */
   isInDialog?: boolean;
+  /** In the background and not the reader's own: nothing on the page speaks of it */
+  isQuiet?: boolean;
   options?: ToastOptions;
 };
 
@@ -95,16 +102,19 @@ type ToastifyFn<T> = (
   config?: ToastifyConfig,
 ) => Promise<ToastifyReturn<T>>;
 
+/** `of`: the action it belongs to, whose window alone shows it */
+type TxConfig = ToastifyConfig & { of: TxOf };
+
 type ToastifyTxFn = (
-  contractWrite: () => Promise<`0x${string}` | Awaited<ReturnType<typeof sendCalls>>>,
-  config?: ToastifyConfig,
+  contractWrite: () => Promise<`0x${string}` | Awaited<ReturnType<ReturnType<typeof sendCalls>>>>,
+  config: TxConfig,
 ) => Promise<ToastifyTxReturn>;
 
 type ToastifySendCalls = (
   account: Address,
   calls: Execution[],
   wagmiConfig: Config,
-  config?: ToastifyConfig,
+  config: TxConfig,
 ) => Promise<ToastifyTxReturn>;
 
 interface ToastContentType {
@@ -191,6 +201,16 @@ export function createRunToast(title: string, subtitle = "") {
         closeOnClick: true,
       });
     },
+    /** A No in the wallet: nothing went wrong, and nothing happened */
+    stop(nextTitle: string, nextSubtitle = "") {
+      toast.update(id, {
+        render: toastContent(nextTitle, nextSubtitle),
+        type: "default",
+        icon: <InfoIcon width={18} height={18} />,
+        autoClose: 8000,
+        closeOnClick: true,
+      });
+    },
     dismiss() {
       toast.dismiss(id);
     },
@@ -245,7 +265,28 @@ const settleReceipt = (receipt: TransactionReceipt): ToastifyTxReturn =>
         hash: receipt.transactionHash,
       };
 
-export const handleTx: ToastifyTxFn = async (contractWrite) => {
+/** Waits for what `contractWrite` sends. The open dialog and a page loaded meanwhile can say where it stands. */
+export const handleTx: ToastifyTxFn = async (contractWrite, config) => {
+  const { of } = config;
+  if (config.isQuiet) return followTx(contractWrite, () => {});
+  let sent: string | undefined;
+  try {
+    const result = await followTx(contractWrite, (hash) => {
+      setTxState(of, { isSent: true, hash });
+      if (hash) rememberSent((sent = hash));
+    });
+    // Its outcome is known: nothing left to look up after a reload
+    if (sent && (result.status || result.error instanceof TradeError)) forgetSent(sent);
+    return result;
+  } finally {
+    setTxState(of, { isSent: false, hash: undefined });
+  }
+};
+
+const followTx = async (
+  contractWrite: Parameters<ToastifyTxFn>[0],
+  onSent: (hash?: `0x${string}`) => void,
+): Promise<ToastifyTxReturn> => {
   let hash: `0x${string}` | undefined = undefined;
   // Set as soon as the wallet accepts an EIP-5792 batch, and the reason the recovery below can work
   // without a hash: once there is an id the calls are on their way, whatever the wait then threw.
@@ -256,8 +297,10 @@ export const handleTx: ToastifyTxFn = async (contractWrite) => {
 
     if (typeof result === "string") {
       hash = result;
+      onSent(hash);
     } else {
       callsId = result.id;
+      onSent();
       const { receipts = [] } = await waitForCallsStatus(wagmiConfig, {
         id: result.id,
         timeout: TIMEOUT, //x seconds timeout, then we poll manually
@@ -267,6 +310,7 @@ export const handleTx: ToastifyTxFn = async (contractWrite) => {
       if (!hash) {
         throw new Error("No transaction hash found in call results");
       }
+      onSent(hash);
     }
 
     let isCancelled = false;
@@ -296,6 +340,7 @@ export const handleTx: ToastifyTxFn = async (contractWrite) => {
     // failure: a failure reported here is what makes a user re-run a strategy that already executed.
     if (!hash && callsId) {
       hash = await pollForCallsHash(callsId);
+      if (hash) onSent(hash);
     }
 
     // With a hash it was sent, whatever the wait then threw: a timeout, a node that did not answer, or a
@@ -307,25 +352,30 @@ export const handleTx: ToastifyTxFn = async (contractWrite) => {
       }
     }
 
-    return { status: false, error, hash };
+    return { status: false, error, hash, isSent: !!(hash || callsId) };
   }
 };
+
+/** Sent, and no receipt in all that time: not a failure, and above all not one to repeat */
+const errorOf = (result: Extract<ToastifyTxReturn, { status: false }>) =>
+  result.isSent && !(result.error instanceof TradeError) ? new UnconfirmedError(result.hash ?? "") : result.error;
 
 /** One toast from the wallet request to the outcome: it stays as long as the transaction takes. */
 export const toastifyTx: ToastifyTxFn = async (contractWrite, config) => {
   const title = config?.txSent?.title || "Sending transaction...";
   const subtitle = config?.txSent?.subtitle;
   const about = (text: string) => [subtitle, text].filter(Boolean).join(" · ");
-  const runToast = createRunToast(title, about("Confirm it in your wallet."));
+  const runToast = createRunToast(title, about("Confirm in your wallet."));
+  setTxState(config.of, { about: title.replace(/(\.\.\.|…)$/, "") });
   const result = await handleTx(async () => {
     const sent = await contractWrite();
     runToast.update(
       title,
-      about("Sent. Waiting for the network to confirm it."),
+      about("Sent. Waiting for Optimism to confirm it."),
       typeof sent === "string" ? sent : undefined,
     );
     return sent;
-  });
+  }, config).finally(() => setTxState(config.of, { about: undefined }));
   const isSaid = config?.isInDialog && isPhone();
   if (isSaid) runToast.dismiss();
   if (result.status) {
@@ -339,12 +389,14 @@ export const toastifyTx: ToastifyTxFn = async (contractWrite, config) => {
     );
     return result;
   }
-  // Sent, and no receipt in all that time: not a failure, and above all not one to repeat
-  const error =
-    result.hash && !(result.error instanceof TradeError) ? new UnconfirmedError(result.hash) : result.error;
+  const error = errorOf(result);
   if (isSaid) return { ...result, error };
   const { headline, recovery, hash } = describeError(error);
   const reason = getErrorMessage(error) || headline;
+  if (errorKind(error) === "stopped") {
+    runToast.stop(headline, "Nothing was sent for it.");
+    return { ...result, error };
+  }
   if (config?.txError && !(error instanceof UnconfirmedError)) {
     runToast.fail(config.txError.title, reason, hash);
   } else {
@@ -389,14 +441,15 @@ export const toastifySendCallsTx: ToastifySendCalls = async (account, calls, wag
       );
     }
 
-    const result = await handleTx(() => sendCalls(wagmiConfig, { account, calls: batch }));
+    const result = await handleTx(() => sendCalls(config.of)(wagmiConfig, { account, calls: batch }), config);
 
     if (!result.status) {
-      runToast.fail(
-        config?.txError?.title || "Transaction failed",
-        getErrorMessage(result.error),
-      );
-      return result;
+      const error = errorOf(result);
+      const { headline, recovery, hash } = describeError(error);
+      if (errorKind(error) === "stopped") runToast.stop(headline, "Nothing was sent for it.");
+      else if (error instanceof UnconfirmedError) runToast.fail(headline, recovery ?? "", hash);
+      else runToast.fail(config?.txError?.title || "Transaction failed", getErrorMessage(error));
+      return { ...result, error };
     }
 
     if (isLastBatch) {
@@ -708,7 +761,7 @@ export const toastifyBatchTxSessionKey = async (
       if (attempt > 0) {
         onStateChange({
           ...progress,
-          label: `${progress.label} — retrying (${attempt}/${SEND_ATTEMPTS - 1})`,
+          label: `${progress.label}. The network did not take it, trying again (${attempt} of ${SEND_ATTEMPTS - 1})`,
         });
       }
       const result = await handleTx(async () => {
@@ -724,7 +777,7 @@ export const toastifyBatchTxSessionKey = async (
         }
         noteNonce(key, nonce);
         return signed.hash;
-      });
+      }, { of: "run" });
       if (result.status) {
         forgetBatch(tradeExecutor);
         return result.receipt;
@@ -901,7 +954,7 @@ export const toastifyBatchTxOwner = async (
         continue;
       }
 
-      const writePromise = writeContract(wagmiConfig, {
+      const writePromise = writeContract("run")(wagmiConfig, {
         account: owner,
         address: tradeExecutor,
         abi: TradeExecutorAbi,
@@ -912,6 +965,7 @@ export const toastifyBatchTxOwner = async (
       });
 
       const result = await toastifyTx(() => writePromise, {
+        of: "run",
         txSent: { title: message ?? `Sending batch ${i + 1}/${input.length}...` },
         txSuccess: {
           title: i === input.length - 1 ? "Done!" : `Batch ${i + 1}/${input.length} sent!`,

@@ -44,11 +44,11 @@ export async function sendBatch({
     async () => {
       const batch = { abi: TradeExecutorAbi, functionName: "batchExecute", args: [calls] } as const;
       const gas = await spareGas({ account, to: tradeExecutor, data: encodeFunctionData(batch) });
-      const hash = await writeContract(config, { account, address: tradeExecutor, gas, ...batch });
+      const hash = await writeContract("trade")(config, { account, address: tradeExecutor, gas, ...batch });
       useOwnTradeStore.getState().noteSent();
       return hash;
     },
-    { isInDialog: true, txSent: { title: sending }, txSuccess: { title: done, subtitle }, txError: { title: nothing } },
+    { of: "trade", isInDialog: true, txSent: { title: sending }, txSuccess: { title: done, subtitle }, txError: { title: nothing } },
   );
   if (result.status) return result.receipt;
   if (result.error instanceof UnconfirmedError) throw result.error;

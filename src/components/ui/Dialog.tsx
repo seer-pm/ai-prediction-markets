@@ -32,6 +32,8 @@ interface DialogProps {
   description?: ReactNode;
   children?: ReactNode;
   footer?: ReactNode;
+  /** Above the buttons and always in view: what is happening now, and how it ended */
+  status?: ReactNode;
   size?: Size;
   /**
    * False while a multi-transaction run is in flight. The old hand-rolled
@@ -50,6 +52,7 @@ export function Dialog({
   description,
   children,
   footer,
+  status,
   size = "md",
   dismissible = true,
   staysOpen = false,
@@ -124,7 +127,12 @@ export function Dialog({
               child when they have nothing to say. */}
           {children && <div className="dp-dialog-body">{children}</div>}
 
-          {footer && <div className="dp-dialog-foot">{footer}</div>}
+          {(footer || status) && (
+            <div className="dp-dialog-foot">
+              {status}
+              {footer}
+            </div>
+          )}
         </RadixDialog.Content>
       </RadixDialog.Portal>
     </RadixDialog.Root>

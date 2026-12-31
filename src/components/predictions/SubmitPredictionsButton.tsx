@@ -1,5 +1,6 @@
 import { NetworkNote } from "@/components/OptimismAction";
-import { Button, Tooltip } from "@/components/ui";
+import { Button, StateBox, Tooltip } from "@/components/ui";
+import { useSentTx } from "@/stores/sentTxStore";
 import {
   toastSubmitFailed,
   toastSubmitted,
@@ -7,6 +8,7 @@ import {
   type LeaderboardSubmission,
 } from "@/hooks/useSubmitPredictions";
 import { useOtherNetwork } from "@/hooks/useOtherNetwork";
+import { getErrorHeadline } from "@/utils/errors";
 import { isWalletStop } from "@/utils/walletGuard";
 import { useState } from "react";
 import { useAccount } from "wagmi";
@@ -35,7 +37,9 @@ export function SubmitPredictionsButton({ submission, hasPredictions }: SubmitPr
   const { address: account } = useAccount();
   const { sign, send } = useSubmitPredictions();
   const [isPending, setIsPending] = useState(false);
-  const { isElsewhere, network, problem, askToSwitch, label } = useOtherNetwork();
+  const { isElsewhere, network, problem, isAsking, askToSwitch, label } = useOtherNetwork();
+  const { asking } = useSentTx("predictions");
+  const [ended, setEnded] = useState<{ kind: "done" | "stopped" | "failed"; title: string; text: string }>();
 
   const disabledReason = !account
     ? "Connect a wallet to sign your predictions."
@@ -47,6 +51,7 @@ export function SubmitPredictionsButton({ submission, hasPredictions }: SubmitPr
 
   const submit = async () => {
     setIsPending(true);
+    setEnded(undefined);
     try {
       // A failed signature is almost always a declined prompt, and the wallet library's own error
       // for that is a wall of text. Same wording as the trade dialog's switch.
@@ -55,11 +60,21 @@ export function SubmitPredictionsButton({ submission, hasPredictions }: SubmitPr
         return null;
       });
       if (!signed) {
-        toastSubmitFailed(new Error("The predictions were not signed, so nothing was saved."));
+        setEnded({
+          kind: "stopped",
+          title: "Nothing was submitted",
+          text: "You did not sign in your wallet. Press the button to try again.",
+        });
         return;
       }
       toastSubmitted(await send(signed));
+      setEnded({
+        kind: "done",
+        title: "Your predictions are submitted",
+        text: "They count for the leaderboard Score. No money moved.",
+      });
     } catch (error) {
+      setEnded({ kind: "failed", title: "Your predictions were not submitted", text: getErrorHeadline(error) });
       toastSubmitFailed(error);
     } finally {
       setIsPending(false);
@@ -70,8 +85,8 @@ export function SubmitPredictionsButton({ submission, hasPredictions }: SubmitPr
   if (isElsewhere && !disabledReason && !isPending) {
     return (
       <div className="dp-net-act">
-        <NetworkNote>
-          {problem ?? `Your wallet is on ${network}. Submitting your predictions needs Optimism.`}
+        <NetworkNote isAsking={isAsking} problem={problem}>
+          {`Your wallet is on ${network}. Submitting your predictions needs Optimism.`}
         </NetworkNote>
         <Button size="sm" onClick={() => void askToSwitch()}>
           {label}
@@ -92,5 +107,21 @@ export function SubmitPredictionsButton({ submission, hasPredictions }: SubmitPr
     </Button>
   );
 
-  return disabledReason || isPending ? button : <Tooltip content={EXPLANATION}>{button}</Tooltip>;
+  return (
+    <>
+      {disabledReason || isPending ? button : <Tooltip content={EXPLANATION}>{button}</Tooltip>}
+      {isPending && (asking === "sign" ? (
+        <StateBox follow kind="asks" title="Sign in your wallet">
+          Open your wallet and approve the request. A signature is free and moves no money.
+        </StateBox>
+      ) : (
+        <StateBox kind="working" title="Submitting your predictions">Keep this page open.</StateBox>
+      ))}
+      {ended && !isPending && (
+        <StateBox follow kind={ended.kind} title={ended.title}>
+          {ended.text}
+        </StateBox>
+      )}
+    </>
+  );
 }

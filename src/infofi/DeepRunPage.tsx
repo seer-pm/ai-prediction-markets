@@ -1,3 +1,5 @@
+import { retryFailedReads } from "@/utils/retryReads";
+import { LoadFailed, LoadingNote } from "@/components/LoadingNote";
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ReadinessRail } from "@/components/ReadinessRail";
@@ -207,14 +209,10 @@ export function DeepRunPage({ active, navigate, onOpenContest }: Props) {
           <p className="sa-notice" id="rn-notice" role="status" hidden></p>
         </Fragment>
         {!shown && !error && (
-          <p className="sa-notice dp-loading" role="status">
-            Reading the live prices from the markets…
-          </p>
+          <LoadingNote />
         )}
         {error && (
-          <p className="sa-notice" role="alert">
-            The contests could not be loaded. Check your connection and reload the page.
-          </p>
+          <LoadFailed title="The contests could not be loaded" onRetry={retryFailedReads} />
         )}
         {ended && (
           <RunEndedView contest={ended} settlement={settlement} onOpenContest={(id) => onOpenContest(id)} />

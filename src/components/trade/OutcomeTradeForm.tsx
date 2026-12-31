@@ -1,4 +1,4 @@
-import { AmountInput, Button, SegmentedControl } from "@/components/ui";
+import { AmountInput, Button, SegmentedControl, Wait } from "@/components/ui";
 import useDebounce from "@/hooks/useDebounce";
 import { useLimitPool } from "@/hooks/useOrderBook";
 import { useOutcomePrices } from "@/hooks/useOutcomePrices";
@@ -82,7 +82,7 @@ export default function OutcomeTradeForm({ picked, market }: { picked: PickedOut
       </div>
       <OutcomePicker outcomes={market.outcomes} value={outcome.index} onChange={setIndex} prices={prices} />
       {isLimit ? (
-        <Suspense fallback={<p className="dp-one-note" role="status">Loading…</p>}>
+        <Suspense fallback={<p className="dp-one-note"><Wait>Opening the form…</Wait></p>}>
           <LimitOrderForm key={key} {...shared} pool={limitPool} isGone={isGone} />
         </Suspense>
       ) : (
@@ -94,7 +94,7 @@ export default function OutcomeTradeForm({ picked, market }: { picked: PickedOut
           {limitPool === null && " Limit orders aren't available for this contest yet."}
         </p>
       ) : (
-        isCheckingExecutor && <p className="dp-one-note" role="status">Looking up your trade wallet…</p>
+        isCheckingExecutor && <p className="dp-one-note"><Wait>Looking up your trade wallet…</Wait></p>
       )}
     </div>
   );
@@ -157,6 +157,7 @@ function MarketOrderForm({ chain, side, outcome, about, account, tradeExecutor, 
           placeholder="0.00"
           balance={held !== undefined ? formatCut(held, DECIMALS) : undefined}
           balanceLoading={canTrade && balance.isLoading}
+          onReadBalance={canTrade && balance.isError ? balance.refetch : undefined}
           onMax={
             held ? () => setValue("amount", formatUnits(held, DECIMALS), { shouldValidate: true }) : undefined
           }
@@ -171,7 +172,7 @@ function MarketOrderForm({ chain, side, outcome, about, account, tradeExecutor, 
               if (!canTrade) return true;
               if (held === undefined)
                 return balance.isError
-                  ? "Your balance could not be read. Reload the page and try again."
+                  ? "Your balance could not be read. Press Try again above."
                   : "Still reading your balance.";
               if (parsed > held)
                 return side === "buy"
@@ -206,8 +207,10 @@ function MarketOrderForm({ chain, side, outcome, about, account, tradeExecutor, 
             {refusalText(answer.data as Refusal, side, outcome.name, unit)}
           </p>
         ) : (
-          <p className="dp-one-note" role="status">
-            {answer.isError ? "The price could not be read. This tries again by itself." : "Checking the price…"}
+          <p className="dp-one-note">
+            {answer.isError
+              ? <span role="status">The price could not be read. This tries again by itself.</span>
+              : <Wait>Checking the price…</Wait>}
           </p>
         ))}
 

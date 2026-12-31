@@ -11,7 +11,7 @@ const wallet = vi.hoisted(() => ({
   mined: [] as (() => void)[],
 }));
 vi.mock("@/utils/onOptimism", () => ({
-  writeContract: () => new Promise((resolve, reject) => wallet.asked.push({ resolve, reject })),
+  writeContract: () => () => new Promise((resolve, reject) => wallet.asked.push({ resolve, reject })),
 }));
 vi.mock("@wagmi/core", async (real) => ({
   ...(await real<object>()),

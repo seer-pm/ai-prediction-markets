@@ -11,7 +11,7 @@ import { kit, chromium } from './dev-kit.mjs';
 const DIST = process.env.DIST ?? 'dist';
 const SITE = 'https://app.test';
 /** What people wait on. The test finds the loops by itself; these must be among them. */
-const REQUIRED = ['.animate-spin', '.animate-pulse', '.ef-btn.is-loading::before'];
+const REQUIRED = ['.animate-spin', '.animate-pulse', '.st-spin', '.ef-btn.is-loading::before'];
 /** Loops that may stop, and why. */
 const MAY_STOP = {
   '.if-progress i': 'the kit draws a still, full-width bar instead; Deep does not use it',

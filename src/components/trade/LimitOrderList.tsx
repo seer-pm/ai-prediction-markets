@@ -1,4 +1,4 @@
-import { Badge, Button } from "@/components/ui";
+import { Badge, Button, Unread, Wait } from "@/components/ui";
 import { useTakeBack } from "@/hooks/useLimitOrders";
 import { useOutcomeNames } from "@/hooks/useOrderBook";
 import { useTradeWalletStatus } from "@/hooks/useTradeWalletStatus";
@@ -24,7 +24,7 @@ interface Props {
 
 export default function LimitOrderList({ rows, placed, open, onOpen }: Props) {
   const { account, tradeExecutor } = useTradeWalletStatus();
-  const { data: names, isError } = useOutcomeNames(
+  const { data: names, isError, isFetching, refetch } = useOutcomeNames(
     rows,
     // Those of the order in the open window too: it may be off the list by now
     [...placed, ...(open ? [open] : [])].flatMap((order) => describeOrder(tradeChain(order.chainId)!, order) ?? []),
@@ -77,9 +77,9 @@ export default function LimitOrderList({ rows, placed, open, onOpen }: Props) {
         )}
         <p className="dp-one-note">
           {isError
-            ? "Your limit orders could not be read. Reload the page to try again."
+            ? <Unread onRetry={refetch} isRetrying={isFetching}>Your limit orders could not be read.</Unread>
             : !names
-              ? "Reading your limit orders…"
+              ? <Wait>Reading your limit orders…</Wait>
               : here.length > 0
                 ? "What they hold is not in your trade wallet, so runs, Sell all, Redeem and Withdraw leave it out."
                 : ""}
@@ -107,6 +107,7 @@ function TakeBackDialog({
       leaveLabel={order.isFilled ? "Cancel" : "Keep it"}
       action={take}
       errorTitle={order.isFilled ? "Nothing was withdrawn" : "The order was not cancelled"}
+      money="in the order"
       canSend
       onSend={() => take.mutate({ account, tradeExecutor, chain, order, name: order.outcome })}
       onClose={onClose}

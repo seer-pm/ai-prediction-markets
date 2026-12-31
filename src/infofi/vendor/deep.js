@@ -240,7 +240,7 @@ export function createDeep(env) {
       var u = esc(unitWord(c)), h = o.holdings, w = h && h.isOld ? 'old trade wallet' : 'trade wallet';
       if (!mineOnly()) return 'No ' + u + ' match "' + esc(query) + '".';
       if (h.state === 'none') return 'You have no ' + w + ' yet, so you hold none of these ' + u + '.';
-      if (h.state === 'loading') return 'Reading what your ' + w + ' holds…';
+      if (h.state === 'loading') return '<span class="st-spin" aria-hidden="true"></span>Reading what your ' + w + ' holds…';
       if (h.state === 'failed') return 'What your ' + w + ' holds could not be read. Reload the page to try again.';
       if (h.count) return query ? 'None of the ' + u + ' you hold match "' + esc(query) + '".' : 'What your ' + w + ' holds is not in this ranking.';
       return 'Your ' + w + ' holds none of these ' + u + ' yet.';

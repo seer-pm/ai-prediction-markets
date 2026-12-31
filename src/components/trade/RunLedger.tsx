@@ -1,4 +1,4 @@
-import { Spinner } from "@/components/ui";
+import { Spin } from "@/components/ui";
 import { CheckIcon, XIcon } from "@/components/ui/icons";
 import type { TxProgress, TxPhase } from "@/types";
 import type { TransactionReceipt } from "viem";
@@ -17,16 +17,18 @@ interface RunLedgerProps {
   /** Its transactions that landed: what was paid and received, with links, once the run is over. */
   receipts?: TransactionReceipt[];
   status: RunStatus;
+  /** The reader said No in the wallet: the run stopped there, and nothing failed */
+  isStopped?: boolean;
   className?: string;
 }
 
-type RowState = "done" | "running" | "failed" | "skipped" | "pending";
+type RowState = "done" | "running" | "failed" | "stopped" | "skipped" | "pending";
 
 function Marker({ state }: { state: RowState }) {
   if (state === "running") {
     return (
       <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center text-primary">
-        <Spinner size={16} />
+        <Spin />
       </span>
     );
   }
@@ -40,13 +42,13 @@ function Marker({ state }: { state: RowState }) {
         state === "failed" && "border-short bg-short text-on-short",
         // A skipped stage is neither a success nor a failure: an outlined dash, so a glance down
         // the column still reads as "these ran, this one had nothing to do".
-        state === "skipped" && "border-rule-strong bg-sunken text-ink-4",
+        (state === "skipped" || state === "stopped") && "border-rule-strong bg-sunken text-ink-3",
         state === "pending" && "border-rule-strong bg-surface",
       )}
     >
       {state === "done" && <CheckIcon width={12} height={12} />}
       {state === "failed" && <XIcon width={12} height={12} />}
-      {state === "skipped" && <span className="h-px w-2 bg-current" />}
+      {(state === "skipped" || state === "stopped") && <span className="h-px w-2 bg-current" />}
     </span>
   );
 }
@@ -66,6 +68,7 @@ export function RunLedger({
   skipped = [],
   receipts = [],
   status,
+  isStopped = false,
   className,
 }: RunLedgerProps) {
   if (status === "idle") return null;
@@ -77,7 +80,7 @@ export function RunLedger({
     // run hands out. A stage that had nothing to do must not be reported as work performed.
     if (skipped.some((entry) => entry.phase === phase)) return "skipped";
     if (status === "failed") {
-      if (current?.phase === phase) return "failed";
+      if (current?.phase === phase) return isStopped ? "stopped" : "failed";
       return completed.includes(phase) ? "done" : "pending";
     }
     if (status === "succeeded") return "done";
@@ -97,23 +100,27 @@ export function RunLedger({
       <div className="flex items-baseline justify-between border-b border-rule px-4 py-3">
         <p className="text-label font-semibold text-ink-3">Run progress</p>
         <p className="text-body font-medium text-ink-3">
-          {status === "running" && "Keep this page open"}
+          {status === "running" && `${phases.length} steps`}
           {status === "succeeded" && <span className="text-long">Completed</span>}
-          {status === "failed" && <span className="text-short">Stopped</span>}
+          {status === "failed" && <span className={isStopped ? undefined : "text-short"}>Stopped</span>}
         </p>
       </div>
 
       <ol className="divide-y divide-rule">
         {phases.map((phase, index) => {
           const state = stateFor(phase, index);
-          const isCurrent = state === "running" || state === "failed";
+          const isCurrent = state === "running" || state === "failed" || state === "stopped";
           const showCounter = isCurrent && current?.of && current.of > 1;
           // The skip's own reason ("Nothing is priced below your weights") is the whole point of
           // showing the row, so it stays on screen after the run moves on.
           const skipReason = skipped.find((entry) => entry.phase === phase)?.label;
 
           return (
-            <li key={phase} className="flex items-start gap-3 px-4 py-3">
+            <li
+              key={phase}
+              className="flex items-start gap-3 px-4 py-3"
+              aria-current={state === "running" ? "step" : undefined}
+            >
               <Marker state={state} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-3">
@@ -125,6 +132,7 @@ export function RunLedger({
                     )}
                   >
                     {TX_PHASE_LABELS[phase]}
+                    {state === "done" && <span className="sr-only"> (done)</span>}
                   </p>
                   {state === "skipped" && (
                     <span className="shrink-0 text-body text-ink-4">Nothing to do</span>
@@ -147,7 +155,7 @@ export function RunLedger({
                     <div
                       className={cn(
                         "h-full rounded-full transition-[width] duration-300",
-                        state === "failed" ? "bg-short" : "bg-primary",
+                        state === "failed" ? "bg-short" : state === "stopped" ? "bg-ink-4" : "bg-primary",
                       )}
                       style={{ width: `${Math.round(((current!.step ?? 0) / current!.of!) * 100)}%` }}
                     />

@@ -1,4 +1,5 @@
 import ErrorBoundary from "@/components/ErrorBoundary";
+import { Wait } from "@/components/ui/StateBox";
 import type { TradeMarket } from "@/lib/outcomeTrade/market";
 import type { SeerRef } from "@/utils/seerLinks";
 import { lazy, Suspense } from "react";
@@ -20,7 +21,7 @@ export function OutcomeTrade({ picked, market }: { picked: PickedOutcome; market
       <ErrorBoundary
         fallback={() => <p className="dp-one-note">This part could not be loaded. Reload the page to try again.</p>}
       >
-        <Suspense fallback={<p className="dp-one-note" role="status">Loading…</p>}>
+        <Suspense fallback={<p className="dp-one-note"><Wait>Opening the form…</Wait></p>}>
           <OutcomeTradeForm
             // Another market is another form: nothing typed for one carries over to the next
             key={`${picked.seer.id}-${picked.seer.outcome ?? 0}`}

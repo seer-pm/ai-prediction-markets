@@ -19,7 +19,7 @@ export const WithdrawInterface: React.FC<WithdrawInterfaceProps> = ({
   account,
   tradeExecutor,
 }) => {
-  const { data: balanceData, isLoading: isBalanceLoading, isError: isBalanceUnreadable } = useTokenBalance({
+  const { data: balanceData, isLoading: isBalanceLoading, isError: isBalanceUnreadable, refetch: readBalance } = useTokenBalance({
     address: tradeExecutor,
     token: collateral.address,
   });
@@ -28,6 +28,7 @@ export const WithdrawInterface: React.FC<WithdrawInterfaceProps> = ({
 
   return (
     <AmountDialog
+      of="withdraw"
       open={open}
       onOpenChange={onOpenChange}
       title={`Withdraw ${collateral.symbol}`}
@@ -39,6 +40,8 @@ export const WithdrawInterface: React.FC<WithdrawInterfaceProps> = ({
       balance={balanceData}
       balanceLoading={isBalanceLoading}
       balanceUnreadable={isBalanceUnreadable}
+      onReadBalance={readBalance}
+      money="in your trade wallet"
       isPending={withdraw.isPending}
       isError={withdraw.isError}
       error={withdraw.error}

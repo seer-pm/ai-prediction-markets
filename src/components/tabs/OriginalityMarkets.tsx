@@ -1,3 +1,4 @@
+import { retryFailedReads } from "@/utils/retryReads";
 import { ContestBar } from "@/components/contest/ContestBar";
 import { ContestChart } from "@/components/contest/ContestChart";
 import { ContestVolumeRefresh } from "@/components/contest/ContestVolumeRefresh";
@@ -9,7 +10,7 @@ import { balancesResolved, redeemAvailability } from "@/utils/redeem";
 import { WITHDRAW_PHASES, mergeFirstSellCopy } from "@/utils/txPhases";
 import { CsvFilePanel } from "@/components/predictions/CsvFilePanel";
 import { OriginalityTradingInterface } from "@/components/trade/OriginalityTradingInterface";
-import { Button, Card, ErrorPanel } from "@/components/ui";
+import { Button, Card, ErrorPanel, Unread, Wait } from "@/components/ui";
 import { useCsvTrade } from "@/hooks/useCsvTrade";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { liveSeries, useMarketCharts } from "@/hooks/useMarketCharts";
@@ -20,6 +21,7 @@ import { useSellToCollateral } from "@/hooks/useSellToCollateral";
 import type { LeaderboardSubmission } from "@/hooks/useSubmitPredictions";
 import { useTokensBalances } from "@/hooks/useTokensBalances";
 import { useTradeWalletStatus } from "@/hooks/useTradeWalletStatus";
+import { useUnreadBalances } from "@/hooks/useUnreadBalances";
 import { OriginalityRow, OriginalityTableData } from "@/types";
 import { downloadCsv, minBigIntArray } from "@/utils/common";
 import { getContest } from "@/utils/contests";
@@ -65,6 +67,7 @@ export const OriginalityMarkets = ({ round = ORIGINALITY_ROUND_2 }: { round?: Or
   );
   const { finished } = useContest();
   const wallet = useTradeWalletStatus();
+  const { isUnread, readAgain } = useUnreadBalances(wallet.tradeExecutor);
   const { account, tradeExecutor, canTrade, isCreated, isUseOldWallet } = wallet;
 
   const [isSellAllDialogOpen, setIsSellAllDialogOpen] = useState(false);
@@ -361,7 +364,7 @@ export const OriginalityMarkets = ({ round = ORIGINALITY_ROUND_2 }: { round?: Or
     return (
       <>
         {!round.incorrect && csvWindow}
-        <ErrorPanel title="Market data could not be loaded" error={error} />
+        <ErrorPanel className="dp-tab-failed" title="Market data could not be loaded" error={error} onRetry={retryFailedReads} />
       </>
     );
   }
@@ -386,8 +389,8 @@ export const OriginalityMarkets = ({ round = ORIGINALITY_ROUND_2 }: { round?: Or
     <Button
       size="sm"
       onClick={() => startTransition(() => setIsSellAllDialogOpen(true))}
-      disabled={!hasSellTokens}
-      disabledReason={!hasSellTokens ? "You hold no outcome tokens here." : undefined}
+      disabled={!hasSellTokens && !isUnread}
+      disabledReason={!hasSellTokens && !isUnread ? "You hold no outcome tokens here." : undefined}
     >
       {round.incorrect ? "Withdraw" : "Sell all positions"}
     </Button>
@@ -466,12 +469,14 @@ export const OriginalityMarkets = ({ round = ORIGINALITY_ROUND_2 }: { round?: Or
       : !isCreated
         ? "This wallet has no trade wallet, so it holds no positions in these markets."
         : isReadingPositions
-          ? "Reading your positions…"
+          ? <Wait>Reading your positions…</Wait>
           : hasSellTokens
             ? "You hold positions in these markets."
             : redeemState === "some"
               ? "You hold a payout from these markets."
-              : "You hold no positions in these markets.";
+              : isUnread
+                ? <Unread onRetry={readAgain}>Could not read what you hold in these markets.</Unread>
+                : "You hold no positions in these markets.";
 
     return (
       <>
@@ -497,6 +502,7 @@ export const OriginalityMarkets = ({ round = ORIGINALITY_ROUND_2 }: { round?: Or
         data={chartData}
         isLoading={isLoadingCharts}
         error={chartsError}
+        onRetry={retryFailedReads}
         title="Share of original work over time"
         description="Each line shows how much of a repository's work the market thinks is original (the UP price)."
         keys={ORIGINALITY_KEYS}

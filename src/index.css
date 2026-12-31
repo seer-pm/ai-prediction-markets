@@ -222,6 +222,9 @@
     .animate-spin {
       animation: spin 1.6s linear infinite !important;
     }
+    .st-spin {
+      animation: st-spin 1.6s linear infinite !important;
+    }
     .Toastify__spinner {
       animation: Toastify__spin 1.6s linear infinite !important;
     }

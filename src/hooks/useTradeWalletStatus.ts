@@ -20,11 +20,21 @@ export function useTradeWalletStatus() {
   const account = useWalletAccount();
   const isUseOldWallet = useWalletStore((s) => s.isUseOldWallet);
 
-  const { data: executor, isLoading: isCheckingExecutor } = useCheckTradeExecutorCreated(account);
+  const {
+    data: executor,
+    isLoading: isCheckingExecutor,
+    isError: isExecutorError,
+    refetch: lookAgain,
+  } = useCheckTradeExecutorCreated(account);
   const tradeExecutor = executor?.predictedAddress;
   const isCreated = !!executor?.isCreated;
 
-  const { data: balanceData, isLoading: isBalanceLoading } = useTokenBalance({
+  const {
+    data: balanceData,
+    isLoading: isBalanceLoading,
+    isError: isBalanceError,
+    refetch: readBalance,
+  } = useTokenBalance({
     address: isCreated ? tradeExecutor : undefined,
     token: collateral.address,
   });
@@ -37,13 +47,17 @@ export function useTradeWalletStatus() {
   // page load before its balance arrives.
   const isResolving = isConnected && (isCheckingExecutor || (isCreated && isBalanceLoading));
 
+  // A read that failed is no answer: neither "create one" nor "it is empty" may follow from it
+  const isExecutorUnread = isExecutorError && !executor;
+  const isBalanceUnread = isBalanceError && !balanceData;
+
   const step: ReadinessStep = !isConnected
     ? "connect"
-    : isResolving
+    : isResolving || isExecutorUnread
       ? "ready"
       : !isCreated
         ? "create"
-        : !isFunded
+        : !isFunded && !isBalanceUnread
           ? "fund"
           : "ready";
 
@@ -56,6 +70,10 @@ export function useTradeWalletStatus() {
     /** Looked up and not there; a lookup that failed leaves this false */
     hasNoTradeWallet: executor?.isCreated === false,
     isCheckingExecutor,
+    isExecutorUnread,
+    lookAgain,
+    isBalanceUnread,
+    readBalance,
     balance,
     balanceData,
     isBalanceLoading,

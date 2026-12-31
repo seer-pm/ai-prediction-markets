@@ -223,7 +223,7 @@ export function TableSkeleton({
   columns?: number;
 }) {
   return (
-    <div className="divide-y divide-rule border-y border-rule">
+    <div className="divide-y divide-rule border-y border-rule" role="status" aria-label="Loading the table">
       {Array.from({ length: rows }).map((_, rowIndex) => (
         <div key={rowIndex} className="flex h-16 items-center gap-4 px-6">
           {Array.from({ length: columns }).map((_, columnIndex) => (

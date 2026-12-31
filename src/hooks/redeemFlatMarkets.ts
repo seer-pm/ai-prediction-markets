@@ -109,6 +109,6 @@ export async function redeemFlatMarkets({
     }
   }
 
-  onStateChange({ phase: "settle", label: "Returning unused gas" });
+  onStateChange({ phase: "settle", label: "Returning the network fee that was not used" });
   await withdrawFundSessionKey();
 }

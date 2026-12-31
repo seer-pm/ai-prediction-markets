@@ -1,3 +1,5 @@
+import { useUnreadBalances } from "@/hooks/useUnreadBalances";
+import { retryFailedReads } from "@/utils/retryReads";
 import { ContestBar } from "@/components/contest/ContestBar";
 import { ContestChart } from "@/components/contest/ContestChart";
 import { ContestVolumeRefresh } from "@/components/contest/ContestVolumeRefresh";
@@ -71,6 +73,7 @@ const ZcashGrantsMarkets = ({ roundId }: { roundId: ZcashRoundId }) => {
   const { finished } = useContest();
   const wallet = useTradeWalletStatus();
   const { account, tradeExecutor, canTrade } = wallet;
+  const { isUnread } = useUnreadBalances(tradeExecutor);
 
   const [isSellAllDialogOpen, setIsSellAllDialogOpen] = useState(false);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
@@ -281,7 +284,7 @@ const ZcashGrantsMarkets = ({ roundId }: { roundId: ZcashRoundId }) => {
     return (
       <>
         {csvWindow}
-        <ErrorPanel title="Market data could not be loaded" error={error} />
+        <ErrorPanel className="dp-tab-failed" title="Market data could not be loaded" error={error} onRetry={retryFailedReads} />
       </>
     );
   }
@@ -294,6 +297,7 @@ const ZcashGrantsMarkets = ({ roundId }: { roundId: ZcashRoundId }) => {
         data={chartData}
         isLoading={isLoadingCharts}
         error={chartsError}
+        onRetry={retryFailedReads}
         title="Approval odds over time"
         keys={ODDS_KEYS}
         description="Each line shows how likely the market thinks one proposal is to be approved (the YES price)."
@@ -322,8 +326,8 @@ const ZcashGrantsMarkets = ({ roundId }: { roundId: ZcashRoundId }) => {
                 <Button
                   size="sm"
                   onClick={() => startTransition(() => setIsSellAllDialogOpen(true))}
-                  disabled={!hasSellTokens}
-                  disabledReason={!hasSellTokens ? "You hold no outcome tokens here." : undefined}
+                  disabled={!hasSellTokens && !isUnread}
+                  disabledReason={!hasSellTokens && !isUnread ? "You hold no outcome tokens here." : undefined}
                 >
                   Sell all positions
                 </Button>

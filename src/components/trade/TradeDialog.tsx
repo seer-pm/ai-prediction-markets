@@ -1,8 +1,9 @@
 import { OptimismAction } from "@/components/OptimismAction";
-import { Button, Dialog, ErrorPanel, Panel, TxLink } from "@/components/ui";
+import { TxStatus } from "@/components/TxStatus";
+import { againLabel } from "@/utils/againLabel";
+import { Button, Dialog, Panel, TxLink } from "@/components/ui";
 import { useCanLeave } from "@/hooks/useCanLeave";
 import { isOver } from "@/lib/outcomeTrade/send";
-import { isWalletStop } from "@/utils/walletGuard";
 import type { ReactNode } from "react";
 
 interface Props {
@@ -14,6 +15,8 @@ interface Props {
   leaveLabel?: string;
   action: { isPending: boolean; isSuccess: boolean; isError: boolean; error: Error | null; reset: () => void };
   errorTitle: string;
+  /** Where the money is until it is sent */
+  money?: string;
   canSend: boolean;
   onSend: () => void;
   onClose: () => void;
@@ -24,7 +27,7 @@ interface Props {
 
 /** The last look before the wallet asks, for anything the trade wallet does with one outcome */
 export function TradeDialog({
-  title, about, verb, leaveLabel = "Cancel", action, errorTitle, canSend, onSend, onClose, done, children,
+  title, about, verb, leaveLabel = "Cancel", action, errorTitle, money = "in your trade wallet", canSend, onSend, onClose, done, children,
 }: Props) {
   const { canLeave, leave } = useCanLeave(action.isPending, action.reset);
   const over = isOver(action);
@@ -39,6 +42,16 @@ export function TradeDialog({
       description={about}
       size="sm"
       dismissible={canLeave}
+      status={
+        <TxStatus
+          of="trade"
+          busy={action.isPending}
+          error={action.isError && action.error}
+          title={errorTitle}
+          money={money}
+          onDismiss={over ? undefined : action.reset}
+        />
+      }
       footer={
         <>
           <Button onClick={() => close(false)} disabled={!canLeave} fullWidth>
@@ -55,7 +68,7 @@ export function TradeDialog({
                 }}
                 fullWidth
               >
-                {verb}
+                {againLabel(verb, action.error)}
               </Button>
             </OptimismAction>
           )}
@@ -63,12 +76,9 @@ export function TradeDialog({
       }
     >
       <div className="space-y-4">
-        {action.isError && !isWalletStop(action.error) && (
-          <ErrorPanel title={errorTitle} error={action.error} onDismiss={over ? undefined : action.reset} />
-        )}
         {done && (
           <Panel tone="success" title={done.title}>
-            <div role="status" className="space-y-1.5">
+            <div className="space-y-1.5">
               {done.figures && <dl className="space-y-1">{done.figures}</dl>}
               {done.note && <p>{done.note}</p>}
               <p>

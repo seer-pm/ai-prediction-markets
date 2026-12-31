@@ -1,3 +1,5 @@
+import { retryFailedReads } from "@/utils/retryReads";
+import { LoadFailed, LoadingNote } from "@/components/LoadingNote";
 import {
   Suspense,
   useCallback,
@@ -351,14 +353,10 @@ export function DeepContestPage({
             hidden
           ></p>
           {!shown && !error && (
-            <p className="sa-notice dp-loading" role="status">
-              Reading the live prices from the markets…
-            </p>
+            <LoadingNote />
           )}
           {error && (
-            <p className="sa-notice" role="alert">
-              The contest could not be loaded. Check your connection and reload the page.
-            </p>
+            <LoadFailed title="The contest could not be loaded" onRetry={retryFailedReads} />
           )}
           <header className="dp-head">
             <div className="dp-head-text">

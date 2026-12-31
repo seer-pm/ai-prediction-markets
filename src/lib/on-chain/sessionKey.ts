@@ -242,14 +242,15 @@ export const fundSessionKey = async (
   // Prompt user to fund
   onStateChange({
     phase: "authorize",
-    label: "Approve the gas top-up in your wallet.",
+    label: "Network fees: a little ETH for this run. What it does not use goes back to your wallet.",
   });
   const result = await handleTx(() =>
-    sendTransaction(config, {
+    sendTransaction("run")(config, {
       account: owner,
       to: sessionAccount!.address,
       value: topUp,
     }),
+    { of: "run" },
   );
 
   // The key is kept: part of a top-up may have landed, and the next run tops up only the rest.
@@ -292,6 +293,7 @@ export const withdrawFundSessionKey = async () => {
           value: balance - sendTxGasCost,
           nonce,
         }),
+        { of: "run", isQuiet: true },
       );
       if (result.status) noteNonce(sessionAccount.address, nonce);
     }
@@ -322,6 +324,7 @@ export const sweepRetiredSessionKeys = async () => {
         const nonce = await nextNonce(account.address);
         const result = await handleTx(() =>
           wallet.sendTransaction({ to: retired.owner, value: balance - sendTxGasCost, nonce }),
+          { of: "run", isQuiet: true },
         );
         if (!result.status) continue;
         noteNonce(account.address, nonce);
@@ -401,16 +404,17 @@ export const authorizeSessionKey = async (
     const expiry = Math.floor(new Date().getTime() / 1000) + 60 * 60;
     onStateChange({
       phase: "authorize",
-      label: "Approve the signing permission in your wallet.",
+      label: "Signing permission: this run can trade from your trade wallet for one hour.",
     });
     const result = await handleTx(() =>
-      writeContract(config, {
+      writeContract("run")(config, {
         account: owner,
         address: tradeExecutor,
         abi: TradeExecutorAbi,
         functionName: "setTemporaryPermission",
         args: [sessionAccount.address, BigInt(expiry)],
       }),
+      { of: "run" },
     );
 
     if (!result.status) {

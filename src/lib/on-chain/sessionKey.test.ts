@@ -39,11 +39,11 @@ vi.mock("./sentOnce", async (importOriginal) => ({
   fateOf: chain.fateOf,
 }));
 vi.mock("@/utils/onOptimism", () => ({
-  writeContract: async (_config: unknown, request: { account: string; args: [string, bigint] }) => {
+  writeContract: () => async (_config: unknown, request: { account: string; args: [string, bigint] }) => {
     chain.grant(request.args[0], request.account);
     return "0xgrant";
   },
-  sendTransaction: async (_config: unknown, request: unknown) => chain.topUp(request),
+  sendTransaction: () => async (_config: unknown, request: unknown) => chain.topUp(request),
 }));
 vi.mock("../toastify", () => ({
   handleTx: async (write: () => Promise<unknown>) => {
@@ -362,7 +362,7 @@ describe("a run's gas", () => {
     chain.topUp.mockRejectedValueOnce(new Error("User rejected the request."));
     const refused = await fundSessionKey(OWNER, 1n, vi.fn()).catch((e) => e);
     expect(refused.message).toBe("The gas top-up was not sent.");
-    expect(describeError(refused).headline).toBe("You cancelled the request in your wallet.");
+    expect(describeError(refused).headline).toBe("You rejected the request in your wallet.");
   });
 
   it("says how much ETH is missing and where it goes, without asking for what the wallet cannot pay", async () => {
@@ -370,7 +370,7 @@ describe("a run's gas", () => {
     chain.balances[OWNER] = 20_000_000_000_000n;
     const stopped = await fundSessionKey(OWNER, 50_000_000_000_000n, vi.fn()).catch((e) => e);
     expect(chain.topUp).not.toHaveBeenCalled();
-    expect(stopped.message).toBe("Not enough ETH on Optimism to pay for gas.");
+    expect(stopped.message).toBe("Not enough ETH on Optimism for the network fee.");
     // 0.00003 is missing, and the fee of sending it; half more, because fees move
     expect(stopped.recovery).toContain(`Send at least 0.000046 ETH on Optimism to your connected wallet, ${OWNER}.`);
 

@@ -50,7 +50,7 @@ async function redeemToTradeExecutor({ account, tradeExecutor, tokens, amounts }
       ],
     }),
   });
-  const writePromise = writeContract(config, {
+  const writePromise = writeContract("redeem")(config, {
     account,
     address: tradeExecutor,
     abi: TradeExecutorAbi,
@@ -60,6 +60,7 @@ async function redeemToTradeExecutor({ account, tradeExecutor, tokens, amounts }
   });
 
   const result = await toastifyTx(() => writePromise, {
+    of: "redeem",
     txSent: { title: "Redeeming tokens..." },
     txSuccess: {
       title: "Tokens redeemed!",

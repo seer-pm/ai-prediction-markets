@@ -1,3 +1,5 @@
+import { retryFailedReads } from "@/utils/retryReads";
+import { LoadFailed, LoadingNote } from "@/components/LoadingNote";
 import { dataVersion } from "./deepRuntime";
 import { KeepTyped } from "./keepTyped";
 import type { DeepLive } from "./live/types";
@@ -50,14 +52,10 @@ export function DeepIndexPage({
         </p>
       </header>
       {!data && !error && (
-        <p className="sa-notice dp-loading" role="status">
-          Reading the live prices from the markets…
-        </p>
+        <LoadingNote />
       )}
       {error && (
-        <p className="sa-notice" role="alert">
-          The contests could not be loaded. Check your connection and reload the page.
-        </p>
+        <LoadFailed title="The contests could not be loaded" onRetry={retryFailedReads} />
       )}
       {!hasLiveContest() && (
         <p className="sa-notice dp-nolive">

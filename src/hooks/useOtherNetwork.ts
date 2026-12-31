@@ -37,8 +37,9 @@ export function useOtherNetwork() {
     isElsewhere: isConnected && chainId !== CHAIN_ID,
     network: NETWORK_NAMES[chainId ?? 0] ?? "another network",
     problem,
+    isAsking,
     askToSwitch,
     // Stays ready to press while the wallet decides: a wallet window is easily lost, and the next press brings it back
-    label: isAsking ? "Check your wallet…" : "Switch to Optimism",
+    label: isAsking ? "Ask again" : "Switch to Optimism",
   };
 }

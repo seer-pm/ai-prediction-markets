@@ -88,7 +88,7 @@ export default function LimitOrderForm({ chain, side, outcome, about, account, t
     if (parsed < parseUnits(SMALLEST, 18)) return `The smallest order is ${SMALLEST} shares.`;
     if (!canTrade) return true;
     if (held === undefined)
-      return balance.isError ? "Your balance could not be read. Reload the page and try again." : "Still reading your balance.";
+      return balance.isError ? "Your balance could not be read. Press Try again above." : "Still reading your balance.";
     const pay = side === "sell" ? parsed : plan(parsed, Number(getValues("price")))?.pay;
     if (pay === undefined || pay <= held) return true;
     return side === "buy"
@@ -129,6 +129,7 @@ export default function LimitOrderForm({ chain, side, outcome, about, account, t
           balance={held !== undefined ? formatCut(held, 18) : undefined}
           balanceUnit={side === "buy" ? symbol : undefined}
           balanceLoading={canTrade && balance.isLoading}
+          onReadBalance={canTrade && balance.isError ? balance.refetch : undefined}
           onMax={most ? () => setValue("amount", formatUnits(most, 18), { shouldValidate: true }) : undefined}
           error={errors.amount?.message}
           {...register("amount", { required: "Enter an amount.", validate: tooMuch })}

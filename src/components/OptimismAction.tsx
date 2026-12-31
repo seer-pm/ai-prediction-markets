@@ -1,17 +1,31 @@
 import { useAppKit } from "@reown/appkit/react";
 import type { ReactNode } from "react";
 import { useAccount } from "wagmi";
-import { Button } from "@/components/ui";
+import { Button, StateBox } from "@/components/ui";
 import { useOtherNetwork } from "@/hooks/useOtherNetwork";
 import { useHoldWallet } from "@/stores/walletHoldStore";
-import { cn } from "@/utils/cn";
 import { AccountChangedError, DISCONNECTED, isWalletStop, nextStep, short, type WalletStopError } from "@/utils/walletGuard";
 
-export const NetworkNote = ({ children, className }: { children: ReactNode; className?: string }) => (
-  <p className={cn("dp-net-note", className)} role="status">
-    {children}
-  </p>
-);
+/** The wallet is on another network, or gone: what has to be done first, or that the wallet asks for it now */
+export const NetworkNote = ({
+  children, className, isAsking = false, problem, title = "Switch to Optimism first",
+}: {
+  children?: ReactNode;
+  className?: string;
+  isAsking?: boolean;
+  /** Why the last switch did not work */
+  problem?: string;
+  title?: string;
+}) =>
+  isAsking ? (
+    <StateBox kind="asks" title="Confirm in your wallet" className={className}>
+      Your wallet asks you to switch to Optimism. This is free and moves no money.
+    </StateBox>
+  ) : (
+    <StateBox kind={problem ? "stopped" : "needs"} title={problem ? "The network was not switched" : title} className={className}>
+      {problem ?? children}
+    </StateBox>
+  );
 
 /** What a stop says beside the button. Connected again, or back on its account, only where the money is. */
 const inDialog = (stop: WalletStopError, address?: string) => {
@@ -43,7 +57,7 @@ export function OptimismAction({
   children: ReactNode;
 }) {
   const { address, isConnected } = useAccount();
-  const { isElsewhere, network, problem, askToSwitch, label } = useOtherNetwork();
+  const { isElsewhere, network, problem, isAsking, askToSwitch, label } = useOtherNetwork();
   const { open } = useAppKit();
   const isStopped = !busy && isWalletStop(error);
   const stopped = isStopped ? inDialog(error, address) : undefined;
@@ -53,18 +67,24 @@ export function OptimismAction({
   if (step === "go") {
     return (
       <>
-        {stopped && <NetworkNote>{stopped}</NetworkNote>}
+        {stopped && (
+          <StateBox follow kind="stopped" title={isStopped && error.note ? "Stopped here" : "Nothing was sent"}>
+            {stopped}
+          </StateBox>
+        )}
         {children}
       </>
     );
   }
   return (
     <>
-      <NetworkNote>
-        {step === "connect"
-          ? (stopped || DISCONNECTED)
-          : (problem ?? (stopped || `Your wallet is on ${network}. This needs Optimism.`))}
-      </NetworkNote>
+      {step === "connect" ? (
+        <NetworkNote title="Connect your wallet first">{stopped || DISCONNECTED}</NetworkNote>
+      ) : (
+        <NetworkNote isAsking={isAsking} problem={problem}>
+          {stopped || `Your wallet is on ${network}. This needs Optimism.`}
+        </NetworkNote>
+      )}
       {/* Holds the form: without a submit button of its own, Enter in the amount would send past this one */}
       {form && <button type="submit" form={form} disabled hidden />}
       {step === "connect" ? (

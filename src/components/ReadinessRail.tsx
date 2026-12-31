@@ -1,5 +1,6 @@
 import { NetworkNote } from "@/components/OptimismAction";
-import { Button, Card, ErrorPanel, Skeleton } from "@/components/ui";
+import { TxStatus } from "@/components/TxStatus";
+import { Button, Card, StateBox, Wait } from "@/components/ui";
 import { CheckIcon } from "@/components/ui/icons";
 import { DepositInterface } from "@/components/trade/DepositInterface";
 import { OldWalletNotice } from "@/components/trade/OldWalletNotice";
@@ -65,15 +66,40 @@ const STEP_IDS = STEPS.map((s) => s.id);
  * "step" is the short form, for right under a trade form: only the step you are on.
  */
 export function ReadinessRail({ variant = "rail" }: { variant?: "rail" | "card" | "step" }) {
-  const { step, account, tradeExecutor, isConnected, isCheckingExecutor, isUseOldWallet } =
-    useTradeWalletStatus();
+  const {
+    step, account, tradeExecutor, isConnected, isCheckingExecutor, isExecutorUnread, lookAgain, isUseOldWallet,
+  } = useTradeWalletStatus();
   const { open } = useAppKit();
   const createTradeExecutor = useCreateTradeExecutor();
   const [depositOpen, setDepositOpen] = useState(false);
-  const { isElsewhere, network, problem, askToSwitch, label } = useOtherNetwork();
+  const { isElsewhere, network, problem, isAsking, askToSwitch, label } = useOtherNetwork();
 
   // The steps would be about a wallet that can't trade anyway
   if (isConnected && isUseOldWallet) return <OldWalletNotice />;
+  if (isConnected && isExecutorUnread) {
+    return (
+      <StateBox
+        kind="failed"
+        title="Could not look up your trade wallet"
+        actions={
+          <Button size="sm" variant="primary" onClick={() => void lookAgain()}>
+            Try again
+          </Button>
+        }
+      >
+        This page could not reach Optimism, so it can't tell if you have a trade wallet. If you have one, your money
+        in it is safe.
+      </StateBox>
+    );
+  }
+  // The card is empty until this is known. "step" stands under a form that says it itself.
+  if (variant === "card" && isConnected && isCheckingExecutor) {
+    return (
+      <p className="dp-one-note">
+        <Wait>Looking up your trade wallet…</Wait>
+      </p>
+    );
+  }
   if (step === "ready") return null;
 
   // Both steps left need the wallet on Optimism, so on another network that comes first: the same
@@ -98,7 +124,7 @@ export function ReadinessRail({ variant = "rail" }: { variant?: "rail" | "card" 
     if (mustSwitch) {
       return (
         <>
-          {problem && <NetworkNote className="mb-2">{problem}</NetworkNote>}
+          {(problem || isAsking) && <NetworkNote className="mb-2" isAsking={isAsking} problem={problem} />}
           <Button variant="primary" size="sm" onClick={() => void askToSwitch()}>
             {label}
           </Button>
@@ -117,8 +143,6 @@ export function ReadinessRail({ variant = "rail" }: { variant?: "rail" | "card" 
       );
     }
     if (step === "create") {
-      if (isCheckingExecutor)
-        return <Skeleton width={140} height={36} className="rounded-md" />;
       return (
         <Button
           variant="primary"
@@ -137,10 +161,12 @@ export function ReadinessRail({ variant = "rail" }: { variant?: "rail" | "card" 
     );
   })();
 
-  const error = createTradeExecutor.isError && (
-    <ErrorPanel
-      title="Could not create the trade wallet"
+  const error = (createTradeExecutor.isPending || createTradeExecutor.isError) && (
+    <TxStatus
+      of="create"
+      busy={createTradeExecutor.isPending}
       error={createTradeExecutor.error}
+      title="Could not create the trade wallet"
       onDismiss={createTradeExecutor.reset}
     />
   );

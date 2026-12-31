@@ -3,7 +3,8 @@ import { decodeFunctionData, encodeAbiParameters, encodeEventTopics, erc20Abi, t
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { UniswapRouterAbi } from "@/abis/UniswapRouterAbi";
 import { collateral, UNISWAP_ROUTER_ADDRESSES } from "@/utils/constants";
-import { TradeError, UnconfirmedError } from "@/utils/errors";
+import { WalletStopError } from "@/utils/walletGuard";
+import { doneBefore, TradeError, UnconfirmedError } from "@/utils/errors";
 import { minReceived, USDC } from "@/utils/susdsPool";
 import { swapSusds, type SusdsQuote } from "./useSusdsPool";
 
@@ -18,8 +19,8 @@ vi.mock("@/config/wagmi", () => ({ config: {} }));
 vi.mock("@wagmi/core", () => ({ readContract: edges.readContract }));
 vi.mock("@/lib/on-chain/susdsRate", () => ({ fetchFullSusdsRate: async () => RATE }));
 vi.mock("@/utils/onOptimism", () => ({
-  writeContract: edges.writeContract,
-  sendTransaction: edges.sendTransaction,
+  writeContract: () => edges.writeContract,
+  sendTransaction: () => edges.sendTransaction,
 }));
 vi.mock("@/lib/toastify", () => ({
   toastifyTx: async (send: () => Promise<unknown>) => {
@@ -124,6 +125,27 @@ describe("swapSusds", () => {
     const unconfirmed = new UnconfirmedError(HASH);
     edges.sendTransaction.mockRejectedValue(unconfirmed);
     await expect(swapSusds({ account: ACCOUNT, quote })).rejects.toBe(unconfirmed);
+  });
+
+  it("a No to the swap says that the approval before it went through, a No to the approval does not", async () => {
+    const no = () => new Error("User rejected the request.");
+    edges.sendTransaction.mockImplementation(async () => Promise.reject(no()));
+    const later = await swapSusds({ account: ACCOUNT, quote }).catch((error) => error);
+    expect(doneBefore(later)).toMatch(/^Nothing was converted, and your USDC is still in your wallet\. The approval before it went through/);
+
+    edges.writeContract.mockImplementation(async () => Promise.reject(no()));
+    expect(doneBefore(await swapSusds({ account: ACCOUNT, quote }).catch((error) => error))).toBeUndefined();
+
+    // approved long ago: this press sent nothing
+    allowance = quote.amountIn;
+    expect(doneBefore(await swapSusds({ account: ACCOUNT, quote }).catch((error) => error))).toBeUndefined();
+  });
+
+  it("a wallet that changed accounts after the approval says it too", async () => {
+    edges.sendTransaction.mockRejectedValue(new WalletStopError("Gone."));
+    await expect(swapSusds({ account: ACCOUNT, quote })).rejects.toMatchObject({
+      note: expect.stringMatching(/^Nothing was converted.*The approval before it went through/),
+    });
   });
 
   it("links the transaction that reverted", async () => {
