@@ -1601,6 +1601,9 @@ body.sa-app-body[data-scroll-locked] {
   box-shadow: inset 0 0 0 1px var(--warn);
 }
 
+.dp-beyond > .st-spin {
+  margin-inline-end: 0.5em;
+}
 /* A page that could not be loaded says it once, and its "Try again" asks for the tab's data too. */
 .dp-failed {
   margin-block: 1rem;
