@@ -1,18 +1,13 @@
-import { cn } from "@/utils/cn";
-import { describeError, UnconfirmedError } from "@/utils/errors";
+import { describeError, errorKind } from "@/utils/errors";
 import { useState, type ReactNode } from "react";
-import { AlertIcon, CheckIcon, CopyIcon, InfoIcon } from "./icons";
-import { Spinner } from "./Spinner";
+import { CheckIcon, CopyIcon } from "./icons";
+import { Spin, StateBox, type StateKind } from "./StateBox";
+import { Button } from "./Button";
 import { TxLink } from "./TxLink";
 
-type Tone = "info" | "working" | "success" | "error";
+type Tone = "info" | "working" | "success" | "warn" | "error";
 
-const TONES: Record<Tone, { box: string; icon: string; title: string }> = {
-  info: { box: "bg-sunken", icon: "text-ink-3", title: "text-ink" },
-  working: { box: "bg-primary-bg", icon: "text-primary", title: "text-primary" },
-  success: { box: "bg-long-bg", icon: "text-long", title: "text-long" },
-  error: { box: "bg-short-bg", icon: "text-short", title: "text-short" },
-};
+const KINDS: Record<Tone, StateKind> = { info: "info", working: "working", success: "done", warn: "warn", error: "failed" };
 
 interface PanelProps {
   tone?: Tone;
@@ -22,60 +17,45 @@ interface PanelProps {
   className?: string;
 }
 
-/**
- * One inline notice component. Replaces the near-identical ErrorPanel and
- * LoadingPanel, which differed only in colour.
- */
-export function Panel({ tone = "info", title, children, actions, className }: PanelProps) {
-  const { box, icon, title: titleColor } = TONES[tone];
-
-  return (
-    <div
-      className={cn(
-        "flex gap-3 rounded-lg p-4",
-        box,
-        className,
-      )}
-      role={tone === "error" ? "alert" : undefined}
-    >
-      <span className={cn("mt-0.5 shrink-0", icon)}>
-        {tone === "working" ? (
-          <Spinner size={16} />
-        ) : tone === "error" ? (
-          <AlertIcon width={18} height={18} />
-        ) : tone === "success" ? (
-          <CheckIcon width={18} height={18} />
-        ) : (
-          <InfoIcon width={18} height={18} />
-        )}
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className={cn("text-body font-medium", titleColor)}>{title}</p>
-        {children && <div className="mt-1 text-body text-ink-2">{children}</div>}
-      </div>
-      {actions && <div className="shrink-0">{actions}</div>}
-    </div>
-  );
-}
+/** A notice inside a page or a dialog, as a StateBox */
+export const Panel = ({ tone = "info", ...rest }: PanelProps) => <StateBox kind={KINDS[tone]} {...rest} />;
 
 interface ErrorPanelProps {
   title?: string;
   error: unknown;
   onDismiss?: () => void;
+  /** Asks for it again: for what was read, never for what was sent */
+  onRetry?: () => unknown;
+  isRetrying?: boolean;
+  /** Where the money is while nothing was sent: "in your wallet" */
+  money?: string;
+  /** Part of a run of several transactions: a No ends the run, and what came before it stays done */
+  isRun?: boolean;
   className?: string;
+  follow?: boolean;
 }
 
 /**
  * Renders a thrown error as: one plain-language sentence, then what to do
- * about it, then the untouched provider text behind a disclosure. The raw
- * viem dump used to be the whole message.
+ * about it, then the untouched provider text behind a disclosure. A No in the wallet and a
+ * transaction that is not confirmed yet are no failures, and do not look like one.
  */
-export function ErrorPanel({ title: failure, error, onDismiss, className }: ErrorPanelProps) {
-  // "Deposit failed" would be wrong over one that can still go through
-  const title = error instanceof UnconfirmedError ? undefined : failure;
+export function ErrorPanel({
+  title: failure, error, onDismiss, onRetry, isRetrying, money, isRun, className, follow,
+}: ErrorPanelProps) {
+  const kind = errorKind(error);
   const [showRaw, setShowRaw] = useState(false);
   const [copied, setCopied] = useState(false);
-  const { headline, recovery, raw, hash } = describeError(error);
+  const { headline, recovery, raw: text, hash } = describeError(error);
+  // "Deposit failed" would be wrong over one that can still go through
+  const title = kind === "unknown" ? undefined : kind === "stopped" ? (isRun ? "The run stopped" : "Nothing was sent") : failure;
+  const after =
+    kind !== "stopped"
+      ? recovery
+      : isRun
+        ? "Nothing more was sent. What this run holds is in your trade wallet."
+        : money && `Your money is still ${money}.`;
+  const raw = kind === "stopped" ? undefined : text;
 
   const copyRaw = async () => {
     if (!raw) return;
@@ -89,16 +69,25 @@ export function ErrorPanel({ title: failure, error, onDismiss, className }: Erro
   };
 
   return (
-    <Panel
-      tone="error"
+    <StateBox
+      kind={kind}
       title={title ?? headline}
       className={className}
+      follow={follow}
       actions={
+        onRetry && (
+          <Button size="sm" variant="primary" disabled={isRetrying} onClick={() => void onRetry()}>
+            {isRetrying && <Spin />}
+            Try again
+          </Button>
+        )
+      }
+      aside={
         onDismiss && (
           <button
             type="button"
             onClick={onDismiss}
-            className="cursor-pointer rounded-sm p-1 text-ink-4 transition-colors hover:text-ink"
+            className="st-box-x"
             aria-label="Dismiss"
           >
             <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden>
@@ -113,13 +102,7 @@ export function ErrorPanel({ title: failure, error, onDismiss, className }: Erro
         )
       }
     >
-      {title && <p>{headline}</p>}
-      {recovery && <p className={title ? "mt-1" : ""}>{recovery}</p>}
-      {hash && (
-        <p className="mt-1">
-          <TxLink hash={hash} />
-        </p>
-      )}
+      {[title && headline, after].filter(Boolean).join(" ")} {hash && <TxLink hash={hash} />}
 
       {raw && raw !== headline && (
         <div className="mt-2">
@@ -149,6 +132,6 @@ export function ErrorPanel({ title: failure, error, onDismiss, className }: Erro
           )}
         </div>
       )}
-    </Panel>
+    </StateBox>
   );
 }

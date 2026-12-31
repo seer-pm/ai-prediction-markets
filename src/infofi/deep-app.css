@@ -573,12 +573,6 @@
   font-weight: 600;
   color: var(--warn);
 }
-.dp-net-note {
-  color: var(--text-2);
-  font-size: var(--fs-sm);
-  text-align: start;
-  text-wrap: pretty;
-}
 /* The wallet menu on a short phone screen: within it, and scrolling */
 .dp-wallet-menu {
   max-height: var(--radix-popover-content-available-height);
@@ -588,20 +582,6 @@
   display: grid;
   gap: var(--space-2);
   justify-items: start;
-}
-/* Above a dialog's buttons: they are stacked from the bottom up on a phone, and side by side from 640px */
-.dp-dialog-foot > .dp-net-note {
-  order: 1;
-}
-@media (min-width: 640px) {
-  .dp-dialog-foot:has(> .dp-net-note) {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-  .dp-dialog-foot > .dp-net-note {
-    order: -1;
-    grid-column: 1 / -1;
-  }
 }
 @media (min-width: 1024px) {
   .ef-sheet.dp-sheet--lg {
@@ -1459,3 +1439,301 @@ body.sa-app-body[data-scroll-locked] {
 @media (min-width: 360px) and (max-width: 479px) { .sa-top .sa-by { display: none; } }
 /* In the dark theme the sheet and its wallet button are the same grey */
 :root:not([data-theme="light"]) .sa-menu .ef-btn--neutral { box-shadow: inset 0 0 0 1px var(--input-border); }
+
+/* ---------- What is happening now (StateBox.tsx). Deep and Riskline use the same rules: change them together ---------- */
+.st-spin {
+  display: inline-block;
+  flex: none;
+  box-sizing: border-box;
+  width: 1em;
+  height: 1em;
+  border: max(2px, 0.12em) solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: st-spin 0.8s linear infinite;
+}
+@keyframes st-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.st-box {
+  --st: var(--text-2);
+  display: flex;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--text);
+  text-align: start;
+  overflow-wrap: anywhere;
+  scroll-margin: 12px;
+}
+.st-box-icon {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--st);
+  color: var(--surface);
+}
+.st-box-icon svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.st-box-icon .st-spin {
+  position: absolute;
+  inset: 0;
+  width: 32px;
+  height: 32px;
+  border-width: 3px;
+  color: var(--st);
+}
+.st-box-body {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.st-box p {
+  margin: 0;
+}
+.st-box .st-box-step {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+}
+.st-box .st-box-h {
+  color: var(--text);
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.st-box .st-box-p {
+  color: var(--text-2);
+  font-size: var(--fs-ui);
+  line-height: 1.5;
+  text-wrap: pretty;
+  white-space: pre-line;
+}
+.st-box .st-box-p a {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.st-box-act {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.st-box-x {
+  flex: none;
+  align-self: flex-start;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -4px -6px 0 0;
+  border: 0;
+  border-radius: var(--radius-control, 8px);
+  background: none;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.st-box-x:hover {
+  color: var(--text);
+}
+/* The quiet button's own ground is the box's: it would not show */
+.st-box .ef-btn--secondary,
+.st-box .ef-btn--neutral {
+  background: var(--surface);
+}
+.st-box.is-working {
+  --st: var(--violet);
+  background: var(--violet-soft);
+  box-shadow: none;
+}
+.st-box.is-working .st-box-icon,
+.st-box.is-asks .st-box-icon {
+  background: none;
+  color: var(--st);
+}
+/* The reader's turn: the one box with a strong edge */
+.st-box.is-asks,
+.st-box.is-needs {
+  --st: var(--violet);
+  background: var(--violet-soft);
+  box-shadow: inset 0 0 0 2px var(--violet);
+}
+.st-box.is-asks .st-box-icon svg {
+  width: 16px;
+  height: 16px;
+}
+.st-box.is-needs .st-box-icon {
+  color: var(--on-violet);
+}
+.st-box.is-done {
+  --st: var(--pos);
+  background: var(--pos-soft);
+  box-shadow: none;
+}
+.st-box.is-failed {
+  --st: var(--neg);
+  background: var(--neg-soft);
+  box-shadow: inset 0 0 0 1px var(--neg);
+}
+.st-box.is-unknown,
+.st-box.is-warn {
+  --st: var(--warn);
+  background: var(--warn-soft);
+  box-shadow: inset 0 0 0 1px var(--warn);
+}
+
+/* A page that could not be loaded says it once, and its "Try again" asks for the tab's data too. */
+.dp-failed {
+  margin-block: 1rem;
+}
+.sa-main:has(> .dp-failed) .dp-tab-failed {
+  display: none;
+}
+
+/* A short wait inside a text or a field. Nothing for the first 0.3 s, so a quick answer never blinks. */
+.st-wait {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  animation: st-in 1ms linear 0.3s both;
+}
+@keyframes st-in {
+  from {
+    visibility: hidden;
+  }
+}
+.st-unread button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--fw-semibold);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.st-unread button:disabled {
+  cursor: default;
+}
+
+/* The steps of something that takes more than one */
+.st-steps {
+  display: grid;
+  gap: var(--space-3);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: start;
+}
+.st-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  color: var(--text-2);
+  font-size: var(--fs-ui);
+}
+.st-steps li > span:last-child {
+  display: grid;
+  min-width: 0;
+  padding-top: 2px;
+}
+.st-steps b {
+  font-weight: var(--fw-medium);
+}
+.st-steps small {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.st-steps-n {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--border);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+}
+.st-steps-n svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.st-steps .is-now {
+  color: var(--text);
+}
+.st-steps .is-now b {
+  font-weight: var(--fw-semibold);
+}
+.st-steps .is-now .st-steps-n {
+  background: var(--violet);
+  box-shadow: none;
+  color: var(--on-violet);
+}
+.st-steps .is-done .st-steps-n {
+  background: var(--pos-soft);
+  box-shadow: none;
+  color: var(--pos);
+}
+
+/* Above a dialog's buttons, where the press was: they are stacked from the bottom up on a phone. Never so tall
+   that it takes the window. */
+.dp-dialog-foot > .st-box {
+  flex: none;
+  order: 1;
+  max-height: 45vh;
+  overflow-y: auto;
+}
+@media (min-width: 640px) {
+  .dp-dialog-foot:has(> .st-box) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .dp-dialog-foot > .st-box {
+    order: -1;
+    grid-column: 1 / -1;
+  }
+}
+
+/* The last transaction, looked up after a reload (components/SentBefore.tsx) */
+.dp-sent {
+  position: fixed;
+  z-index: 36;
+  right: var(--space-4);
+  bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+  width: min(420px, calc(100vw - 32px));
+  border-radius: var(--radius-card);
+  background: var(--overlay-bg);
+  box-shadow: var(--elev-overlay);
+}
+/* The contest page's own trade bar stands at the bottom there */
+.sa-has-tradebar .dp-sent {
+  bottom: calc(88px + env(safe-area-inset-bottom));
+}

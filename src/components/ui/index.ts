@@ -27,6 +27,7 @@ export { MultiSelect, Select } from "./Select";
 export type { Option } from "./Select";
 export { Skeleton } from "./Skeleton";
 export { Spinner } from "./Spinner";
+export { Spin, StateBox, Unread, Wait } from "./StateBox";
 export { Switch } from "./Switch";
 export { Tooltip, TooltipProvider } from "./Tooltip";
 export { TxLink } from "./TxLink";

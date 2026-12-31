@@ -29,6 +29,9 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
 - A loading animation must also turn with "reduce motion" on. The kit stops every animation after one turn there, from
   the base layer, so the exception goes in that same layer (`src/index.css`). Run `e2e/spinners.test.mjs` after a kit
   update or a new spinner.
+- Every wait and its end is said with `StateBox` (`src/components/ui/StateBox.tsx`), beside the button that was pressed:
+  working, asks (the wallet), needs, done, stopped (a No: nothing was sent), failed, unknown (sent, no answer yet), warn.
+  A read that failed is never shown as "none" or 0: `fetchTokensBalances` returns `[]` then, so ask `useUnreadBalances`.
 - Never shorten a toast's progress bar animation: react-toastify closes the toast when it ends.
 - A new contest: give every row a `seer` (market, and the outcome's place in the market's on-chain list) in
   `src/infofi/live/build.ts`. That makes its direct Seer links; `src/infofi/seerLinks.test.tsx` fails for a contest in
