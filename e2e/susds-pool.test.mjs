@@ -663,7 +663,7 @@ for (const view of VIEWS) {
         await ui.dialog.locator('.st-box.is-needs').waitFor();
         await ui.dialog.getByRole('button', { name: /Switch to Optimism/ }).waitFor();
         await ui.shot('18-wrong-network');
-        assert.match(await ui.dialog.locator('.st-box.is-needs').innerText(), /is on Base/);
+        assert.match(await ui.dialog.locator('.st-box.is-needs').innerText(), /another network/);
         assert.ok(ui.sent.every((s) => s.functionName === 'approve'), 'no swap was sent');
         delete ui.wallet.state.hooks.wallet_switchEthereumChain;
         await ui.dialog.getByRole('button', { name: /Switch to Optimism/ }).click();
