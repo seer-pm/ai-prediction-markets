@@ -545,6 +545,9 @@ for (const view of VIEWS) {
         await ui.openConvert();
         ui.steps.before = (fn) => { if (fn === 'exactInputSingle') throw kit.rpcError(4001, 'User rejected the request.'); };
         await order(BUY, '100');
+        const said = ui.dialog.locator('.st-box').filter({ hasText: 'You rejected the request in your wallet.' });
+        await said.waitFor();
+        assert.match(await said.innerText(), /^Stopped here[^]*Nothing was converted[^]*The approval before it went through/);
         await failed(BUY, 'You rejected the request in your wallet.', '11-swap-rejected');
         assert.deepEqual(ui.sent.map((s) => s.functionName), ['approve']);
       });

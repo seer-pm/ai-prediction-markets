@@ -2,11 +2,13 @@ import { describe, expect, it, vi } from "vitest";
 
 // The module reads and writes through wagmi; what is under test here is pure.
 vi.mock("@/config/wagmi", () => ({ config: {} }));
-vi.mock("@wagmi/core", () => ({ estimateGas: vi.fn(), readContract: vi.fn(), sendTransaction: vi.fn() }));
-vi.mock("@/lib/toastify", () => ({ noteSentBlock: vi.fn(), toastifyTx: vi.fn(), waitForSentBlock: vi.fn() }));
+const chain = vi.hoisted(() => ({ isApproved: vi.fn(), send: vi.fn() }));
+vi.mock("@wagmi/core", () => ({ estimateGas: vi.fn(), readContract: chain.isApproved, sendTransaction: vi.fn() }));
+vi.mock("@/lib/toastify", () => ({ noteSentBlock: vi.fn(), toastifyTx: chain.send, waitForSentBlock: vi.fn() }));
 vi.mock("@/lib/on-chain/readContractsInBatch", () => ({ readContractsInBatch: vi.fn() }));
 
-import { largestChunk, MAX_CHUNK_GAS, nextStep, toString31, wrapData } from "./strandedPositions";
+import { doneBefore } from "@/utils/errors";
+import { largestChunk, MAX_CHUNK_GAS, nextStep, recoverPositions, toString31, wrapData } from "./strandedPositions";
 
 describe("wrapData", () => {
   // "SER-INVALID": 11 bytes, left-aligned, 0x16 (11 × 2) in the last byte. The same encoding,
@@ -86,5 +88,20 @@ describe("largestChunk", () => {
         throw failure;
       }),
     ).rejects.toBe(failure);
+  });
+});
+
+describe("a No in the middle", () => {
+  const no = { status: false, error: new Error("User rejected the request.") };
+  const recover = () =>
+    recoverPositions({ owner: "0x1111111111111111111111111111111111111111", tradeWallet: "0x2222222222222222222222222222222222222222", positions: [], onProgress: () => {} }).catch((error) => error);
+
+  it("says what was confirmed before it, and only when something was", async () => {
+    chain.isApproved.mockResolvedValue(true);
+    chain.send.mockResolvedValueOnce({ ...no, error: new Error("User rejected the request.") });
+    expect(doneBefore(await recover())).toBeUndefined();
+
+    chain.send.mockResolvedValueOnce({ status: true, receipt: {} }).mockResolvedValueOnce(no);
+    expect(doneBefore(await recover())).toMatch(/^What you confirmed before it stays done/);
   });
 });

@@ -8,7 +8,7 @@ const edges = vi.hoisted(() => ({
   noteSentBlock: vi.fn(),
 }));
 
-vi.mock("@/utils/onOptimism", () => ({ writeContract: edges.writeContract }));
+vi.mock("@/utils/onOptimism", () => ({ writeContract: () => edges.writeContract }));
 vi.mock("@/config/wagmi", () => ({ config: {} }));
 vi.mock("@/config/queryClient", () => ({ queryClient: {} }));
 vi.mock("@/lib/toastify", () => ({

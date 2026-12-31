@@ -28,6 +28,7 @@ export const WithdrawInterface: React.FC<WithdrawInterfaceProps> = ({
 
   return (
     <AmountDialog
+      of="withdraw"
       open={open}
       onOpenChange={onOpenChange}
       title={`Withdraw ${collateral.symbol}`}

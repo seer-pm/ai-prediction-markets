@@ -39,11 +39,11 @@ vi.mock("./sentOnce", async (importOriginal) => ({
   fateOf: chain.fateOf,
 }));
 vi.mock("@/utils/onOptimism", () => ({
-  writeContract: async (_config: unknown, request: { account: string; args: [string, bigint] }) => {
+  writeContract: () => async (_config: unknown, request: { account: string; args: [string, bigint] }) => {
     chain.grant(request.args[0], request.account);
     return "0xgrant";
   },
-  sendTransaction: async (_config: unknown, request: unknown) => chain.topUp(request),
+  sendTransaction: () => async (_config: unknown, request: unknown) => chain.topUp(request),
 }));
 vi.mock("../toastify", () => ({
   handleTx: async (write: () => Promise<unknown>) => {

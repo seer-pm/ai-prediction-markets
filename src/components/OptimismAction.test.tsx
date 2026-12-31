@@ -205,6 +205,7 @@ describe("an amount against the balance", () => {
     return (
       <TooltipProvider>
         <AmountDialog
+          of="deposit"
           open={open}
           onOpenChange={setOpen}
           title="Deposit"
@@ -235,6 +236,7 @@ describe("an amount against the balance", () => {
       return (
         <TooltipProvider>
           <AmountDialog
+            of="deposit"
             open={open}
             onOpenChange={setOpen}
             title="Deposit"

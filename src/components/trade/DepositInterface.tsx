@@ -31,6 +31,7 @@ export const DepositInterface: React.FC<DepositInterfaceProps> = ({
   return (
     <>
       <AmountDialog
+        of="deposit"
         open={open}
         onOpenChange={onOpenChange}
         title={`Deposit ${collateral.symbol}`}

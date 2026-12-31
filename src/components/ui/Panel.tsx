@@ -1,4 +1,4 @@
-import { describeError, errorKind } from "@/utils/errors";
+import { describeError, doneBefore, errorKind } from "@/utils/errors";
 import { useState, type ReactNode } from "react";
 import { CheckIcon, CopyIcon } from "./icons";
 import { Spin, StateBox, type StateKind } from "./StateBox";
@@ -48,13 +48,15 @@ export function ErrorPanel({
   const [copied, setCopied] = useState(false);
   const { headline, recovery, raw: text, hash } = describeError(error);
   // "Deposit failed" would be wrong over one that can still go through
-  const title = kind === "unknown" ? undefined : kind === "stopped" ? (isRun ? "The run stopped" : "Nothing was sent") : failure;
+  const done = doneBefore(error);
+  const stopped = isRun ? "The run stopped" : done ? "Stopped here" : "Nothing was sent";
+  const title = kind === "unknown" ? undefined : kind === "stopped" ? stopped : failure;
   const after =
     kind !== "stopped"
       ? recovery
       : isRun
         ? "Nothing more was sent. What this run holds is in your trade wallet."
-        : money && `Your money is still ${money}.`;
+        : (done ?? (money && `Your money is still ${money}.`));
   const raw = kind === "stopped" ? undefined : text;
 
   const copyRaw = async () => {

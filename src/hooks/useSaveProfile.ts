@@ -37,7 +37,7 @@ export function useSaveProfile(account: Address | undefined) {
       const xHandle = normalizeXHandle(draft.xHandle);
       const issuedAt = new Date().toISOString();
 
-      const signature = await signMessage(config, {
+      const signature = await signMessage("profile")(config, {
         account,
         message: profileSignatureMessage({ address: account, displayName, avatarUrl, xHandle, issuedAt }),
       });

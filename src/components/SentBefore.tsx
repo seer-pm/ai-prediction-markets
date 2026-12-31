@@ -12,7 +12,7 @@ const TEXTS: Record<SentState | "reading" | "unknown", { kind: StateKind; title:
   reading: {
     kind: "working",
     title: "Looking up your last transaction",
-    text: "It was sent from this browser before the page was loaded again.",
+    text: "It was sent from this browser.",
   },
   waiting: {
     kind: "working",
@@ -22,7 +22,7 @@ const TEXTS: Record<SentState | "reading" | "unknown", { kind: StateKind; title:
   done: {
     kind: "done",
     title: "Your last transaction went through",
-    text: "If it was one part of a run, the parts after it were not sent. What the run holds is in your trade wallet.",
+    text: "If it was one part of a run, this page does not know if the parts after it were sent. If the run is open in another tab, look there, or else in your wallet. What the run holds is in your trade wallet.",
   },
   failed: {
     kind: "failed",

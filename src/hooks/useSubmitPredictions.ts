@@ -64,7 +64,7 @@ export function useSubmitPredictions() {
       if (!account) throw new Error("Connect a wallet first.");
       const canonical = canonicalLegs(legs);
       const issuedAt = new Date().toISOString();
-      const signature = await signMessage(config, {
+      const signature = await signMessage("predictions")(config, {
         account,
         message: submissionSignatureMessage({
           address: account,

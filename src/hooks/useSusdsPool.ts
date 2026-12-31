@@ -12,7 +12,7 @@ import {
   UNISWAP_FACTORY_ADDRESSES,
   UNISWAP_ROUTER_ADDRESSES,
 } from "@/utils/constants";
-import { TradeError, UnconfirmedError } from "@/utils/errors";
+import { TradeError, UnconfirmedError, withDone } from "@/utils/errors";
 import { netMoves } from "@/utils/txReceipt";
 import { sendTransaction, writeContract } from "@/utils/onOptimism";
 import {
@@ -180,8 +180,10 @@ export interface SwapReceipt {
 export async function swapSusds({ account, quote }: { account: Address; quote: SusdsQuote }): Promise<SwapReceipt> {
   const { tokenIn, tokenOut } = tokensFor(quote.direction);
   const router = UNISWAP_ROUTER_ADDRESSES[CHAIN_ID];
+  let isApproved = false;
+  const approval = () => (isApproved ? " The approval before it went through, and its network fee is paid." : "");
   const nothingConverted = (owner: string) =>
-    `Nothing was converted: your tokens are still in the wallet ${owner}.`;
+    `Nothing was converted: your tokens are still in the wallet ${owner}.${approval()}`;
 
   await recheck(quote);
 
@@ -197,7 +199,7 @@ export async function swapSusds({ account, quote }: { account: Address; quote: S
   if (allowance < quote.amountIn) {
     const approved = await toastifyTx(
       () =>
-        writeContract(config, {
+        writeContract("convert")(config, {
           account,
           address: tokenIn.address,
           abi: erc20Abi,
@@ -205,6 +207,7 @@ export async function swapSusds({ account, quote }: { account: Address; quote: S
           args: [router, quote.amountIn],
         }),
       {
+        of: "convert",
         isInDialog: true,
         txSent: { title: `Approving ${tokenIn.symbol}...` },
         txSuccess: { title: `${tokenIn.symbol} approved!`, brief: true },
@@ -212,6 +215,7 @@ export async function swapSusds({ account, quote }: { account: Address; quote: S
       },
     );
     if (!approved.status) throw withNote(approved.error, account, nothingConverted);
+    isApproved = true;
     // The wallet can take minutes over an approval
     await recheck(quote);
   }
@@ -232,8 +236,9 @@ export async function swapSusds({ account, quote }: { account: Address; quote: S
     };
   };
   const swapped = await toastifyTx(
-    () => sendTransaction(config, { account, to: call.to, data: call.data, value: call.value }),
+    () => sendTransaction("convert")(config, { account, to: call.to, data: call.data, value: call.value }),
     {
+      of: "convert",
       isInDialog: true,
       txSent: { title: `Converting to ${tokenOut.symbol}...` },
       txSuccess: {
@@ -256,7 +261,10 @@ export async function swapSusds({ account, quote }: { account: Address; quote: S
         swapped.hash,
       );
     }
-    throw withNote(swapped.error, account, nothingConverted);
+    throw withDone(
+      withNote(swapped.error, account, nothingConverted),
+      isApproved ? `Nothing was converted, and your ${tokenIn.symbol} is still in your wallet.${approval()}` : undefined,
+    );
   }
   return { direction: quote.direction, hash: swapped.receipt.transactionHash, ...moved(swapped.receipt) };
 }

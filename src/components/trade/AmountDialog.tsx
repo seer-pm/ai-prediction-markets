@@ -10,6 +10,8 @@ import { useForm } from "react-hook-form";
 import { formatUnits, parseUnits } from "viem";
 
 export interface AmountDialogProps {
+  /** The action whose requests it shows */
+  of: "deposit" | "withdraw";
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
@@ -45,6 +47,7 @@ interface FormValues {
  * errors under the field and a label that never changes.
  */
 export function AmountDialog({
+  of,
   open,
   onOpenChange,
   title,
@@ -95,7 +98,7 @@ export function AmountDialog({
       description={description}
       size="sm"
       dismissible={canLeave}
-      status={<TxStatus busy={isPending} error={isError && error} title={errorTitle} money={money} onDismiss={onReset} />}
+      status={<TxStatus of={of} busy={isPending} error={isError && error} title={errorTitle} money={money} onDismiss={onReset} />}
       footer={
         <>
           <Button onClick={() => close(false)} disabled={!canLeave} fullWidth>

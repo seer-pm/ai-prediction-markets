@@ -4,7 +4,7 @@ const chainSide = vi.hoisted(() => ({ spareGas: vi.fn(), writeContract: vi.fn() 
 vi.mock("@/config/wagmi", () => ({ config: {} }));
 vi.mock("@/config/queryClient", () => ({ queryClient: {} }));
 vi.mock("@/lib/on-chain/spareGas", () => ({ spareGas: chainSide.spareGas }));
-vi.mock("@/utils/onOptimism", () => ({ writeContract: chainSide.writeContract }));
+vi.mock("@/utils/onOptimism", () => ({ writeContract: () => chainSide.writeContract }));
 vi.mock("@/lib/toastify", () => ({
   toastifyTx: async (send: () => Promise<string>) => ({ status: true, receipt: { transactionHash: await send() } }),
 }));

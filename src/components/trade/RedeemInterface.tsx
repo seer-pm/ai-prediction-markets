@@ -46,6 +46,7 @@ export const RedeemInterface: React.FC<RedeemInterfaceProps> = ({
       dismissible={!redeem.isPending}
       status={
         <TxStatus
+          of="redeem"
           busy={redeem.isPending}
           error={redeem.isError && redeem.error}
           title="The redemption stopped"

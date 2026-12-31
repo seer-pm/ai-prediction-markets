@@ -175,6 +175,7 @@ export const ConvertInterface: React.FC<ConvertInterfaceProps> = ({
       dismissible={canLeave}
       status={
         <TxStatus
+          of="convert"
           isOneOfMany
           busy={swap.isPending}
           error={swap.isError && swap.error}

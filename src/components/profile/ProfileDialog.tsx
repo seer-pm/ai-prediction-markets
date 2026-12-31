@@ -1,7 +1,7 @@
 import { OptimismAction } from "@/components/OptimismAction";
 import { WalletAsks } from "@/components/TxStatus";
 import { AccountLabel, Button, Dialog, ErrorPanel, Field, StateBox, TextInput } from "@/components/ui";
-import { useSentTxStore } from "@/stores/sentTxStore";
+import { useSentTx } from "@/stores/sentTxStore";
 import { errorKind } from "@/utils/errors";
 import { AvatarPicker } from "./AvatarPicker";
 import { useProfiles } from "@/hooks/useProfiles";
@@ -47,7 +47,7 @@ export function ProfileDialog({
   const [touched, setTouched] = useState(false);
 
   const save = useSaveProfile(account);
-  const asking = useSentTxStore((s) => s.asking);
+  const { asking } = useSentTx("profile");
 
   // Reload from the stored profile each time the dialog opens, so a cancelled edit is discarded
   // and a save made in another tab is picked up.

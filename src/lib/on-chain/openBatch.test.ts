@@ -23,8 +23,8 @@ vi.mock("@wagmi/core", async () => {
   };
 });
 vi.mock("@/utils/onOptimism", () => ({
-  writeContract: async (_: unknown, { args }: { args: [Address, bigint] }) => wallet.grant(args[0]),
-  sendTransaction: vi.fn(),
+  writeContract: () => async (_: unknown, { args }: { args: [Address, bigint] }) => wallet.grant(args[0]),
+  sendTransaction: () => vi.fn(),
 }));
 vi.mock("../toastify", () => ({
   handleTx: async (write: () => Promise<unknown>) => {

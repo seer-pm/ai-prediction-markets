@@ -4,6 +4,7 @@ import { readContractsInBatch } from "@/lib/on-chain/readContractsInBatch";
 import { noteSentBlock, toastifyTx, waitForSentBlock } from "@/lib/toastify";
 import { CHAIN_ID, CONDITIONAL_TOKENS } from "@/utils/constants";
 import { sendTransaction } from "@/utils/onOptimism";
+import { withDone } from "@/utils/errors";
 import { withNote } from "@/utils/walletGuard";
 import { estimateGas, readContract } from "@wagmi/core";
 import {
@@ -386,14 +387,20 @@ export async function recoverPositions({
 
     onProgress({ step, count });
     const result = await toastifyTx(
-      () => sendTransaction(config, { account: owner, to: call.to, data: call.data }),
-      { txSent: { title: STEP_LABELS[step] }, txSuccess: { title: `${STEP_LABELS[step]}: done` } },
+      () => sendTransaction("recover")(config, { account: owner, to: call.to, data: call.data }),
+      { of: "recover", txSent: { title: STEP_LABELS[step] }, txSuccess: { title: `${STEP_LABELS[step]}: done` } },
     );
     if (!result.status) {
-      throw withNote(
-        result.error,
-        owner,
-        (name) => `Nothing is lost: come back to this page with ${name} and it goes on from here.`,
+      throw withDone(
+        withNote(
+          result.error,
+          owner,
+          (name) => `Nothing is lost: come back to this page with ${name} and it goes on from here.`,
+        ),
+        // Each round before this one ended with a confirmed transaction
+        iteration > 0
+          ? "What you confirmed before it stays done, and its network fees are paid. Nothing is lost: go on from here when you like."
+          : undefined,
       );
     }
     noteSentBlock(result.receipt);

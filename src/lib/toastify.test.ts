@@ -20,6 +20,8 @@ const chain = vi.hoisted(() => ({
   onResponse: undefined as unknown as (answer: { method: string; error?: unknown }) => void,
   fateOf: vi.fn(),
   writeContract: vi.fn(),
+  sendCalls: vi.fn(),
+  waitForCallsStatus: vi.fn(),
 }));
 
 vi.mock("@wagmi/core", () => ({
@@ -30,11 +32,11 @@ vi.mock("@wagmi/core", () => ({
   estimateFeesPerGas: chain.estimateFeesPerGas,
   getCallsStatus: vi.fn(),
   getTransactionReceipt: chain.getTransactionReceipt,
-  waitForCallsStatus: vi.fn(),
+  waitForCallsStatus: chain.waitForCallsStatus,
   ConnectorNotConnectedError: class extends Error {},
 }));
 vi.mock("@/config/wagmi", () => ({ config: {}, OPTIMISM_TRANSPORT: {} }));
-vi.mock("@/utils/onOptimism", () => ({ writeContract: chain.writeContract, sendCalls: vi.fn() }));
+vi.mock("@/utils/onOptimism", () => ({ writeContract: () => chain.writeContract, sendCalls: () => chain.sendCalls }));
 vi.mock("@/hooks/useCheck7702Support", () => ({}));
 vi.mock("./on-chain/sessionKey", () => ({
   authorizeSessionKey: chain.authorizeSessionKey,
@@ -111,7 +113,7 @@ describe("what became of one transaction", () => {
     chain.waitForTransactionReceipt.mockRejectedValue(new Error("HTTP request failed."));
     chain.getTransactionReceipt.mockRejectedValueOnce(new Error("HTTP request failed.")).mockResolvedValue(landed);
     const { handleTx } = await load();
-    const result = handleTx(send);
+    const result = handleTx(send, { of: "deposit" });
     await vi.advanceTimersByTimeAsync(5000);
     await expect(result).resolves.toEqual({ status: true, receipt: landed });
   });
@@ -121,7 +123,7 @@ describe("what became of one transaction", () => {
     chain.waitForTransactionReceipt.mockRejectedValue(new Error("execution reverted"));
     chain.getTransactionReceipt.mockResolvedValue({ ...landed, status: "reverted" });
     const { handleTx } = await load();
-    await expect(handleTx(send)).resolves.toMatchObject({
+    await expect(handleTx(send, { of: "deposit" })).resolves.toMatchObject({
       status: false,
       hash: "0xhash",
       error: { message: "The transaction reverted on chain.", hash: "0xhash" },
@@ -134,7 +136,7 @@ describe("what became of one transaction", () => {
       return landed;
     });
     const { handleTx } = await load();
-    await expect(handleTx(send)).resolves.toMatchObject({
+    await expect(handleTx(send, { of: "deposit" })).resolves.toMatchObject({
       status: false,
       error: { message: "The transaction was cancelled in your wallet." },
     });
@@ -143,10 +145,11 @@ describe("what became of one transaction", () => {
   it("asks nothing of the chain when the wallet refused to send it", async () => {
     const { handleTx } = await load();
     const refused = new Error("User rejected the request.");
-    await expect(handleTx(() => Promise.reject(refused))).resolves.toEqual({
+    await expect(handleTx(() => Promise.reject(refused), { of: "deposit" })).resolves.toEqual({
       status: false,
       error: refused,
       hash: undefined,
+      isSent: false,
     });
     expect(chain.getTransactionReceipt).not.toHaveBeenCalled();
   });
@@ -157,7 +160,7 @@ describe("what became of one transaction", () => {
       chain.waitForTransactionReceipt.mockRejectedValue(new Error("Timed out"));
       chain.getTransactionReceipt.mockRejectedValue(new Error("not found"));
       const { toastifyTx } = await load();
-      const result = toastifyTx(send);
+      const result = toastifyTx(send, { of: "deposit" });
       await vi.advanceTimersByTimeAsync(75_000);
       await expect(result).resolves.toMatchObject({
         status: false,
@@ -183,7 +186,7 @@ describe("what a page loaded again can still look up", () => {
     if (receipt) chain.getTransactionReceipt.mockResolvedValue({ blockNumber: 100n, transactionHash: HASH, ...receipt });
     else chain.getTransactionReceipt.mockRejectedValue(new Error("not found"));
     const { handleTx } = await load();
-    const result = handleTx(async () => HASH);
+    const result = handleTx(async () => HASH, { of: "deposit" });
     await vi.advanceTimersByTimeAsync(1);
     const during = kept();
     await vi.advanceTimersByTimeAsync(75_000);
@@ -496,6 +499,30 @@ describe("a node that has yet to see the gas", () => {
       error: { message: "The network has not taken the gas top-up yet." },
     });
     expect(chain.fundSessionKey).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("a deposit that a wallet sends as one bundle", () => {
+  it("is not called failed when it was sent and no answer came", async () => {
+    vi.useFakeTimers();
+    chain.sendCalls.mockReset().mockResolvedValue({ id: "0xbundle" });
+    chain.waitForCallsStatus.mockReset().mockRejectedValue(new Error("Timed out."));
+    const { toastifySendCallsTx } = await load();
+    const { errorKind } = await import("@/utils/errors");
+    const sent = toastifySendCallsTx(OWNER, [{ ...call, value: 0n }], {} as never, { of: "deposit" });
+    await vi.advanceTimersByTimeAsync(300_000);
+    const result = await sent;
+    vi.useRealTimers();
+    expect(result.status).toBe(false);
+    expect(errorKind((result as { error: Error }).error)).toBe("unknown");
+  });
+
+  it("is a No when the wallet said No", async () => {
+    chain.sendCalls.mockReset().mockRejectedValue(new Error("User rejected the request."));
+    const { toastifySendCallsTx } = await load();
+    const { errorKind } = await import("@/utils/errors");
+    const result = await toastifySendCallsTx(OWNER, [{ ...call, value: 0n }], {} as never, { of: "deposit" });
+    expect(errorKind((result as { error: Error }).error)).toBe("stopped");
   });
 });
 

@@ -93,6 +93,16 @@ export interface DescribedError {
 }
 
 /**
+ * What the same action had sent before this stopped it, for the reader. "Nothing was sent" would be untrue over it,
+ * so ErrorPanel says this instead.
+ */
+export const withDone = <T,>(error: T, done: string | undefined): T => {
+  if (done && error instanceof Error) Object.assign(error, { done });
+  return error;
+};
+export const doneBefore = (error: unknown) => (error as { done?: string } | undefined)?.done;
+
+/**
  * How it is shown: a No in the wallet is no failure, and one that is sent but not confirmed is not known yet.
  */
 export type ErrorKind = "stopped" | "unknown" | "failed";

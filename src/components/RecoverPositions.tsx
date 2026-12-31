@@ -175,7 +175,7 @@ export function RecoverPositions({ onOpenMarkets }: { onOpenMarkets: () => void 
         )}
 
         {run.isPending && (
-          <TxProgress step={currentIndex < 0 ? undefined : `Step ${currentIndex + 1} of ${STEPS.length}`} />
+          <TxProgress of="recover" step={currentIndex < 0 ? undefined : `Step ${currentIndex + 1} of ${STEPS.length}`} />
         )}
         {run.isError && (
           <ErrorPanel

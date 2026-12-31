@@ -44,6 +44,7 @@ export function TradeDialog({
       dismissible={canLeave}
       status={
         <TxStatus
+          of="trade"
           busy={action.isPending}
           error={action.isError && action.error}
           title={errorTitle}

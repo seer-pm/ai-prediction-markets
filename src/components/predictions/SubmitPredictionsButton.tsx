@@ -1,6 +1,6 @@
 import { NetworkNote } from "@/components/OptimismAction";
 import { Button, StateBox, Tooltip } from "@/components/ui";
-import { useSentTxStore } from "@/stores/sentTxStore";
+import { useSentTx } from "@/stores/sentTxStore";
 import {
   toastSubmitFailed,
   toastSubmitted,
@@ -38,7 +38,7 @@ export function SubmitPredictionsButton({ submission, hasPredictions }: SubmitPr
   const { sign, send } = useSubmitPredictions();
   const [isPending, setIsPending] = useState(false);
   const { isElsewhere, network, problem, isAsking, askToSwitch, label } = useOtherNetwork();
-  const asking = useSentTxStore((s) => s.asking);
+  const { asking } = useSentTx("predictions");
   const [ended, setEnded] = useState<{ kind: "done" | "stopped" | "failed"; title: string; text: string }>();
 
   const disabledReason = !account

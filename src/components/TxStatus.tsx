@@ -1,6 +1,6 @@
 import { ErrorPanel, StateBox, TxLink } from "@/components/ui";
 import { useAfter } from "@/utils/useAfter";
-import { useSentTxStore } from "@/stores/sentTxStore";
+import { useSentTx, type TxOf } from "@/stores/sentTxStore";
 import { isWalletStop } from "@/utils/walletGuard";
 import type { ReactNode } from "react";
 
@@ -23,19 +23,21 @@ export function WalletAsks({ asking, step, what }: { asking: "send" | "sign"; st
       {isUnseen
         ? "Your wallet has not answered yet. Its window can be behind this one. On a phone, open the wallet app. "
         : "Open your wallet and approve the request. "}
-      {asking === "sign" ? "A signature is free and moves no money." : "Nothing is sent until you do."}
+      {asking === "sign" ? "A signature is free and moves no money." : "It is not sent until you do."}
     </StateBox>
   );
 }
 
 /** Whose turn it is, from the press until the network has confirmed */
-export function TxProgress({ preparing = "Preparing the transaction", isOneOfMany, step: place }: {
+export function TxProgress({ of, preparing = "Preparing the transaction", isOneOfMany, step: place }: {
+  /** The action whose requests it shows, and no other's */
+  of: TxOf;
   preparing?: string;
   isOneOfMany?: boolean;
   /** "Step 2 of 4" */
   step?: string;
 }) {
-  const { asking, isSent, hash, about } = useSentTxStore();
+  const { asking, isSent, hash, about } = useSentTx(of);
   const step = place ?? (isOneOfMany ? about : undefined);
   const isSlow = useAfter(SLOW_MS, !!isSent);
   // Most of the time the wallet opens at once
@@ -63,8 +65,9 @@ export function TxProgress({ preparing = "Preparing the transaction", isOneOfMan
  * stopped is said by OptimismAction, in the same place.
  */
 export function TxStatus({
-  busy, error, title, money, isOneOfMany, onDismiss,
+  of, busy, error, title, money, isOneOfMany, onDismiss,
 }: {
+  of: TxOf;
   busy: boolean;
   error?: unknown;
   /** Of a failure: "Deposit failed" */
@@ -75,7 +78,7 @@ export function TxStatus({
   isOneOfMany?: boolean;
   onDismiss?: () => void;
 }) {
-  if (busy) return <TxProgress isOneOfMany={isOneOfMany} />;
+  if (busy) return <TxProgress of={of} isOneOfMany={isOneOfMany} />;
   if (!error || isWalletStop(error)) return null;
   return <ErrorPanel follow title={title} error={error} money={money} onDismiss={onDismiss} />;
 }

@@ -32,7 +32,7 @@ vi.mock("@wagmi/core", () => ({
 
 import { sendCalls, sendTransaction, signMessage, writeContract } from "./onOptimism";
 
-const calls = { write: writeContract, send: sendTransaction, calls: sendCalls, sign: signMessage };
+const calls = { write: writeContract("trade"), send: sendTransaction("trade"), calls: sendCalls("trade"), sign: signMessage("trade") };
 const ask = (call: unknown, request: object) =>
   (call as (config: object, request: object) => Promise<unknown>)({}, request);
 

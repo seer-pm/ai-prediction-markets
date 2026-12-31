@@ -2,7 +2,7 @@ import { WalletAsks } from "@/components/TxStatus";
 import { ErrorPanel, StateBox } from "@/components/ui";
 import { useAfter } from "@/utils/useAfter";
 import type { TxProgressState } from "@/hooks/useTxProgress";
-import { useSentTxStore } from "@/stores/sentTxStore";
+import { useSentTx } from "@/stores/sentTxStore";
 import type { TxPhase } from "@/types";
 import { TX_PHASE_LABELS, type RunStatus as Status } from "@/utils/txPhases";
 import { isWalletStop } from "@/utils/walletGuard";
@@ -26,7 +26,7 @@ export function RunStatus({
   isSigning?: boolean;
   onDismiss: () => void;
 }) {
-  const asking = useSentTxStore((s) => s.asking);
+  const { asking } = useSentTx(isSigning ? "predictions" : "run");
   const { current } = progress;
   const isSlow = useAfter(SLOW_MS, current);
 

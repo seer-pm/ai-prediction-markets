@@ -163,6 +163,7 @@ export function ReadinessRail({ variant = "rail" }: { variant?: "rail" | "card" 
 
   const error = (createTradeExecutor.isPending || createTradeExecutor.isError) && (
     <TxStatus
+      of="create"
       busy={createTradeExecutor.isPending}
       error={createTradeExecutor.error}
       title="Could not create the trade wallet"
