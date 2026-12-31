@@ -263,7 +263,7 @@ export const executeTradeStrategyContract = async ({
   }
   // The refund is the last thing the run does and it takes a few seconds. Reporting it is what
   // makes the ledger finish one row at a time instead of flipping the tail of the list at once.
-  onStateChange({ phase: "settle", label: "Returning unused gas" });
+  onStateChange({ phase: "settle", label: "Returning the network fee that was not used" });
   await withdrawFundSessionKey();
   toastSuccess({ title: "Strategy executed" });
   return buyResult;

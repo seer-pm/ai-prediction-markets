@@ -152,7 +152,7 @@ export const executeOriginalityStrategy = async ({
   const { skippedMarkets, heldBackMarkets } = leftOut([...presaleFailed, ...failed], (row) => row.repo);
   const notTraded = skippedMarkets.length + heldBackMarkets.length;
   const finish = async (result: RunReceipt, salesOnly = false) => {
-    onStateChange({ phase: "settle", label: "Returning unused gas" });
+    onStateChange({ phase: "settle", label: "Returning the network fee that was not used" });
     await withdrawFundSessionKey();
     const left = notTraded ? `${notTraded} repositor${notTraded === 1 ? "y was" : "ies were"} not traded.` : "";
     toastSuccess({

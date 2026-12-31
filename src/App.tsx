@@ -1,3 +1,5 @@
+import { LoadingNote } from "./components/LoadingNote";
+import { SentBefore } from "./components/SentBefore";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { useAppKitTheme } from "@reown/appkit/react";
 import React, { startTransition, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -72,9 +74,7 @@ function View({ children, title }: { children: ReactNode; title: string }) {
       <Suspense
         fallback={
           <main className="sa-main dp-contest" aria-busy>
-            <p className="sa-notice dp-loading" role="status">
-              Loading…
-            </p>
+            <LoadingNote>Opening the page…</LoadingNote>
           </main>
         }
       >
@@ -318,6 +318,7 @@ function App() {
         <TooltipProvider>
           <ToastContainer />
           <AppContent />
+          <SentBefore />
         </TooltipProvider>
       </PersistQueryClientProvider>
     </WagmiProvider>

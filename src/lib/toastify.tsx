@@ -3,9 +3,11 @@ import { config as wagmiConfig } from "@/config/wagmi";
 import { Execution } from "@/hooks/useCheck7702Support";
 import { BatchTxResult, CallBatchesInput, TxProgress, TxStateChange } from "@/types";
 import { useOwnTradeStore } from "@/stores/ownTradeStore";
+import { setSentTx, setTxAbout } from "@/stores/sentTxStore";
 import { CHAIN_ID, OPTIMISM_MAX_TX_GAS } from "@/utils/constants";
-import { describeError, TradeError, unconfirmedBatch, UnconfirmedError } from "@/utils/errors";
+import { describeError, errorKind, TradeError, unconfirmedBatch, UnconfirmedError } from "@/utils/errors";
 import { sendCalls, writeContract } from "@/utils/onOptimism";
+import { forgetSent, rememberSent } from "@/utils/sentBefore";
 import { safeInTradeWallet, withNote } from "@/utils/walletGuard";
 import {
   Config,
@@ -26,6 +28,7 @@ import {
   encodeFunctionData,
   keccak256,
 } from "viem";
+import { InfoIcon } from "@/components/ui/icons";
 import { Spinner } from "@/components/ui/Spinner";
 import { TxLink } from "@/components/ui/TxLink";
 import { CheckCircleIcon, CloseCircleIcon } from "./icons";
@@ -87,6 +90,8 @@ type ToastifyConfig = {
   };
   /** The open dialog shows the outcome itself: on a phone, where the toast would cover its title, only there */
   isInDialog?: boolean;
+  /** In the background and not the reader's own: nothing on the page speaks of it */
+  isQuiet?: boolean;
   options?: ToastOptions;
 };
 
@@ -191,6 +196,16 @@ export function createRunToast(title: string, subtitle = "") {
         closeOnClick: true,
       });
     },
+    /** A No in the wallet: nothing went wrong, and nothing happened */
+    stop(nextTitle: string, nextSubtitle = "") {
+      toast.update(id, {
+        render: toastContent(nextTitle, nextSubtitle),
+        type: "default",
+        icon: <InfoIcon width={18} height={18} />,
+        autoClose: 8000,
+        closeOnClick: true,
+      });
+    },
     dismiss() {
       toast.dismiss(id);
     },
@@ -245,7 +260,27 @@ const settleReceipt = (receipt: TransactionReceipt): ToastifyTxReturn =>
         hash: receipt.transactionHash,
       };
 
-export const handleTx: ToastifyTxFn = async (contractWrite) => {
+/** Waits for what `contractWrite` sends. The open dialog and a page loaded meanwhile can say where it stands. */
+export const handleTx: ToastifyTxFn = async (contractWrite, config) => {
+  if (config?.isQuiet) return followTx(contractWrite, () => {});
+  let sent: string | undefined;
+  try {
+    const result = await followTx(contractWrite, (hash) => {
+      setSentTx(true, hash);
+      if (hash) rememberSent((sent = hash));
+    });
+    // Its outcome is known: nothing left to look up after a reload
+    if (sent && (result.status || result.error instanceof TradeError)) forgetSent(sent);
+    return result;
+  } finally {
+    setSentTx(false);
+  }
+};
+
+const followTx = async (
+  contractWrite: Parameters<ToastifyTxFn>[0],
+  onSent: (hash?: `0x${string}`) => void,
+): Promise<ToastifyTxReturn> => {
   let hash: `0x${string}` | undefined = undefined;
   // Set as soon as the wallet accepts an EIP-5792 batch, and the reason the recovery below can work
   // without a hash: once there is an id the calls are on their way, whatever the wait then threw.
@@ -256,8 +291,10 @@ export const handleTx: ToastifyTxFn = async (contractWrite) => {
 
     if (typeof result === "string") {
       hash = result;
+      onSent(hash);
     } else {
       callsId = result.id;
+      onSent();
       const { receipts = [] } = await waitForCallsStatus(wagmiConfig, {
         id: result.id,
         timeout: TIMEOUT, //x seconds timeout, then we poll manually
@@ -267,6 +304,7 @@ export const handleTx: ToastifyTxFn = async (contractWrite) => {
       if (!hash) {
         throw new Error("No transaction hash found in call results");
       }
+      onSent(hash);
     }
 
     let isCancelled = false;
@@ -296,6 +334,7 @@ export const handleTx: ToastifyTxFn = async (contractWrite) => {
     // failure: a failure reported here is what makes a user re-run a strategy that already executed.
     if (!hash && callsId) {
       hash = await pollForCallsHash(callsId);
+      if (hash) onSent(hash);
     }
 
     // With a hash it was sent, whatever the wait then threw: a timeout, a node that did not answer, or a
@@ -316,16 +355,17 @@ export const toastifyTx: ToastifyTxFn = async (contractWrite, config) => {
   const title = config?.txSent?.title || "Sending transaction...";
   const subtitle = config?.txSent?.subtitle;
   const about = (text: string) => [subtitle, text].filter(Boolean).join(" · ");
-  const runToast = createRunToast(title, about("Confirm it in your wallet."));
+  const runToast = createRunToast(title, about("Confirm in your wallet."));
+  setTxAbout(title.replace(/(\.\.\.|…)$/, ""));
   const result = await handleTx(async () => {
     const sent = await contractWrite();
     runToast.update(
       title,
-      about("Sent. Waiting for the network to confirm it."),
+      about("Sent. Waiting for Optimism to confirm it."),
       typeof sent === "string" ? sent : undefined,
     );
     return sent;
-  });
+  }).finally(() => setTxAbout());
   const isSaid = config?.isInDialog && isPhone();
   if (isSaid) runToast.dismiss();
   if (result.status) {
@@ -345,6 +385,10 @@ export const toastifyTx: ToastifyTxFn = async (contractWrite, config) => {
   if (isSaid) return { ...result, error };
   const { headline, recovery, hash } = describeError(error);
   const reason = getErrorMessage(error) || headline;
+  if (errorKind(error) === "stopped") {
+    runToast.stop(headline, "Nothing was sent for it.");
+    return { ...result, error };
+  }
   if (config?.txError && !(error instanceof UnconfirmedError)) {
     runToast.fail(config.txError.title, reason, hash);
   } else {
@@ -392,6 +436,10 @@ export const toastifySendCallsTx: ToastifySendCalls = async (account, calls, wag
     const result = await handleTx(() => sendCalls(wagmiConfig, { account, calls: batch }));
 
     if (!result.status) {
+      if (errorKind(result.error) === "stopped") {
+        runToast.stop(describeError(result.error).headline, "Nothing was sent for it.");
+        return result;
+      }
       runToast.fail(
         config?.txError?.title || "Transaction failed",
         getErrorMessage(result.error),
@@ -708,7 +756,7 @@ export const toastifyBatchTxSessionKey = async (
       if (attempt > 0) {
         onStateChange({
           ...progress,
-          label: `${progress.label} — retrying (${attempt}/${SEND_ATTEMPTS - 1})`,
+          label: `${progress.label}. The network did not take it, trying again (${attempt} of ${SEND_ATTEMPTS - 1})`,
         });
       }
       const result = await handleTx(async () => {

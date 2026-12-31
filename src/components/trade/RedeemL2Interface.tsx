@@ -2,13 +2,17 @@ import { OptimismAction } from "@/components/OptimismAction";
 import { useHoldWallet } from "@/stores/walletHoldStore";
 import { LimitOrdersNotice } from "@/components/trade/LimitOrdersNotice";
 import { usePlacedOrders } from "@/hooks/useOrderBook";
-import { Button, Dialog, EmptyState, ErrorPanel, Panel } from "@/components/ui";
+import { Button, Dialog, EmptyState, Panel } from "@/components/ui";
 import type { TxProgressState } from "@/hooks/useTxProgress";
 import { formatAmount } from "@/utils/format";
 import { REDEEM_PHASES, runStatus } from "@/utils/txPhases";
 import React, { useEffect } from "react";
+import { errorKind } from "@/utils/errors";
+import { useTradeWalletStatus } from "@/hooks/useTradeWalletStatus";
+import { useUnreadBalances } from "@/hooks/useUnreadBalances";
+import { UnreadHoldings } from "./UnreadHoldings";
 import { RunLedger } from "./RunLedger";
-import { isWalletStop } from "@/utils/walletGuard";
+import { RunStatus } from "./RunStatus";
 
 export interface RedeemL2InterfaceProps {
   open: boolean;
@@ -55,6 +59,8 @@ export const RedeemL2Interface: React.FC<RedeemL2InterfaceProps> = ({
   // The receipt stays until it is closed, also when the wallet is gone by then
   useHoldWallet(open && (isPending || isSuccess), true);
   const status = runStatus({ isPending, isSuccess, isError });
+  const { tradeExecutor } = useTradeWalletStatus();
+  const { isUnread: isUnreadHoldings, readAgain } = useUnreadBalances(tradeExecutor);
 
   // The figure is what the wallet holds *now*, so it goes stale the moment the run settles — the
   // ledger's receipt takes over there. A caller that cannot price the claim passes no `payout` at
@@ -86,6 +92,7 @@ export const RedeemL2Interface: React.FC<RedeemL2InterfaceProps> = ({
       description={description}
       size="sm"
       dismissible={!isPending}
+      status={<RunStatus status={status} phases={REDEEM_PHASES} progress={progress} error={error} title="The redemption stopped" onDismiss={reset} />}
       footer={
         status === "succeeded" ? (
           <Button variant="primary" onClick={() => onOpenChange(false)} fullWidth>
@@ -117,7 +124,6 @@ export const RedeemL2Interface: React.FC<RedeemL2InterfaceProps> = ({
       {hasBody && (
         <div className="space-y-4">
           <LimitOrdersNotice what="redeemed" />
-          {isError && !isWalletStop(error) && <ErrorPanel title="The redemption stopped" error={error} onDismiss={reset} />}
 
           {showPayout && payout && payout.amount === 0 && (
             <Panel title="These positions settled at zero">
@@ -152,6 +158,7 @@ export const RedeemL2Interface: React.FC<RedeemL2InterfaceProps> = ({
               skipped={progress.skipped}
             receipts={progress.receipts}
               status={status}
+              isStopped={isError && errorKind(error) === "stopped"}
             />
           )}
 
@@ -159,6 +166,8 @@ export const RedeemL2Interface: React.FC<RedeemL2InterfaceProps> = ({
             <Panel tone="working" title="Reading your balances">
               Checking which settled markets you still hold tokens in.
             </Panel>
+          ) : !hasRedeemable && isUnreadHoldings && status === "idle" ? (
+            <UnreadHoldings onRetry={readAgain} />
           ) : !hasRedeemable && status !== "succeeded" ? (
             // After a run of one's own the receipt above says what happened: the wallet is empty because of it
             <EmptyState

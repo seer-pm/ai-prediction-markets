@@ -17,7 +17,7 @@ export function LimitOrdersNotice({ what }: { what: string }) {
   }
   // At once here: the page has mostly read them long before such a dialog opens
   if (isLooking) {
-    return <Panel title="Still looking for your limit orders">If you have any, what they hold is not {what} here.</Panel>;
+    return <Panel tone="working" title="Still looking for your limit orders">If you have any, what they hold is not {what} here.</Panel>;
   }
   if (!data?.length) return null;
   return (

@@ -9,6 +9,7 @@ import {
 } from "@wagmi/core";
 import type { Account, Address } from "viem";
 import { config } from "@/config/wagmi";
+import { whileAsking } from "@/stores/sentTxStore";
 import { CHAIN_ID } from "./constants";
 import { createWalletGuard } from "./walletGuard";
 
@@ -37,20 +38,20 @@ const readyWith = async (account?: Address | Account | null) => {
 
 export const writeContract = (async (c, parameters) => {
   await readyWith(parameters.account);
-  return write(c, { ...parameters, chainId: CHAIN_ID } as typeof parameters);
+  return whileAsking("send", () => write(c, { ...parameters, chainId: CHAIN_ID } as typeof parameters));
 }) as typeof write;
 
 export const sendTransaction = (async (c, parameters) => {
   await readyWith(parameters.account);
-  return send(c, { ...parameters, chainId: CHAIN_ID } as typeof parameters);
+  return whileAsking("send", () => send(c, { ...parameters, chainId: CHAIN_ID } as typeof parameters));
 }) as typeof send;
 
 export const sendCalls = (async (c, parameters) => {
   await readyWith(parameters.account);
-  return batch(c, { ...parameters, chainId: CHAIN_ID } as typeof parameters);
+  return whileAsking("send", () => batch(c, { ...parameters, chainId: CHAIN_ID } as typeof parameters));
 }) as typeof batch;
 
 export const signMessage: typeof sign = async (c, parameters) => {
   await readyWith(parameters.account);
-  return sign(c, parameters);
+  return whileAsking("sign", () => sign(c, parameters));
 };

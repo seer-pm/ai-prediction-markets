@@ -2,7 +2,7 @@ import { OptimismAction } from "@/components/OptimismAction";
 import { SubmitPredictionsButton } from "@/components/predictions/SubmitPredictionsButton";
 import { ReadinessRail } from "@/components/ReadinessRail";
 import { useHoldWallet } from "@/stores/walletHoldStore";
-import { AmountInput, Button, Dialog, ErrorPanel, Panel, Switch, Tooltip } from "@/components/ui";
+import { AmountInput, Button, Dialog, ErrorPanel, Panel, StateBox, Switch, Tooltip, Wait } from "@/components/ui";
 import { InfoIcon } from "@/components/ui/icons";
 import type { CsvTradeWindow } from "@/hooks/useCsvTrade";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
@@ -14,6 +14,8 @@ import {
 } from "@/hooks/useSubmitPredictions";
 import { useRecheckAmount } from "@/hooks/useRecheckAmount";
 import { useTradeWalletStatus } from "@/hooks/useTradeWalletStatus";
+import { useUnreadBalances } from "@/hooks/useUnreadBalances";
+import { errorKind } from "@/utils/errors";
 import { DepositInterface } from "./DepositInterface";
 import type { TxProgressState } from "@/hooks/useTxProgress";
 import type { TxPhase } from "@/types";
@@ -26,6 +28,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { formatUnits } from "viem";
 import { RunLedger } from "./RunLedger";
+import { RunStatus } from "./RunStatus";
 import { isWalletStop } from "@/utils/walletGuard";
 
 export interface PreflightStat {
@@ -169,7 +172,6 @@ export function StrategyDialog({
     getValues,
     clearErrors,
   } = useForm<FormValues>({ mode: "onChange", defaultValues: { amount: "" } });
-  useRecheckAmount({ getValues, trigger }, balance?.value);
 
   const amount = watch("amount");
   useEffect(() => {
@@ -177,7 +179,9 @@ export function StrategyDialog({
   }, [amount, onAmountChange]);
 
   const formId = useId();
-  const { account, tradeExecutor, canTrade, isCheckingExecutor } = useTradeWalletStatus();
+  const { account, tradeExecutor, canTrade, isCheckingExecutor, isBalanceUnread, readBalance } =
+    useTradeWalletStatus();
+  useRecheckAmount({ getValues, trigger }, balance?.value, isBalanceUnread);
   const [depositOpen, setDepositOpen] = useState(false);
 
   // One preference for every contest, remembered across visits. On unless turned off.
@@ -228,7 +232,7 @@ export function StrategyDialog({
       if (stop) return setSignStop(stop);
       if (!signed) {
         setSignError(
-          "The leaderboard submission was not signed, so nothing ran. Sign it, or turn off Leaderboard submit to trade without it.",
+          "You did not sign the leaderboard submission. Your money is still in your trade wallet. Press the button to try again, or turn off Leaderboard submit to trade without it.",
         );
         return;
       }
@@ -269,7 +273,10 @@ export function StrategyDialog({
   const needsWallet = !!csv && status === "idle" && !canTrade;
   // Balances still loading means we do not yet know, so hold the requirement back.
   const needsAmount = hasPositions === false && !balancesLoading;
-  const amountRequiredMessage = `You hold no outcome tokens here, so enter the ${collateral.symbol} to mint with.`;
+  const { isUnread: isUnreadHoldings } = useUnreadBalances(tradeExecutor);
+  const amountRequiredMessage = isUnreadHoldings
+    ? `The outcome tokens you hold could not be read. Enter the ${collateral.symbol} to mint with, or reload the page.`
+    : `You hold no outcome tokens here, so enter the ${collateral.symbol} to mint with.`;
   const maxValue = balance ? formatUnits(balance.value, balance.decimals) : undefined;
 
   const disabledReason = (() => {
@@ -292,6 +299,23 @@ export function StrategyDialog({
       size="md"
       dismissible={(!mutation.isPending || canPutAway) && !isSigning}
       staysOpen={canPutAway}
+      status={
+        signError ? (
+          <StateBox follow kind="stopped" title="Nothing ran">
+            {signError}
+          </StateBox>
+        ) : (
+          <RunStatus
+            status={status}
+            phases={phases}
+            progress={mutation.progress}
+            error={mutation.error}
+            title="The run stopped"
+            isSigning={isSigning}
+            onDismiss={mutation.reset}
+          />
+        )
+      }
       footer={
         isOnFile || needsWallet ? (
           <>
@@ -373,9 +397,6 @@ export function StrategyDialog({
             You can hide this window: the trades go on, and the button at the top of the page brings it back.
           </p>
         )}
-        {mutation.isError && !isWalletStop(mutation.error) && (
-          <ErrorPanel title="The run stopped" error={mutation.error} onDismiss={mutation.reset} />
-        )}
         {!!quotesError && <ErrorPanel title="Quotes could not be fetched" error={quotesError} />}
 
         {status === "succeeded" && (
@@ -395,6 +416,7 @@ export function StrategyDialog({
             skipped={mutation.progress.skipped}
             receipts={mutation.progress.receipts}
             status={status}
+            isStopped={mutation.isError && errorKind(mutation.error) === "stopped"}
           />
         )}
 
@@ -438,7 +460,7 @@ export function StrategyDialog({
         )}
 
         {needsWallet && (isCheckingExecutor
-          ? <p className="dp-one-note" role="status">Looking up your trade wallet…</p>
+          ? <p className="dp-one-note"><Wait>Looking up your trade wallet…</Wait></p>
           : <ReadinessRail variant="card" />)}
 
         {status !== "succeeded" && !needsWallet && (
@@ -454,12 +476,15 @@ export function StrategyDialog({
                 : undefined
             }
             balanceLoading={balanceLoading}
+            onReadBalance={isBalanceUnread ? readBalance : undefined}
             onMax={maxValue ? () => setValue("amount", maxValue, { shouldValidate: true }) : undefined}
             error={errors.amount?.message}
             hint={
               <>
                 {needsAmount
-                  ? "You hold no outcome tokens here, so the run has nothing to trade with until you fund it."
+                  ? isUnreadHoldings
+                    ? "The outcome tokens you hold could not be read, so the run needs an amount."
+                    : "You hold no outcome tokens here, so the run has nothing to trade with until you fund it."
                   : "Leave empty to trade only with outcome tokens you already hold."}
                 {minAmount && ` Minimum ${minAmount.value} ${collateral.symbol}: ${minAmount.reason}`}
                 {account && tradeExecutor && (
@@ -484,10 +509,12 @@ export function StrategyDialog({
                   return needsAmount
                     ? "Enter a positive amount."
                     : "Enter a positive amount, or leave this empty.";
-                if (parsed > (balance?.value ?? 0n)) {
-                  const available = balance
-                    ? formatAmount(Number(formatUnits(balance.value, balance.decimals)))
-                    : "0.00";
+                if (!balance)
+                  return isBalanceUnread
+                    ? "Your balance could not be read. Press Try again above."
+                    : "Still reading your balance.";
+                if (parsed > balance.value) {
+                  const available = formatAmount(Number(formatUnits(balance.value, balance.decimals)));
                   return `That is more than the trade wallet's ${available} ${collateral.symbol}.`;
                 }
                 if (minAmount && parsed < safeParseUnits(minAmount.value, balance?.decimals ?? 18)) {
@@ -522,7 +549,6 @@ export function StrategyDialog({
                 />
               </div>
             </Tooltip>
-            {signError && <p className="text-body text-short">{signError}</p>}
           </div>
         )}
 

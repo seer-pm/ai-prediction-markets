@@ -69,7 +69,7 @@ describe("limit orders that could not be read", () => {
 
 describe("limit orders that take long to read", () => {
   const LOOKING = /Still looking for your limit orders/;
-  const card = () => screen.queryByRole("status")?.textContent;
+  const card = () => document.querySelector(".dp-one-note")?.textContent ?? undefined;
   /** The next read, answered when the test says so */
   const hold = () => {
     let answer: (orders: unknown) => void = () => {};

@@ -1,10 +1,13 @@
 import { OptimismAction } from "@/components/OptimismAction";
-import { Button, Dialog, EmptyState, ErrorPanel, Panel } from "@/components/ui";
+import { TxStatus } from "@/components/TxStatus";
+import { againLabel } from "@/utils/againLabel";
+import { Button, Dialog, EmptyState, Panel } from "@/components/ui";
 import { useAiRedeemable } from "@/hooks/useAiRedeemable";
+import { useUnreadBalances } from "@/hooks/useUnreadBalances";
+import { UnreadHoldings } from "./UnreadHoldings";
 import { useRedeemToTradeExecutor } from "@/hooks/useRedeemToTradeExecutor";
 import React from "react";
 import { Address } from "viem";
-import { isWalletStop } from "@/utils/walletGuard";
 
 interface RedeemInterfaceProps {
   open: boolean;
@@ -26,12 +29,12 @@ export const RedeemInterface: React.FC<RedeemInterfaceProps> = ({
   const { wrappedTokens, balances, isRedeemable, sumBalances, isLoading } =
     useAiRedeemable(tradeExecutor);
   const canRedeem = isRedeemable && sumBalances > 0n;
+  const { isUnread: isUnreadHoldings, readAgain } = useUnreadBalances(tradeExecutor);
 
   // Nothing to say once the balances are in and there is something to redeem —
   // the header already framed the action. Skipping the body keeps the dialog
   // from showing an empty band between two rules.
-  const isFailed = redeem.isError && !isWalletStop(redeem.error);
-  const hasBody = isFailed || isLoading || !canRedeem;
+  const hasBody = isLoading || !canRedeem;
 
   return (
     <Dialog
@@ -41,6 +44,15 @@ export const RedeemInterface: React.FC<RedeemInterfaceProps> = ({
       description="Pays out your Round 1 outcome tokens at their resolved value, into the trade wallet."
       size="sm"
       dismissible={!redeem.isPending}
+      status={
+        <TxStatus
+          busy={redeem.isPending}
+          error={redeem.isError && redeem.error}
+          title="The redemption stopped"
+          money="in your trade wallet"
+          onDismiss={redeem.reset}
+        />
+      }
       footer={
         !isLoading &&
         canRedeem && (
@@ -64,7 +76,7 @@ export const RedeemInterface: React.FC<RedeemInterfaceProps> = ({
                 }
                 fullWidth
               >
-                Redeem
+                {againLabel("Redeem", redeem.error)}
               </Button>
             </OptimismAction>
           </>
@@ -73,18 +85,12 @@ export const RedeemInterface: React.FC<RedeemInterfaceProps> = ({
     >
       {hasBody && (
         <div className="space-y-4">
-          {isFailed && (
-            <ErrorPanel
-              title="The redemption stopped"
-              error={redeem.error}
-              onDismiss={redeem.reset}
-            />
-          )}
-
           {isLoading ? (
             <Panel tone="working" title="Checking whether this round can be redeemed">
               Reading the resolution status and your balances.
             </Panel>
+          ) : isUnreadHoldings && !canRedeem ? (
+            <UnreadHoldings onRetry={readAgain} />
           ) : !isRedeemable ? (
             <EmptyState
               title="Redemptions are not open yet"

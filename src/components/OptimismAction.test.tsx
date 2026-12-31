@@ -46,14 +46,14 @@ describe("OptimismAction", () => {
     wallet.state = on(8453);
     const { container } = render(action());
     expect(screen.queryByText("Deposit")).toBeNull();
-    expect(screen.getByRole("status").textContent).toBe("Your wallet is on Base. This needs Optimism.");
+    expect(screen.getByRole("status").textContent).toContain("Your wallet is on Base. This needs Optimism.");
     // a disabled submit button is what keeps Enter in the amount from submitting the form
     const held = container.querySelector<HTMLButtonElement>("button[type=submit][form=f]");
     expect(held?.disabled).toBe(true);
 
     wallet.switchToOptimism.mockRejectedValueOnce(new WalletStopError(SWITCH_REFUSED));
     await act(async () => fireEvent.click(screen.getByText("Switch to Optimism")));
-    expect(screen.getByRole("status").textContent).toBe(SWITCH_REFUSED);
+    expect(screen.getByRole("status").textContent).toContain(SWITCH_REFUSED);
   });
 
   it("leaves a run that is under way alone, wherever the wallet is", () => {
@@ -66,12 +66,12 @@ describe("OptimismAction", () => {
     wallet.state = gone;
     const error = withNote(new WalletStopError(DISCONNECTED), A, (owner) => `It is with ${owner}.`);
     const { rerender } = render(action({ error }));
-    expect(screen.getByRole("status").textContent).toBe(`${DISCONNECTED} It is with 0xaAaA…aaAa.`);
+    expect(screen.getByRole("status").textContent).toContain(`${DISCONNECTED} It is with 0xaAaA…aaAa.`);
     fireEvent.click(screen.getByText("Connect wallet"));
     expect(wallet.open).toHaveBeenCalled();
     wallet.state = on(10);
     rerender(action({ error }));
-    expect(screen.getByRole("status").textContent).toBe("It is with 0xaAaA…aaAa.");
+    expect(screen.getByRole("status").textContent).toContain("It is with 0xaAaA…aaAa.");
     expect(screen.getByText("Deposit")).toBeTruthy();
   });
 
@@ -209,6 +209,8 @@ describe("an amount against the balance", () => {
           onOpenChange={setOpen}
           title="Deposit"
           submitLabel="Send"
+          onReadBalance={vi.fn()}
+          money="in your wallet"
           balance={balance === undefined ? undefined : { value: balance, decimals: 18 }}
           balanceUnreadable={unreadable}
           unit="sUSDS"
@@ -237,6 +239,8 @@ describe("an amount against the balance", () => {
             onOpenChange={setOpen}
             title="Deposit"
             submitLabel="Send"
+            onReadBalance={vi.fn()}
+            money="in your wallet"
             balance={{ value: E18, decimals: 18 }}
             unit="sUSDS"
             isPending
