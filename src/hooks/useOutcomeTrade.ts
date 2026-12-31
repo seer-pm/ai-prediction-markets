@@ -68,7 +68,7 @@ async function tradeOutcome({ account, tradeExecutor, quote: shown, name }: Trad
   if (!isQuote(now) || now.out < minOut) {
     throw new TradeError(
       "The price moved, so nothing was traded.",
-      "Check the new amounts below and try again.",
+      "Check the new amounts and try again.",
     );
   }
 
@@ -92,7 +92,7 @@ async function tradeOutcome({ account, tradeExecutor, quote: shown, name }: Trad
     // Most likely for the minimum, and the reason is often lost
     refused: [
       "The trade was refused, so nothing was traded.",
-      "The price probably moved. Check the new amounts below and try again.",
+      "The price probably moved. Check the new amounts and try again.",
     ],
   });
   return { hash: receipt.transactionHash, ...moved(receipt) };

@@ -164,7 +164,7 @@ const recheck = async (shown: SusdsQuote) => {
   if (now.out < shown.minOut || !fitsPool(now)) {
     throw new TradeError(
       "The pool's price moved, so nothing was converted.",
-      "Check the new amount below and try again.",
+      "Check the new amount and try again.",
     );
   }
 };
@@ -252,7 +252,7 @@ export async function swapSusds({ account, quote }: { account: Address; quote: S
     if (/revert|too little received/i.test(swapped.error.message)) {
       throw new TradeError(
         "The swap was refused, so nothing was converted.",
-        "The pool's price probably moved. Check the new amount below and try again.",
+        "The pool's price probably moved. Check the new amount and try again.",
         swapped.hash,
       );
     }

@@ -261,7 +261,7 @@ async function openPage(browser, kit, chain, view, user) {
       return { name: style.animationName, count: style.animationIterationCount, state: ring?.playState, angles };
     }),
     pick: (side) => dialog.getByRole('tab', { name: side.tab }).click(),
-    submit: (side) => dialog.locator('button[type=submit]', { hasText: side.tab }),
+    submit: (side) => dialog.locator('button[type=submit]', { hasText: new RegExp(`${side.tab}|Try again`) }),
     figure: async (label) => (await dialog.locator('dl > div', { hasText: label }).locator('dd').innerText()).trim(),
     limit: dialog.locator('[role=alert] button'),
     shot: async (name) => {
