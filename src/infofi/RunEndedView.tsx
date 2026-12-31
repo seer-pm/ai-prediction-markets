@@ -1,3 +1,4 @@
+import { Unread, Wait } from "@/components/ui/StateBox";
 import { WalletConnect } from "@/components/WalletConnect";
 import { useUnclaimedClaims } from "@/hooks/useUnclaimedClaims";
 import { collateral } from "@/utils/constants";
@@ -48,7 +49,7 @@ export function RunEndedView({ contest, settlement, onOpenContest }: Props) {
     : !account
       ? "Connect your wallet to see whether you hold anything to redeem here."
       : !walletsKnown
-        ? "Checking your trade wallet…"
+        ? <Wait>Checking your trade wallet…</Wait>
         : !hasTradeWallet
           ? "This wallet has no trade wallet, so it holds nothing to redeem here."
           : claim
@@ -56,9 +57,9 @@ export function RunEndedView({ contest, settlement, onOpenContest }: Props) {
               ? "Your deprecated trade wallet holds winning positions here."
               : "Your trade wallet holds winning positions here."
             : scan.isError
-              ? "Your trade wallet could not be checked just now. The contest's trade card reads it directly."
+              ? <Unread onRetry={scan.refetch} isRetrying={scan.isFetching}>Your trade wallet could not be checked.</Unread>
               : !scan.data
-                ? "Checking your trade wallet…"
+                ? <Wait>Checking your trade wallet…</Wait>
                 : settlement === "some"
                   ? "Your trade wallet holds nothing to redeem in the markets settled so far."
                   : "Your trade wallet holds nothing to redeem here.";

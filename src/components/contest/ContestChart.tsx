@@ -1,5 +1,5 @@
 import MarketChart, { ChartShell, type ChartKeys, type ChartLine } from "@/components/MarketChart";
-import { EmptyState, Skeleton } from "@/components/ui";
+import { EmptyState, ErrorPanel, Skeleton } from "@/components/ui";
 import type { ReactElement, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useContest } from "./contestState";
@@ -16,6 +16,8 @@ interface ContestChartProps {
    * from one still in flight — both have no data — and the card would skeleton forever.
    */
   error?: Error | null;
+  /** Asks for it again after a failure */
+  onRetry?: () => unknown;
   title: string;
   description?: string;
   /**
@@ -48,6 +50,7 @@ function ContestChartCard({
   data,
   isLoading,
   error,
+  onRetry,
   title,
   description,
   volume,
@@ -74,7 +77,7 @@ function ContestChartCard({
   return (
     <ChartShell title={title} description={description} actions={actions} keys={keys}>
       {error ? (
-        <EmptyState title="The chart could not be loaded" description={error.message} />
+        <ErrorPanel title="The chart could not be loaded" error={error} onRetry={onRetry} isRetrying={isLoading} />
       ) : /*
          * `!data` counts as loading, and not only `isLoading`. A chart query is disabled until the
          * tab knows which markets to ask about, and React Query derives `isLoading` as

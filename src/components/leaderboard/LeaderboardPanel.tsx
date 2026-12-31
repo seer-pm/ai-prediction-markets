@@ -283,13 +283,20 @@ export function LeaderboardPanel({ active = true }: { active?: boolean }) {
         )}
       </div>
 
-      {rankStatus === "missing" && <p className="sa-notice">Your wallet has no ranked position here yet.</p>}
+      {rankStatus === "missing" && <p className="sa-notice" role="status">Your wallet has no ranked position here yet.</p>}
       {rankStatus === "error" && (
         <p className="sa-notice" role="alert">
           Your rank could not be looked up. Try again.
         </p>
       )}
-      {query.error && <ErrorPanel title="The leaderboard could not be loaded" error={query.error} />}
+      {query.error && (
+        <ErrorPanel
+          title="The leaderboard could not be loaded"
+          error={query.error}
+          onRetry={query.refetch}
+          isRetrying={query.isFetching}
+        />
+      )}
 
       {podium.length > 0 && (
         <ol className="lb-podium" aria-label="Top three by P/L">
@@ -347,7 +354,7 @@ export function LeaderboardPanel({ active = true }: { active?: boolean }) {
       )}
 
       <div className="lb-foot">
-        <p className="lb-note" hidden={query.isLoading}>
+        <p className="lb-note" hidden={query.isLoading || (query.isError && !query.data)}>
           {search
             ? `${total} ${total === 1 ? "wallet matches" : "wallets match"}.`
             : `Showing ${Math.min(PAGE_SIZE, Math.max(0, total - (page - 1) * PAGE_SIZE))} of ${total} wallets, ${PERIOD_WORDS[period]}.`}

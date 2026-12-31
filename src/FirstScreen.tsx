@@ -1,3 +1,5 @@
+import { LoadingNote } from "@/components/LoadingNote";
+import { Spin } from "@/components/ui/StateBox";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { pillButtonClass, useAppDocument } from "@seer-pm/ui-kit";
@@ -64,11 +66,9 @@ function Screen() {
         </>
       ) : (
         <main id="main" className="sa-main dp-contest" aria-busy>
-          <p className="sa-notice dp-loading" role="status">
-            {route.view === "markets" || route.view === "run"
+          <LoadingNote>{route.view === "markets" || route.view === "run"
               ? "Reading the live prices from the markets…"
-              : "Loading…"}
-          </p>
+              : "Opening the page…"}</LoadingNote>
         </main>
       )}
     </>
@@ -95,9 +95,7 @@ function Contests({ navigate, ended }: { navigate: (path: string) => void; ended
     <Suspense
       fallback={
         <main className="sa-main dp-index" aria-busy>
-          <p className="sa-notice dp-loading" role="status">
-            Loading…
-          </p>
+          <LoadingNote>Opening the page…</LoadingNote>
         </main>
       }
     >
@@ -123,7 +121,14 @@ function ConnectWallet({ block = false }: { block?: boolean }) {
       aria-busy={requested || undefined}
       onClick={press}
     >
-      {requested ? "Connecting" : "Connect wallet"}
+      {requested ? (
+        <>
+          <Spin />
+          Connecting
+        </>
+      ) : (
+        "Connect wallet"
+      )}
     </button>
   );
 }

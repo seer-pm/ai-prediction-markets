@@ -1,3 +1,4 @@
+import { retryFailedReads } from "@/utils/retryReads";
 import { ContestChart } from "@/components/contest/ContestChart";
 import { useContest } from "@/components/contest/contestState";
 import { FigureLabel } from "@/components/contest/FigureLabel";
@@ -78,6 +79,7 @@ export default function ZcashNu7Charts({
       data={series}
       isLoading={isLoading || isLoadingCharts}
       error={chartsError}
+      onRetry={retryFailedReads}
       title="Outcome prices over time"
       keys={NU7_KEYS}
       // The question itself, which the table's band row states only once per group.

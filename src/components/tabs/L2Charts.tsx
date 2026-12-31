@@ -1,3 +1,4 @@
+import { retryFailedReads } from "@/utils/retryReads";
 import { ContestChart } from "@/components/contest/ContestChart";
 import { useContest } from "@/components/contest/contestState";
 import { FigureLabel } from "@/components/contest/FigureLabel";
@@ -71,6 +72,7 @@ export default function L2Charts({
       data={series}
       isLoading={isLoading || isLoadingChart}
       error={chartError}
+      onRetry={retryFailedReads}
       title="Dependency prices over time"
       keys={L2_KEYS}
       description="One repository at a time — each has its own set of dependency markets."

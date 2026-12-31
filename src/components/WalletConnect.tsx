@@ -1,5 +1,6 @@
 import { pillButtonClass } from "@seer-pm/ui-kit";
 import { useAppKit } from "@reown/appkit/react";
+import { Spin } from "@/components/ui/StateBox";
 import { useEffect } from "react";
 import { useAccount } from "wagmi";
 import { useWalletRequestStore } from "@/stores/walletRequestStore";
@@ -32,7 +33,14 @@ export const WalletConnect = ({ block = false }: { block?: boolean }) => {
       aria-busy={isConnecting || undefined}
       onClick={() => open({ view: "Connect" })}
     >
-      {isConnecting ? "Connecting" : "Connect wallet"}
+      {isConnecting ? (
+        <>
+          <Spin />
+          Connecting
+        </>
+      ) : (
+        "Connect wallet"
+      )}
     </button>
   );
 };

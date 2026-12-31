@@ -1,3 +1,5 @@
+import { retryFailedReads } from "@/utils/retryReads";
+import { LoadFailed, LoadingNote } from "@/components/LoadingNote";
 import { dataVersion } from "./deepRuntime";
 import { KeepTyped } from "./keepTyped";
 import type { DeepLive } from "./live/types";
@@ -40,14 +42,10 @@ export function DeepEndedPage({
           <p className="sa-lede">These are closed for trading. Open one to see how the market priced it, or to redeem what you hold.</p>
         </header>
         {!data && !error && (
-          <p className="sa-notice dp-loading" role="status">
-            Reading the live prices from the markets…
-          </p>
+          <LoadingNote />
         )}
         {error && (
-          <p className="sa-notice" role="alert">
-            The contests could not be loaded. Check your connection and reload the page.
-          </p>
+          <LoadFailed title="The contests could not be loaded" onRetry={retryFailedReads} />
         )}
         <section className="dp-sec dp-ended dp-ended--own" id="dp-ix-contests" aria-label="Contests">
           <ul className="dp-cards" id="dp-cards"></ul>
