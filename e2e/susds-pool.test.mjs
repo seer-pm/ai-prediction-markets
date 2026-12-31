@@ -459,7 +459,8 @@ for (const view of VIEWS) {
           await ui.dialog.locator('dl').waitFor();
           assert.equal(await ui.page.evaluate(() => window.__bridgeSeen), 0, 'a small amount');
           await ui.amount.fill('20000');
-          await ui.limit.waitFor();
+          // The copy fetches the pool's prices one by one from a free node: 33 to 64 s measured
+          await ui.limit.waitFor({ timeout: 120_000 });
           assert.ok(await ui.page.evaluate(() => { window.__bridgeWatch.disconnect(); return window.__bridgeSeen; }) > 0, 'the watch works');
           assert.match((await ui.dialog.innerText()).replace(/\s+/g, ' '), new RegExp(`The largest amount that works now is .*For larger amounts: Bridge sUSDS ${side === BUY ? 'in from' : 'out to'} Ethereum`));
           assert.ok(await ui.submit(side).isDisabled());
@@ -481,9 +482,9 @@ for (const view of VIEWS) {
           const limit = number(await ui.limit.innerText());
           // A little over the limit is refused as well: it really is the largest
           await ui.amount.fill(String(Math.ceil(limit * 1.012)));
-          await ui.dialog.getByRole('alert').waitFor();
+          await ui.dialog.getByRole('alert').waitFor({ timeout: 120_000 });
           assert.equal(await ui.bridge.count(), 1, 'just over the limit');
-          await ui.limit.click();
+          await ui.limit.click({ timeout: 120_000 });
           assert.equal(Number(await ui.amount.inputValue()), limit);
           await ui.dialog.locator('dl').waitFor();
           assert.equal(await ui.bridge.count(), 0, 'gone again at the limit');
