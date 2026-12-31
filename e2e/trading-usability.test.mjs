@@ -284,7 +284,7 @@ for (const view of VIEWS) {
       const run = async (page) => {
         const dialog = csvWindow(page);
         await dialog.getByRole('button', { name: 'Execute strategy' }).click();
-        await dialog.getByText('Keep this page open').waitFor();
+        await dialog.getByText(/^Step \d+ of \d+$/).waitFor();
         await dialog.getByText(/Strategy executed|The run stopped/).first().waitFor({ timeout: 120_000 });
         return dialog.innerText();
       };

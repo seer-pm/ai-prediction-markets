@@ -350,7 +350,7 @@ for (const view of VIEWS) {
     };
     /** A failure is said in the dialog, clear of the buttons and for as long as it is open; then one can try again. */
     const failed = async (side, title, shot, { timeout = 30_000 } = {}) => {
-      const alert = ui.dialog.getByRole('alert').filter({ hasText: title });
+      const alert = ui.dialog.locator('.st-box').filter({ hasText: title });
       await alert.waitFor({ timeout });
       await ui.dialog.locator('.is-loading').waitFor({ state: 'detached' });
       await ui.shot(shot);
@@ -358,7 +358,7 @@ for (const view of VIEWS) {
       for (const h of [650, 730, height]) {
         await ui.page.setViewportSize({ width, height: h });
         await ui.page.waitForTimeout(300);
-        const outside = await kit.overflowOutside(alert, ui.dialog.locator('.dp-dialog-body'));
+        const outside = await kit.overflowOutside(alert, ui.dialog); // it stands above the buttons, below what scrolls
         assert.ok(outside.top < 1 && outside.bottom < 1, `the message is in view at ${h}px: ${JSON.stringify(outside)}`);
       }
       assert.equal(await ui.done.count(), 0, 'no success is claimed');
@@ -410,7 +410,7 @@ for (const view of VIEWS) {
         assert.equal(spin.state, 'running');
         assert.ok(new Set(spin.angles).size >= 3, `it turns: ${spin.angles}`);
         assert.equal(await ui.toast.count(), 1);
-        assert.match(await ui.toast.innerText(), /Approving USDC[^]*Confirm it in your wallet/);
+        assert.match(await ui.toast.innerText(), /Approving USDC[^]*Confirm in your wallet/);
         ui.steps.before = undefined;
         answer();
         await ui.done.waitFor();
@@ -536,7 +536,7 @@ for (const view of VIEWS) {
         ui.steps.before = () => { throw kit.rpcError(4001, 'User rejected the request.'); };
         await ui.amount.fill('100');
         await ui.submit(BUY).click();
-        await failed(BUY, 'You cancelled the request in your wallet.', '10-approval-rejected');
+        await failed(BUY, 'You rejected the request in your wallet.', '10-approval-rejected');
         assert.equal(ui.sent.length, 0);
       });
 
@@ -544,7 +544,7 @@ for (const view of VIEWS) {
         await ui.openConvert();
         ui.steps.before = (fn) => { if (fn === 'exactInputSingle') throw kit.rpcError(4001, 'User rejected the request.'); };
         await order(BUY, '100');
-        await failed(BUY, 'You cancelled the request in your wallet.', '11-swap-rejected');
+        await failed(BUY, 'You rejected the request in your wallet.', '11-swap-rejected');
         assert.deepEqual(ui.sent.map((s) => s.functionName), ['approve']);
       });
 
@@ -553,7 +553,7 @@ for (const view of VIEWS) {
         await ui.openConvert();
         ui.steps.gas = () => '0x6000';
         await order(BUY, '100');
-        await failed(BUY, 'The transaction reverted on chain.', '12-approval-reverted');
+        await failed(BUY, 'The network refused the transaction.', '12-approval-reverted');
         assert.equal((await chain.rpcCall('eth_getTransactionReceipt', [ui.sent[0].hash])).status, '0x0');
         assert.deepEqual(ui.sent.map((s) => s.functionName), ['approve'], 'no swap after it');
       });
@@ -568,7 +568,7 @@ for (const view of VIEWS) {
         await failed(BUY, 'The swap was refused, so nothing was converted.', '13-swap-reverted');
         const { hash } = ui.sent[1];
         assert.equal((await chain.rpcCall('eth_getTransactionReceipt', [hash])).status, '0x0');
-        assert.match(await ui.dialog.getByRole('alert').getByRole('link').getAttribute('href'), new RegExp(hash));
+        assert.match(await ui.dialog.locator('.st-box').getByRole('link').getAttribute('href'), new RegExp(hash));
         assert.deepEqual(await balances(), before);
       });
 
@@ -577,7 +577,7 @@ for (const view of VIEWS) {
         ui.steps.before = (fn) => (fn === 'exactInputSingle' ? chain.rpcCall('evm_setAutomine', [false]) : undefined);
         await order(BUY, '100');
         const waiting = ui.toast.filter({ hasText: 'Converting to sUSDS' });
-        await waiting.getByText('Sent. Waiting for the network to confirm it.').waitFor();
+        await waiting.getByText('Sent. Waiting for Optimism to confirm it.').waitFor();
         await ui.page.waitForTimeout(35_000); // past the first wait, into asking again
         assert.ok(await waiting.isVisible());
         assert.match(await waiting.getByRole('link').getAttribute('href'), new RegExp(ui.sent[1].hash));
@@ -587,20 +587,42 @@ for (const view of VIEWS) {
         await ui.done.waitFor({ timeout: 45_000 });
       });
 
+      await step('a reload while it is on its way: the page says what became of it, and sends nothing', async () => {
+        await ui.openConvert();
+        ui.steps.before = (fn) => { if (fn === 'exactInputSingle') ui.net.receipts = 'hidden'; };
+        await order(BUY, '100');
+        await ui.toast.getByText('Sent. Waiting for Optimism to confirm it.').waitFor();
+        await ui.page.waitForTimeout(500);
+        const { length } = ui.sent;
+        await ui.page.reload({ waitUntil: 'domcontentloaded' });
+        const told = ui.page.locator('.dp-sent');
+        await told.getByText('Your last transaction is on its way').waitFor();
+        assert.match(await told.getByRole('link').getAttribute('href'), new RegExp(ui.sent.at(-1).hash));
+        await ui.shot('14b-reload');
+        ui.net.receipts = undefined;
+        await told.getByText('Your last transaction went through').waitFor({ timeout: 20_000 });
+        assert.equal(await told.getByRole('button', { name: /again|send/i }).count(), 0, 'it offers nothing to send');
+        assert.equal(ui.sent.length, length, 'and sends nothing');
+        await ui.page.reload({ waitUntil: 'domcontentloaded' });
+        await ui.page.locator('header').waitFor();
+        await ui.page.waitForTimeout(2000);
+        assert.equal(await told.count(), 0, 'said once');
+      });
+
       await step('fails: the receipt never comes', async () => {
         await ui.openConvert();
         ui.steps.before = (fn) => { if (fn === 'exactInputSingle') ui.net.receipts = 'hidden'; };
         await order(BUY, '100');
         const said = await failed(BUY, 'Sent, but not confirmed yet.', '15-no-receipt', { timeout: 130_000 });
         assert.doesNotMatch(said, /nothing was converted|failed/i, 'it can still go through');
-        assert.match(await ui.dialog.getByRole('alert').getByRole('link').getAttribute('href'), new RegExp(ui.sent[1].hash));
+        assert.match(await ui.dialog.locator('.st-box').getByRole('link').getAttribute('href'), new RegExp(ui.sent[1].hash));
       });
 
       await step('the network drops after the swap was sent: it keeps asking, and then confirms', async () => {
         await ui.openConvert();
         ui.steps.before = (fn) => { if (fn === 'exactInputSingle') ui.net.receipts = 'down'; };
         await order(BUY, '100');
-        await ui.toast.getByText('Sent. Waiting for the network to confirm it.').waitFor();
+        await ui.toast.getByText('Sent. Waiting for Optimism to confirm it.').waitFor();
         await ui.page.waitForTimeout(8000);
         assert.equal(await ui.dialog.getByRole('alert').count(), 0, 'not called a failure');
         ui.net.receipts = undefined;
@@ -638,10 +660,10 @@ for (const view of VIEWS) {
         ui.wallet.state.hooks.wallet_switchEthereumChain = kit.WALLET.reject;
         ui.steps.before = (fn) => { if (fn === 'approve') setTimeout(() => ui.wallet.switchChain(8453), 0); };
         await order(BUY, '100');
-        await ui.dialog.locator('.dp-net-note').waitFor();
+        await ui.dialog.locator('.st-box.is-needs').waitFor();
         await ui.dialog.getByRole('button', { name: /Switch to Optimism/ }).waitFor();
         await ui.shot('18-wrong-network');
-        assert.match(await ui.dialog.locator('.dp-net-note').innerText(), /another network/);
+        assert.match(await ui.dialog.locator('.st-box.is-needs').innerText(), /is on Base/);
         assert.ok(ui.sent.every((s) => s.functionName === 'approve'), 'no swap was sent');
         delete ui.wallet.state.hooks.wallet_switchEthereumChain;
         await ui.dialog.getByRole('button', { name: /Switch to Optimism/ }).click();

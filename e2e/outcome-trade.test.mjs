@@ -54,7 +54,7 @@ for (const view of VIEWS) {
       const amount = form.locator('input');
       const submit = form.locator('button[type=submit]');
       const dialog = page.getByRole('dialog', { name: /^(Buy|Sell) (Yes|No)( at a limit)?$|order$/ });
-      const confirm = dialog.getByRole('button', { name: /^((Buy|Sell) (Yes|No)|Place limit order|Cancel order|Withdraw)$/ });
+      const confirm = dialog.getByRole('button', { name: /^((Buy|Sell) (Yes|No)|Place limit order|Cancel order|Withdraw|Try again)$/ });
       const done = dialog.locator('[role=status]', { hasText: 'You received' });
       const row = page.locator('#dp-tree .dp-br:visible');
       const figure = async (where, label) => (await where.locator('dl > div', { hasText: label }).locator('dd').innerText()).trim();
@@ -123,7 +123,7 @@ for (const view of VIEWS) {
         await dialog.locator('dl').waitFor();
       };
       const failed = async (message, shot, options) => {
-        const alert = dialog.getByRole('alert').filter({ hasText: message });
+        const alert = dialog.locator('.st-box').filter({ hasText: message });
         await alert.waitFor(options);
         await ui.shot(shot);
         assert.equal(await dialog.locator('.is-loading').count(), 0, 'nothing keeps turning');
@@ -330,7 +330,7 @@ for (const view of VIEWS) {
         await confirm.click();
         await failed('The trade was refused, so nothing was traded.', '7-reverted');
         assert.equal((await chain.rpcCall('eth_getTransactionReceipt', [ui.sent[0].hash])).status, '0x0');
-        assert.match(await dialog.getByRole('alert').getByRole('link').getAttribute('href'), new RegExp(ui.sent[0].hash));
+        assert.match(await dialog.locator('.st-box').getByRole('link').getAttribute('href'), new RegExp(ui.sent[0].hash));
         assert.deepEqual(await balances(), before);
       });
 
@@ -339,7 +339,7 @@ for (const view of VIEWS) {
         await review('5');
         ui.steps.before = () => { throw kit.rpcError(4001, 'User rejected the request.'); };
         await confirm.click();
-        await failed('You cancelled the request in your wallet.', '8-rejected');
+        await failed('You rejected the request in your wallet.', '8-rejected');
         assert.equal(ui.sent.length, 0);
         assert.ok(await confirm.isEnabled(), 'one can try again');
       });
@@ -394,7 +394,7 @@ for (const view of VIEWS) {
         await openBox();
         await review('5');
         await ui.wallet.switchChain(8453);
-        await dialog.locator('.dp-net-note').waitFor();
+        await dialog.locator('.st-box.is-needs').waitFor();
         assert.equal(await confirm.count(), 0);
         await ui.shot('13-other-network');
         await dialog.getByRole('button', { name: /Switch to Optimism/ }).click();
@@ -553,7 +553,7 @@ for (const view of VIEWS) {
         const held = new Promise((resolve) => { go = resolve; });
         ui.steps.before = async () => { ui.steps.before = undefined; await held; };
         await csvWindow.getByRole('button', { name: 'Execute strategy' }).click();
-        await csvWindow.getByText('Keep this page open').waitFor();
+        await csvWindow.getByText(/^Step \d+ of \d+$/).waitFor();
         await page.keyboard.press('Escape');
         assert.equal(await csvWindow.count(), 1, 'Escape does not put a running trade away');
         await csvWindow.getByRole('button', { name: 'Hide' }).click();
@@ -628,11 +628,11 @@ for (const view of VIEWS) {
         let refuse;
         ui.steps.before = () => new Promise((_, reject) => { refuse = () => reject(kit.rpcError(4001, 'User rejected the request.')); });
         await execute.click();
-        await csvWindow.getByText('Keep this page open').waitFor();
+        await csvWindow.getByText(/^Step \d+ of \d+$/).waitFor();
         await csvWindow.getByRole('button', { name: 'Hide' }).click();
         await page.goBack();
         await fromRunPage('new.csv', 1);
-        await csvWindow.getByText('Keep this page open').waitFor();
+        await csvWindow.getByText(/^Step \d+ of \d+$/).waitFor();
         await page.waitForTimeout(500);
         ui.steps.before = undefined;
         refuse();
@@ -729,7 +729,7 @@ for (const view of VIEWS) {
         await mint.fill('10');
         await submits(false);
         await execute.click();
-        await csvWindow.getByText('Keep this page open').waitFor();
+        await csvWindow.getByText(/^Step \d+ of \d+$/).waitFor();
         await csvWindow.getByRole('button', { name: 'Hide' }).click();
         await openCard();
         await page.locator('.dp-trade').getByText('Your CSV trade is done.').waitFor({ timeout: 180_000 });
@@ -1048,7 +1048,7 @@ for (const view of VIEWS) {
         await limit('Buy', YES, price, '10');
         ui.steps.before = () => { throw kit.rpcError(4001, 'User rejected the request.'); };
         await confirm.click();
-        await failed('You cancelled the request in your wallet.', '27-limit-rejected');
+        await failed('You rejected the request in your wallet.', '27-limit-rejected');
         ui.steps.before = async () => { ui.steps.before = undefined; await fill(); };
         await confirm.click();
         await failed('The order was refused, so nothing was placed.', '28-limit-refused');
