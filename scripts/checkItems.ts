@@ -8,6 +8,7 @@
  * Exits with 1 when a file breaks a rule of src/items/validate.ts or a link is dead. A site that refuses
  * the question (a login, a limit, no answer) is listed as "open it yourself": that is no dead link.
  */
+import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { ITEM_CONTESTS } from "../src/items/contests";
@@ -59,10 +60,43 @@ async function ask(url: string): Promise<string> {
   }
 }
 
+/**
+ * Files, folders and commits on GitHub, a hundred in one question to its API. Its pages refuse a long row of questions.
+ * Needs the "gh" program, signed in. Without it the links stay in the list and are asked one by one.
+ */
+function askGitHub(urls: string[]): Map<string, "ok" | "dead"> {
+  const answers = new Map<string, "ok" | "dead">();
+  const files = urls.flatMap((url) => {
+    const [, owner, name, , commit, path] = /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/(blob|tree|commit)\/([0-9a-f]{40})(?:\/([^#?]+))?/.exec(url) ?? [];
+    return commit ? [{ url, repo: `${owner}/${name}`, at: path ? `${commit}:${decodeURIComponent(path).replace(/\/$/, "")}` : commit }] : [];
+  });
+  files.sort((a, b) => a.repo.localeCompare(b.repo));
+  for (let i = 0; i < files.length; i += 100) {
+    const repos = [...Map.groupBy(files.slice(i, i + 100), ({ repo }) => repo)];
+    const query = repos.map(([repo, its], r) => {
+      const [owner, name] = repo.split("/");
+      return `r${r}: repository(owner: "${owner}", name: "${name}") { ${its.map(({ at }, f) => `f${f}: object(expression: ${JSON.stringify(at)}) { __typename }`).join(" ")} }`;
+    });
+    const { stdout } = spawnSync("gh", ["api", "graphql", "--input", "-"], { input: JSON.stringify({ query: `{ ${query.join("\n")} }` }), encoding: "utf8", timeout: 60_000 });
+    let data: Record<string, Record<string, object | null> | null> | undefined;
+    try {
+      data = JSON.parse(stdout).data;
+    } catch {
+      // No answer: these links are asked one by one
+    }
+    if (!data) break;
+    for (const [r, [, its]] of repos.entries()) for (const [f, { url }] of its.entries()) answers.set(url, data[`r${r}`]?.[`f${f}`] ? "ok" : "dead");
+  }
+  return answers;
+}
+
 const unsure: string[] = [];
 if (!isOffline) {
+  const known = askGitHub([...links.keys()]);
+  for (const [url, answer] of known) if (answer === "dead") problems.push(`${links.get(url)!.join(", ")}: dead link ${url}`);
   // One site at a time gets one question at a time, and none after it refused
-  const bySite = Map.groupBy(links.keys(), (url) => {
+  const asked = [...links.keys()].filter((url) => !known.has(url));
+  const bySite = Map.groupBy(asked, (url) => {
     try {
       return new URL(url).host;
     } catch {
