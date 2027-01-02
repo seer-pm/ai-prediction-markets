@@ -1,0 +1,209 @@
+{
+  "item": "vyperlang/vyper",
+  "summary": {
+    "text": "A smart contract language with Python-like syntax, and its compiler for the EVM.",
+    "sources": [
+      "docs"
+    ]
+  },
+  "sources": {
+    "docs": {
+      "title": "Vyper documentation, index.rst",
+      "url": "https://github.com/vyperlang/vyper/blob/a2ee7a56343b8dbfe1bfaa433fd7468be793e5a4/docs/index.rst",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Round 2 market on Seer",
+      "url": "https://app.seer.pm/markets/10/0x6d06c54f1ce44e554e637d6b94e43ab9d81fb97f",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, November 2016",
+      "url": "https://github.com/vyperlang/vyper/commit/114b177938317326b0d71bc9ee1d81799817472a",
+      "read": "2027-01-02"
+    },
+    "deps": {
+      "title": "Package list, pyproject.toml",
+      "url": "https://github.com/vyperlang/vyper/blob/a2ee7a56343b8dbfe1bfaa433fd7468be793e5a4/pyproject.toml",
+      "read": "2027-01-02"
+    },
+    "code": {
+      "title": "Compiler code, vyper folder",
+      "url": "https://github.com/vyperlang/vyper/tree/a2ee7a56343b8dbfe1bfaa433fd7468be793e5a4/vyper",
+      "read": "2027-01-02"
+    },
+    "sem": {
+      "title": "Type and storage analysis folder",
+      "url": "https://github.com/vyperlang/vyper/tree/a2ee7a56343b8dbfe1bfaa433fd7468be793e5a4/vyper/semantics/analysis",
+      "read": "2027-01-02"
+    },
+    "asm": {
+      "title": "Assembler, core.py",
+      "url": "https://github.com/vyperlang/vyper/blob/a2ee7a56343b8dbfe1bfaa433fd7468be793e5a4/vyper/evm/assembler/core.py",
+      "read": "2027-01-02"
+    },
+    "venom": {
+      "title": "Venom README",
+      "url": "https://github.com/vyperlang/vyper/blob/a2ee7a56343b8dbfe1bfaa433fd7468be793e5a4/vyper/venom/README.md",
+      "read": "2027-01-02"
+    },
+    "passes": {
+      "title": "Venom optimisation passes",
+      "url": "https://github.com/vyperlang/vyper/tree/a2ee7a56343b8dbfe1bfaa433fd7468be793e5a4/vyper/venom/passes",
+      "read": "2027-01-02"
+    },
+    "parse": {
+      "title": "Parsing, parse.py",
+      "url": "https://github.com/vyperlang/vyper/blob/a2ee7a56343b8dbfe1bfaa433fd7468be793e5a4/vyper/ast/parse.py",
+      "read": "2027-01-02"
+    },
+    "pre": {
+      "title": "Syntax tree README",
+      "url": "https://github.com/vyperlang/vyper/blob/a2ee7a56343b8dbfe1bfaa433fd7468be793e5a4/vyper/ast/README.md",
+      "read": "2027-01-02"
+    },
+    "mem": {
+      "title": "Memory analysis, mem_ssa.py",
+      "url": "https://github.com/vyperlang/vyper/blob/a2ee7a56343b8dbfe1bfaa433fd7468be793e5a4/vyper/venom/analysis/mem_ssa.py",
+      "read": "2027-01-02"
+    },
+    "json": {
+      "title": "Compiling a contract, documentation",
+      "url": "https://github.com/vyperlang/vyper/blob/a2ee7a56343b8dbfe1bfaa433fd7468be793e5a4/docs/compiling-a-contract.rst",
+      "read": "2027-01-02"
+    },
+    "vparse": {
+      "title": "Venom text parser, parser.py",
+      "url": "https://github.com/vyperlang/vyper/blob/a2ee7a56343b8dbfe1bfaa433fd7468be793e5a4/vyper/venom/parser.py",
+      "read": "2027-01-02"
+    },
+    "utils": {
+      "title": "Helpers, utils.py",
+      "url": "https://github.com/vyperlang/vyper/blob/a2ee7a56343b8dbfe1bfaa433fd7468be793e5a4/vyper/utils.py",
+      "read": "2027-01-02"
+    },
+    "abi": {
+      "title": "ABI types, abi_types.py",
+      "url": "https://github.com/vyperlang/vyper/blob/a2ee7a56343b8dbfe1bfaa433fd7468be793e5a4/vyper/abi_types.py",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "80%",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "November 2016",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Python",
+      "sources": [
+        "code"
+      ]
+    },
+    "packages": {
+      "value": "5",
+      "sources": [
+        "deps"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its rules are its own choice: no class inheritance, no modifiers, no inline assembly and only bounded loops.",
+      "sources": [
+        "docs"
+      ]
+    },
+    {
+      "text": "Its own Python code checks types, places variables in storage and assembles the bytecode.",
+      "sources": [
+        "sem",
+        "asm"
+      ]
+    },
+    {
+      "text": "A second, experimental way to compile goes through Venom, an intermediate language made for it, with its own passes.",
+      "sources": [
+        "venom",
+        "passes",
+        "json"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Python's own parser reads each contract, after Vyper rewrites it. Vyper then turns that syntax tree into its own.",
+      "sources": [
+        "parse",
+        "pre"
+      ]
+    },
+    {
+      "text": "Venom takes inspiration from LLVM IR, and its memory analysis is based on LLVM's MemorySSA.",
+      "sources": [
+        "venom",
+        "mem"
+      ]
+    },
+    {
+      "text": "Its contracts take calls and return values in the ABI format, which Solidity's documentation specifies.",
+      "sources": [
+        "abi",
+        "json"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "How much jurors weigh the syntax and the parser taken from Python against the compiler steps that come after them.",
+    "sources": [
+      "parse",
+      "sem"
+    ]
+  },
+  "parts": [
+    {
+      "label": "Python's ast module",
+      "note": "Parses the rewritten contract",
+      "sources": [
+        "parse"
+      ]
+    },
+    {
+      "label": "LLVM",
+      "note": "Model for Venom and its memory analysis",
+      "sources": [
+        "venom",
+        "mem"
+      ]
+    },
+    {
+      "label": "Solidity",
+      "note": "Specifies the ABI, and is the model for the JSON input and output",
+      "sources": [
+        "abi",
+        "json"
+      ]
+    },
+    {
+      "label": "Lark",
+      "note": "Parses Venom code written as text",
+      "sources": [
+        "vparse"
+      ]
+    },
+    {
+      "label": "pycryptodome",
+      "note": "Keccak-256 hashes",
+      "sources": [
+        "utils"
+      ]
+    }
+  ]
+}

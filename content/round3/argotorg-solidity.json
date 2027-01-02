@@ -1,0 +1,208 @@
+{
+  "item": "argotorg/solidity",
+  "summary": {
+    "text": "The Solidity language and its compiler, which turns contracts into EVM bytecode.",
+    "sources": [
+      "readme",
+      "yul"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Solidity README",
+      "url": "https://github.com/argotorg/solidity/blob/8827887b0501bd3dbc870a8d6cb8f7cae8c1dd63/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Round 2 market on Seer",
+      "url": "https://app.seer.pm/markets/10/0x19d2388573b514fb6ca82c080d5987759b85825c",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, of cpp-ethereum, January 2014",
+      "url": "https://github.com/argotorg/solidity/commit/780099223ca2028cc7d008c0f52743cb347536dc",
+      "read": "2027-01-02"
+    },
+    "libs": {
+      "title": "Shared helper library, CMakeLists.txt",
+      "url": "https://github.com/argotorg/solidity/blob/8827887b0501bd3dbc870a8d6cb8f7cae8c1dd63/libsolutil/CMakeLists.txt",
+      "read": "2027-01-02"
+    },
+    "yul": {
+      "title": "Yul documentation, yul.rst",
+      "url": "https://github.com/argotorg/solidity/blob/8827887b0501bd3dbc870a8d6cb8f7cae8c1dd63/docs/yul.rst",
+      "read": "2027-01-02"
+    },
+    "opt": {
+      "title": "Yul optimiser code",
+      "url": "https://github.com/argotorg/solidity/tree/8827887b0501bd3dbc870a8d6cb8f7cae8c1dd63/libyul/optimiser",
+      "read": "2027-01-02"
+    },
+    "optdoc": {
+      "title": "Optimiser documentation, optimizer.rst",
+      "url": "https://github.com/argotorg/solidity/blob/8827887b0501bd3dbc870a8d6cb8f7cae8c1dd63/docs/internals/optimizer.rst",
+      "read": "2027-01-02"
+    },
+    "asm": {
+      "title": "Assembler code, libevmasm folder",
+      "url": "https://github.com/argotorg/solidity/tree/8827887b0501bd3dbc870a8d6cb8f7cae8c1dd63/libevmasm",
+      "read": "2027-01-02"
+    },
+    "smt": {
+      "title": "SMTChecker documentation, smtchecker.rst",
+      "url": "https://github.com/argotorg/solidity/blob/8827887b0501bd3dbc870a8d6cb8f7cae8c1dd63/docs/smtchecker.rst",
+      "read": "2027-01-02"
+    },
+    "formal": {
+      "title": "SMTChecker code, formal folder",
+      "url": "https://github.com/argotorg/solidity/tree/8827887b0501bd3dbc870a8d6cb8f7cae8c1dd63/libsolidity/formal",
+      "read": "2027-01-02"
+    },
+    "scanner": {
+      "title": "Scanner, Scanner.cpp",
+      "url": "https://github.com/argotorg/solidity/blob/8827887b0501bd3dbc870a8d6cb8f7cae8c1dd63/liblangutil/Scanner.cpp",
+      "read": "2027-01-02"
+    },
+    "lic": {
+      "title": "Licences of copied code, license.h.in",
+      "url": "https://github.com/argotorg/solidity/blob/8827887b0501bd3dbc870a8d6cb8f7cae8c1dd63/cmake/templates/license.h.in",
+      "read": "2027-01-02"
+    },
+    "infl": {
+      "title": "Language influences, language-influences.rst",
+      "url": "https://github.com/argotorg/solidity/blob/8827887b0501bd3dbc870a8d6cb8f7cae8c1dd63/docs/language-influences.rst",
+      "read": "2027-01-02"
+    },
+    "aleth": {
+      "title": "README of cpp-ethereum, now named Aleth",
+      "url": "https://github.com/ethereum/aleth/blob/5d1078ac43e0e2eaffb6e58300686d20a0bfb512/README.md",
+      "read": "2027-01-02"
+    },
+    "afirst": {
+      "title": "The same first commit in cpp-ethereum",
+      "url": "https://github.com/ethereum/aleth/commit/780099223ca2028cc7d008c0f52743cb347536dc",
+      "read": "2027-01-02"
+    },
+    "own": {
+      "title": "First Solidity code, October 2014",
+      "url": "https://github.com/argotorg/solidity/commit/ef59373871528ac72c447e5f014aa18a1f3776e5",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "85.8%",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "January 2014",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "C++",
+      "sources": [
+        "libs",
+        "opt"
+      ]
+    },
+    "packages": {
+      "value": "4",
+      "sources": [
+        "libs"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Yul, the language between Solidity and bytecode, is defined here and can also be used alone.",
+      "sources": [
+        "yul"
+      ]
+    },
+    {
+      "text": "Its two optimisers are its own code: one works on Yul, the other on the EVM assembly.",
+      "sources": [
+        "optdoc",
+        "opt",
+        "asm"
+      ]
+    },
+    {
+      "text": "Its optional SMTChecker turns a contract into logic formulas to find failing asserts and, on request, overflows.",
+      "sources": [
+        "smt",
+        "formal"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "The scanner, the first step that reads the source, is derived from the one in Google's V8 project.",
+      "sources": [
+        "scanner"
+      ]
+    },
+    {
+      "text": "Its documents name C++ as the main influence. Multiple inheritance and \"super\" are taken from Python.",
+      "sources": [
+        "infl"
+      ]
+    },
+    {
+      "text": "The SMTChecker does not solve its formulas itself. It hands them to Z3 or Eldarica.",
+      "sources": [
+        "smt"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors count cpp-ethereum, a C++ client, as its own past. The oldest commits are the client's; Solidity's code starts in October 2014.",
+    "sources": [
+      "aleth",
+      "first",
+      "afirst",
+      "own"
+    ]
+  },
+  "parts": [
+    {
+      "label": "Boost",
+      "note": "General C++ helpers, such as access to files",
+      "sources": [
+        "libs"
+      ]
+    },
+    {
+      "label": "range-v3, fmt and nlohmann-json",
+      "note": "List handling, text output and JSON",
+      "sources": [
+        "libs"
+      ]
+    },
+    {
+      "label": "V8 scanner",
+      "note": "The original of the code that splits source into tokens",
+      "sources": [
+        "scanner"
+      ]
+    },
+    {
+      "label": "libkeccak-tiny and PicoSHA2",
+      "note": "Copied code for the Keccak-256 and SHA-256 hashes",
+      "sources": [
+        "lic"
+      ]
+    },
+    {
+      "label": "Z3 and Eldarica",
+      "note": "Solve the formulas of the SMTChecker",
+      "sources": [
+        "smt"
+      ]
+    }
+  ]
+}

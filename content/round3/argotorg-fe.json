@@ -1,0 +1,222 @@
+{
+  "item": "argotorg/fe",
+  "summary": {
+    "text": "A Rust-like language for Ethereum contracts, with its compiler and tools.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Fe README",
+      "url": "https://github.com/argotorg/fe/blob/177e210583560be7e4bed79ea4a61eee04543420/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, August 2019",
+      "url": "https://github.com/argotorg/fe/commit/3a29b11507df2db94e7704f494309e824f0e0605",
+      "read": "2027-01-02"
+    },
+    "cargo": {
+      "title": "Shared package list, Cargo.toml",
+      "url": "https://github.com/argotorg/fe/blob/177e210583560be7e4bed79ea4a61eee04543420/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "crates": {
+      "title": "Its crates, with what each one uses",
+      "url": "https://github.com/argotorg/fe/tree/177e210583560be7e4bed79ea4a61eee04543420/crates",
+      "read": "2027-01-02"
+    },
+    "effects": {
+      "title": "Effects documentation, effects.md",
+      "url": "https://github.com/argotorg/fe/blob/177e210583560be7e4bed79ea4a61eee04543420/docs/language/effects.md",
+      "read": "2027-01-02"
+    },
+    "mir": {
+      "title": "Middle stage, mir crate",
+      "url": "https://github.com/argotorg/fe/tree/177e210583560be7e4bed79ea4a61eee04543420/crates/mir/src",
+      "read": "2027-01-02"
+    },
+    "std": {
+      "title": "Standard library, EVM part",
+      "url": "https://github.com/argotorg/fe/tree/177e210583560be7e4bed79ea4a61eee04543420/ingots/std/src/evm",
+      "read": "2027-01-02"
+    },
+    "abi": {
+      "title": "ABI code in Fe, sol.fe",
+      "url": "https://github.com/argotorg/fe/blob/177e210583560be7e4bed79ea4a61eee04543420/ingots/std/src/abi/sol.fe",
+      "read": "2027-01-02"
+    },
+    "gen": {
+      "title": "Bytecode step, sonatina/mod.rs",
+      "url": "https://github.com/argotorg/fe/blob/177e210583560be7e4bed79ea4a61eee04543420/crates/codegen/src/sonatina/mod.rs",
+      "read": "2027-01-02"
+    },
+    "sona": {
+      "title": "Sonatina README",
+      "url": "https://github.com/fe-lang/sonatina/blob/0c98bcf7fe9b89fab42d67cec1191974267fbff9/README.md",
+      "read": "2027-01-02"
+    },
+    "old": {
+      "title": "README of the first commit",
+      "url": "https://github.com/argotorg/fe/blob/3a29b11507df2db94e7704f494309e824f0e0605/README.md",
+      "read": "2027-01-02"
+    },
+    "lexer": {
+      "title": "Lexer, lexer.rs",
+      "url": "https://github.com/argotorg/fe/blob/177e210583560be7e4bed79ea4a61eee04543420/crates/parser/src/lexer.rs",
+      "read": "2027-01-02"
+    },
+    "tree": {
+      "title": "Syntax tree, syntax_node.rs",
+      "url": "https://github.com/argotorg/fe/blob/177e210583560be7e4bed79ea4a61eee04543420/crates/parser/src/syntax_node.rs",
+      "read": "2027-01-02"
+    },
+    "fixed": {
+      "title": "Fixed-point maths in Fe, fixed.fe",
+      "url": "https://github.com/argotorg/fe/blob/177e210583560be7e4bed79ea4a61eee04543420/ingots/core/src/fixed.fe",
+      "read": "2027-01-02"
+    },
+    "erc20": {
+      "title": "ERC-20 helpers in Fe, erc20.fe",
+      "url": "https://github.com/argotorg/fe/blob/177e210583560be7e4bed79ea4a61eee04543420/ingots/std/src/evm/erc20.fe",
+      "read": "2027-01-02"
+    },
+    "db": {
+      "title": "HIR, the analysis stage, hir/src/lib.rs",
+      "url": "https://github.com/argotorg/fe/blob/177e210583560be7e4bed79ea4a61eee04543420/crates/hir/src/lib.rs",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "August 2019",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Rust",
+      "sources": [
+        "cargo",
+        "crates"
+      ]
+    },
+    "packages": {
+      "value": "About 80",
+      "sources": [
+        "cargo",
+        "crates"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "A \"uses\" clause lists the places and capabilities that a function reaches without taking them as arguments.",
+      "sources": [
+        "effects"
+      ]
+    },
+    {
+      "text": "Two stages of its own, HIR and MIR, analyse the code and prepare it for the bytecode step.",
+      "sources": [
+        "db",
+        "mir"
+      ]
+    },
+    {
+      "text": "Its standard library, with ABI decoding and storage maps, is written in Fe itself.",
+      "sources": [
+        "abi",
+        "std"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "A separate compiler backend, Sonatina, optimises the program and produces the EVM bytecode.",
+      "sources": [
+        "gen",
+        "sona"
+      ]
+    },
+    {
+      "text": "It began as \"rust-vyper\", an implementation of the Vyper language in Rust that targeted Solidity's Yul.",
+      "sources": [
+        "old"
+      ]
+    },
+    {
+      "text": "Its lexer is a layer over logos, its syntax tree uses rowan, and its analysis stage is built on the salsa database.",
+      "sources": [
+        "lexer",
+        "tree",
+        "db"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors count Sonatina as outside work. It has its own repository, but under the fe-lang name.",
+    "sources": [
+      "sona",
+      "cargo"
+    ]
+  },
+  "parts": [
+    {
+      "label": "Sonatina",
+      "note": "Optimises the program and writes the bytecode",
+      "sources": [
+        "gen",
+        "sona"
+      ]
+    },
+    {
+      "label": "salsa",
+      "note": "The database under HIR, its analysis stage",
+      "sources": [
+        "db"
+      ]
+    },
+    {
+      "label": "logos",
+      "note": "Splits the source into tokens",
+      "sources": [
+        "lexer"
+      ]
+    },
+    {
+      "label": "rowan",
+      "note": "Holds the syntax tree",
+      "sources": [
+        "tree"
+      ]
+    },
+    {
+      "label": "Vyper",
+      "note": "The language that the first version implemented",
+      "sources": [
+        "old"
+      ]
+    },
+    {
+      "label": "Solady and OpenZeppelin",
+      "note": "Models for maths and token helpers written in Fe",
+      "sources": [
+        "fixed",
+        "erc20"
+      ]
+    }
+  ]
+}
