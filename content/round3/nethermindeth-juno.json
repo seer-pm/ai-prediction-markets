@@ -1,0 +1,247 @@
+{
+  "item": "NethermindEth/juno",
+  "summary": {
+    "text": "A Starknet full node in Go. It stores the chain and answers requests for its data.",
+    "sources": [
+      "readme",
+      "intro"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Juno README",
+      "url": "https://github.com/NethermindEth/juno/blob/2d9fa3c7573f170fb0fcf840650b76d772ac8539/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, January 2022",
+      "url": "https://github.com/NethermindEth/juno/commit/b665b39a327aca2d50c2a9e669833ae87bdd0b58",
+      "read": "2027-01-02"
+    },
+    "intro": {
+      "title": "Juno docs, introduction",
+      "url": "https://github.com/NethermindEth/juno/blob/2d9fa3c7573f170fb0fcf840650b76d772ac8539/docs/docs/intro.md",
+      "read": "2027-01-02"
+    },
+    "gomod": {
+      "title": "go.mod",
+      "url": "https://github.com/NethermindEth/juno/blob/2d9fa3c7573f170fb0fcf840650b76d772ac8539/go.mod",
+      "read": "2027-01-02"
+    },
+    "vmcargo": {
+      "title": "Rust part, Cargo.toml",
+      "url": "https://github.com/NethermindEth/juno/blob/2d9fa3c7573f170fb0fcf840650b76d772ac8539/vm/rust/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "trie": {
+      "title": "State tree, trie.go",
+      "url": "https://github.com/NethermindEth/juno/blob/2d9fa3c7573f170fb0fcf840650b76d772ac8539/core/trie/trie.go",
+      "read": "2027-01-02"
+    },
+    "chain": {
+      "title": "Checks on a new block, blockchain.go",
+      "url": "https://github.com/NethermindEth/juno/blob/2d9fa3c7573f170fb0fcf840650b76d772ac8539/blockchain/blockchain.go",
+      "read": "2027-01-02"
+    },
+    "rpc": {
+      "title": "JSON-RPC server, server.go",
+      "url": "https://github.com/NethermindEth/juno/blob/2d9fa3c7573f170fb0fcf840650b76d772ac8539/jsonrpc/server.go",
+      "read": "2027-01-02"
+    },
+    "ped": {
+      "title": "Pedersen hash, pedersen.go",
+      "url": "https://github.com/NethermindEth/juno/blob/2d9fa3c7573f170fb0fcf840650b76d772ac8539/core/crypto/pedersen.go",
+      "read": "2027-01-02"
+    },
+    "exe": {
+      "title": "Transaction execution, execution.rs",
+      "url": "https://github.com/NethermindEth/juno/blob/2d9fa3c7573f170fb0fcf840650b76d772ac8539/vm/rust/src/entrypoint/execute/process/execution.rs",
+      "read": "2027-01-02"
+    },
+    "comp": {
+      "title": "Contract compiler wrapper, compiler.rs",
+      "url": "https://github.com/NethermindEth/juno/blob/2d9fa3c7573f170fb0fcf840650b76d772ac8539/vm/rust/src/compiler.rs",
+      "read": "2027-01-02"
+    },
+    "opts": {
+      "title": "Table of settings",
+      "url": "https://github.com/NethermindEth/juno/blob/2d9fa3c7573f170fb0fcf840650b76d772ac8539/docs/docs/_config-options.md",
+      "read": "2027-01-02"
+    },
+    "p2p": {
+      "title": "Peer-to-peer page of the docs",
+      "url": "https://github.com/NethermindEth/juno/blob/2d9fa3c7573f170fb0fcf840650b76d772ac8539/docs/docs/running-p2p.md",
+      "read": "2027-01-02"
+    },
+    "db": {
+      "title": "Database layer, pebblev2/db.go",
+      "url": "https://github.com/NethermindEth/juno/blob/2d9fa3c7573f170fb0fcf840650b76d772ac8539/db/pebblev2/db.go",
+      "read": "2027-01-02"
+    },
+    "l1": {
+      "title": "Link to Ethereum",
+      "url": "https://github.com/NethermindEth/juno/blob/2d9fa3c7573f170fb0fcf840650b76d772ac8539/l1/geth_l1_state_provider.go",
+      "read": "2027-01-02"
+    },
+    "block": {
+      "title": "Block hashes, block.go",
+      "url": "https://github.com/NethermindEth/juno/blob/2d9fa3c7573f170fb0fcf840650b76d772ac8539/core/block.go",
+      "read": "2027-01-02"
+    },
+    "txs": {
+      "title": "Transaction hashes, transaction.go",
+      "url": "https://github.com/NethermindEth/juno/blob/2d9fa3c7573f170fb0fcf840650b76d772ac8539/core/transaction.go",
+      "read": "2027-01-02"
+    },
+    "class": {
+      "title": "Class hashes, class.go",
+      "url": "https://github.com/NethermindEth/juno/blob/2d9fa3c7573f170fb0fcf840650b76d772ac8539/core/class.go",
+      "read": "2027-01-02"
+    },
+    "proof2": {
+      "title": "Newer state tree, trie2/proof.go",
+      "url": "https://github.com/NethermindEth/juno/blob/2d9fa3c7573f170fb0fcf840650b76d772ac8539/core/trie2/proof.go",
+      "read": "2027-01-02"
+    },
+    "gethproof": {
+      "title": "go-ethereum's trie/proof.go",
+      "url": "https://github.com/ethereum/go-ethereum/blob/eb00f1694c9265f6909c19995a535eef246dcf1e/trie/proof.go",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "January 2022",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Go",
+      "sources": [
+        "gomod"
+      ]
+    },
+    "packages": {
+      "value": "About 50 in Go and Rust",
+      "sources": [
+        "gomod",
+        "vmcargo"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "The state tree that it uses by default is its own Go code, which stores each node by its path and not by its hash.",
+      "sources": [
+        "trie",
+        "opts"
+      ]
+    },
+    {
+      "text": "It answers requests through its own JSON-RPC server, written to follow the JSON-RPC 2.0 specification.",
+      "sources": [
+        "rpc"
+      ]
+    },
+    {
+      "text": "Its own Go code works out the hashes of blocks, transactions and contract classes and checks new blocks against them.",
+      "sources": [
+        "block",
+        "txs",
+        "class",
+        "chain"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Juno runs Starknet transactions with an outside library, blockifier. Its own part is a Rust layer around it.",
+      "sources": [
+        "exe",
+        "vmcargo"
+      ]
+    },
+    {
+      "text": "Its newer, experimental state tree repeats code and comments of go-ethereum's tree, such as those for range proofs.",
+      "sources": [
+        "opts",
+        "proof2",
+        "gethproof"
+      ]
+    },
+    {
+      "text": "It syncs from Starknet's feeder gateway unless a user picks another source. Its docs call peer-to-peer sync experimental.",
+      "sources": [
+        "opts",
+        "p2p"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "How much weight jurors give to running contracts, which Juno leaves to blockifier, next to storing and serving the chain.",
+    "sources": [
+      "exe",
+      "trie",
+      "rpc"
+    ]
+  },
+  "parts": [
+    {
+      "label": "blockifier",
+      "note": "Executes Starknet transactions",
+      "sources": [
+        "exe"
+      ]
+    },
+    {
+      "label": "Cairo compiler",
+      "note": "Compiles contract classes into code that can run",
+      "sources": [
+        "comp"
+      ]
+    },
+    {
+      "label": "gnark-crypto",
+      "note": "Field and curve arithmetic under its hash functions",
+      "sources": [
+        "ped"
+      ]
+    },
+    {
+      "label": "Pebble",
+      "note": "The database on disk",
+      "sources": [
+        "db"
+      ]
+    },
+    {
+      "label": "go-ethereum",
+      "note": "Reads Starknet's contract on Ethereum. The newer tree repeats some of its code",
+      "sources": [
+        "l1",
+        "proof2",
+        "gethproof"
+      ]
+    },
+    {
+      "label": "libp2p",
+      "note": "The network for the experimental peer-to-peer mode",
+      "sources": [
+        "gomod",
+        "p2p"
+      ]
+    }
+  ]
+}

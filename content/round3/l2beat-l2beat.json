@@ -1,0 +1,215 @@
+{
+  "item": "l2beat/l2beat",
+  "summary": {
+    "text": "The code and research behind L2BEAT, now ETHBEAT, a research site about Ethereum.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "ETHBEAT README",
+      "url": "https://github.com/l2beat/l2beat/blob/d38a0761ee3a155b654c69656aa969ca711acf63/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, March 2021",
+      "url": "https://github.com/l2beat/l2beat/commit/1e07803526c9408c45f82e9e106b5ab22780fc8e",
+      "read": "2027-01-02"
+    },
+    "fjson": {
+      "title": "Website packages, package.json",
+      "url": "https://github.com/l2beat/l2beat/blob/d38a0761ee3a155b654c69656aa969ca711acf63/packages/frontend/package.json",
+      "read": "2027-01-02"
+    },
+    "bjson": {
+      "title": "Backend packages, package.json",
+      "url": "https://github.com/l2beat/l2beat/blob/d38a0761ee3a155b654c69656aa969ca711acf63/packages/backend/package.json",
+      "read": "2027-01-02"
+    },
+    "guide": {
+      "title": "Discovery research guide",
+      "url": "https://github.com/l2beat/l2beat/blob/d38a0761ee3a155b654c69656aa969ca711acf63/packages/config/src/projects/AGENTS.md",
+      "read": "2027-01-02"
+    },
+    "disc": {
+      "title": "Discovery README",
+      "url": "https://github.com/l2beat/l2beat/blob/d38a0761ee3a155b654c69656aa969ca711acf63/packages/discovery/README.md",
+      "read": "2027-01-02"
+    },
+    "projects": {
+      "title": "Project folders",
+      "url": "https://github.com/l2beat/l2beat/tree/d38a0761ee3a155b654c69656aa969ca711acf63/packages/config/src/projects",
+      "read": "2027-01-02"
+    },
+    "arb": {
+      "title": "Example project, arbitrum.ts",
+      "url": "https://github.com/l2beat/l2beat/blob/d38a0761ee3a155b654c69656aa969ca711acf63/packages/config/src/projects/arbitrum/arbitrum.ts",
+      "read": "2027-01-02"
+    },
+    "perm": {
+      "title": "Permission rules, modelPermissions.lp",
+      "url": "https://github.com/l2beat/l2beat/blob/d38a0761ee3a155b654c69656aa969ca711acf63/packages/config/src/projects/_clingo/modelPermissions.lp",
+      "read": "2027-01-02"
+    },
+    "clingo": {
+      "title": "Running the solver, runClingo.ts",
+      "url": "https://github.com/l2beat/l2beat/blob/d38a0761ee3a155b654c69656aa969ca711acf63/packages/discovery/src/discovery/modelling/runClingo.ts",
+      "read": "2027-01-02"
+    },
+    "contrib": {
+      "title": "CONTRIBUTING.md",
+      "url": "https://github.com/l2beat/l2beat/blob/d38a0761ee3a155b654c69656aa969ca711acf63/CONTRIBUTING.md",
+      "read": "2027-01-02"
+    },
+    "price": {
+      "title": "Token prices, PriceProvider.ts",
+      "url": "https://github.com/l2beat/l2beat/blob/d38a0761ee3a155b654c69656aa969ca711acf63/packages/shared/src/providers/price/PriceProvider.ts",
+      "read": "2027-01-02"
+    },
+    "flat": {
+      "title": "Solidity reader, ParsedFilesManager.ts",
+      "url": "https://github.com/l2beat/l2beat/blob/d38a0761ee3a155b654c69656aa969ca711acf63/packages/discovery/src/flatten/ParsedFilesManager.ts",
+      "read": "2027-01-02"
+    },
+    "box": {
+      "title": "Checkbox on the site, Checkbox.tsx",
+      "url": "https://github.com/l2beat/l2beat/blob/d38a0761ee3a155b654c69656aa969ca711acf63/packages/frontend/src/components/core/Checkbox.tsx",
+      "read": "2027-01-02"
+    },
+    "chart": {
+      "title": "Charts, TimeSeriesChart.tsx",
+      "url": "https://github.com/l2beat/l2beat/blob/d38a0761ee3a155b654c69656aa969ca711acf63/packages/frontend/src/components/core/chart/TimeSeriesChart.tsx",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "March 2021",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "TypeScript",
+      "sources": [
+        "fjson",
+        "bjson"
+      ]
+    },
+    "packages": {
+      "value": "About 75, site and backend",
+      "sources": [
+        "fjson",
+        "bjson"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its own discovery tool starts from a few contract addresses and follows the addresses that it finds in their data.",
+      "sources": [
+        "guide",
+        "disc"
+      ]
+    },
+    {
+      "text": "It holds the research itself: about 300 project folders, most with contract data and many with written risk assessments.",
+      "sources": [
+        "projects",
+        "arb"
+      ]
+    },
+    {
+      "text": "Its own logic rules trace who can change a contract, even through a chain of multisigs and time delays.",
+      "sources": [
+        "perm"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "A token can only be added if CoinGecko lists its current price. The code takes its prices from there.",
+      "sources": [
+        "contrib",
+        "price"
+      ]
+    },
+    {
+      "text": "Discovery reads contracts from a chain's node and its block explorer, such as Etherscan or Blockscout.",
+      "sources": [
+        "disc"
+      ]
+    },
+    {
+      "text": "An outside program, the logic solver Clingo, works out the answers to its permission rules.",
+      "sources": [
+        "clingo",
+        "perm"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors score mainly the software, or also the research on each project that is stored next to it.",
+    "sources": [
+      "projects",
+      "disc"
+    ]
+  },
+  "parts": [
+    {
+      "label": "CoinGecko",
+      "note": "Token prices",
+      "sources": [
+        "contrib",
+        "price"
+      ]
+    },
+    {
+      "label": "Etherscan and Blockscout",
+      "note": "Data about contracts for the discovery tool",
+      "sources": [
+        "disc"
+      ]
+    },
+    {
+      "label": "Clingo",
+      "note": "Solves the rules about who controls a contract",
+      "sources": [
+        "clingo"
+      ]
+    },
+    {
+      "label": "fast-solidity-parser",
+      "note": "Reads the Solidity source code of contracts",
+      "sources": [
+        "flat"
+      ]
+    },
+    {
+      "label": "Radix UI",
+      "note": "Base for form controls on the site",
+      "sources": [
+        "box"
+      ]
+    },
+    {
+      "label": "TanStack Charts",
+      "note": "Draws the charts on the site",
+      "sources": [
+        "chart"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,207 @@
+{
+  "item": "smartcontracts/simple-optimism-node",
+  "summary": {
+    "text": "A Docker Compose set-up that starts an Optimism or Base node.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Simple Optimism Node README",
+      "url": "https://github.com/smartcontracts/simple-optimism-node/blob/6f7b64cb34947693e85be6bd1db51fb5455cd55a/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, May 2022",
+      "url": "https://github.com/smartcontracts/simple-optimism-node/commit/ce96e92fa786748287dfb4339802beaa64124d27",
+      "read": "2027-01-02"
+    },
+    "compose": {
+      "title": "docker-compose.yml",
+      "url": "https://github.com/smartcontracts/simple-optimism-node/blob/6f7b64cb34947693e85be6bd1db51fb5455cd55a/docker-compose.yml",
+      "read": "2027-01-02"
+    },
+    "init": {
+      "title": "First-time set-up, init-bedrock.sh",
+      "url": "https://github.com/smartcontracts/simple-optimism-node/blob/6f7b64cb34947693e85be6bd1db51fb5455cd55a/scripts/init-bedrock.sh",
+      "read": "2027-01-02"
+    },
+    "sgeth": {
+      "title": "Start script, start-op-geth.sh",
+      "url": "https://github.com/smartcontracts/simple-optimism-node/blob/6f7b64cb34947693e85be6bd1db51fb5455cd55a/scripts/start-op-geth.sh",
+      "read": "2027-01-02"
+    },
+    "snode": {
+      "title": "Start script, start-op-node.sh",
+      "url": "https://github.com/smartcontracts/simple-optimism-node/blob/6f7b64cb34947693e85be6bd1db51fb5455cd55a/scripts/start-op-node.sh",
+      "read": "2027-01-02"
+    },
+    "scripts": {
+      "title": "Scripts folder",
+      "url": "https://github.com/smartcontracts/simple-optimism-node/tree/6f7b64cb34947693e85be6bd1db51fb5455cd55a/scripts",
+      "read": "2027-01-02"
+    },
+    "dash": {
+      "title": "Grafana dashboard",
+      "url": "https://github.com/smartcontracts/simple-optimism-node/blob/6f7b64cb34947693e85be6bd1db51fb5455cd55a/docker/grafana/dashboards/simple_node_dashboard.json",
+      "read": "2027-01-02"
+    },
+    "prog": {
+      "title": "Sync time estimate, progress.sh",
+      "url": "https://github.com/smartcontracts/simple-optimism-node/blob/6f7b64cb34947693e85be6bd1db51fb5455cd55a/progress.sh",
+      "read": "2027-01-02"
+    },
+    "tree": {
+      "title": "All files",
+      "url": "https://github.com/smartcontracts/simple-optimism-node/tree/6f7b64cb34947693e85be6bd1db51fb5455cd55a",
+      "read": "2027-01-02"
+    },
+    "l2": {
+      "title": "Start script, start-l2geth.sh",
+      "url": "https://github.com/smartcontracts/simple-optimism-node/blob/6f7b64cb34947693e85be6bd1db51fb5455cd55a/scripts/start-l2geth.sh",
+      "read": "2027-01-02"
+    },
+    "l2init": {
+      "title": "Set-up script, init-l2geth.sh",
+      "url": "https://github.com/smartcontracts/simple-optimism-node/blob/6f7b64cb34947693e85be6bd1db51fb5455cd55a/scripts/init-l2geth.sh",
+      "read": "2027-01-02"
+    },
+    "opscript": {
+      "title": "Optimism's check-for-chaindata-berlin.sh",
+      "url": "https://github.com/ethereum-optimism/optimism/blob/08188b67b263ba998c59768a2e8088d0f88c12b5/infra/op-replica/scripts/check-for-chaindata-berlin.sh",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "May 2022",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Shell",
+      "sources": [
+        "scripts"
+      ]
+    },
+    "packages": {
+      "value": "7 ready container images",
+      "sources": [
+        "compose"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its Compose file joins eight services, so that one command starts the node together with its monitoring.",
+      "sources": [
+        "compose",
+        "readme"
+      ]
+    },
+    {
+      "text": "Its start scripts choose the network and sync mode from a few settings and wait until the first set-up is done.",
+      "sources": [
+        "sgeth",
+        "snode"
+      ]
+    },
+    {
+      "text": "It adds a ready dashboard for the node's state and a script that estimates the time left to sync.",
+      "sources": [
+        "dash",
+        "prog",
+        "readme"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "It contains no node code. op-geth and op-node, which do the work, are ready images from OP Labs.",
+      "sources": [
+        "compose",
+        "tree"
+      ]
+    },
+    {
+      "text": "On OP Mainnet and Base, an archive node first downloads a snapshot of the chain from Optimism's or Base's servers.",
+      "sources": [
+        "init"
+      ]
+    },
+    {
+      "text": "Its set-up script for old Optimism history repeats most of a script from Optimism's own repository.",
+      "sources": [
+        "l2init",
+        "opscript"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors score only the scripts and settings, or also the Optimism node that they start.",
+    "sources": [
+      "compose",
+      "scripts"
+    ]
+  },
+  "parts": [
+    {
+      "label": "op-geth",
+      "note": "Executes the blocks and answers requests",
+      "sources": [
+        "compose",
+        "sgeth"
+      ]
+    },
+    {
+      "label": "op-node",
+      "note": "Follows Ethereum and passes the blocks to op-geth",
+      "sources": [
+        "compose",
+        "snode"
+      ]
+    },
+    {
+      "label": "l2geth",
+      "note": "Serves old Optimism history when no outside server is set",
+      "sources": [
+        "l2"
+      ]
+    },
+    {
+      "label": "replica-healthcheck",
+      "note": "Compares the node with a reference node",
+      "sources": [
+        "compose",
+        "readme"
+      ]
+    },
+    {
+      "label": "Grafana, Prometheus and InfluxDB",
+      "note": "Collect the node's figures and show them",
+      "sources": [
+        "compose"
+      ]
+    },
+    {
+      "label": "Foundry",
+      "note": "Its cast tool reads block numbers for the sync estimate",
+      "sources": [
+        "prog"
+      ]
+    }
+  ]
+}

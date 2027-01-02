@@ -1,0 +1,229 @@
+{
+  "item": "OffchainLabs/stylus-sdk-rs",
+  "summary": {
+    "text": "A Rust toolkit for writing and deploying smart contracts on Arbitrum chains.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Stylus SDK README",
+      "url": "https://github.com/OffchainLabs/stylus-sdk-rs/blob/76f8b055ec0bf421edd542b164dc2917c9e4e0bd/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, July 2023",
+      "url": "https://github.com/OffchainLabs/stylus-sdk-rs/commit/a9d54f5fac69c5dda3ee2fae0562aaefee5c2aad",
+      "read": "2027-01-02"
+    },
+    "sdk": {
+      "title": "SDK package, Cargo.toml",
+      "url": "https://github.com/OffchainLabs/stylus-sdk-rs/blob/76f8b055ec0bf421edd542b164dc2917c9e4e0bd/stylus-sdk/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "core": {
+      "title": "Core package, Cargo.toml",
+      "url": "https://github.com/OffchainLabs/stylus-sdk-rs/blob/76f8b055ec0bf421edd542b164dc2917c9e4e0bd/stylus-core/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "proc": {
+      "title": "Macro package, Cargo.toml",
+      "url": "https://github.com/OffchainLabs/stylus-sdk-rs/blob/76f8b055ec0bf421edd542b164dc2917c9e4e0bd/stylus-proc/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "store": {
+      "title": "Storage types, storage/mod.rs",
+      "url": "https://github.com/OffchainLabs/stylus-sdk-rs/blob/76f8b055ec0bf421edd542b164dc2917c9e4e0bd/stylus-sdk/src/storage/mod.rs",
+      "read": "2027-01-02"
+    },
+    "pub": {
+      "title": "The public macro",
+      "url": "https://github.com/OffchainLabs/stylus-sdk-rs/blob/76f8b055ec0bf421edd542b164dc2917c9e4e0bd/stylus-proc/src/macros/public/mod.rs",
+      "read": "2027-01-02"
+    },
+    "macros": {
+      "title": "List of macros, lib.rs",
+      "url": "https://github.com/OffchainLabs/stylus-sdk-rs/blob/76f8b055ec0bf421edd542b164dc2917c9e4e0bd/stylus-proc/src/lib.rs",
+      "read": "2027-01-02"
+    },
+    "cmds": {
+      "title": "cargo-stylus commands",
+      "url": "https://github.com/OffchainLabs/stylus-sdk-rs/tree/76f8b055ec0bf421edd542b164dc2917c9e4e0bd/cargo-stylus/src/commands",
+      "read": "2027-01-02"
+    },
+    "abi": {
+      "title": "Solidity types, abi/mod.rs",
+      "url": "https://github.com/OffchainLabs/stylus-sdk-rs/blob/76f8b055ec0bf421edd542b164dc2917c9e4e0bd/stylus-sdk/src/abi/mod.rs",
+      "read": "2027-01-02"
+    },
+    "iface": {
+      "title": "The sol_interface macro",
+      "url": "https://github.com/OffchainLabs/stylus-sdk-rs/blob/76f8b055ec0bf421edd542b164dc2917c9e4e0bd/stylus-proc/src/macros/sol_interface.rs",
+      "read": "2027-01-02"
+    },
+    "hostio": {
+      "title": "Calls to the VM, hostio.rs",
+      "url": "https://github.com/OffchainLabs/stylus-sdk-rs/blob/76f8b055ec0bf421edd542b164dc2917c9e4e0bd/stylus-sdk/src/hostio.rs",
+      "read": "2027-01-02"
+    },
+    "nitro": {
+      "title": "The Stylus VM in Arbitrum Nitro",
+      "url": "https://github.com/OffchainLabs/nitro/tree/b72783f5a8cccaf59884d78a1b1c1c0a073fa631/crates/stylus",
+      "read": "2027-01-02"
+    },
+    "opt": {
+      "title": "Size optimization, optimize/mod.rs",
+      "url": "https://github.com/OffchainLabs/stylus-sdk-rs/blob/76f8b055ec0bf421edd542b164dc2917c9e4e0bd/stylus-tools/src/core/optimize/mod.rs",
+      "read": "2027-01-02"
+    },
+    "repro": {
+      "title": "Docker builds, reproducible.rs",
+      "url": "https://github.com/OffchainLabs/stylus-sdk-rs/blob/76f8b055ec0bf421edd542b164dc2917c9e4e0bd/stylus-tools/src/core/build/reproducible.rs",
+      "read": "2027-01-02"
+    },
+    "synsol": {
+      "title": "Solidity parser in the Alloy repository",
+      "url": "https://github.com/alloy-rs/core/tree/f811a549a146cf997ee07e0b5609ea9e9011c351/crates/syn-solidity",
+      "read": "2027-01-02"
+    },
+    "move": {
+      "title": "Commit that moved cargo-stylus here, May 2025",
+      "url": "https://github.com/OffchainLabs/stylus-sdk-rs/commit/b3b9f236e74db8a37dfc77e69c1a69092d3b0f73",
+      "read": "2027-01-02"
+    },
+    "cli": {
+      "title": "Command line tool, Cargo.toml",
+      "url": "https://github.com/OffchainLabs/stylus-sdk-rs/blob/76f8b055ec0bf421edd542b164dc2917c9e4e0bd/cargo-stylus/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "tools": {
+      "title": "Library behind the tool, Cargo.toml",
+      "url": "https://github.com/OffchainLabs/stylus-sdk-rs/blob/76f8b055ec0bf421edd542b164dc2917c9e4e0bd/stylus-tools/Cargo.toml",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "July 2023",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Rust",
+      "sources": [
+        "sdk"
+      ]
+    },
+    "packages": {
+      "value": "About 57 with the CLI tool",
+      "sources": [
+        "sdk",
+        "core",
+        "proc",
+        "cli",
+        "tools"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its own storage types, such as maps, vectors and strings, let Rust contracts use storage the way Solidity does.",
+      "sources": [
+        "store"
+      ]
+    },
+    {
+      "text": "Its macros turn a Rust struct and its methods into a contract that Solidity contracts can call.",
+      "sources": [
+        "macros",
+        "pub"
+      ]
+    },
+    {
+      "text": "Its command line tool checks, deploys and replays contracts. Offchain Labs moved it here from another repository in 2025.",
+      "sources": [
+        "cmds",
+        "move"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Number, address and Solidity types come from the Alloy libraries, and so does the parser that reads Solidity interfaces.",
+      "sources": [
+        "abi",
+        "store",
+        "iface",
+        "synsol"
+      ]
+    },
+    {
+      "text": "Contracts run in the Stylus VM, which Offchain Labs keeps in another repository, Nitro. The SDK imports its functions.",
+      "sources": [
+        "hostio",
+        "nitro"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors see the macros and storage types as a contract language of their own or as a layer between Alloy and the VM.",
+    "sources": [
+      "macros",
+      "store",
+      "abi"
+    ]
+  },
+  "parts": [
+    {
+      "label": "Alloy",
+      "note": "Number and address types, Solidity encoding and the Solidity parser",
+      "sources": [
+        "abi",
+        "iface",
+        "synsol"
+      ]
+    },
+    {
+      "label": "syn and quote",
+      "note": "Read and write the Rust code in its macros",
+      "sources": [
+        "pub"
+      ]
+    },
+    {
+      "label": "Arbitrum Nitro",
+      "note": "Holds the VM that runs the finished contracts",
+      "sources": [
+        "nitro",
+        "hostio"
+      ]
+    },
+    {
+      "label": "Binaryen",
+      "note": "Makes contracts smaller, if the developer turns it on",
+      "sources": [
+        "opt"
+      ]
+    },
+    {
+      "label": "Docker",
+      "note": "Builds a contract the same way on every machine",
+      "sources": [
+        "repro"
+      ]
+    }
+  ]
+}
