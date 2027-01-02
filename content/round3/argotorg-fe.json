@@ -132,7 +132,8 @@
       "text": "Two stages of its own, HIR and MIR, analyse the code and prepare it for the bytecode step.",
       "sources": [
         "db",
-        "mir"
+        "mir",
+        "gen"
       ]
     },
     {

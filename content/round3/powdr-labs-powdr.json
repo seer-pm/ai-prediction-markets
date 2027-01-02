@@ -96,6 +96,16 @@
       "title": "First commit, January 2023",
       "url": "https://github.com/powdr-labs/powdr/commit/4c62f497090fc13e5a71836f421d05c79cec013a",
       "read": "2027-01-02"
+    },
+    "r1": {
+      "title": "Folder with all package lists",
+      "url": "https://github.com/powdr-labs/powdr/tree/e21205e3a1cf6d92de5467b89edc2d05d8fdb2aa",
+      "read": "2027-01-02"
+    },
+    "r2": {
+      "title": "Joining and shrinking, lib.rs",
+      "url": "https://github.com/powdr-labs/powdr/blob/e21205e3a1cf6d92de5467b89edc2d05d8fdb2aa/autoprecompiles/src/lib.rs",
+      "read": "2027-01-02"
     }
   },
   "facts": {
@@ -120,7 +130,8 @@
     "packages": {
       "value": "About 80",
       "sources": [
-        "cargo"
+        "cargo",
+        "r1"
       ]
     }
   },
@@ -159,7 +170,8 @@
     {
       "text": "The instruction circuits that it joins and shrinks are read from OpenVM's own machine.",
       "sources": [
-        "extract"
+        "extract",
+        "r2"
       ]
     },
     {

@@ -134,7 +134,7 @@
       ]
     },
     {
-      "text": "It has its own provers for STARK, Plonk, Groth16 and GKR proofs.",
+      "text": "It has its own provers for STARK, Groth16 and GKR proofs, and one for Plonk that its README marks as not finished.",
       "sources": [
         "readme"
       ]

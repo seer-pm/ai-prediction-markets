@@ -96,6 +96,11 @@
       "title": "RocksDB bindings by Nethermind",
       "url": "https://github.com/NethermindEth/rocksdb-bindings/tree/dc530ac747f27c56ce427a43403477afc9cbbc5d",
       "read": "2027-01-02"
+    },
+    "r1": {
+      "title": "Handshake, HandshakeService.cs",
+      "url": "https://github.com/NethermindEth/nethermind/blob/be37f581390100fd1ee0d7faeeb1cfce2531a6d2/src/Nethermind/Nethermind.Network/Rlpx/Handshake/HandshakeService.cs",
+      "read": "2027-01-02"
     }
   },
   "facts": {
@@ -150,7 +155,7 @@
   ],
   "against": [
     {
-      "text": "The fork choice of its beacon chain client, off by default, is ported from Lighthouse, a Rust client by another team.",
+      "text": "The block tree in its beacon chain client's fork choice, off by default, is ported from Lighthouse, a Rust client.",
       "sources": [
         "proto",
         "beacon",
@@ -166,10 +171,11 @@
       ]
     },
     {
-      "text": "Its handshake encryption is adapted from ethereumJ, its BLAKE2 hash from Besu (then called Pantheon) and Blake2Fast.",
+      "text": "Its handshake encryption is adapted from ethereumJ, its BLAKE2 hash from Pantheon and Blake2Fast.",
       "sources": [
         "ecies",
-        "blake"
+        "blake",
+        "r1"
       ]
     }
   ],
@@ -198,7 +204,7 @@
     },
     {
       "label": "Lighthouse",
-      "note": "The original of the fork choice code",
+      "note": "The original of the block tree in its fork choice",
       "sources": [
         "proto"
       ]
@@ -207,7 +213,8 @@
       "label": "ethereumJ",
       "note": "The original of the handshake encryption",
       "sources": [
-        "ecies"
+        "ecies",
+        "r1"
       ]
     },
     {

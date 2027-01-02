@@ -114,7 +114,7 @@
   ],
   "against": [
     {
-      "text": "Its README says that it is heavily based on Erigon. The code that answers the ots_ calls is part of Erigon.",
+      "text": "Its README says that it is heavily based on Erigon. The code of the Otterscan API that it uses is part of Erigon.",
       "sources": [
         "readme"
       ]

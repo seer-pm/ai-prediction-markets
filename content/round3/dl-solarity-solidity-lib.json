@@ -180,7 +180,7 @@
   "parts": [
     {
       "label": "OpenZeppelin Contracts",
-      "note": "Sets, safe token transfers, signature recovery and the base of its proxies",
+      "note": "Sets, safe token transfers, signature recovery and the base of its admin proxy",
       "sources": [
         "diamond",
         "bridge",

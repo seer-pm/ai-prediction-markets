@@ -82,6 +82,11 @@
       "title": "Sourcify link, sourcify.ex",
       "url": "https://github.com/blockscout/blockscout/blob/3326adfa878e0b929e85bea4e052c4ab1084cd46/apps/explorer/lib/explorer/third_party_integrations/sourcify.ex",
       "read": "2027-01-02"
+    },
+    "r1": {
+      "title": "Older web interface, page templates",
+      "url": "https://github.com/blockscout/blockscout/tree/3326adfa878e0b929e85bea4e052c4ab1084cd46/apps/block_scout_web/lib/block_scout_web/templates",
+      "read": "2027-01-02"
     }
   },
   "facts": {
@@ -159,7 +164,8 @@
     "sources": [
       "front",
       "verifier",
-      "readme"
+      "readme",
+      "r1"
     ]
   },
   "parts": [

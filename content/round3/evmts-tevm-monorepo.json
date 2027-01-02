@@ -108,7 +108,7 @@
       ]
     },
     "packages": {
-      "value": "9 for the tevm package",
+      "value": "8, and its engine ZEVM",
       "sources": [
         "pkg",
         "cli",

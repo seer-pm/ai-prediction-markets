@@ -81,6 +81,11 @@
       "title": "ElGamal encryption, elgamal.hpp",
       "url": "https://github.com/herumi/mcl/blob/ef3dcdab3fc870a733132796152f31e8d4ec9307/include/mcl/elgamal.hpp",
       "read": "2027-01-02"
+    },
+    "r1": {
+      "title": "WebAssembly build, Makefile.wasm",
+      "url": "https://github.com/herumi/mcl/blob/ef3dcdab3fc870a733132796152f31e8d4ec9307/Makefile.wasm",
+      "read": "2027-01-02"
     }
   },
   "facts": {
@@ -206,7 +211,8 @@
       "label": "dlmalloc by Doug Lea",
       "note": "Memory for its standalone WebAssembly build, a copied file",
       "sources": [
-        "malloc"
+        "malloc",
+        "r1"
       ]
     }
   ]

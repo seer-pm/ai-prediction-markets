@@ -98,6 +98,11 @@
       "title": "chifra moved out, 3 November 2025",
       "url": "https://github.com/TrueBlocks/trueblocks-core/commit/dcd92ea23331cf08535faf28a5b0dc8e62ac3950",
       "read": "2027-01-02"
+    },
+    "r1": {
+      "title": "Index chunk, chunk.go",
+      "url": "https://github.com/TrueBlocks/trueblocks-chifra/blob/ddf49b656e09eb1800ee949c0373fcac3576308a/pkg/index/chunk.go",
+      "read": "2027-01-02"
     }
   },
   "facts": {
@@ -139,7 +144,8 @@
       "text": "Each chifra index file has a filter file in its own format, with adaptive Bloom filters from a TrueBlocks paper of 2017.",
       "sources": [
         "bloom",
-        "papers"
+        "papers",
+        "r1"
       ]
     },
     {

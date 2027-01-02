@@ -86,6 +86,11 @@
       "title": "Processor checks, cpu folder",
       "url": "https://github.com/Consensys-Incorporated/gnark-crypto/tree/144d2aae8fa426a0a63770081068b4e93a04eadb/utils/cpu",
       "read": "2027-01-02"
+    },
+    "r1": {
+      "title": "Powers with addchain, element_exp.go",
+      "url": "https://github.com/Consensys-Incorporated/gnark-crypto/blob/144d2aae8fa426a0a63770081068b4e93a04eadb/ecc/bn254/fp/element_exp.go",
+      "read": "2027-01-02"
     }
   },
   "facts": {
@@ -154,11 +159,12 @@
       ]
     },
     {
-      "text": "Its generators need two outside tools: bavard, also by Consensys, to write code files, and addchain for powers.",
+      "text": "Its generators use outside tools, such as bavard, also by Consensys, to write code files, and addchain for powers.",
       "sources": [
         "asm",
         "gen",
-        "chain"
+        "chain",
+        "r1"
       ]
     }
   ],
@@ -187,7 +193,7 @@
     },
     {
       "label": "a16z's vectorized-fields",
-      "note": "Base of vector operations for the larger fields",
+      "note": "Source of some vector operations for fields of four words",
       "sources": [
         "asm4"
       ]

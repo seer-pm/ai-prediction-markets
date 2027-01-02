@@ -77,6 +77,21 @@
       "title": "Recovery phrases, bip39/index.ts",
       "url": "https://github.com/ethereum/js-ethereum-cryptography/blob/98e55988e4e9d2c26dbe02bf76363be33c9d8460/src/bip39/index.ts",
       "read": "2027-01-02"
+    },
+    "r1": {
+      "title": "Export of secp256k1, secp256k1.ts",
+      "url": "https://github.com/ethereum/js-ethereum-cryptography/blob/98e55988e4e9d2c26dbe02bf76363be33c9d8460/src/secp256k1.ts",
+      "read": "2027-01-02"
+    },
+    "r2": {
+      "title": "Export of SHA-256, sha256.ts",
+      "url": "https://github.com/ethereum/js-ethereum-cryptography/blob/98e55988e4e9d2c26dbe02bf76363be33c9d8460/src/sha256.ts",
+      "read": "2027-01-02"
+    },
+    "r3": {
+      "title": "Folder of word lists",
+      "url": "https://github.com/ethereum/js-ethereum-cryptography/tree/98e55988e4e9d2c26dbe02bf76363be33c9d8460/src/bip39/wordlists",
+      "read": "2027-01-02"
     }
   },
   "facts": {
@@ -164,15 +179,17 @@
       "sources": [
         "compat",
         "bls",
-        "bn"
+        "bn",
+        "r1"
       ]
     },
     {
       "label": "noble-hashes",
-      "note": "Keccak, scrypt and the other hashes",
+      "note": "Keccak, scrypt and other hashes, such as SHA-256",
       "sources": [
         "keccak",
-        "scrypt"
+        "scrypt",
+        "r2"
       ]
     },
     {
@@ -193,7 +210,8 @@
       "label": "scure-bip39",
       "note": "Recovery phrases and their word lists",
       "sources": [
-        "bip39"
+        "bip39",
+        "r3"
       ]
     },
     {

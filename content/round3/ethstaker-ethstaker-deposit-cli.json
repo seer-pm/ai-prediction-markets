@@ -121,14 +121,16 @@
       "sources": [
         "main",
         "oldmain",
-        "old"
+        "old",
+        "forkfirst"
       ]
     },
     {
-      "text": "Signed exits, top-ups of a deposit, builder deposits and post-quantum keys are all additions of the fork.",
+      "text": "Signed exits, deposits for an existing key, builder deposits and post-quantum keys are all additions of the fork.",
       "sources": [
         "main",
-        "oldmain"
+        "oldmain",
+        "landing"
       ]
     },
     {

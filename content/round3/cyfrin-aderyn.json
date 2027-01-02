@@ -166,7 +166,8 @@
       "text": "Finding a project's settings and running solc is the job of solidity-ast-rs, a Cyfrin library built on Foundry's code.",
       "sources": [
         "compile",
-        "solast"
+        "solast",
+        "solclib"
       ]
     },
     {
@@ -197,7 +198,8 @@
       "label": "solidity-ast-rs",
       "note": "Reads the project settings, runs solc and returns the syntax trees",
       "sources": [
-        "compile"
+        "compile",
+        "solclib"
       ]
     },
     {

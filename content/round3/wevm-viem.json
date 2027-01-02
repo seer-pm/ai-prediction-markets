@@ -126,7 +126,7 @@
   },
   "for": [
     {
-      "text": "The code that encodes contract data and transactions is its own. From outside it takes only types.",
+      "text": "The code that encodes contract data and standard transactions is its own.",
       "sources": [
         "abi",
         "tx"
@@ -155,7 +155,7 @@
       ]
     },
     {
-      "text": "Passkey accounts, ENS name rules and much of its module for the Tempo network run on Ox, another wevm library.",
+      "text": "Passkey accounts, ENS name rules and Tempo transactions run on Ox, another wevm library.",
       "sources": [
         "passkey",
         "ens",

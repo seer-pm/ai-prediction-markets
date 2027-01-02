@@ -141,7 +141,7 @@
   "parts": [
     {
       "label": "flashbots/mev-boost-relay",
-      "note": "The relay that it forks. 26 files differ from the version it started from",
+      "note": "The relay that it forks. 26 files differ from the last version that it merged",
       "sources": [
         "compare"
       ]

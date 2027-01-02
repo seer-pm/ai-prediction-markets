@@ -86,6 +86,16 @@
       "title": "Charts, TimeSeriesChart.tsx",
       "url": "https://github.com/l2beat/l2beat/blob/d38a0761ee3a155b654c69656aa969ca711acf63/packages/frontend/src/components/core/chart/TimeSeriesChart.tsx",
       "read": "2027-01-02"
+    },
+    "r1": {
+      "title": "Discovery tool packages, package.json",
+      "url": "https://github.com/l2beat/l2beat/blob/d38a0761ee3a155b654c69656aa969ca711acf63/packages/discovery/package.json",
+      "read": "2027-01-02"
+    },
+    "r2": {
+      "title": "Database packages, package.json",
+      "url": "https://github.com/l2beat/l2beat/blob/d38a0761ee3a155b654c69656aa969ca711acf63/packages/database/package.json",
+      "read": "2027-01-02"
     }
   },
   "facts": {
@@ -112,7 +122,9 @@
       "value": "About 75, site and backend",
       "sources": [
         "fjson",
-        "bjson"
+        "bjson",
+        "r1",
+        "r2"
       ]
     }
   },

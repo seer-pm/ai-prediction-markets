@@ -151,10 +151,9 @@
       ]
     },
     {
-      "text": "Its code to find and run compilers began as ethers-solc, a part of the ethers-rs library from the same GitHub account.",
+      "text": "Its code to find and run compilers began as ethers-solc, a part of the ethers-rs library.",
       "sources": [
-        "compilers",
-        "old"
+        "compilers"
       ]
     }
   ],

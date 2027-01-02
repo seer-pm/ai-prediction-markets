@@ -111,7 +111,7 @@
       ]
     },
     {
-      "text": "EIP-155, which puts chain IDs into signatures, sends its readers to this list for more IDs.",
+      "text": "EIP-155, which puts chain IDs into signatures, asks its readers to contribute to this list.",
       "sources": [
         "eip155"
       ]

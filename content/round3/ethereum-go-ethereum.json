@@ -158,7 +158,7 @@
       ]
     },
     {
-      "text": "Curve math in its built-in contracts comes from gnark-crypto, and the proofs for blobs come from go-eth-kzg.",
+      "text": "BLS12-381 curve math in its built-in contracts comes from gnark-crypto, and the proofs for blobs from go-eth-kzg.",
       "sources": [
         "pre",
         "kzg"
@@ -188,7 +188,7 @@
     },
     {
       "label": "gnark-crypto",
-      "note": "Elliptic curve math for the built-in contracts of the EVM",
+      "note": "BLS12-381 curve math for the built-in contracts of the EVM",
       "sources": [
         "pre"
       ]

@@ -153,7 +153,7 @@
       ]
     },
     {
-      "text": "It computes block hashes with Besu's code, and its Snappy network code says it is mostly borrowed from Netty.",
+      "text": "Its block hash code uses parts of Besu, and its Snappy network code says that it is mostly borrowed from Netty.",
       "sources": [
         "hash",
         "snappy"
@@ -187,7 +187,7 @@
     },
     {
       "label": "Besu and Netty",
-      "note": "Hashes of execution blocks, and the origin of its Snappy code",
+      "note": "Parts for the hashes of execution blocks, and the origin of its Snappy code",
       "sources": [
         "hash",
         "snappy"

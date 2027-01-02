@@ -169,7 +169,7 @@
     },
     {
       "label": "Web3signer, PostgreSQL and Flyway",
-      "note": "Hold the record of what was signed and, if switched on, the keys",
+      "note": "If switched on, hold keys and a signing record. Flyway sets up its database",
       "sources": [
         "w3s",
         "w3sinit",

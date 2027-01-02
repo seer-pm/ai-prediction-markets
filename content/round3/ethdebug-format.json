@@ -87,6 +87,16 @@
       "title": "BUG case study, case-study-bug.mdx",
       "url": "https://github.com/ethdebug/format/blob/952f1bd290759cad74b1b9ed9258a944ad04b769/packages/web/docs/implementation-guides/compiler/case-study-bug.mdx",
       "read": "2027-01-02"
+    },
+    "r1": {
+      "title": "BUG compiler packages, package.json",
+      "url": "https://github.com/ethdebug/format/blob/952f1bd290759cad74b1b9ed9258a944ad04b769/packages/bugc/package.json",
+      "read": "2027-01-02"
+    },
+    "r2": {
+      "title": "EVM tool packages, package.json",
+      "url": "https://github.com/ethdebug/format/blob/952f1bd290759cad74b1b9ed9258a944ad04b769/packages/evm/package.json",
+      "read": "2027-01-02"
     }
   },
   "facts": {
@@ -167,7 +177,10 @@
     "sources": [
       "readme",
       "bugc",
-      "packages"
+      "packages",
+      "fpkg",
+      "r1",
+      "r2"
     ]
   },
   "parts": [

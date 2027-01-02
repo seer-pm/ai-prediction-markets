@@ -102,6 +102,11 @@
       "title": "First commit, June 2018",
       "url": "https://github.com/ChainSafe/lodestar/commit/11408e95ecd4f64282adfd7ebd9f4ad8c36a4417",
       "read": "2027-01-02"
+    },
+    "r1": {
+      "title": "Folder with all package lists",
+      "url": "https://github.com/ChainSafe/lodestar/tree/35de8578a380d92f966c4897b56896fd1ecff9eb/packages",
+      "read": "2027-01-02"
     }
   },
   "facts": {
@@ -129,7 +134,8 @@
       "sources": [
         "cli",
         "pkg",
-        "zon"
+        "zon",
+        "r1"
       ]
     }
   },

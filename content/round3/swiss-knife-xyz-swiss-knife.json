@@ -152,7 +152,7 @@
       ]
     },
     {
-      "text": "The ethers and viem libraries unpack the values of calls, once its decoder has found or guessed the types.",
+      "text": "The ethers and viem libraries unpack the values of calls once the types are known.",
       "sources": [
         "decoder"
       ]

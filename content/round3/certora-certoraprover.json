@@ -97,6 +97,11 @@
       "title": "Rust packages, Gimli-DWARF-JSONDump",
       "url": "https://github.com/Certora/CertoraProver/blob/86fda496a86b2a1fcf48daaf8bfb828d162d0eee/scripts/Gimli-DWARF-JSONDump/Cargo.toml",
       "read": "2027-01-02"
+    },
+    "r1": {
+      "title": "Soroban part, wasm README",
+      "url": "https://github.com/Certora/CertoraProver/blob/86fda496a86b2a1fcf48daaf8bfb828d162d0eee/src/main/kotlin/wasm/README.md",
+      "read": "2027-01-02"
     }
   },
   "facts": {
@@ -213,7 +218,9 @@
       "note": "Read the Wasm files of Soroban and the program files of Solana",
       "sources": [
         "loader",
-        "elf"
+        "elf",
+        "r1",
+        "sbf"
       ]
     },
     {

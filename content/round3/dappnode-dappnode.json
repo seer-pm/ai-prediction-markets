@@ -92,6 +92,16 @@
       "title": "The older installer repository",
       "url": "https://github.com/dappnode/DAppNode_Installer",
       "read": "2027-01-02"
+    },
+    "r1": {
+      "title": "Package type, DNP_IPFS",
+      "url": "https://github.com/dappnode/DNP_IPFS/blob/99b8c0265e01b1fa9dbf3c420b16d7ea5c57f19b/dappnode_package.json",
+      "read": "2027-01-02"
+    },
+    "r2": {
+      "title": "Package type, DNP_BIND",
+      "url": "https://github.com/dappnode/DNP_BIND/blob/2b7e724db593338d4fc3a51106ef124d6759d3f4/dappnode_package.json",
+      "read": "2027-01-02"
     }
   },
   "facts": {
@@ -159,7 +169,9 @@
       "text": "Core packages wrap other projects: the IPFS package runs Kubo, the BIND package a patched dnscrypt-proxy.",
       "sources": [
         "ipfs",
-        "bind"
+        "bind",
+        "r1",
+        "r2"
       ]
     },
     {

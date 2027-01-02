@@ -197,12 +197,13 @@
       "note": "Makes the proofs; its types are used in the Rust crates",
       "sources": [
         "agg",
-        "ccargo"
+        "ccargo",
+        "router"
       ]
     },
     {
       "label": "Alloy",
-      "note": "Ethereum types and contract calls; path type and root hash in the trie",
+      "note": "Ethereum types and contract calls; path type and empty root in the trie",
       "sources": [
         "ccargo",
         "triemod"
