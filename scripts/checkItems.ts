@@ -12,7 +12,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { ITEM_CONTESTS } from "../src/items/contests";
 import type { ItemContent } from "../src/items/types";
-import { checkItem, sameSlugs } from "../src/items/validate";
+import { checkItem, sameSlugs, sameTexts } from "../src/items/validate";
 
 const args = process.argv.slice(2);
 const isOffline = args.includes("--offline");
@@ -25,6 +25,7 @@ const files = readdirSync("content", { recursive: true, encoding: "utf8" })
 
 const problems: string[] = [];
 const links = new Map<string, string[]>();
+const read: { name: string; item: ItemContent }[] = [];
 for (const [id, contest] of Object.entries(ITEM_CONTESTS)) problems.push(...sameSlugs(contest).map((text) => `${id}: ${text}`));
 for (const file of files) {
   let item: ItemContent;
@@ -34,12 +35,16 @@ for (const file of files) {
     problems.push(`${file}: cannot be read (${(error as Error).message})`);
     continue;
   }
+  read.push({ name: file, item });
   const contestId = dirname(file);
   problems.push(
     ...checkItem({ contestId, slug: basename(file, ".json") }, item, ITEM_CONTESTS[contestId], today).map((text) => `${file}: ${text}`),
   );
   for (const { url } of Object.values(item.sources ?? {})) links.set(url, [...(links.get(url) ?? []), file]);
 }
+problems.push(...sameTexts(read));
+const short = read.filter(({ item }) => item.for?.length === 2 || item.against?.length === 2).map(({ name }) => name);
+if (short.length) console.log(`Two points on a side, is there honestly no third? ${short.join(", ")}`);
 if (!files.length) problems.push(only.length ? `no content file has "${only.join('" or "')}" in its path` : "no content files");
 
 /** "ok", "dead", or why it could not be told */

@@ -33,14 +33,24 @@ Never write them in a file.
 
 ## What to write
 
-- Three points on each side, equally strong. Take the best argument each side really has.
+- Three points on each side, equally strong. Take the best argument each side really has. Where a side honestly has
+  no third one, leave it at two: the check lists the page, so a person can look.
+- Each page says what is particular to its own item. The check refuses a sentence that another page nearly has.
+- Don't look at the market price while you write, or the text will argue for it.
 - A point is a fact that the reader can look up. Write "LeoDex counts 1,500 swaps" when only LeoDex says so.
 - Short, plain sentences. No praise, no guesses. The check lists the words that it refuses.
 - `swing` is the one open question that could still change the outcome. The page hides it after the vote.
 - `decision` is the official result of a vote. Add it from the organiser's announcement when the vote is over.
 - Grants: the amounts in `parts` add up to the amount asked for.
-- Originality: `parts` are the main projects it builds on, each with what it does there. The jury's score is the
-  UP share of the repository's market in the round before, in percent. Write "Not scored" if it had none.
+- Originality: `parts` are the main projects it builds on, each with what it does there. For a specification or a
+  list these are the documents and projects it takes from.
+- Originality facts have one form on every page:
+  - `lastScore`: the UP share of the repository's market in the round before, as "70%". "Not scored" if the jury
+    did not pick it.
+  - `started`: month and year of the oldest commit, as "June 2020", with a link to that commit.
+  - `language`: the one or two languages that most of its code is written in.
+  - `packages`: how many outside packages its main product needs to run, as the file that lists them has it.
+    Leave out its own packages and those only for tests or building. "None", or "None, it is text" for a document.
 
 ## Keep it true
 

@@ -12,7 +12,7 @@ export interface ItemKind {
   /** The parts are amounts that add up to what was asked for, not a list of projects */
   partsAreAmounts: boolean;
   /** The strip under the name, in this order. Every item of the kind has all of them. */
-  facts: readonly { key: string; label: string }[];
+  facts: readonly { key: string; label: string; form?: { is: RegExp; like: string } }[];
   /** The badge while people can still decide */
   open: string;
   /** What the price stands for, after the number */
@@ -48,8 +48,8 @@ export const ITEM_KINDS = {
     parts: () => "What it builds on",
     partsAreAmounts: false,
     facts: [
-      { key: "lastScore", label: "Jury's score last round" },
-      { key: "started", label: "First commit" },
+      { key: "lastScore", label: "Jury's score last round", form: { is: /^(\d{1,3}(\.\d)?%|Not scored)$/, like: '"70%" or "Not scored"' } },
+      { key: "started", label: "First commit", form: { is: /^(January|February|March|April|May|June|July|August|September|October|November|December) 20\d\d$/, like: '"June 2020"' } },
       { key: "language", label: "Written in" },
       { key: "packages", label: "Packages it needs" },
     ],

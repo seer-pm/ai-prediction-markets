@@ -7,7 +7,7 @@ import { hasItemPage, itemPageOf } from "./content";
 import { ITEM_CONTESTS } from "./contests";
 import { itemSlug } from "./slug";
 import type { ItemContent } from "./types";
-import { checkItem, sameSlugs } from "./validate";
+import { checkItem, sameSlugs, sameTexts } from "./validate";
 
 const FILES = import.meta.glob<ItemContent>("/content/*/*.json", { import: "default", eager: true });
 const TODAY = new Date().toISOString().slice(0, 10);
@@ -69,7 +69,7 @@ describe("the check refuses", () => {
     ["a part without an amount", (i) => delete i.parts[0].usd, /parts\[0\]: needs an amount/],
     ["a name the contest does not have", (i) => (i.item = "Leodex"), /"Leodex" is not an item of zcash-q4/],
     ["a text that is too long", (i) => (i.for[1].text = `${"word ".repeat(40)}end.`), /for\[1\]: 204 characters, at most 125/],
-    ["a third point missing on one side", (i) => i.against.pop(), /against: has 2 points/],
+    ["a side with one point", (i) => i.against.splice(1), /against: has 1 points/],
     ["a missing fact", (i) => delete i.facts.replies, /facts.replies: has no text/],
     ["a fact the kind does not have", (i) => (i.facts.price = { value: "22.4%", sources: ["application"] }), /facts.price: this kind of page has no such fact/],
     ["a guess", (i) => (i.for[0].text = "It is probably the largest one."), /"probably" is an opinion/],
@@ -81,6 +81,18 @@ describe("the check refuses", () => {
 
   it("a file on a branch, which can change under the claim", () => {
     expect(after(BLST, blst, (i) => (i.sources.readme.url = "https://github.com/supranational/blst/blob/master/README.md"))).toMatch(/at a full commit id/);
+  });
+
+  it("a sentence that another page has already, with only the names and figures changed", () => {
+    const page = (name: string, text: string) => ({ name, item: { for: [{ text, sources: [] }], against: [], parts: [] } as unknown as ItemContent });
+    expect(sameTexts([page("a", "It serves more than 20 networks from its own list of chains."), page("b", "It serves more than 30 networks from its own list of chains.")])).toHaveLength(1);
+    expect(sameTexts([page("a", "It serves more than 20 networks from its own list of chains."), page("b", "Its parser is written by hand, without a generator.")])).toEqual([]);
+    expect(sameTexts(Object.entries(FILES).map(([name, item]) => ({ name, item })))).toEqual([]);
+  });
+
+  it("facts in a form of their own", () => {
+    expect(after(BLST, blst, (i) => (i.facts.lastScore.value = "0.99"))).toMatch(/must be written like "70%"/);
+    expect(after(BLST, blst, (i) => (i.facts.started.value = "2020"))).toMatch(/must be written like "June 2020"/);
   });
 
   it("a file under another item's name, or of a contest without an entry", () => {

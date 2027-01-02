@@ -14,8 +14,8 @@ export const LIMITS = {
   sourceTitle: 48,
 } as const;
 
-/** Points on each side: as many for as against */
-const POINTS = 3;
+/** Points on each side. Two only where a side honestly has no third: a weak point to fill up is worse. */
+const POINTS = { min: 2, max: 3 } as const;
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -76,12 +76,14 @@ export function checkItem(file: { contestId: string; slug: string }, data: unkno
     const fact = item.facts?.[key];
     text(`facts.${key}`, fact?.value, LIMITS.fact);
     sourced(`facts.${key}`, fact?.sources);
+    const form = kind.facts.find((f) => f.key === key)?.form;
+    if (form && typeof fact?.value === "string" && !form.is.test(fact.value)) out.push(`facts.${key}: "${fact.value}" must be written like ${form.like}`);
   }
   for (const key of Object.keys(item.facts ?? {})) if (!keys.includes(key)) out.push(`facts.${key}: this kind of page has no such fact (it has ${keys.join(", ")})`);
 
   for (const side of ["for", "against"] as const) {
     const points = item[side] ?? [];
-    if (points.length !== POINTS) out.push(`${side}: has ${points.length} points, each side needs ${POINTS}`);
+    if (points.length < POINTS.min || points.length > POINTS.max) out.push(`${side}: has ${points.length} points, each side needs ${POINTS.max} (${POINTS.min} where it honestly has no more)`);
     points.forEach((point, i) => claim(`${side}[${i}]`, point, LIMITS.point));
   }
   // One side with much longer texts reads as the stronger one
@@ -114,6 +116,24 @@ export function checkItem(file: { contestId: string; slug: string }, data: unkno
   } else if (!parts.length) out.push("parts: is empty");
 
   for (const id of Object.keys(item.sources ?? {})) if (!used.has(id)) out.push(`sources.${id}: no claim uses it`);
+  return out;
+}
+
+/** The words of a sentence, without what differs between two copies of it: figures and punctuation */
+const words = (text: string) => new Set(text.toLowerCase().match(/[a-z]{3,}/g) ?? []);
+
+/** Sentences that two pages share, or nearly: each page says what is particular to its own item */
+export function sameTexts(files: readonly { name: string; item: ItemContent }[]): string[] {
+  const all = files.flatMap(({ name, item }) =>
+    [item.summary, ...(item.for ?? []), ...(item.against ?? []), ...(item.swing ? [item.swing] : [])].map((claim) => ({ name, text: claim?.text ?? "", words: words(claim?.text ?? "") })),
+  );
+  const out: string[] = [];
+  for (const [i, a] of all.entries())
+    for (const b of all.slice(i + 1)) {
+      if (a.name === b.name || Math.min(a.words.size, b.words.size) < 5) continue;
+      const shared = [...a.words].filter((word) => b.words.has(word)).length;
+      if (shared / (a.words.size + b.words.size - shared) >= 0.75) out.push(`${a.name} and ${b.name} say nearly the same: "${a.text}" / "${b.text}"`);
+    }
   return out;
 }
 

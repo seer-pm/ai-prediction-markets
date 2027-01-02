@@ -94,7 +94,7 @@
       ]
     },
     "packages": {
-      "value": "14, plus 1 for tests",
+      "value": "14",
       "sources": [
         "gomod"
       ]
