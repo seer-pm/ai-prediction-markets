@@ -1,0 +1,205 @@
+{
+  "item": "succinctlabs/sp1",
+  "summary": {
+    "text": "A virtual machine that proves that a RISC-V program, for example in Rust, ran correctly.",
+    "sources": [
+      "readme",
+      "executor"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "SP1 README",
+      "url": "https://github.com/succinctlabs/sp1/blob/6f869bc09e37f7b8bce2fb3ad2677423660d2ba0/README.md",
+      "read": "2027-01-02"
+    },
+    "cargo": {
+      "title": "Packages, Cargo.toml",
+      "url": "https://github.com/succinctlabs/sp1/blob/6f869bc09e37f7b8bce2fb3ad2677423660d2ba0/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "slop": {
+      "title": "SLOP README",
+      "url": "https://github.com/succinctlabs/sp1/blob/6f869bc09e37f7b8bce2fb3ad2677423660d2ba0/slop/README.md",
+      "read": "2027-01-02"
+    },
+    "executor": {
+      "title": "Executor README",
+      "url": "https://github.com/succinctlabs/sp1/blob/6f869bc09e37f7b8bce2fb3ad2677423660d2ba0/crates/core/executor/README.md",
+      "read": "2027-01-02"
+    },
+    "jit": {
+      "title": "Compiler to x86-64, transpiler.rs",
+      "url": "https://github.com/succinctlabs/sp1/blob/6f869bc09e37f7b8bce2fb3ad2677423660d2ba0/crates/core/jit/src/backends/x86/transpiler.rs",
+      "read": "2027-01-02"
+    },
+    "gpu": {
+      "title": "GPU prover README",
+      "url": "https://github.com/succinctlabs/sp1/blob/6f869bc09e37f7b8bce2fb3ad2677423660d2ba0/sp1-gpu/README.md",
+      "read": "2027-01-02"
+    },
+    "cuda": {
+      "title": "CUDA code of the GPU prover",
+      "url": "https://github.com/succinctlabs/sp1/tree/6f869bc09e37f7b8bce2fb3ad2677423660d2ba0/sp1-gpu/crates/sys/lib",
+      "read": "2027-01-02"
+    },
+    "gnark": {
+      "title": "gnark link README",
+      "url": "https://github.com/succinctlabs/sp1/blob/6f869bc09e37f7b8bce2fb3ad2677423660d2ba0/crates/recursion/gnark-ffi/README.md",
+      "read": "2027-01-02"
+    },
+    "derive": {
+      "title": "Macros, lib.rs",
+      "url": "https://github.com/succinctlabs/sp1/blob/6f869bc09e37f7b8bce2fb3ad2677423660d2ba0/crates/derive/src/lib.rs",
+      "read": "2027-01-02"
+    },
+    "memory": {
+      "title": "Runtime memory, memory.rs",
+      "url": "https://github.com/succinctlabs/sp1/blob/6f869bc09e37f7b8bce2fb3ad2677423660d2ba0/crates/zkvm/entrypoint/src/syscalls/memory.rs",
+      "read": "2027-01-02"
+    },
+    "sppark": {
+      "title": "sppark copy",
+      "url": "https://github.com/succinctlabs/sp1/tree/6f869bc09e37f7b8bce2fb3ad2677423660d2ba0/sp1-gpu/crates/sys/sppark",
+      "read": "2027-01-02"
+    },
+    "verifier": {
+      "title": "Verifier README",
+      "url": "https://github.com/succinctlabs/sp1/blob/6f869bc09e37f7b8bce2fb3ad2677423660d2ba0/crates/verifier/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, December 2023",
+      "url": "https://github.com/succinctlabs/sp1/commit/181466da9f15112c197d0b91d869a642d5f4f3da",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "December 2023",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Rust",
+      "sources": [
+        "cargo"
+      ]
+    },
+    "packages": {
+      "value": "About 100",
+      "sources": [
+        "cargo"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "It names ten packages of its SLOP polynomial library as original work, among them the jagged commitment adapter.",
+      "sources": [
+        "slop"
+      ]
+    },
+    {
+      "text": "It turns RISC-V programs into x86-64 machine code with its own just-in-time compiler.",
+      "sources": [
+        "jit"
+      ]
+    },
+    {
+      "text": "It has its own GPU prover, with CUDA code for sumcheck, zerocheck and BaseFold.",
+      "sources": [
+        "gpu",
+        "cuda"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Its README says that Plonky3 powers its prover. Eight SLOP packages pass Plonky3 code on, and eight more extend it.",
+      "sources": [
+        "readme",
+        "slop"
+      ]
+    },
+    {
+      "text": "Its README names Valida as the model for its tables and lookups, and RISC Zero for toolchain and runtime code.",
+      "sources": [
+        "readme"
+      ]
+    },
+    {
+      "text": "Its Groth16 and PLONK proofs are made with the library gnark, and its GPU number transforms use sppark by default.",
+      "sources": [
+        "gnark",
+        "gpu"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors see SLOP as a new proving library or as an extension of Plonky3. Its packages are of both kinds.",
+    "sources": [
+      "slop"
+    ]
+  },
+  "parts": [
+    {
+      "label": "Plonky3",
+      "note": "Fields, hashes and other base parts of the prover",
+      "sources": [
+        "readme",
+        "slop"
+      ]
+    },
+    {
+      "label": "Valida",
+      "note": "Inspired its tables and lookups; one macro is taken from it",
+      "sources": [
+        "readme",
+        "derive"
+      ]
+    },
+    {
+      "label": "RISC Zero",
+      "note": "Parts of the toolchain, scripts and program runtime",
+      "sources": [
+        "readme",
+        "memory"
+      ]
+    },
+    {
+      "label": "gnark",
+      "note": "Makes the last Groth16 or PLONK proof",
+      "sources": [
+        "gnark"
+      ]
+    },
+    {
+      "label": "sppark",
+      "note": "Number transforms on the GPU",
+      "sources": [
+        "gpu",
+        "sppark"
+      ]
+    },
+    {
+      "label": "gnark-bn254-verifier",
+      "note": "Its verifier for the last proof is adapted from it",
+      "sources": [
+        "verifier"
+      ]
+    }
+  ]
+}

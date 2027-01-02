@@ -1,0 +1,208 @@
+{
+  "item": "0xMiden/miden-vm",
+  "summary": {
+    "text": "A virtual machine with its own assembly language that proves each program run.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Miden VM README",
+      "url": "https://github.com/0xMiden/miden-vm/blob/283b2c05fed7436a0a04d51300da66f0ef3ecc1b/README.md",
+      "read": "2027-01-02"
+    },
+    "cargo": {
+      "title": "Packages, Cargo.toml",
+      "url": "https://github.com/0xMiden/miden-vm/blob/283b2c05fed7436a0a04d51300da66f0ef3ecc1b/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "stark": {
+      "title": "Lifted STARK README",
+      "url": "https://github.com/0xMiden/miden-vm/blob/283b2c05fed7436a0a04d51300da66f0ef3ecc1b/crates/stark/core/README.md",
+      "read": "2027-01-02"
+    },
+    "starkcargo": {
+      "title": "STARK crate, Cargo.toml",
+      "url": "https://github.com/0xMiden/miden-vm/blob/283b2c05fed7436a0a04d51300da66f0ef3ecc1b/crates/stark/core/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "asm": {
+      "title": "Core library, system procedures",
+      "url": "https://github.com/0xMiden/miden-vm/tree/283b2c05fed7436a0a04d51300da66f0ef3ecc1b/crates/lib/core/asm/sys",
+      "read": "2027-01-02"
+    },
+    "changelog": {
+      "title": "Changelog",
+      "url": "https://github.com/0xMiden/miden-vm/blob/283b2c05fed7436a0a04d51300da66f0ef3ecc1b/CHANGELOG.md",
+      "read": "2027-01-02"
+    },
+    "utils": {
+      "title": "Crypto helpers, mod.rs",
+      "url": "https://github.com/0xMiden/miden-vm/blob/283b2c05fed7436a0a04d51300da66f0ef3ecc1b/crates/crypto/src/utils/mod.rs",
+      "read": "2027-01-02"
+    },
+    "eidos": {
+      "title": "Eidos hash core, primitive.rs",
+      "url": "https://github.com/0xMiden/miden-vm/blob/283b2c05fed7436a0a04d51300da66f0ef3ecc1b/crates/crypto/src/hash/eidos/primitive.rs",
+      "read": "2027-01-02"
+    },
+    "ecgfp5": {
+      "title": "EcGFp5 module, mod.rs",
+      "url": "https://github.com/0xMiden/miden-vm/blob/283b2c05fed7436a0a04d51300da66f0ef3ecc1b/crates/crypto/src/ecdh/ecgfp5/native/mod.rs",
+      "read": "2027-01-02"
+    },
+    "curve": {
+      "title": "EcGFp5 curve, curve.rs",
+      "url": "https://github.com/0xMiden/miden-vm/blob/283b2c05fed7436a0a04d51300da66f0ef3ecc1b/crates/crypto/src/ecdh/ecgfp5/native/curve.rs",
+      "read": "2027-01-02"
+    },
+    "field": {
+      "title": "Field README",
+      "url": "https://github.com/0xMiden/miden-vm/blob/283b2c05fed7436a0a04d51300da66f0ef3ecc1b/crates/field/README.md",
+      "read": "2027-01-02"
+    },
+    "migrate": {
+      "title": "Commit that moves the code to Winterfell",
+      "url": "https://github.com/0xMiden/miden-vm/commit/a9b222d8f60f34faaa21a24dba7810727d524682",
+      "read": "2027-01-02"
+    },
+    "distaff": {
+      "title": "Distaff's author, Cargo.toml",
+      "url": "https://github.com/GuildOfWeavers/distaff/blob/fad92ce592921e671e72f93cd0078e867350860d/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, September 2021",
+      "url": "https://github.com/0xMiden/miden-vm/commit/de61553d5c544025a58fa2fddfd07da0e61088c0",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "September 2021",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Rust",
+      "sources": [
+        "cargo"
+      ]
+    },
+    "packages": {
+      "value": "About 60",
+      "sources": [
+        "cargo"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "It defines its own instruction set and assembly language, with an assembler, a processor and a debugger.",
+      "sources": [
+        "readme"
+      ]
+    },
+    {
+      "text": "Its lifted STARK prover and verifier are in this repository and handle tables of different heights in one proof.",
+      "sources": [
+        "stark"
+      ]
+    },
+    {
+      "text": "Its core library, written in Miden Assembly, lets a program check proofs of the VM itself.",
+      "sources": [
+        "readme",
+        "asm"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Ten of the 15 outside packages that its STARK crate needs are Plonky3's, among them fields and Fourier transforms.",
+      "sources": [
+        "starkcargo"
+      ]
+    },
+    {
+      "text": "Its first code was Distaff, the same developer's older virtual machine, moved to Winterfell. Plonky3 replaced that in 2026.",
+      "sources": [
+        "changelog",
+        "migrate",
+        "first",
+        "distaff"
+      ]
+    },
+    {
+      "text": "Its Eidos hash uses BLAKE3's compression schedule, and its EcGFp5 code is adapted from Thomas Pornin's.",
+      "sources": [
+        "eidos",
+        "ecgfp5",
+        "curve"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether the language, assembler and machine weigh more with jurors than the proving base that it takes from Plonky3.",
+    "sources": [
+      "readme",
+      "starkcargo"
+    ]
+  },
+  "parts": [
+    {
+      "label": "Plonky3",
+      "note": "Field arithmetic, Fourier transforms and other prover parts",
+      "sources": [
+        "starkcargo",
+        "field"
+      ]
+    },
+    {
+      "label": "Winterfell",
+      "note": "Its earlier prover; some helper code is ported from it",
+      "sources": [
+        "changelog",
+        "utils"
+      ]
+    },
+    {
+      "label": "BLAKE3",
+      "note": "Compression schedule inside its Eidos hash",
+      "sources": [
+        "eidos"
+      ]
+    },
+    {
+      "label": "Thomas Pornin's EcGFp5 code",
+      "note": "Base of its curve arithmetic for key exchange",
+      "sources": [
+        "ecgfp5",
+        "curve"
+      ]
+    },
+    {
+      "label": "Distaff",
+      "note": "Older virtual machine by the same developer; this project began with its code",
+      "sources": [
+        "changelog",
+        "migrate",
+        "first",
+        "distaff"
+      ]
+    }
+  ]
+}

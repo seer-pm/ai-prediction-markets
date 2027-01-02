@@ -1,0 +1,227 @@
+{
+  "item": "lambdaclass/lambdaworks",
+  "summary": {
+    "text": "A Rust library of fields, curves, hashes and provers for building proof systems.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "lambdaworks README",
+      "url": "https://github.com/lambdaclass/lambdaworks/blob/3a87850dc405e12ab6c4bbaeba68d52815ab1158/README.md",
+      "read": "2027-01-02"
+    },
+    "math": {
+      "title": "Math package, Cargo.toml",
+      "url": "https://github.com/lambdaclass/lambdaworks/blob/3a87850dc405e12ab6c4bbaeba68d52815ab1158/crates/math/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "crypto": {
+      "title": "Crypto package, Cargo.toml",
+      "url": "https://github.com/lambdaclass/lambdaworks/blob/3a87850dc405e12ab6c4bbaeba68d52815ab1158/crates/crypto/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "mathsrc": {
+      "title": "Math package code",
+      "url": "https://github.com/lambdaclass/lambdaworks/tree/3a87850dc405e12ab6c4bbaeba68d52815ab1158/crates/math/src",
+      "read": "2027-01-02"
+    },
+    "mont": {
+      "title": "Modular multiplication, montgomery.rs",
+      "url": "https://github.com/lambdaclass/lambdaworks/blob/3a87850dc405e12ab6c4bbaeba68d52815ab1158/crates/math/src/unsigned_integer/montgomery.rs",
+      "read": "2027-01-02"
+    },
+    "gold": {
+      "title": "Goldilocks field, u64_goldilocks_field.rs",
+      "url": "https://github.com/lambdaclass/lambdaworks/blob/3a87850dc405e12ab6c4bbaeba68d52815ab1158/crates/math/src/field/fields/u64_goldilocks_field.rs",
+      "read": "2027-01-02"
+    },
+    "m31": {
+      "title": "Mersenne31 field, field.rs",
+      "url": "https://github.com/lambdaclass/lambdaworks/blob/3a87850dc405e12ab6c4bbaeba68d52815ab1158/crates/math/src/field/fields/mersenne31/field.rs",
+      "read": "2027-01-02"
+    },
+    "monolith": {
+      "title": "Monolith hash, mod.rs",
+      "url": "https://github.com/lambdaclass/lambdaworks/blob/3a87850dc405e12ab6c4bbaeba68d52815ab1158/crates/crypto/src/hash/monolith/mod.rs",
+      "read": "2027-01-02"
+    },
+    "pairing": {
+      "title": "BLS12-381 pairing, pairing.rs",
+      "url": "https://github.com/lambdaclass/lambdaworks/blob/3a87850dc405e12ab6c4bbaeba68d52815ab1158/crates/math/src/elliptic_curve/short_weierstrass/curves/bls12_381/pairing.rs",
+      "read": "2027-01-02"
+    },
+    "bnpairing": {
+      "title": "BN254 pairing, pairing.rs",
+      "url": "https://github.com/lambdaclass/lambdaworks/blob/3a87850dc405e12ab6c4bbaeba68d52815ab1158/crates/math/src/elliptic_curve/short_weierstrass/curves/bn_254/pairing.rs",
+      "read": "2027-01-02"
+    },
+    "bncompress": {
+      "title": "BN254 point format, compression.rs",
+      "url": "https://github.com/lambdaclass/lambdaworks/blob/3a87850dc405e12ab6c4bbaeba68d52815ab1158/crates/math/src/elliptic_curve/short_weierstrass/curves/bn_254/compression.rs",
+      "read": "2027-01-02"
+    },
+    "pedersen": {
+      "title": "Pedersen hash, mod.rs",
+      "url": "https://github.com/lambdaclass/lambdaworks/blob/3a87850dc405e12ab6c4bbaeba68d52815ab1158/crates/crypto/src/hash/pedersen/mod.rs",
+      "read": "2027-01-02"
+    },
+    "logup": {
+      "title": "Lookup prover, lib.rs",
+      "url": "https://github.com/lambdaclass/lambdaworks/blob/3a87850dc405e12ab6c4bbaeba68d52815ab1158/crates/provers/gkr-logup/src/lib.rs",
+      "read": "2027-01-02"
+    },
+    "metal": {
+      "title": "Metal GPU code, all.metal",
+      "url": "https://github.com/lambdaclass/lambdaworks/blob/3a87850dc405e12ab6c4bbaeba68d52815ab1158/crates/math/src/gpu/metal/all.metal",
+      "read": "2027-01-02"
+    },
+    "sha2": {
+      "title": "SHA-2, mod.rs",
+      "url": "https://github.com/lambdaclass/lambdaworks/blob/3a87850dc405e12ab6c4bbaeba68d52815ab1158/crates/crypto/src/hash/sha2/mod.rs",
+      "read": "2027-01-02"
+    },
+    "sha3": {
+      "title": "SHA-3, mod.rs",
+      "url": "https://github.com/lambdaclass/lambdaworks/blob/3a87850dc405e12ab6c4bbaeba68d52815ab1158/crates/crypto/src/hash/sha3/mod.rs",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, January 2023",
+      "url": "https://github.com/lambdaclass/lambdaworks/commit/fff104b217ebb4eb97ba2f767021b109d2cb7399",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "January 2023",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Rust",
+      "sources": [
+        "math"
+      ]
+    },
+    "packages": {
+      "value": "7 for math and crypto",
+      "sources": [
+        "math",
+        "crypto",
+        "readme"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its math package has its own big integers, prime fields, elliptic curves, pairings and FFT.",
+      "sources": [
+        "mathsrc"
+      ]
+    },
+    {
+      "text": "It has its own provers for STARK, Plonk, Groth16 and GKR proofs.",
+      "sources": [
+        "readme"
+      ]
+    },
+    {
+      "text": "Its 256-bit and 384-bit arithmetic has assembly versions for x86-64 and ARM processors.",
+      "sources": [
+        "mont"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Its Goldilocks and Mersenne31 fields borrow from Plonky3, and its Monolith hash is ported from there.",
+      "sources": [
+        "gold",
+        "m31",
+        "monolith"
+      ]
+    },
+    {
+      "text": "Its final step for BLS12-381 pairings follows Constantine, and its Pedersen hash is taken from starknet-rs.",
+      "sources": [
+        "pairing",
+        "pedersen"
+      ]
+    },
+    {
+      "text": "Its lookup prover is inspired by stwo, and its Metal GPU code by ministark and ICICLE, among others.",
+      "sources": [
+        "logup",
+        "metal"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether a library that offers much of what arkworks, Plonky3 and gnark also have counts as original. Its README compares them.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "parts": [
+    {
+      "label": "Plonky3",
+      "note": "Model for its Goldilocks and Mersenne31 fields, source of its Monolith hash",
+      "sources": [
+        "gold",
+        "m31",
+        "monolith"
+      ]
+    },
+    {
+      "label": "Constantine",
+      "note": "Followed in the last step of its BLS12-381 pairing",
+      "sources": [
+        "pairing"
+      ]
+    },
+    {
+      "label": "starknet-rs",
+      "note": "Source of its Pedersen hash function",
+      "sources": [
+        "pedersen"
+      ]
+    },
+    {
+      "label": "stwo",
+      "note": "Model for its LogUp-GKR lookup prover",
+      "sources": [
+        "logup"
+      ]
+    },
+    {
+      "label": "sha2 and sha3 packages",
+      "note": "The standard hashes in its crypto package",
+      "sources": [
+        "sha2",
+        "sha3"
+      ]
+    },
+    {
+      "label": "arkworks and gnark",
+      "note": "Two steps of its BN254 curve code are adapted from them",
+      "sources": [
+        "bnpairing",
+        "bncompress"
+      ]
+    }
+  ]
+}

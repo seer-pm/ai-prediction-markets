@@ -1,0 +1,212 @@
+{
+  "item": "risc0/risc0-ethereum",
+  "summary": {
+    "text": "Contracts and Rust code for checking RISC Zero proofs on Ethereum.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "risc0-ethereum README",
+      "url": "https://github.com/risc0/risc0-ethereum/blob/decdb6489af10465454c80042bf283c6d9ea5ec1/README.md",
+      "read": "2027-01-02"
+    },
+    "contracts": {
+      "title": "Solidity contracts",
+      "url": "https://github.com/risc0/risc0-ethereum/tree/decdb6489af10465454c80042bf283c6d9ea5ec1/contracts/src",
+      "read": "2027-01-02"
+    },
+    "crates": {
+      "title": "Rust crates",
+      "url": "https://github.com/risc0/risc0-ethereum/tree/decdb6489af10465454c80042bf283c6d9ea5ec1/crates",
+      "read": "2027-01-02"
+    },
+    "modules": {
+      "title": "Linked Solidity libraries, .gitmodules",
+      "url": "https://github.com/risc0/risc0-ethereum/blob/decdb6489af10465454c80042bf283c6d9ea5ec1/.gitmodules",
+      "read": "2027-01-02"
+    },
+    "router": {
+      "title": "Router, RiscZeroVerifierRouter.sol",
+      "url": "https://github.com/risc0/risc0-ethereum/blob/decdb6489af10465454c80042bf283c6d9ea5ec1/contracts/src/RiscZeroVerifierRouter.sol",
+      "read": "2027-01-02"
+    },
+    "setv": {
+      "title": "Set verifier, RiscZeroSetVerifier.sol",
+      "url": "https://github.com/risc0/risc0-ethereum/blob/decdb6489af10465454c80042bf283c6d9ea5ec1/contracts/src/RiscZeroSetVerifier.sol",
+      "read": "2027-01-02"
+    },
+    "agg": {
+      "title": "Batch tree, lib.rs",
+      "url": "https://github.com/risc0/risc0-ethereum/blob/decdb6489af10465454c80042bf283c6d9ea5ec1/crates/aggregation/src/lib.rs",
+      "read": "2027-01-02"
+    },
+    "trie": {
+      "title": "Trie code",
+      "url": "https://github.com/risc0/risc0-ethereum/tree/decdb6489af10465454c80042bf283c6d9ea5ec1/crates/trie/src/mpt",
+      "read": "2027-01-02"
+    },
+    "triemod": {
+      "title": "Trie, mod.rs",
+      "url": "https://github.com/risc0/risc0-ethereum/blob/decdb6489af10465454c80042bf283c6d9ea5ec1/crates/trie/src/mpt/mod.rs",
+      "read": "2027-01-02"
+    },
+    "groth": {
+      "title": "Pairing check, Groth16Verifier.sol",
+      "url": "https://github.com/risc0/risc0-ethereum/blob/decdb6489af10465454c80042bf283c6d9ea5ec1/contracts/src/groth16/Groth16Verifier.sol",
+      "read": "2027-01-02"
+    },
+    "g16": {
+      "title": "Verifier, RiscZeroGroth16Verifier.sol",
+      "url": "https://github.com/risc0/risc0-ethereum/blob/decdb6489af10465454c80042bf283c6d9ea5ec1/contracts/src/groth16/RiscZeroGroth16Verifier.sol",
+      "read": "2027-01-02"
+    },
+    "stop": {
+      "title": "RiscZeroVerifierEmergencyStop.sol",
+      "url": "https://github.com/risc0/risc0-ethereum/blob/decdb6489af10465454c80042bf283c6d9ea5ec1/contracts/src/RiscZeroVerifierEmergencyStop.sol",
+      "read": "2027-01-02"
+    },
+    "ccargo": {
+      "title": "Rust contracts crate, Cargo.toml",
+      "url": "https://github.com/risc0/risc0-ethereum/blob/decdb6489af10465454c80042bf283c6d9ea5ec1/contracts/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "copy": {
+      "title": "Commit that copies the first code",
+      "url": "https://github.com/risc0/risc0-ethereum/commit/ffaee10167143d21273db5c309f8dcddcbd7a3df",
+      "read": "2027-01-02"
+    },
+    "steel": {
+      "title": "Commit that removes Steel",
+      "url": "https://github.com/risc0/risc0-ethereum/commit/8da41a3ad96d308c30025259d2002c94d7afe9d2",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, February 2024",
+      "url": "https://github.com/risc0/risc0-ethereum/commit/40676d78c72d3a890a709aa5457e8c9186b49884",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "February 2024",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Rust and Solidity",
+      "sources": [
+        "crates",
+        "contracts"
+      ]
+    },
+    "packages": {
+      "value": "About 20",
+      "sources": [
+        "crates",
+        "ccargo",
+        "modules"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its router contract sends each proof to the right verifier, and never reuses the slot of a removed one.",
+      "sources": [
+        "router"
+      ]
+    },
+    {
+      "text": "Its set verifier accepts one proof for a whole batch of results. Its own Rust crate builds the tree for the batch.",
+      "sources": [
+        "setv",
+        "agg"
+      ]
+    },
+    {
+      "text": "It has its own Rust version of the Merkle Patricia trie, the tree that Ethereum keeps its state in.",
+      "sources": [
+        "trie"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "The contract that does the Groth16 pairing check was generated by snarkJS, a tool from the iden3 project.",
+      "sources": [
+        "groth",
+        "g16"
+      ]
+    },
+    {
+      "text": "Ownership, pausing and Merkle proof checks in its contracts come from OpenZeppelin.",
+      "sources": [
+        "router",
+        "stop",
+        "setv"
+      ]
+    },
+    {
+      "text": "Its first code was copied from risc0/risc0, the same team's repository for the machine that makes the proofs.",
+      "sources": [
+        "copy",
+        "readme"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors still count Steel, a library that was removed here in August 2025 and now lives in its own repository.",
+    "sources": [
+      "readme",
+      "steel"
+    ]
+  },
+  "parts": [
+    {
+      "label": "snarkJS",
+      "note": "Generated the Groth16 verifier contract",
+      "sources": [
+        "groth"
+      ]
+    },
+    {
+      "label": "OpenZeppelin Contracts",
+      "note": "Ownership, pausing, Merkle proofs and safe number casts",
+      "sources": [
+        "router",
+        "stop",
+        "setv",
+        "g16"
+      ]
+    },
+    {
+      "label": "RISC Zero zkVM",
+      "note": "Makes the proofs; its types are used in the Rust crates",
+      "sources": [
+        "agg",
+        "ccargo"
+      ]
+    },
+    {
+      "label": "Alloy",
+      "note": "Ethereum types and contract calls; path type and root hash in the trie",
+      "sources": [
+        "ccargo",
+        "triemod"
+      ]
+    }
+  ]
+}
