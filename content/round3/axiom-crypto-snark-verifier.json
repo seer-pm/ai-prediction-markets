@@ -157,7 +157,7 @@
     }
   ],
   "swing": {
-    "text": "How much of the shared code jurors credit to the original team. Its last README plans to phase the code out and names this fork for production use.",
+    "text": "How much of the shared code jurors credit to the original team. That team plans to phase its version out and names this fork for production use.",
     "sources": [
       "readmeup"
     ]
