@@ -1,0 +1,210 @@
+{
+  "item": "ethstaker/eth-docker",
+  "summary": {
+    "text": "Shell scripts and Docker files that set up and run an Ethereum node.",
+    "sources": [
+      "readme",
+      "ethd"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Eth Docker README",
+      "url": "https://github.com/ethstaker/eth-docker/blob/b965b5209bb4a162cb8b31b7e56c4f4e0456e081/README.md",
+      "read": "2027-01-02"
+    },
+    "ethd": {
+      "title": "Main script, ethd",
+      "url": "https://github.com/ethstaker/eth-docker/blob/b965b5209bb4a162cb8b31b7e56c4f4e0456e081/ethd",
+      "read": "2027-01-02"
+    },
+    "keys": {
+      "title": "Validator key script, keymanager.sh",
+      "url": "https://github.com/ethstaker/eth-docker/blob/b965b5209bb4a162cb8b31b7e56c4f4e0456e081/vc-utils/keymanager.sh",
+      "read": "2027-01-02"
+    },
+    "env": {
+      "title": "Default settings, default.env",
+      "url": "https://github.com/ethstaker/eth-docker/blob/b965b5209bb4a162cb8b31b7e56c4f4e0456e081/default.env",
+      "read": "2027-01-02"
+    },
+    "gethimg": {
+      "title": "Geth image, Dockerfile.binary",
+      "url": "https://github.com/ethstaker/eth-docker/blob/b965b5209bb4a162cb8b31b7e56c4f4e0456e081/geth/Dockerfile.binary",
+      "read": "2027-01-02"
+    },
+    "gethrun": {
+      "title": "Geth start script",
+      "url": "https://github.com/ethstaker/eth-docker/blob/b965b5209bb4a162cb8b31b7e56c4f4e0456e081/geth/docker-entrypoint.sh",
+      "read": "2027-01-02"
+    },
+    "nimrun": {
+      "title": "Nimbus start script",
+      "url": "https://github.com/ethstaker/eth-docker/blob/b965b5209bb4a162cb8b31b7e56c4f4e0456e081/nimbus/docker-entrypoint.sh",
+      "read": "2027-01-02"
+    },
+    "boards": {
+      "title": "Grafana setup, provision.sh",
+      "url": "https://github.com/ethstaker/eth-docker/blob/b965b5209bb4a162cb8b31b7e56c4f4e0456e081/grafana/provision.sh",
+      "read": "2027-01-02"
+    },
+    "w3s": {
+      "title": "Web3signer setup, web3signer.yml",
+      "url": "https://github.com/ethstaker/eth-docker/blob/b965b5209bb4a162cb8b31b7e56c4f4e0456e081/web3signer.yml",
+      "read": "2027-01-02"
+    },
+    "w3sinit": {
+      "title": "Database setup, Dockerfile.init",
+      "url": "https://github.com/ethstaker/eth-docker/blob/b965b5209bb4a162cb8b31b7e56c4f4e0456e081/web3signer/Dockerfile.init",
+      "read": "2027-01-02"
+    },
+    "grafana": {
+      "title": "Monitoring setup, grafana.yml",
+      "url": "https://github.com/ethstaker/eth-docker/blob/b965b5209bb4a162cb8b31b7e56c4f4e0456e081/grafana.yml",
+      "read": "2027-01-02"
+    },
+    "depcli": {
+      "title": "Key tool setup, deposit-cli.yml",
+      "url": "https://github.com/ethstaker/eth-docker/blob/b965b5209bb4a162cb8b31b7e56c4f4e0456e081/deposit-cli.yml",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, September 2020",
+      "url": "https://github.com/ethstaker/eth-docker/commit/078cee4b9158e320c56bf8113f1e0cb5758e1484",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "September 2020",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Shell",
+      "sources": [
+        "ethd",
+        "keys"
+      ]
+    },
+    "packages": {
+      "value": "6 images by default",
+      "sources": [
+        "env",
+        "w3s",
+        "w3sinit"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "One shell script of 9,560 lines, ethd, installs Docker and sets up, starts, updates and prunes the node.",
+      "sources": [
+        "ethd"
+      ]
+    },
+    {
+      "text": "Its port check reads addresses and ports out of a node's network record with its own shell code.",
+      "sources": [
+        "ethd"
+      ]
+    },
+    {
+      "text": "A second script, 2,098 lines long, imports, counts and deletes validator keys through the clients' key API.",
+      "sources": [
+        "keys"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "By default the node programs come ready-made. Its Geth image is ethereum/client-go plus a start script and a few tools.",
+      "sources": [
+        "env",
+        "gethimg"
+      ]
+    },
+    {
+      "text": "It leaves keys to other tools: ethstaker-deposit-cli makes them, and the client or Web3signer signs with them.",
+      "sources": [
+        "depcli",
+        "keys",
+        "w3s"
+      ]
+    },
+    {
+      "text": "The charts for its optional Grafana are downloaded at the start, mostly from the client teams or grafana.com.",
+      "sources": [
+        "boards",
+        "grafana"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "How much credit the scripts around the clients get, when the clients themselves follow and check the chain.",
+    "sources": [
+      "ethd",
+      "env"
+    ]
+  },
+  "parts": [
+    {
+      "label": "Besu and Teku",
+      "note": "The two Ethereum clients that it runs by default",
+      "sources": [
+        "env"
+      ]
+    },
+    {
+      "label": "Web3signer, PostgreSQL and Flyway",
+      "note": "Hold the record of what was signed and, if switched on, the keys",
+      "sources": [
+        "w3s",
+        "w3sinit",
+        "env"
+      ]
+    },
+    {
+      "label": "ethstaker-deposit-cli",
+      "note": "Makes validator keys, from another EthStaker repository",
+      "sources": [
+        "depcli"
+      ]
+    },
+    {
+      "label": "Status, the company behind Nimbus",
+      "note": "Shares the copyright of the code that downloads old chain data",
+      "sources": [
+        "gethrun",
+        "nimrun",
+        "env"
+      ]
+    },
+    {
+      "label": "Prometheus, Grafana and Loki",
+      "note": "Optional charts, metrics and logs",
+      "sources": [
+        "grafana"
+      ]
+    },
+    {
+      "label": "Docker Compose",
+      "note": "Starts and connects all the containers",
+      "sources": [
+        "ethd"
+      ]
+    }
+  ]
+}
