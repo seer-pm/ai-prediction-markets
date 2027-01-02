@@ -1,0 +1,217 @@
+{
+  "item": "Consensys/gnark-crypto",
+  "summary": {
+    "text": "A Go library of curves, pairings and hash functions for zero-knowledge proofs.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "gnark-crypto README",
+      "url": "https://github.com/Consensys-Incorporated/gnark-crypto/blob/144d2aae8fa426a0a63770081068b4e93a04eadb/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, March 2020",
+      "url": "https://github.com/Consensys-Incorporated/gnark-crypto/commit/1f3df8240e9d0d7cd8421267abca048b19993351",
+      "read": "2027-01-02"
+    },
+    "agents": {
+      "title": "Contributor notes, AGENTS.md",
+      "url": "https://github.com/Consensys-Incorporated/gnark-crypto/blob/144d2aae8fa426a0a63770081068b4e93a04eadb/AGENTS.md",
+      "read": "2027-01-02"
+    },
+    "gomod": {
+      "title": "go.mod",
+      "url": "https://github.com/Consensys-Incorporated/gnark-crypto/blob/144d2aae8fa426a0a63770081068b4e93a04eadb/go.mod",
+      "read": "2027-01-02"
+    },
+    "pairing": {
+      "title": "BLS12-381 pairing, pairing.go",
+      "url": "https://github.com/Consensys-Incorporated/gnark-crypto/blob/144d2aae8fa426a0a63770081068b4e93a04eadb/ecc/bls12-381/pairing.go",
+      "read": "2027-01-02"
+    },
+    "generator": {
+      "title": "Field generator, generator.go",
+      "url": "https://github.com/Consensys-Incorporated/gnark-crypto/blob/144d2aae8fa426a0a63770081068b4e93a04eadb/field/generator/generator.go",
+      "read": "2027-01-02"
+    },
+    "merkle": {
+      "title": "Merkle tree, tree.go",
+      "url": "https://github.com/Consensys-Incorporated/gnark-crypto/blob/144d2aae8fa426a0a63770081068b4e93a04eadb/accumulator/merkletree/tree.go",
+      "read": "2027-01-02"
+    },
+    "ecdsa": {
+      "title": "ECDSA notes, doc.go",
+      "url": "https://github.com/Consensys-Incorporated/gnark-crypto/blob/144d2aae8fa426a0a63770081068b4e93a04eadb/ecc/bn254/ecdsa/doc.go",
+      "read": "2027-01-02"
+    },
+    "fftasm": {
+      "title": "KoalaBear FFT assembly, kernel_amd64.s",
+      "url": "https://github.com/Consensys-Incorporated/gnark-crypto/blob/144d2aae8fa426a0a63770081068b4e93a04eadb/field/koalabear/fft/kernel_amd64.s",
+      "read": "2027-01-02"
+    },
+    "asm": {
+      "title": "Assembly generator, element_vec_F31.go",
+      "url": "https://github.com/Consensys-Incorporated/gnark-crypto/blob/144d2aae8fa426a0a63770081068b4e93a04eadb/internal/generator/field/asm/amd64/element_vec_F31.go",
+      "read": "2027-01-02"
+    },
+    "gen": {
+      "title": "Template generator, generator.go",
+      "url": "https://github.com/Consensys-Incorporated/gnark-crypto/blob/144d2aae8fa426a0a63770081068b4e93a04eadb/internal/generator/common/generator.go",
+      "read": "2027-01-02"
+    },
+    "asm4": {
+      "title": "Field assembly, element_4w_amd64.s",
+      "url": "https://github.com/Consensys-Incorporated/gnark-crypto/blob/144d2aae8fa426a0a63770081068b4e93a04eadb/field/asm/element_4w/element_4w_amd64.s#L372",
+      "read": "2027-01-02"
+    },
+    "chain": {
+      "title": "Addition chains, addchain.go",
+      "url": "https://github.com/Consensys-Incorporated/gnark-crypto/blob/144d2aae8fa426a0a63770081068b4e93a04eadb/internal/generator/addchain/addchain.go",
+      "read": "2027-01-02"
+    },
+    "mimc": {
+      "title": "MiMC hash, mimc.go",
+      "url": "https://github.com/Consensys-Incorporated/gnark-crypto/blob/144d2aae8fa426a0a63770081068b4e93a04eadb/ecc/bn254/fr/mimc/mimc.go",
+      "read": "2027-01-02"
+    },
+    "cpu": {
+      "title": "Processor checks, cpu folder",
+      "url": "https://github.com/Consensys-Incorporated/gnark-crypto/tree/144d2aae8fa426a0a63770081068b4e93a04eadb/utils/cpu",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "March 2020",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Go and assembly",
+      "sources": [
+        "readme",
+        "agents"
+      ]
+    },
+    "packages": {
+      "value": "2, without code generator",
+      "sources": [
+        "gomod",
+        "mimc",
+        "cpu"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its notes say that about 90% of its curve and field code is generated, from templates in its own repository.",
+      "sources": [
+        "agents"
+      ]
+    },
+    {
+      "text": "The notes list the pairing file of each curve as written by hand. The BLS12-381 one imports no outside package.",
+      "sources": [
+        "agents",
+        "pairing"
+      ]
+    },
+    {
+      "text": "Other projects can call its generator to get Go code for a prime field of their choice, with assembly as an option.",
+      "sources": [
+        "generator"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Its Merkle tree comes from NebulousLabs, and its ECDSA code is adapted from Go's standard library.",
+      "sources": [
+        "merkle",
+        "ecdsa"
+      ]
+    },
+    {
+      "text": "Some of its AVX-512 assembly is derived from Plonky3 for small fields and a16z's vectorized-fields for larger ones.",
+      "sources": [
+        "fftasm",
+        "asm4"
+      ]
+    },
+    {
+      "text": "Its generators need two outside tools: bavard, also by Consensys, to write code files, and addchain for powers.",
+      "sources": [
+        "asm",
+        "gen",
+        "chain"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors count code written by its own generator in the same way as code written by hand.",
+    "sources": [
+      "agents"
+    ]
+  },
+  "parts": [
+    {
+      "label": "bavard and addchain",
+      "note": "Write its Go and assembly files, and find short ways to compute powers",
+      "sources": [
+        "gen",
+        "asm",
+        "chain"
+      ]
+    },
+    {
+      "label": "Plonky3",
+      "note": "Source of some AVX-512 routines for small fields",
+      "sources": [
+        "fftasm"
+      ]
+    },
+    {
+      "label": "a16z's vectorized-fields",
+      "note": "Base of vector operations for the larger fields",
+      "sources": [
+        "asm4"
+      ]
+    },
+    {
+      "label": "NebulousLabs merkletree",
+      "note": "The Merkle tree and its proofs",
+      "sources": [
+        "merkle"
+      ]
+    },
+    {
+      "label": "Go's crypto/ecdsa",
+      "note": "The base of its ECDSA signatures",
+      "sources": [
+        "ecdsa"
+      ]
+    },
+    {
+      "label": "golang.org/x/crypto",
+      "note": "Keccak, used to derive MiMC constants",
+      "sources": [
+        "mimc"
+      ]
+    }
+  ]
+}

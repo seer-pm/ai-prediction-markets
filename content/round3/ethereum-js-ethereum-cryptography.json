@@ -1,0 +1,208 @@
+{
+  "item": "ethereum/js-ethereum-cryptography",
+  "summary": {
+    "text": "An npm package that collects the hashes, curves and ciphers used in Ethereum.",
+    "sources": [
+      "readme",
+      "pkg"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "ethereum-cryptography README",
+      "url": "https://github.com/ethereum/js-ethereum-cryptography/blob/98e55988e4e9d2c26dbe02bf76363be33c9d8460/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, September 2019",
+      "url": "https://github.com/ethereum/js-ethereum-cryptography/commit/1ae8e8d073913129f285057dda26efb76a1dc66f",
+      "read": "2027-01-02"
+    },
+    "pkg": {
+      "title": "package.json",
+      "url": "https://github.com/ethereum/js-ethereum-cryptography/blob/98e55988e4e9d2c26dbe02bf76363be33c9d8460/package.json",
+      "read": "2027-01-02"
+    },
+    "src": {
+      "title": "Source code, src folder",
+      "url": "https://github.com/ethereum/js-ethereum-cryptography/tree/98e55988e4e9d2c26dbe02bf76363be33c9d8460/src",
+      "read": "2027-01-02"
+    },
+    "compat": {
+      "title": "Compatibility layer, secp256k1-compat.ts",
+      "url": "https://github.com/ethereum/js-ethereum-cryptography/blob/98e55988e4e9d2c26dbe02bf76363be33c9d8460/src/secp256k1-compat.ts",
+      "read": "2027-01-02"
+    },
+    "aes": {
+      "title": "AES module, aes.ts",
+      "url": "https://github.com/ethereum/js-ethereum-cryptography/blob/98e55988e4e9d2c26dbe02bf76363be33c9d8460/src/aes.ts",
+      "read": "2027-01-02"
+    },
+    "bls": {
+      "title": "BLS12-381 module, bls.ts",
+      "url": "https://github.com/ethereum/js-ethereum-cryptography/blob/98e55988e4e9d2c26dbe02bf76363be33c9d8460/src/bls.ts",
+      "read": "2027-01-02"
+    },
+    "bn": {
+      "title": "bn254 module, bn.ts",
+      "url": "https://github.com/ethereum/js-ethereum-cryptography/blob/98e55988e4e9d2c26dbe02bf76363be33c9d8460/src/bn.ts",
+      "read": "2027-01-02"
+    },
+    "hdkey": {
+      "title": "HD wallet module, hdkey.ts",
+      "url": "https://github.com/ethereum/js-ethereum-cryptography/blob/98e55988e4e9d2c26dbe02bf76363be33c9d8460/src/hdkey.ts",
+      "read": "2027-01-02"
+    },
+    "keccak": {
+      "title": "Keccak module, keccak.ts",
+      "url": "https://github.com/ethereum/js-ethereum-cryptography/blob/98e55988e4e9d2c26dbe02bf76363be33c9d8460/src/keccak.ts",
+      "read": "2027-01-02"
+    },
+    "scrypt": {
+      "title": "scrypt module, scrypt.ts",
+      "url": "https://github.com/ethereum/js-ethereum-cryptography/blob/98e55988e4e9d2c26dbe02bf76363be33c9d8460/src/scrypt.ts",
+      "read": "2027-01-02"
+    },
+    "utils": {
+      "title": "Helpers, utils.ts",
+      "url": "https://github.com/ethereum/js-ethereum-cryptography/blob/98e55988e4e9d2c26dbe02bf76363be33c9d8460/src/utils.ts",
+      "read": "2027-01-02"
+    },
+    "bip39": {
+      "title": "Recovery phrases, bip39/index.ts",
+      "url": "https://github.com/ethereum/js-ethereum-cryptography/blob/98e55988e4e9d2c26dbe02bf76363be33c9d8460/src/bip39/index.ts",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "September 2019",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "TypeScript",
+      "sources": [
+        "src"
+      ]
+    },
+    "packages": {
+      "value": "5",
+      "sources": [
+        "pkg"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "A 395-line file keeps the older secp256k1-node interface for users of its v0.1. The README says it could be removed.",
+      "sources": [
+        "compat",
+        "readme"
+      ]
+    },
+    {
+      "text": "Its AES module checks the mode, the key length and the IV length itself before it calls noble-ciphers.",
+      "sources": [
+        "aes"
+      ]
+    },
+    {
+      "text": "The README says version 1.0 was rewritten from scratch, with 5 dependencies by 1 author instead of 38 by 5 authors.",
+      "sources": [
+        "readme"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "The README says that all its functions are a \"simple re-export\" of noble and scure libraries.",
+      "sources": [
+        "readme"
+      ]
+    },
+    {
+      "text": "The modules for BLS12-381, bn254 and HD wallets are one line each. That line exports another library's code.",
+      "sources": [
+        "bls",
+        "bn",
+        "hdkey"
+      ]
+    },
+    {
+      "text": "Its Keccak and scrypt functions check the type of the input, then call noble-hashes.",
+      "sources": [
+        "keccak",
+        "scrypt",
+        "utils"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "How much credit goes to choosing and pinning five packages, when the cryptography itself is inside them.",
+    "sources": [
+      "readme",
+      "pkg"
+    ]
+  },
+  "parts": [
+    {
+      "label": "noble-curves",
+      "note": "secp256k1, BLS12-381, bn254 and modular maths",
+      "sources": [
+        "compat",
+        "bls",
+        "bn"
+      ]
+    },
+    {
+      "label": "noble-hashes",
+      "note": "Keccak, scrypt and the other hashes",
+      "sources": [
+        "keccak",
+        "scrypt"
+      ]
+    },
+    {
+      "label": "noble-ciphers",
+      "note": "AES encryption",
+      "sources": [
+        "aes"
+      ]
+    },
+    {
+      "label": "scure-bip32",
+      "note": "HD wallets",
+      "sources": [
+        "hdkey"
+      ]
+    },
+    {
+      "label": "scure-bip39",
+      "note": "Recovery phrases and their word lists",
+      "sources": [
+        "bip39"
+      ]
+    },
+    {
+      "label": "secp256k1-node",
+      "note": "The older interface that its compatibility file copies",
+      "sources": [
+        "readme",
+        "compat"
+      ]
+    }
+  ]
+}

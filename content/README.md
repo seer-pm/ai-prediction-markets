@@ -50,7 +50,8 @@ Never write them in a file.
   - `started`: month and year of the oldest commit, as "June 2020", with a link to that commit.
   - `language`: the one or two languages that most of its code is written in.
   - `packages`: how many outside packages its main product needs to run, as the file that lists them has it.
-    Leave out its own packages and those only for tests or building. "None", or "None, it is text" for a document.
+    "Outside" means not made in this repository. Leave out those only for tests or building, and optional ones.
+    Write "About 60" if a reader can't get the exact number from the cited file. "None", or "None, it is text" for a document.
 
 ## Keep it true
 
