@@ -1,0 +1,207 @@
+{
+  "item": "Commit-Boost/commit-boost-client",
+  "summary": {
+    "text": "A validator sidecar that talks to MEV-Boost relays and signs for commitment protocols.",
+    "sources": [
+      "readme",
+      "intro"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Commit-Boost README",
+      "url": "https://github.com/Commit-Boost/commit-boost-client/blob/6db38a3d2e936762dec103705d2c977e2dd4e415/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, June 2024",
+      "url": "https://github.com/Commit-Boost/commit-boost-client/commit/2a292ef8eb31c836e921cf4a4f62dd2c3e20fa0c",
+      "read": "2027-01-02"
+    },
+    "intro": {
+      "title": "Introduction in its docs",
+      "url": "https://github.com/Commit-Boost/commit-boost-client/blob/6db38a3d2e936762dec103705d2c977e2dd4e415/docs/docs/intro.md",
+      "read": "2027-01-02"
+    },
+    "cargo": {
+      "title": "All packages, Cargo.toml",
+      "url": "https://github.com/Commit-Boost/commit-boost-client/blob/6db38a3d2e936762dec103705d2c977e2dd4e415/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "crates": {
+      "title": "Its crates, with what each one uses",
+      "url": "https://github.com/Commit-Boost/commit-boost-client/tree/6db38a3d2e936762dec103705d2c977e2dd4e415/crates",
+      "read": "2027-01-02"
+    },
+    "signing": {
+      "title": "How modules get signatures, docs",
+      "url": "https://github.com/Commit-Boost/commit-boost-client/blob/6db38a3d2e936762dec103705d2c977e2dd4e415/docs/docs/developing/prop-commit-signing.md",
+      "read": "2027-01-02"
+    },
+    "signer": {
+      "title": "Signer service, service.rs",
+      "url": "https://github.com/Commit-Boost/commit-boost-client/blob/6db38a3d2e936762dec103705d2c977e2dd4e415/crates/signer/src/service.rs",
+      "read": "2027-01-02"
+    },
+    "extend": {
+      "title": "Extending the relay service, docs",
+      "url": "https://github.com/Commit-Boost/commit-boost-client/blob/6db38a3d2e936762dec103705d2c977e2dd4e415/docs/docs/developing/extending-pbs.md",
+      "read": "2027-01-02"
+    },
+    "types": {
+      "title": "Block and bid types, types/mod.rs",
+      "url": "https://github.com/Commit-Boost/commit-boost-client/blob/6db38a3d2e936762dec103705d2c977e2dd4e415/crates/common/src/pbs/types/mod.rs",
+      "read": "2027-01-02"
+    },
+    "keys": {
+      "title": "BLS key types, types.rs",
+      "url": "https://github.com/Commit-Boost/commit-boost-client/blob/6db38a3d2e936762dec103705d2c977e2dd4e415/crates/common/src/types.rs",
+      "read": "2027-01-02"
+    },
+    "loader": {
+      "title": "Reading key files, loader.rs",
+      "url": "https://github.com/Commit-Boost/commit-boost-client/blob/6db38a3d2e936762dec103705d2c977e2dd4e415/crates/common/src/signer/loader.rs",
+      "read": "2027-01-02"
+    },
+    "arch": {
+      "title": "Architecture overview in its docs",
+      "url": "https://github.com/Commit-Boost/commit-boost-client/blob/6db38a3d2e936762dec103705d2c977e2dd4e415/docs/docs/architecture/overview.md",
+      "read": "2027-01-02"
+    },
+    "dirk": {
+      "title": "Dirk support, dirk.rs",
+      "url": "https://github.com/Commit-Boost/commit-boost-client/blob/6db38a3d2e936762dec103705d2c977e2dd4e415/crates/signer/src/manager/dirk.rs",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "June 2024",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Rust",
+      "sources": [
+        "cargo"
+      ]
+    },
+    "packages": {
+      "value": "About 64",
+      "sources": [
+        "cargo",
+        "crates"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its own signer service lets add-on modules ask for a validator's signature, each under its own signing ID.",
+      "sources": [
+        "signer",
+        "signing"
+      ]
+    },
+    {
+      "text": "Its docs say that it is being developed in Rust from scratch.",
+      "sources": [
+        "intro"
+      ]
+    },
+    {
+      "text": "A developer can replace any of its relay calls with other code, through a Rust trait that it defines.",
+      "sources": [
+        "extend"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Most of its block, payload and bid types are other names for types of the Lighthouse client.",
+      "sources": [
+        "types"
+      ]
+    },
+    {
+      "text": "Its BLS keys and signatures, and the decryption of most key files, come from Lighthouse too.",
+      "sources": [
+        "keys",
+        "loader"
+      ]
+    },
+    {
+      "text": "Its relay calls behave like MEV-Boost by default, and its README acknowledges MEV-Boost.",
+      "sources": [
+        "extend",
+        "readme"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "How much the signer and its modules count, next to a relay service that behaves like MEV-Boost.",
+    "sources": [
+      "arch",
+      "extend"
+    ]
+  },
+  "parts": [
+    {
+      "label": "Lighthouse",
+      "note": "Types for blocks and bids, BLS signatures, key files",
+      "sources": [
+        "types",
+        "keys",
+        "loader"
+      ]
+    },
+    {
+      "label": "MEV-Boost",
+      "note": "The model for its default relay calls",
+      "sources": [
+        "extend",
+        "readme"
+      ]
+    },
+    {
+      "label": "Ethereum Builder API",
+      "note": "The requests that its relay service answers",
+      "sources": [
+        "arch"
+      ]
+    },
+    {
+      "label": "Dirk",
+      "note": "A remote signer that it can use instead of local keys",
+      "sources": [
+        "dirk"
+      ]
+    },
+    {
+      "label": "Alloy",
+      "note": "Ethereum addresses, hashes and numbers",
+      "sources": [
+        "signer",
+        "dirk"
+      ]
+    },
+    {
+      "label": "axum",
+      "note": "Web server of the signer",
+      "sources": [
+        "signer"
+      ]
+    }
+  ]
+}
