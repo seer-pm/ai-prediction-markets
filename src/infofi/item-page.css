@@ -181,8 +181,13 @@
   display: grid;
   gap: var(--space-1);
   margin: var(--space-3) 0 0;
-  padding-left: 1.6em;
+  padding-left: 2.2em;
   list-style: decimal;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.ip-read-on {
+  margin-top: 2px;
   font-size: var(--fs-sm);
   color: var(--text-2);
 }

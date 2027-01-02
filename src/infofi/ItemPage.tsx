@@ -242,6 +242,8 @@ function Article({ item, contest, kind, isOpen }: { item: ItemContent; contest: 
   // All the lines from one place, as a budget is: said once, beside the heading
   const [first] = item.parts;
   const isOneSource = item.parts.every((part) => part.sources.join() === first.sources.join());
+  const sources = Object.values(item.sources);
+  const read = sources.every((source) => source.read === sources[0].read) ? sources[0].read : undefined;
   const most = Math.max(...item.parts.map((part) => part.usd ?? 0));
   const points = (title: string, claims: Claim[], tone: "for" | "against"): ReactNode => (
     <section className={`ip-case ip-case--${tone}`}>
@@ -308,13 +310,14 @@ function Article({ item, contest, kind, isOpen }: { item: ItemContent; contest: 
       </section>
       <section>
         <h2 className="sa-h2">Sources</h2>
+        {read && <p className="ip-read-on">Read {day(read)}</p>}
         <ol className="ip-sources">
-          {Object.entries(item.sources).map(([id, source]) => (
-            <li key={id}>
+          {sources.map((source) => (
+            <li key={source.url}>
               <a href={source.url} target="_blank" rel="noopener noreferrer">
                 {source.title} ↗
-              </a>{" "}
-              <span>read {day(source.read)}</span>
+              </a>
+              {!read && ` read ${day(source.read)}`}
             </li>
           ))}
         </ol>

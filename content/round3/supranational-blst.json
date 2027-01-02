@@ -37,6 +37,11 @@
       "url": "https://github.com/supranational/blst/commits/2f0382c48e32e7574451629cb553e1fffa096d4b",
       "read": "2027-01-02"
     },
+    "contributors": {
+      "title": "blst contributors",
+      "url": "https://github.com/supranational/blst/graphs/contributors",
+      "read": "2027-01-02"
+    },
     "sha": {
       "title": "sha256-x86_64.pl",
       "url": "https://github.com/supranational/blst/blob/2f0382c48e32e7574451629cb553e1fffa096d4b/src/asm/sha256-x86_64.pl",
@@ -92,7 +97,8 @@
     {
       "text": "One developer, Andy Polyakov, wrote more than 90% of the commits.",
       "sources": [
-        "commits"
+        "commits",
+        "contributors"
       ]
     }
   ],
