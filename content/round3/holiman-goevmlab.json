@@ -1,0 +1,204 @@
+{
+  "item": "holiman/goevmlab",
+  "summary": {
+    "text": "A Go toolbox that makes test programs for the EVM and compares how clients run them.",
+    "sources": [
+      "readme",
+      "loop"
+    ]
+  },
+  "sources": {
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, August 2019",
+      "url": "https://github.com/holiman/goevmlab/commit/0a5c29e35b0df39a83cc48d0212f0b48ba4a338c",
+      "read": "2027-01-02"
+    },
+    "readme": {
+      "title": "goevmlab README",
+      "url": "https://github.com/holiman/goevmlab/blob/2a17055533214be24d820e069a0c3b1a1a6f146b/README.md",
+      "read": "2027-01-02"
+    },
+    "gomod": {
+      "title": "go.mod",
+      "url": "https://github.com/holiman/goevmlab/blob/2a17055533214be24d820e069a0c3b1a1a6f146b/go.mod",
+      "read": "2027-01-02"
+    },
+    "loop": {
+      "title": "Fuzzing loop and client list, utils.go",
+      "url": "https://github.com/holiman/goevmlab/blob/2a17055533214be24d820e069a0c3b1a1a6f146b/common/utils.go",
+      "read": "2027-01-02"
+    },
+    "min": {
+      "title": "Minimizer, main.go",
+      "url": "https://github.com/holiman/goevmlab/blob/2a17055533214be24d820e069a0c3b1a1a6f146b/cmd/minimizer/main.go",
+      "read": "2027-01-02"
+    },
+    "cut": {
+      "title": "How it cuts code, codemutator.go",
+      "url": "https://github.com/holiman/goevmlab/blob/2a17055533214be24d820e069a0c3b1a1a6f146b/cmd/minimizer/codemutator.go",
+      "read": "2027-01-02"
+    },
+    "builder": {
+      "title": "What is left of the builder, additions.go",
+      "url": "https://github.com/holiman/goevmlab/blob/2a17055533214be24d820e069a0c3b1a1a6f146b/program/additions.go",
+      "read": "2027-01-02"
+    },
+    "geth": {
+      "title": "Program builder in go-ethereum, readme",
+      "url": "https://github.com/ethereum/go-ethereum/blob/3d858f858a458effb2a563788aedf1fe65e1f0d3/core/vm/program/readme.md",
+      "read": "2027-01-02"
+    },
+    "maker": {
+      "title": "Test maker, statetest_maker.go",
+      "url": "https://github.com/holiman/goevmlab/blob/2a17055533214be24d820e069a0c3b1a1a6f146b/fuzzing/statetest_maker.go",
+      "read": "2027-01-02"
+    },
+    "evms": {
+      "title": "Code for each client, evms folder",
+      "url": "https://github.com/holiman/goevmlab/tree/2a17055533214be24d820e069a0c3b1a1a6f146b/evms",
+      "read": "2027-01-02"
+    },
+    "copy": {
+      "title": "Account type, copypasta.go",
+      "url": "https://github.com/holiman/goevmlab/blob/2a17055533214be24d820e069a0c3b1a1a6f146b/fuzzing/copypasta.go",
+      "read": "2027-01-02"
+    },
+    "bls": {
+      "title": "BLS test inputs, bls_edgecases.go",
+      "url": "https://github.com/holiman/goevmlab/blob/2a17055533214be24d820e069a0c3b1a1a6f146b/fuzzing/bls_edgecases.go",
+      "read": "2027-01-02"
+    },
+    "ui": {
+      "title": "Trace viewer, viewmanager.go",
+      "url": "https://github.com/holiman/goevmlab/blob/2a17055533214be24d820e069a0c3b1a1a6f146b/ui/viewmanager.go",
+      "read": "2027-01-02"
+    },
+    "readme0": {
+      "title": "First README, August 2019",
+      "url": "https://github.com/holiman/goevmlab/blob/0a5c29e35b0df39a83cc48d0212f0b48ba4a338c/README.md",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "August 2019",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Go",
+      "sources": [
+        "gomod",
+        "evms"
+      ]
+    },
+    "packages": {
+      "value": "9",
+      "sources": [
+        "gomod"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its own loop gives the same test to several EVMs and reports a flaw when their results differ.",
+      "sources": [
+        "loop"
+      ]
+    },
+    {
+      "text": "Its minimizer cuts instructions out of a failing test for as long as the EVMs still disagree.",
+      "sources": [
+        "min",
+        "cut"
+      ]
+    },
+    {
+      "text": "Its builder for small EVM programs was used here for years. In the meantime it has moved into go-ethereum.",
+      "sources": [
+        "builder",
+        "geth"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Its first README calls it the Go version of EVMlab, an earlier Python project. Today's says it is a rewrite from scratch.",
+      "sources": [
+        "readme0",
+        "readme"
+      ]
+    },
+    {
+      "text": "It calls go-ethereum code to work out the final state and logs of a test that it makes.",
+      "sources": [
+        "maker"
+      ]
+    },
+    {
+      "text": "It runs the tests in EVM programs by other teams, such as Geth, Besu and Nethermind.",
+      "sources": [
+        "evms",
+        "loop"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors still count the program builder here. It was used here for years, and goevmlab now imports it from go-ethereum.",
+    "sources": [
+      "builder",
+      "geth"
+    ]
+  },
+  "parts": [
+    {
+      "label": "EVMlab",
+      "note": "The Python project that its first README says it is based on",
+      "sources": [
+        "readme0"
+      ]
+    },
+    {
+      "label": "go-ethereum",
+      "note": "Builds test programs, fills in results, and is the source of its account type",
+      "sources": [
+        "builder",
+        "maker",
+        "copy"
+      ]
+    },
+    {
+      "label": "Besu, Nethermind, Erigon, Nimbus, Reth",
+      "note": "Clients whose EVMs it runs and compares",
+      "sources": [
+        "loop"
+      ]
+    },
+    {
+      "label": "gnark-crypto",
+      "note": "Makes valid and broken curve points for the BLS tests",
+      "sources": [
+        "bls"
+      ]
+    },
+    {
+      "label": "tview and tcell",
+      "note": "Draw the trace viewer in the terminal",
+      "sources": [
+        "ui"
+      ]
+    }
+  ]
+}

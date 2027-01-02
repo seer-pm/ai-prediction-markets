@@ -1,0 +1,234 @@
+{
+  "item": "edb-rs/edb",
+  "summary": {
+    "text": "A debugger that replays an Ethereum transaction step by step in its Solidity code.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, June 2025",
+      "url": "https://github.com/edb-rs/edb/commit/cc457413c1391dfc79a51bd8c29e68c8c6575296",
+      "read": "2027-01-02"
+    },
+    "readme": {
+      "title": "EDB README",
+      "url": "https://github.com/edb-rs/edb/blob/35594e0789824c00182c704e6586b2d4fc2332c9/README.md",
+      "read": "2027-01-02"
+    },
+    "cargo": {
+      "title": "Rust package list, Cargo.toml",
+      "url": "https://github.com/edb-rs/edb/blob/35594e0789824c00182c704e6586b2d4fc2332c9/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "web": {
+      "title": "Web page packages, package.json",
+      "url": "https://github.com/edb-rs/edb/blob/35594e0789824c00182c704e6586b2d4fc2332c9/crates/web/frontend/package.json",
+      "read": "2027-01-02"
+    },
+    "hooks": {
+      "title": "Hooks added to contracts, codegen.rs",
+      "url": "https://github.com/edb-rs/edb/blob/35594e0789824c00182c704e6586b2d4fc2332c9/crates/engine/src/instrumentation/codegen.rs",
+      "read": "2027-01-02"
+    },
+    "edit": {
+      "title": "How it edits source code, modification.rs",
+      "url": "https://github.com/edb-rs/edb/blob/35594e0789824c00182c704e6586b2d4fc2332c9/crates/engine/src/instrumentation/modification.rs",
+      "read": "2027-01-02"
+    },
+    "tweak": {
+      "title": "Contract swap, tweak.rs",
+      "url": "https://github.com/edb-rs/edb/blob/35594e0789824c00182c704e6586b2d4fc2332c9/crates/engine/src/tweak.rs",
+      "read": "2027-01-02"
+    },
+    "eval": {
+      "title": "Expression evaluator, evaluator.rs",
+      "url": "https://github.com/edb-rs/edb/blob/35594e0789824c00182c704e6586b2d4fc2332c9/crates/engine/src/eval/evaluator.rs",
+      "read": "2027-01-02"
+    },
+    "parse": {
+      "title": "Call to the expression parser, utils.rs",
+      "url": "https://github.com/edb-rs/edb/blob/35594e0789824c00182c704e6586b2d4fc2332c9/crates/engine/src/eval/utils.rs",
+      "read": "2027-01-02"
+    },
+    "fork": {
+      "title": "Transaction replay, forking.rs",
+      "url": "https://github.com/edb-rs/edb/blob/35594e0789824c00182c704e6586b2d4fc2332c9/crates/common/src/forking.rs",
+      "read": "2027-01-02"
+    },
+    "snap": {
+      "title": "Recording of each step, snapshot.rs",
+      "url": "https://github.com/edb-rs/edb/blob/35594e0789824c00182c704e6586b2d4fc2332c9/crates/engine/src/orchestration/snapshot.rs",
+      "read": "2027-01-02"
+    },
+    "compile": {
+      "title": "Contract compiler, compilation.rs",
+      "url": "https://github.com/edb-rs/edb/blob/35594e0789824c00182c704e6586b2d4fc2332c9/crates/engine/src/utils/compilation.rs",
+      "read": "2027-01-02"
+    },
+    "tree": {
+      "title": "Code analysis, analyzer.rs",
+      "url": "https://github.com/edb-rs/edb/blob/35594e0789824c00182c704e6586b2d4fc2332c9/crates/engine/src/analysis/analyzer.rs",
+      "read": "2027-01-02"
+    },
+    "old": {
+      "title": "First commit of the earlier EDB, June 2024",
+      "url": "https://github.com/edb-rs/edb/commit/60d5333a0aa64aa12b4e61ea9e7cec06154550de",
+      "read": "2027-01-02"
+    },
+    "oldend": {
+      "title": "Last commit of the earlier EDB, January 2025",
+      "url": "https://github.com/edb-rs/edb/commit/f8e663ec5d5df08740d3be1224d62cd41b5bd420",
+      "read": "2027-01-02"
+    },
+    "arch": {
+      "title": "Overview of its parts, ARCH.md",
+      "url": "https://github.com/edb-rs/edb/blob/35594e0789824c00182c704e6586b2d4fc2332c9/ARCH.md",
+      "read": "2027-01-02"
+    },
+    "owners": {
+      "title": "Copyright notice with the authors, COPYRIGHT",
+      "url": "https://github.com/edb-rs/edb/blob/35594e0789824c00182c704e6586b2d4fc2332c9/COPYRIGHT",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "June 2025",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Rust and TypeScript",
+      "sources": [
+        "cargo",
+        "web"
+      ]
+    },
+    "packages": {
+      "value": "About 75",
+      "sources": [
+        "cargo",
+        "web"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Into a copy of a contract it writes hooks that report its steps, then replays the creation to put the copy in place.",
+      "sources": [
+        "hooks",
+        "edit",
+        "tweak"
+      ]
+    },
+    {
+      "text": "It has its own evaluator for Solidity expressions, terminal view, web page and caching proxy for node requests.",
+      "sources": [
+        "eval",
+        "arch"
+      ]
+    },
+    {
+      "text": "The same authors began an earlier EDB in June 2024, kept in the branch archive. Today's code starts anew in June 2025.",
+      "sources": [
+        "old",
+        "oldend",
+        "first",
+        "owners"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "REVM, the EVM from another team, runs the transaction and the earlier ones in its block.",
+      "sources": [
+        "fork",
+        "snap"
+      ]
+    },
+    {
+      "text": "Foundry's packages run the Solidity compiler and give the code tree that its analysis walks through.",
+      "sources": [
+        "compile",
+        "tree"
+      ]
+    },
+    {
+      "text": "It depends on Etherscan for the verified source code of a contract and for its creation transaction.",
+      "sources": [
+        "compile",
+        "tweak"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors see debugging by editing the source code as its own method, or mostly as use of Foundry's compiler and REVM.",
+    "sources": [
+      "edit",
+      "compile",
+      "fork"
+    ]
+  },
+  "parts": [
+    {
+      "label": "REVM",
+      "note": "Runs every transaction and lets EDB watch each step",
+      "sources": [
+        "fork",
+        "snap"
+      ]
+    },
+    {
+      "label": "foundry-compilers",
+      "note": "Runs the Solidity compiler and reads its output",
+      "sources": [
+        "compile"
+      ]
+    },
+    {
+      "label": "foundry-block-explorers",
+      "note": "Gets source code and creation data from Etherscan",
+      "sources": [
+        "compile",
+        "tweak"
+      ]
+    },
+    {
+      "label": "foundry-solang-parser",
+      "note": "Parses the expressions that the user types",
+      "sources": [
+        "cargo",
+        "parse"
+      ]
+    },
+    {
+      "label": "Alloy",
+      "note": "Ethereum types and requests to nodes",
+      "sources": [
+        "fork"
+      ]
+    },
+    {
+      "label": "Ratatui and React",
+      "note": "Base of the terminal view and the web page",
+      "sources": [
+        "cargo",
+        "web"
+      ]
+    }
+  ]
+}

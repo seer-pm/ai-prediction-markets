@@ -1,0 +1,214 @@
+{
+  "item": "swiss-knife-xyz/swiss-knife",
+  "summary": {
+    "text": "ETH.sh, formerly Swiss-Knife.xyz: a site of tools to read contracts and transactions.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "round2": {
+      "title": "Round 2 market on Seer",
+      "url": "https://app.seer.pm/markets/10/0x2cc6bebee9f8bc52f85aadbc129fa2d594a315bc",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, June 2023",
+      "url": "https://github.com/swiss-knife-xyz/swiss-knife/commit/a27bc7c094812c10190638e1ebbdc607bfd007a2",
+      "read": "2027-01-02"
+    },
+    "readme": {
+      "title": "ETH.sh README",
+      "url": "https://github.com/swiss-knife-xyz/swiss-knife/blob/b136caedad2782c73eed2a71b67015a56ccc4c14/README.md",
+      "read": "2027-01-02"
+    },
+    "pkg": {
+      "title": "Package list, package.json",
+      "url": "https://github.com/swiss-knife-xyz/swiss-knife/blob/b136caedad2782c73eed2a71b67015a56ccc4c14/package.json",
+      "read": "2027-01-02"
+    },
+    "storage": {
+      "title": "Storage reader, decode.ts",
+      "url": "https://github.com/swiss-knife-xyz/swiss-knife/blob/b136caedad2782c73eed2a71b67015a56ccc4c14/lib/storage/decode.ts",
+      "read": "2027-01-02"
+    },
+    "decoder": {
+      "title": "Calldata decoder, decoder.ts",
+      "url": "https://github.com/swiss-knife-xyz/swiss-knife/blob/b136caedad2782c73eed2a71b67015a56ccc4c14/lib/decoder.ts",
+      "read": "2027-01-02"
+    },
+    "router": {
+      "title": "Uniswap router decoder, universalRouter.ts",
+      "url": "https://github.com/swiss-knife-xyz/swiss-knife/blob/b136caedad2782c73eed2a71b67015a56ccc4c14/lib/universalRouter.ts",
+      "read": "2027-01-02"
+    },
+    "siwe": {
+      "title": "Sign-in message parser, parser.ts",
+      "url": "https://github.com/swiss-knife-xyz/swiss-knife/blob/b136caedad2782c73eed2a71b67015a56ccc4c14/lib/siwe/parser.ts",
+      "read": "2027-01-02"
+    },
+    "fixer": {
+      "title": "Repair of sign-in messages, autoFixer.ts",
+      "url": "https://github.com/swiss-knife-xyz/swiss-knife/blob/b136caedad2782c73eed2a71b67015a56ccc4c14/lib/siwe/autoFixer.ts",
+      "read": "2027-01-02"
+    },
+    "trace": {
+      "title": "Trace requests, server.ts",
+      "url": "https://github.com/swiss-knife-xyz/swiss-knife/blob/b136caedad2782c73eed2a71b67015a56ccc4c14/lib/tracer/server.ts",
+      "read": "2027-01-02"
+    },
+    "chains": {
+      "title": "Chain list, _chains.ts",
+      "url": "https://raw.githubusercontent.com/swiss-knife-xyz/swiss-knife/b136caedad2782c73eed2a71b67015a56ccc4c14/data/_chains.ts",
+      "read": "2027-01-02"
+    },
+    "bytecode": {
+      "title": "Use of evmole, utils/index.ts",
+      "url": "https://github.com/swiss-knife-xyz/swiss-knife/blob/b136caedad2782c73eed2a71b67015a56ccc4c14/utils/index.ts",
+      "read": "2027-01-02"
+    },
+    "layout": {
+      "title": "Storage layouts from Sourcify, sourcify.ts",
+      "url": "https://github.com/swiss-knife-xyz/swiss-knife/blob/b136caedad2782c73eed2a71b67015a56ccc4c14/lib/storage/sourcify.ts",
+      "read": "2027-01-02"
+    },
+    "providers": {
+      "title": "Site setup, providers.tsx",
+      "url": "https://github.com/swiss-knife-xyz/swiss-knife/blob/b136caedad2782c73eed2a71b67015a56ccc4c14/app/providers.tsx",
+      "read": "2027-01-02"
+    },
+    "interpret": {
+      "title": "Variables in a slot, interpret.ts",
+      "url": "https://github.com/swiss-knife-xyz/swiss-knife/blob/b136caedad2782c73eed2a71b67015a56ccc4c14/lib/storage/interpret.ts",
+      "read": "2027-01-02"
+    },
+    "storagedoc": {
+      "title": "Guide to the storage tool, storage-explorer.md",
+      "url": "https://github.com/swiss-knife-xyz/swiss-knife/blob/b136caedad2782c73eed2a71b67015a56ccc4c14/_docs/storage-explorer.md",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "80%",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "June 2023",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "TypeScript",
+      "sources": [
+        "pkg",
+        "decoder"
+      ]
+    },
+    "packages": {
+      "value": "About 75",
+      "sources": [
+        "pkg"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its own code cuts packed storage slots of a contract into their variables and decodes each one.",
+      "sources": [
+        "storage",
+        "interpret"
+      ]
+    },
+    {
+      "text": "Its calldata decoder opens calls inside other calls, such as Safe batches and Uniswap router commands.",
+      "sources": [
+        "decoder",
+        "router"
+      ]
+    },
+    {
+      "text": "It has its own parser for Sign-In with Ethereum messages, and code that repairs faulty ones.",
+      "sources": [
+        "siwe",
+        "fixer"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Without an ABI, it looks up function names in Sourcify and 4byte.directory, then guesses with abi-guesser.",
+      "sources": [
+        "decoder"
+      ]
+    },
+    {
+      "text": "Its transaction tracer shows a call tree that a node works out, with the debug_traceTransaction request.",
+      "sources": [
+        "trace"
+      ]
+    },
+    {
+      "text": "The ethers and viem libraries unpack the values of calls, once its decoder has found or guessed the types.",
+      "sources": [
+        "decoder"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors judge the decoders it wrote itself, or the whole site of many tools, where outside services supply much of the data.",
+    "sources": [
+      "readme",
+      "decoder"
+    ]
+  },
+  "parts": [
+    {
+      "label": "Sourcify and 4byte.directory",
+      "note": "Names of functions, and storage layouts from Sourcify",
+      "sources": [
+        "decoder",
+        "layout"
+      ]
+    },
+    {
+      "label": "abi-guesser by OpenChain",
+      "note": "Guesses the types when no function name is found",
+      "sources": [
+        "decoder"
+      ]
+    },
+    {
+      "label": "evmole",
+      "note": "Finds the functions of a contract in its bytecode",
+      "sources": [
+        "bytecode"
+      ]
+    },
+    {
+      "label": "Laymark",
+      "note": "Copied program that works out storage when no verified layout is found",
+      "sources": [
+        "storagedoc"
+      ]
+    },
+    {
+      "label": "ethereum-lists/chains",
+      "note": "Names and public nodes of EVM chains",
+      "sources": [
+        "chains"
+      ]
+    },
+    {
+      "label": "Next.js, Chakra UI, viem and wagmi",
+      "note": "Base of the site, its look and its wallet link",
+      "sources": [
+        "readme",
+        "providers"
+      ]
+    }
+  ]
+}
