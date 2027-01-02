@@ -1,0 +1,211 @@
+{
+  "item": "evmts/tevm-monorepo",
+  "summary": {
+    "text": "An Ethereum node that runs inside JavaScript programs and browsers.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "TEVM README",
+      "url": "https://github.com/evmts/tevm/blob/4fa14b65e085dc0318bf282dfc8f81cd1782aaf3/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, December 2022",
+      "url": "https://github.com/evmts/tevm/commit/038c42d077784387e2dcbe327cad34aede3cd62a",
+      "read": "2027-01-02"
+    },
+    "pkg": {
+      "title": "Main package, tevm/package.json",
+      "url": "https://github.com/evmts/tevm/blob/4fa14b65e085dc0318bf282dfc8f81cd1782aaf3/tevm/package.json",
+      "read": "2027-01-02"
+    },
+    "cli": {
+      "title": "Packages of the command line, package.json",
+      "url": "https://github.com/evmts/tevm/blob/4fa14b65e085dc0318bf282dfc8f81cd1782aaf3/cli/package.json",
+      "read": "2027-01-02"
+    },
+    "node": {
+      "title": "Packages of the node, package.json",
+      "url": "https://github.com/evmts/tevm/blob/4fa14b65e085dc0318bf282dfc8f81cd1782aaf3/packages/node/package.json",
+      "read": "2027-01-02"
+    },
+    "utilspkg": {
+      "title": "Packages of the utilities, package.json",
+      "url": "https://github.com/evmts/tevm/blob/4fa14b65e085dc0318bf282dfc8f81cd1782aaf3/packages/utils/package.json",
+      "read": "2027-01-02"
+    },
+    "serverpkg": {
+      "title": "Packages of the servers, package.json",
+      "url": "https://github.com/evmts/tevm/blob/4fa14b65e085dc0318bf282dfc8f81cd1782aaf3/packages/server/package.json",
+      "read": "2027-01-02"
+    },
+    "wsserver": {
+      "title": "createWebSocketServer.js",
+      "url": "https://github.com/evmts/tevm/blob/4fa14b65e085dc0318bf282dfc8f81cd1782aaf3/packages/server/src/createWebSocketServer.js",
+      "read": "2027-01-02"
+    },
+    "simulate": {
+      "title": "Simulation, tevmSimulate.js",
+      "url": "https://github.com/evmts/tevm/blob/4fa14b65e085dc0318bf282dfc8f81cd1782aaf3/packages/actions/src/tevmSimulate.js",
+      "read": "2027-01-02"
+    },
+    "engine": {
+      "title": "Queue and events, createZevmEngine.js",
+      "url": "https://github.com/evmts/tevm/blob/4fa14b65e085dc0318bf282dfc8f81cd1782aaf3/packages/node/src/createZevmEngine.js",
+      "read": "2027-01-02"
+    },
+    "client": {
+      "title": "Client, createMemoryClient.js",
+      "url": "https://github.com/evmts/tevm/blob/4fa14b65e085dc0318bf282dfc8f81cd1782aaf3/packages/memory-client/src/createMemoryClient.js",
+      "read": "2027-01-02"
+    },
+    "error": {
+      "title": "Error class, BaseError.js",
+      "url": "https://github.com/evmts/tevm/blob/4fa14b65e085dc0318bf282dfc8f81cd1782aaf3/packages/errors/src/ethereum/BaseError.js",
+      "read": "2027-01-02"
+    },
+    "migration": {
+      "title": "Guide to version 2.0, migration.mdx",
+      "url": "https://github.com/evmts/tevm/blob/4fa14b65e085dc0318bf282dfc8f81cd1782aaf3/docs/node/src/content/docs/guides/migration.mdx",
+      "read": "2027-01-02"
+    },
+    "quantum": {
+      "title": "postQuantumSchemes.ts",
+      "url": "https://github.com/evmts/tevm/blob/4fa14b65e085dc0318bf282dfc8f81cd1782aaf3/packages/utils/src/postQuantumSchemes.ts",
+      "read": "2027-01-02"
+    },
+    "zevm": {
+      "title": "ZEVM repository of evmts",
+      "url": "https://github.com/evmts/zevm/tree/c14431142b5b3b0b74fa1dee229aa6e79ad435b3",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "December 2022",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "TypeScript and JavaScript",
+      "sources": [
+        "readme"
+      ]
+    },
+    "packages": {
+      "value": "9 for the tevm package",
+      "sources": [
+        "pkg",
+        "cli",
+        "node",
+        "utilspkg",
+        "serverpkg"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its simulate command sends a list of calls to the engine and reports results, errors and transfers.",
+      "sources": [
+        "simulate"
+      ]
+    },
+    {
+      "text": "It adds servers for HTTP, WebSocket and IPC, and one that gives AI agents 19 tools.",
+      "sources": [
+        "readme"
+      ]
+    },
+    {
+      "text": "Its node package puts requests in a queue and reports blocks, requests and console logs as events.",
+      "sources": [
+        "engine",
+        "readme"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "It wraps ZEVM, an engine from another evmts repository, which runs the contracts and keeps the state.",
+      "sources": [
+        "readme",
+        "client"
+      ]
+    },
+    {
+      "text": "Until version 2.0 its engine was EthereumJS. In December 2026 npm still gave version 1 by default.",
+      "sources": [
+        "migration",
+        "readme"
+      ]
+    },
+    {
+      "text": "Its clients are viem clients with extra commands, and its base error class is adapted from viem.",
+      "sources": [
+        "client",
+        "error"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors judge TEVM with its engine or without it. ZEVM, Voltaire and Guillotine Mini have their own repositories.",
+    "sources": [
+      "readme",
+      "zevm"
+    ]
+  },
+  "parts": [
+    {
+      "label": "ZEVM",
+      "note": "Runs contracts, mines blocks and keeps the state",
+      "sources": [
+        "client",
+        "zevm"
+      ]
+    },
+    {
+      "label": "viem",
+      "note": "The client that TEVM extends, and origin of its error class",
+      "sources": [
+        "client",
+        "error"
+      ]
+    },
+    {
+      "label": "EthereumJS",
+      "note": "The engine before version 2.0",
+      "sources": [
+        "migration"
+      ]
+    },
+    {
+      "label": "noble-post-quantum",
+      "note": "Post-quantum keys and signatures, ML-KEM and ML-DSA",
+      "sources": [
+        "quantum"
+      ]
+    },
+    {
+      "label": "ws",
+      "note": "WebSocket connections in the server",
+      "sources": [
+        "wsserver"
+      ]
+    }
+  ]
+}

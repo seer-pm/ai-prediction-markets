@@ -1,0 +1,213 @@
+{
+  "item": "ethers-io/ethers.js",
+  "summary": {
+    "text": "A JavaScript library for apps and wallets that talk to Ethereum.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "ethers README",
+      "url": "https://github.com/ethers-io/ethers.js/blob/67bf309d4351eff4f90c239d6a494f7c2607ba03/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Round 2 market on Seer",
+      "url": "https://app.seer.pm/markets/10/0xa2ec3ca390b60b9a00f4470d3a97e94b18cf56ff",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, September 2022",
+      "url": "https://github.com/ethers-io/ethers.js/commit/8278dcb1ca554b9d553e46a248f93652648a739f",
+      "read": "2027-01-02"
+    },
+    "pkg": {
+      "title": "Package list, package.json",
+      "url": "https://github.com/ethers-io/ethers.js/blob/67bf309d4351eff4f90c239d6a494f7c2607ba03/package.json",
+      "read": "2027-01-02"
+    },
+    "abi": {
+      "title": "Contract data format, abi-coder.ts",
+      "url": "https://github.com/ethers-io/ethers.js/blob/67bf309d4351eff4f90c239d6a494f7c2607ba03/src.ts/abi/abi-coder.ts",
+      "read": "2027-01-02"
+    },
+    "rlp": {
+      "title": "RLP encoding, rlp-encode.ts",
+      "url": "https://github.com/ethers-io/ethers.js/blob/67bf309d4351eff4f90c239d6a494f7c2607ba03/src.ts/utils/rlp-encode.ts",
+      "read": "2027-01-02"
+    },
+    "tx": {
+      "title": "Transactions, transaction.ts",
+      "url": "https://github.com/ethers-io/ethers.js/blob/67bf309d4351eff4f90c239d6a494f7c2607ba03/src.ts/transaction/transaction.ts",
+      "read": "2027-01-02"
+    },
+    "fallback": {
+      "title": "Several nodes, provider-fallback.ts",
+      "url": "https://github.com/ethers-io/ethers.js/blob/67bf309d4351eff4f90c239d6a494f7c2607ba03/src.ts/providers/provider-fallback.ts",
+      "read": "2027-01-02"
+    },
+    "security": {
+      "title": "Release dates of each version, SECURITY.md",
+      "url": "https://github.com/ethers-io/ethers.js/blob/67bf309d4351eff4f90c239d6a494f7c2607ba03/SECURITY.md",
+      "read": "2027-01-02"
+    },
+    "license": {
+      "title": "Licence and copyright, LICENSE.md",
+      "url": "https://github.com/ethers-io/ethers.js/blob/67bf309d4351eff4f90c239d6a494f7c2607ba03/LICENSE.md",
+      "read": "2027-01-02"
+    },
+    "sign": {
+      "title": "Signing, signing-key.ts",
+      "url": "https://github.com/ethers-io/ethers.js/blob/67bf309d4351eff4f90c239d6a494f7c2607ba03/src.ts/crypto/signing-key.ts",
+      "read": "2027-01-02"
+    },
+    "keccak": {
+      "title": "Keccak-256 hash, keccak.ts",
+      "url": "https://github.com/ethers-io/ethers.js/blob/67bf309d4351eff4f90c239d6a494f7c2607ba03/src.ts/crypto/keccak.ts",
+      "read": "2027-01-02"
+    },
+    "names": {
+      "title": "ENS names, namehash.ts",
+      "url": "https://github.com/ethers-io/ethers.js/blob/67bf309d4351eff4f90c239d6a494f7c2607ba03/src.ts/hash/namehash.ts",
+      "read": "2027-01-02"
+    },
+    "keystore": {
+      "title": "Key files, json-keystore.ts",
+      "url": "https://github.com/ethers-io/ethers.js/blob/67bf309d4351eff4f90c239d6a494f7c2607ba03/src.ts/wallet/json-keystore.ts",
+      "read": "2027-01-02"
+    },
+    "default": {
+      "title": "Default nodes, default-provider.ts",
+      "url": "https://github.com/ethers-io/ethers.js/blob/67bf309d4351eff4f90c239d6a494f7c2607ba03/src.ts/providers/default-provider.ts",
+      "read": "2027-01-02"
+    },
+    "ws": {
+      "title": "WebSocket outside browsers, ws.ts",
+      "url": "https://github.com/ethers-io/ethers.js/blob/67bf309d4351eff4f90c239d6a494f7c2607ba03/src.ts/providers/ws.ts",
+      "read": "2027-01-02"
+    },
+    "drop": {
+      "title": "First code of version 6, September 2022",
+      "url": "https://github.com/ethers-io/ethers.js/commit/f5336c19b1adcb5e992745b8a0561eaf8f1f1138",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "92.5%",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "September 2022",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "TypeScript",
+      "sources": [
+        "readme"
+      ]
+    },
+    "packages": {
+      "value": "6",
+      "sources": [
+        "pkg"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its contract data (ABI), RLP and transaction code imports only files from this repository.",
+      "sources": [
+        "abi",
+        "rlp",
+        "tx"
+      ]
+    },
+    {
+      "text": "Its FallbackProvider can ask several nodes and accept an answer only when enough of them agree.",
+      "sources": [
+        "fallback"
+      ]
+    },
+    {
+      "text": "It continues Richard Moore's own library: version 0 came out in July 2016, version 6 in February 2023.",
+      "sources": [
+        "security",
+        "license"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Private keys sign through noble-curves, and Keccak-256 hashes come from noble-hashes.",
+      "sources": [
+        "sign",
+        "keccak"
+      ]
+    },
+    {
+      "text": "It cleans up ENS names with ens-normalize and encrypts key files with aes-js.",
+      "sources": [
+        "names",
+        "keystore"
+      ]
+    },
+    {
+      "text": "Its default connection goes to nodes of other companies, such as Alchemy, INFURA and Etherscan.",
+      "sources": [
+        "default",
+        "readme"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors count the years before September 2022. This branch starts empty, then gets version 6 as one large drop of code.",
+    "sources": [
+      "first",
+      "drop"
+    ]
+  },
+  "parts": [
+    {
+      "label": "noble-curves and noble-hashes",
+      "note": "Signatures, public keys and Keccak-256 hashes",
+      "sources": [
+        "sign",
+        "keccak"
+      ]
+    },
+    {
+      "label": "ens-normalize",
+      "note": "Brings ENS names into one standard spelling",
+      "sources": [
+        "names"
+      ]
+    },
+    {
+      "label": "aes-js",
+      "note": "Encrypts and decrypts key files",
+      "sources": [
+        "keystore"
+      ]
+    },
+    {
+      "label": "ws",
+      "note": "WebSocket connections outside the browser",
+      "sources": [
+        "ws"
+      ]
+    },
+    {
+      "label": "Ethereum contract ABI",
+      "note": "The data format that its own coder implements",
+      "sources": [
+        "abi"
+      ]
+    }
+  ]
+}

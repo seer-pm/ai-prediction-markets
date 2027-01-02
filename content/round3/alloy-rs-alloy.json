@@ -1,0 +1,217 @@
+{
+  "item": "alloy-rs/alloy",
+  "summary": {
+    "text": "Rust packages that connect programs to Ethereum and similar chains.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Alloy README",
+      "url": "https://github.com/alloy-rs/alloy/blob/e0cc5ea1d5c15460eb09f7f4fe7f8c9c81f50a8d/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, May 2023",
+      "url": "https://github.com/alloy-rs/alloy/commit/08e8484b6dce27051c9432d6daaebd204b5fcd16",
+      "read": "2027-01-02"
+    },
+    "cargo": {
+      "title": "Shared package list, Cargo.toml",
+      "url": "https://github.com/alloy-rs/alloy/blob/e0cc5ea1d5c15460eb09f7f4fe7f8c9c81f50a8d/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "fillers": {
+      "title": "Transaction fillers, mod.rs",
+      "url": "https://github.com/alloy-rs/alloy/blob/e0cc5ea1d5c15460eb09f7f4fe7f8c9c81f50a8d/crates/provider/src/fillers/mod.rs",
+      "read": "2027-01-02"
+    },
+    "pubsub": {
+      "title": "Subscriptions, service.rs",
+      "url": "https://github.com/alloy-rs/alloy/blob/e0cc5ea1d5c15460eb09f7f4fe7f8c9c81f50a8d/crates/pubsub/src/service.rs",
+      "read": "2027-01-02"
+    },
+    "crates": {
+      "title": "Folder with all its packages",
+      "url": "https://github.com/alloy-rs/alloy/tree/e0cc5ea1d5c15460eb09f7f4fe7f8c9c81f50a8d/crates",
+      "read": "2027-01-02"
+    },
+    "transport": {
+      "title": "README of the transport package",
+      "url": "https://github.com/alloy-rs/alloy/blob/e0cc5ea1d5c15460eb09f7f4fe7f8c9c81f50a8d/crates/transport/README.md",
+      "read": "2027-01-02"
+    },
+    "changelog": {
+      "title": "List of changes, CHANGELOG.md",
+      "url": "https://github.com/alloy-rs/alloy/blob/e0cc5ea1d5c15460eb09f7f4fe7f8c9c81f50a8d/CHANGELOG.md",
+      "read": "2027-01-02"
+    },
+    "bindings": {
+      "title": "Commit that added the local node package",
+      "url": "https://github.com/alloy-rs/alloy/commit/5ed60f827f3bd0211855919c08504cc4701e8353",
+      "read": "2027-01-02"
+    },
+    "consensus": {
+      "title": "README of the consensus package",
+      "url": "https://github.com/alloy-rs/alloy/blob/e0cc5ea1d5c15460eb09f7f4fe7f8c9c81f50a8d/crates/consensus/README.md",
+      "read": "2027-01-02"
+    },
+    "call": {
+      "title": "Contract calls, call.rs",
+      "url": "https://github.com/alloy-rs/alloy/blob/e0cc5ea1d5c15460eb09f7f4fe7f8c9c81f50a8d/crates/contract/src/call.rs",
+      "read": "2027-01-02"
+    },
+    "core": {
+      "title": "alloy-rs/core README",
+      "url": "https://github.com/alloy-rs/core/blob/9b846b99493d641c908ff0e9bd73dda9b172d5d4/README.md",
+      "read": "2027-01-02"
+    },
+    "errors": {
+      "title": "Node errors, error.rs",
+      "url": "https://github.com/alloy-rs/alloy/blob/e0cc5ea1d5c15460eb09f7f4fe7f8c9c81f50a8d/crates/json-rpc/src/response/error.rs",
+      "read": "2027-01-02"
+    },
+    "http": {
+      "title": "HTTP connection, reqwest_transport.rs",
+      "url": "https://github.com/alloy-rs/alloy/blob/e0cc5ea1d5c15460eb09f7f4fe7f8c9c81f50a8d/crates/transport-http/src/reqwest_transport.rs",
+      "read": "2027-01-02"
+    },
+    "signer": {
+      "title": "Local keys, private_key.rs",
+      "url": "https://github.com/alloy-rs/alloy/blob/e0cc5ea1d5c15460eb09f7f4fe7f8c9c81f50a8d/crates/signer-local/src/private_key.rs",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "May 2023",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Rust",
+      "sources": [
+        "cargo"
+      ]
+    },
+    "packages": {
+      "value": "About 70 for all its crates",
+      "sources": [
+        "cargo",
+        "crates"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its provider fills in the gas, nonce and chain ID of a transaction through small parts written here.",
+      "sources": [
+        "fillers"
+      ]
+    },
+    {
+      "text": "Its subscription service reconnects by itself when the link to a node drops.",
+      "sources": [
+        "pubsub"
+      ]
+    },
+    {
+      "text": "Its own transport layer puts HTTP, WebSocket and IPC connections to a node behind one interface.",
+      "sources": [
+        "transport",
+        "readme"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Much of its block and transaction code was ported from Reth. Genesis and engine API types came from there too.",
+      "sources": [
+        "consensus",
+        "changelog"
+      ]
+    },
+    {
+      "text": "Contract data, addresses and big numbers come from a separate repository, alloy-rs/core.",
+      "sources": [
+        "call",
+        "core"
+      ]
+    },
+    {
+      "text": "It calls itself a rewrite of ethers-rs, and its package that starts local nodes began as a fork of that code.",
+      "sources": [
+        "readme",
+        "bindings"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "How jurors weigh the block and transaction code that came from Reth against the provider and network code written here.",
+    "sources": [
+      "consensus",
+      "fillers"
+    ]
+  },
+  "parts": [
+    {
+      "label": "alloy-rs/core",
+      "note": "Contract data, addresses and number types",
+      "sources": [
+        "call",
+        "core"
+      ]
+    },
+    {
+      "label": "Reth",
+      "note": "Origin of much block and transaction code, and of several API types",
+      "sources": [
+        "consensus",
+        "changelog"
+      ]
+    },
+    {
+      "label": "ethers-rs",
+      "note": "The library it rewrites, and origin of the code for local nodes",
+      "sources": [
+        "readme",
+        "bindings"
+      ]
+    },
+    {
+      "label": "ethers.js",
+      "note": "Inspired how it finds the reason in a node error",
+      "sources": [
+        "errors"
+      ]
+    },
+    {
+      "label": "tower and reqwest",
+      "note": "The base of its transport layer, and its HTTP requests",
+      "sources": [
+        "transport",
+        "http"
+      ]
+    },
+    {
+      "label": "k256",
+      "note": "Signs with private keys",
+      "sources": [
+        "signer"
+      ]
+    }
+  ]
+}

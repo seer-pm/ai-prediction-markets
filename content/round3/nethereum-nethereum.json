@@ -1,0 +1,230 @@
+{
+  "item": "nethereum/nethereum",
+  "summary": {
+    "text": "A set of .NET packages for Ethereum, from C# apps to Unity games.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Nethereum README",
+      "url": "https://github.com/Nethereum/Nethereum/blob/cde9ee8d69a08f700398abfd5a8c5d1a7bbdfd3f/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Round 2 market on Seer",
+      "url": "https://app.seer.pm/markets/10/0x9bc2c971d1dc44eea4d14d2d65fc9478da811f6a",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, November 2015",
+      "url": "https://github.com/Nethereum/Nethereum/commit/3015cfbae31ac65b974c23acba7f619ca30c5f81",
+      "read": "2027-01-02"
+    },
+    "evm": {
+      "title": "EVM in C#, EVMSimulator.cs",
+      "url": "https://github.com/Nethereum/Nethereum/blob/cde9ee8d69a08f700398abfd5a8c5d1a7bbdfd3f/src/Nethereum.EVM.Core/EVMSimulator.cs",
+      "read": "2027-01-02"
+    },
+    "evmreadme": {
+      "title": "README of the EVM package",
+      "url": "https://github.com/Nethereum/Nethereum/blob/cde9ee8d69a08f700398abfd5a8c5d1a7bbdfd3f/src/Nethereum.EVM.Core/README.md",
+      "read": "2027-01-02"
+    },
+    "gen": {
+      "title": "Code generator",
+      "url": "https://github.com/Nethereum/Nethereum/tree/cde9ee8d69a08f700398abfd5a8c5d1a7bbdfd3f/generators/Nethereum.Generators/Service",
+      "read": "2027-01-02"
+    },
+    "fp12": {
+      "title": "Curve code for BN128, Fp12.cs",
+      "url": "https://github.com/Nethereum/Nethereum/blob/cde9ee8d69a08f700398abfd5a8c5d1a7bbdfd3f/src/Nethereum.Signer/Crypto/BN128/Fp12.cs",
+      "read": "2027-01-02"
+    },
+    "eckey": {
+      "title": "Key class, ECKey.cs",
+      "url": "https://github.com/Nethereum/Nethereum/blob/cde9ee8d69a08f700398abfd5a8c5d1a7bbdfd3f/src/Nethereum.Signer/Crypto/ECKey.cs",
+      "read": "2027-01-02"
+    },
+    "scrypt": {
+      "title": "Password hashing, SCrypt.cs",
+      "url": "https://github.com/Nethereum/Nethereum/blob/cde9ee8d69a08f700398abfd5a8c5d1a7bbdfd3f/src/Nethereum.KeyStore/Crypto/SCrypt.cs",
+      "read": "2027-01-02"
+    },
+    "trezor": {
+      "title": "README of the Trezor package",
+      "url": "https://github.com/Nethereum/Nethereum/blob/cde9ee8d69a08f700398abfd5a8c5d1a7bbdfd3f/src/Nethereum.Signer.Trezor/README.md",
+      "read": "2027-01-02"
+    },
+    "herumi": {
+      "title": "README of the Herumi BLS package",
+      "url": "https://github.com/Nethereum/Nethereum/blob/cde9ee8d69a08f700398abfd5a8c5d1a7bbdfd3f/src/Nethereum.Signer.Bls.Herumi/README.md",
+      "read": "2027-01-02"
+    },
+    "kzg": {
+      "title": "README of the blob proof package",
+      "url": "https://github.com/Nethereum/Nethereum/blob/cde9ee8d69a08f700398abfd5a8c5d1a7bbdfd3f/src/Nethereum.EVM.Precompiles.Kzg/README.md",
+      "read": "2027-01-02"
+    },
+    "web3": {
+      "title": "Main package, Nethereum.Web3.csproj",
+      "url": "https://github.com/Nethereum/Nethereum/blob/cde9ee8d69a08f700398abfd5a8c5d1a7bbdfd3f/src/Nethereum.Web3/Nethereum.Web3.csproj",
+      "read": "2027-01-02"
+    },
+    "signer": {
+      "title": "Signing packages, Nethereum.Signer.csproj",
+      "url": "https://github.com/Nethereum/Nethereum/blob/cde9ee8d69a08f700398abfd5a8c5d1a7bbdfd3f/src/Nethereum.Signer/Nethereum.Signer.csproj",
+      "read": "2027-01-02"
+    },
+    "contracts": {
+      "title": "Contract packages, Nethereum.Contracts.csproj",
+      "url": "https://github.com/Nethereum/Nethereum/blob/cde9ee8d69a08f700398abfd5a8c5d1a7bbdfd3f/src/Nethereum.Contracts/Nethereum.Contracts.csproj",
+      "read": "2027-01-02"
+    },
+    "rpc": {
+      "title": "Client packages, JsonRpc.Client.csproj",
+      "url": "https://github.com/Nethereum/Nethereum/blob/cde9ee8d69a08f700398abfd5a8c5d1a7bbdfd3f/src/Nethereum.JsonRpc.Client/Nethereum.JsonRpc.Client.csproj",
+      "read": "2027-01-02"
+    },
+    "frameworks": {
+      "title": "Packages for every project, Frameworks.props",
+      "url": "https://github.com/Nethereum/Nethereum/blob/cde9ee8d69a08f700398abfd5a8c5d1a7bbdfd3f/buildConf/Frameworks.props",
+      "read": "2027-01-02"
+    },
+    "oldreadme": {
+      "title": "README of December 2015",
+      "url": "https://github.com/Nethereum/Nethereum/blob/6a5712ad428d6b054a5162f32d9a032569a668c3/README.md",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "87.5%",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "November 2015",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "C#",
+      "sources": [
+        "gen",
+        "evm"
+      ]
+    },
+    "packages": {
+      "value": "About 5, Nethereum.Web3",
+      "sources": [
+        "web3",
+        "signer",
+        "contracts",
+        "rpc",
+        "frameworks"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "It has its own EVM in C#, which can run a block with no node and no database.",
+      "sources": [
+        "evm",
+        "evmreadme"
+      ]
+    },
+    {
+      "text": "Its generator writes typed C#, F# or Visual Basic services for a contract.",
+      "sources": [
+        "gen"
+      ]
+    },
+    {
+      "text": "Its README counts over 130 packages, among them a local test chain, wallet screens and a block explorer.",
+      "sources": [
+        "readme"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Its pairing curve code is ported from go-ethereum. Its key class is based on bitcoinj and NBitcoin.",
+      "sources": [
+        "fp12",
+        "eckey"
+      ]
+    },
+    {
+      "text": "Its scrypt code is a changed copy of Scrypt.Net, and its Trezor layer is adapted from Trezor.Net.",
+      "sources": [
+        "scrypt",
+        "trezor"
+      ]
+    },
+    {
+      "text": "For BLS signatures and blob proofs, its packages wrap two outside libraries, Herumi and C-KZG.",
+      "sources": [
+        "herumi",
+        "kzg"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors look at the RPC library that it began as in 2015, or at the EVM and local chain that it holds today.",
+    "sources": [
+      "oldreadme",
+      "readme"
+    ]
+  },
+  "parts": [
+    {
+      "label": "BouncyCastle",
+      "note": "Curve arithmetic under its key class",
+      "sources": [
+        "eckey",
+        "signer"
+      ]
+    },
+    {
+      "label": "NBitcoin",
+      "note": "A model for its key class, and signing on newer .NET versions",
+      "sources": [
+        "eckey",
+        "signer"
+      ]
+    },
+    {
+      "label": "go-ethereum",
+      "note": "Origin of its BN128 pairing code",
+      "sources": [
+        "fp12"
+      ]
+    },
+    {
+      "label": "Scrypt.Net",
+      "note": "Origin of its password hashing for key files",
+      "sources": [
+        "scrypt"
+      ]
+    },
+    {
+      "label": "Trezor.Net",
+      "note": "Origin of its code for Trezor devices",
+      "sources": [
+        "trezor"
+      ]
+    },
+    {
+      "label": "Herumi and C-KZG",
+      "note": "BLS signatures and blob proofs",
+      "sources": [
+        "herumi",
+        "kzg"
+      ]
+    }
+  ]
+}

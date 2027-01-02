@@ -1,0 +1,216 @@
+{
+  "item": "LFDT-web3j/web3j",
+  "summary": {
+    "text": "An Ethereum library for Java. hyperledger-web3j/web3j is the same repository.",
+    "sources": [
+      "readme",
+      "old"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Web3j README",
+      "url": "https://github.com/LFDT-web3j/web3j/blob/217c6a31131a92297c7f0f275ded1408eaedd127/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, September 2016",
+      "url": "https://github.com/LFDT-web3j/web3j/commit/ab40e573f53a813990b3349758531d2c815620ae",
+      "read": "2027-01-02"
+    },
+    "core": {
+      "title": "Packages of the core module, core/build.gradle",
+      "url": "https://github.com/LFDT-web3j/web3j/blob/217c6a31131a92297c7f0f275ded1408eaedd127/core/build.gradle",
+      "read": "2027-01-02"
+    },
+    "crypto": {
+      "title": "Packages of the crypto module",
+      "url": "https://github.com/LFDT-web3j/web3j/blob/217c6a31131a92297c7f0f275ded1408eaedd127/crypto/build.gradle",
+      "read": "2027-01-02"
+    },
+    "utilsmod": {
+      "title": "Packages of the utils module",
+      "url": "https://github.com/LFDT-web3j/web3j/blob/217c6a31131a92297c7f0f275ded1408eaedd127/utils/build.gradle",
+      "read": "2027-01-02"
+    },
+    "old": {
+      "title": "Old address, opens LFDT-web3j/web3j",
+      "url": "https://github.com/hyperledger-web3j/web3j/tree/217c6a31131a92297c7f0f275ded1408eaedd127",
+      "read": "2027-01-02"
+    },
+    "wrapper": {
+      "title": "Class writer, SolidityFunctionWrapper.java",
+      "url": "https://github.com/LFDT-web3j/web3j/blob/217c6a31131a92297c7f0f275ded1408eaedd127/codegen/src/main/java/org/web3j/codegen/SolidityFunctionWrapper.java",
+      "read": "2027-01-02"
+    },
+    "abi": {
+      "title": "Contract data, TypeEncoder.java",
+      "url": "https://github.com/LFDT-web3j/web3j/blob/217c6a31131a92297c7f0f275ded1408eaedd127/abi/src/main/java/org/web3j/abi/TypeEncoder.java",
+      "read": "2027-01-02"
+    },
+    "rlp": {
+      "title": "RLP encoding, RlpEncoder.java",
+      "url": "https://github.com/LFDT-web3j/web3j/blob/217c6a31131a92297c7f0f275ded1408eaedd127/rlp/src/main/java/org/web3j/rlp/RlpEncoder.java",
+      "read": "2027-01-02"
+    },
+    "modules": {
+      "title": "Module list, settings.gradle",
+      "url": "https://github.com/LFDT-web3j/web3j/blob/217c6a31131a92297c7f0f275ded1408eaedd127/settings.gradle",
+      "read": "2027-01-02"
+    },
+    "sign": {
+      "title": "Signing, Sign.java",
+      "url": "https://github.com/LFDT-web3j/web3j/blob/217c6a31131a92297c7f0f275ded1408eaedd127/crypto/src/main/java/org/web3j/crypto/Sign.java",
+      "read": "2027-01-02"
+    },
+    "bip32": {
+      "title": "HD wallet keys, Bip32ECKeyPair.java",
+      "url": "https://github.com/LFDT-web3j/web3j/blob/217c6a31131a92297c7f0f275ded1408eaedd127/crypto/src/main/java/org/web3j/crypto/Bip32ECKeyPair.java",
+      "read": "2027-01-02"
+    },
+    "hash": {
+      "title": "Hashes, Hash.java",
+      "url": "https://github.com/LFDT-web3j/web3j/blob/217c6a31131a92297c7f0f275ded1408eaedd127/utils/src/main/java/org/web3j/crypto/Hash.java",
+      "read": "2027-01-02"
+    },
+    "http": {
+      "title": "HTTP connection, HttpService.java",
+      "url": "https://github.com/LFDT-web3j/web3j/blob/217c6a31131a92297c7f0f275ded1408eaedd127/core/src/main/java/org/web3j/protocol/http/HttpService.java",
+      "read": "2027-01-02"
+    },
+    "rx": {
+      "title": "Event streams, JsonRpc2_0Rx.java",
+      "url": "https://github.com/LFDT-web3j/web3j/blob/217c6a31131a92297c7f0f275ded1408eaedd127/core/src/main/java/org/web3j/protocol/rx/JsonRpc2_0Rx.java",
+      "read": "2027-01-02"
+    },
+    "oldreadme": {
+      "title": "README of September 2016",
+      "url": "https://github.com/LFDT-web3j/web3j/blob/90999d523b16b9b5f674e3bcba19717e1bf973b9/README.md",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "September 2016",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Java",
+      "sources": [
+        "readme"
+      ]
+    },
+    "packages": {
+      "value": "14, core module",
+      "sources": [
+        "core",
+        "crypto",
+        "utilsmod"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "It can write a Java class for a smart contract, so that Java code deploys and calls it directly.",
+      "sources": [
+        "wrapper",
+        "readme"
+      ]
+    },
+    {
+      "text": "Its encoders for contract data and RLP import only its own classes and the standard Java library.",
+      "sources": [
+        "abi",
+        "rlp"
+      ]
+    },
+    {
+      "text": "Separate modules cover the special commands of Geth, Besu and Parity nodes.",
+      "sources": [
+        "modules",
+        "readme"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Its signing class and its HD wallet keys are adapted from bitcoinj, as comments in both files say.",
+      "sources": [
+        "sign",
+        "bip32"
+      ]
+    },
+    {
+      "text": "Keccak hashes come from Bouncy Castle, and requests to a node go through OkHttp.",
+      "sources": [
+        "hash",
+        "http"
+      ]
+    },
+    {
+      "text": "In 2016 its README said that web3j is based on specifications from JSON-RPC and web3.js.",
+      "sources": [
+        "oldreadme"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors weigh the signing code adapted from bitcoinj more than the contract classes that web3j writes itself.",
+    "sources": [
+      "sign",
+      "wrapper"
+    ]
+  },
+  "parts": [
+    {
+      "label": "bitcoinj",
+      "note": "Origin of its signing class and HD wallet keys",
+      "sources": [
+        "sign",
+        "bip32"
+      ]
+    },
+    {
+      "label": "Bouncy Castle",
+      "note": "Hashes and curve arithmetic",
+      "sources": [
+        "hash",
+        "sign"
+      ]
+    },
+    {
+      "label": "OkHttp",
+      "note": "HTTP requests to a node",
+      "sources": [
+        "http"
+      ]
+    },
+    {
+      "label": "RxJava",
+      "note": "Streams of new blocks and events",
+      "sources": [
+        "rx"
+      ]
+    },
+    {
+      "label": "JavaPoet",
+      "note": "Helps to write the Java class for a contract",
+      "sources": [
+        "wrapper"
+      ]
+    }
+  ]
+}

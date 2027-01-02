@@ -1,0 +1,223 @@
+{
+  "item": "wevm/viem",
+  "summary": {
+    "text": "A TypeScript library with small, typed functions for Ethereum apps.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "viem README",
+      "url": "https://github.com/wevm/viem/blob/7b5b0b09d40f1047eb92cc57c3a62d21ef36e89e/src/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, June 2022",
+      "url": "https://github.com/wevm/viem/commit/df831f2eefa7f853d24347a35a7b7c2bacd240a0",
+      "read": "2027-01-02"
+    },
+    "pkg": {
+      "title": "Package list, src/package.json",
+      "url": "https://github.com/wevm/viem/blob/7b5b0b09d40f1047eb92cc57c3a62d21ef36e89e/src/package.json",
+      "read": "2027-01-02"
+    },
+    "abi": {
+      "title": "Contract data, encodeAbiParameters.ts",
+      "url": "https://github.com/wevm/viem/blob/7b5b0b09d40f1047eb92cc57c3a62d21ef36e89e/src/utils/abi/encodeAbiParameters.ts",
+      "read": "2027-01-02"
+    },
+    "tx": {
+      "title": "Transactions, serializeTransaction.ts",
+      "url": "https://github.com/wevm/viem/blob/7b5b0b09d40f1047eb92cc57c3a62d21ef36e89e/src/utils/transaction/serializeTransaction.ts",
+      "read": "2027-01-02"
+    },
+    "call": {
+      "title": "Contract reads, call.ts",
+      "url": "https://github.com/wevm/viem/blob/7b5b0b09d40f1047eb92cc57c3a62d21ef36e89e/src/actions/public/call.ts",
+      "read": "2027-01-02"
+    },
+    "batch": {
+      "title": "Batching, createBatchScheduler.ts",
+      "url": "https://github.com/wevm/viem/blob/7b5b0b09d40f1047eb92cc57c3a62d21ef36e89e/src/utils/promise/createBatchScheduler.ts",
+      "read": "2027-01-02"
+    },
+    "src": {
+      "title": "Source folders",
+      "url": "https://github.com/wevm/viem/tree/7b5b0b09d40f1047eb92cc57c3a62d21ef36e89e/src",
+      "read": "2027-01-02"
+    },
+    "sign": {
+      "title": "Signing, sign.ts",
+      "url": "https://github.com/wevm/viem/blob/7b5b0b09d40f1047eb92cc57c3a62d21ef36e89e/src/accounts/utils/sign.ts",
+      "read": "2027-01-02"
+    },
+    "mnemonic": {
+      "title": "Wallet phrases, mnemonicToAccount.ts",
+      "url": "https://github.com/wevm/viem/blob/7b5b0b09d40f1047eb92cc57c3a62d21ef36e89e/src/accounts/mnemonicToAccount.ts",
+      "read": "2027-01-02"
+    },
+    "ens": {
+      "title": "ENS names, normalize.ts",
+      "url": "https://github.com/wevm/viem/blob/7b5b0b09d40f1047eb92cc57c3a62d21ef36e89e/src/utils/ens/normalize.ts",
+      "read": "2027-01-02"
+    },
+    "passkey": {
+      "title": "Passkeys, toWebAuthnAccount.ts",
+      "url": "https://github.com/wevm/viem/blob/7b5b0b09d40f1047eb92cc57c3a62d21ef36e89e/src/account-abstraction/accounts/toWebAuthnAccount.ts",
+      "read": "2027-01-02"
+    },
+    "verifier": {
+      "title": "ERC6492SignatureVerifier.sol",
+      "url": "https://github.com/wevm/viem/blob/7b5b0b09d40f1047eb92cc57c3a62d21ef36e89e/contracts/src/ERC6492SignatureVerifier.sol",
+      "read": "2027-01-02"
+    },
+    "tempo": {
+      "title": "Tempo transactions, Transaction.ts",
+      "url": "https://github.com/wevm/viem/blob/7b5b0b09d40f1047eb92cc57c3a62d21ef36e89e/src/tempo/Transaction.ts",
+      "read": "2027-01-02"
+    },
+    "abis": {
+      "title": "Multicall3 interface, abis.ts",
+      "url": "https://github.com/wevm/viem/blob/7b5b0b09d40f1047eb92cc57c3a62d21ef36e89e/src/constants/abis.ts",
+      "read": "2027-01-02"
+    },
+    "ox": {
+      "title": "Ox repository of wevm",
+      "url": "https://github.com/wevm/ox/tree/93a54700bfb81304237ba12bcbf5c247930cdc09",
+      "read": "2027-01-02"
+    },
+    "abitype": {
+      "title": "ABIType repository of wevm",
+      "url": "https://github.com/wevm/abitype/tree/c2c3f40e2e4be2d03636d76276b136e1076210f2",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "June 2022",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "TypeScript",
+      "sources": [
+        "src"
+      ]
+    },
+    "packages": {
+      "value": "8",
+      "sources": [
+        "pkg"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "The code that encodes contract data and transactions is its own. From outside it takes only types.",
+      "sources": [
+        "abi",
+        "tx"
+      ]
+    },
+    {
+      "text": "Its own scheduler can gather many contract reads and send them to the node as one call.",
+      "sources": [
+        "batch",
+        "call"
+      ]
+    },
+    {
+      "text": "It has its own modules for other networks: OP Stack chains, ZKsync, Celo and Linea.",
+      "sources": [
+        "src"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Noble's code makes the signatures, and Scure's code turns a wallet phrase into keys.",
+      "sources": [
+        "sign",
+        "mnemonic"
+      ]
+    },
+    {
+      "text": "Passkey accounts, ENS name rules and much of its module for the Tempo network run on Ox, another wevm library.",
+      "sources": [
+        "passkey",
+        "ens",
+        "tempo",
+        "ox"
+      ]
+    },
+    {
+      "text": "It relies on two contracts from others: Multicall3 for joined reads, and a signature checker that links to AmbireTech.",
+      "sources": [
+        "abis",
+        "verifier"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors treat Ox and ABIType as viem's own work. The same organisation, wevm, keeps them in other repositories.",
+    "sources": [
+      "ox",
+      "abitype",
+      "pkg"
+    ]
+  },
+  "parts": [
+    {
+      "label": "Noble and Scure",
+      "note": "Signatures, and keys from a wallet phrase",
+      "sources": [
+        "sign",
+        "mnemonic"
+      ]
+    },
+    {
+      "label": "Ox",
+      "note": "Passkeys, ENS name rules and Tempo transactions",
+      "sources": [
+        "passkey",
+        "ens",
+        "tempo"
+      ]
+    },
+    {
+      "label": "ABIType",
+      "note": "TypeScript types for contract data",
+      "sources": [
+        "abi"
+      ]
+    },
+    {
+      "label": "Multicall3",
+      "note": "The contract that runs many reads in one call",
+      "sources": [
+        "abis",
+        "call"
+      ]
+    },
+    {
+      "label": "AmbireTech signature-validator",
+      "note": "Linked in the contract that checks smart account signatures",
+      "sources": [
+        "verifier"
+      ]
+    }
+  ]
+}
