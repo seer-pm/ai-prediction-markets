@@ -88,7 +88,7 @@ describe("an item's page", () => {
     expect(screen.queryByText("What could change voters' minds")).toBeNull();
     expect(screen.queryByText("How to vote ↗")).toBeNull();
     expect(screen.queryByTestId("box")).toBeNull();
-    expect(price()).toMatch(/chance of approval.*once the result is in\./);
+    expect(price()).toMatch(/^Last price.*chance of approval.*once the result is in\./);
     expect(screen.queryByText("Redeem your positions →")).toBeNull();
   });
 

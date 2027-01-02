@@ -337,7 +337,7 @@ function PriceCard({ contestId, slug, kind, finished }: { contestId: string; slu
   return (
     <section className="if-trade ip-price" aria-label="Price">
       <div className="if-trade-head">
-        <h2 className="if-trade-title">{settled != null ? "Result" : finished ? "Market price" : "What traders expect"}</h2>
+        <h2 className="if-trade-title">{settled != null ? "Result" : finished ? "Last price" : "What traders expect"}</h2>
       </div>
       {!rows ? (
         error ? (
