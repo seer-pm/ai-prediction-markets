@@ -1,0 +1,220 @@
+{
+  "item": "blockscout/blockscout",
+  "summary": {
+    "text": "A block explorer for Ethereum and many other EVM chains, with its own indexer.",
+    "sources": [
+      "readme",
+      "indexer"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Blockscout README",
+      "url": "https://github.com/blockscout/blockscout/blob/3326adfa878e0b929e85bea4e052c4ab1084cd46/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Round 2 market on Seer",
+      "url": "https://app.seer.pm/markets/10/0x6b3c9d9202d6724b0e25a2c77181d97a8eb9b6a3",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, January 2018",
+      "url": "https://github.com/blockscout/blockscout/commit/4726b1c794e70a3034e6996deac89c0dee8729b0",
+      "read": "2027-01-02"
+    },
+    "mix": {
+      "title": "Packages of the explorer app, mix.exs",
+      "url": "https://github.com/blockscout/blockscout/blob/3326adfa878e0b929e85bea4e052c4ab1084cd46/apps/explorer/mix.exs",
+      "read": "2027-01-02"
+    },
+    "indexer": {
+      "title": "Indexer README",
+      "url": "https://github.com/blockscout/blockscout/blob/3326adfa878e0b929e85bea4e052c4ab1084cd46/apps/indexer/README.md",
+      "read": "2027-01-02"
+    },
+    "rpc": {
+      "title": "Node library, its README",
+      "url": "https://github.com/blockscout/blockscout/blob/3326adfa878e0b929e85bea4e052c4ab1084cd46/apps/ethereum_jsonrpc/README.md",
+      "read": "2027-01-02"
+    },
+    "web": {
+      "title": "Web app packages, mix.exs",
+      "url": "https://github.com/blockscout/blockscout/blob/3326adfa878e0b929e85bea4e052c4ab1084cd46/apps/block_scout_web/mix.exs",
+      "read": "2027-01-02"
+    },
+    "router": {
+      "title": "Web routes, router.ex",
+      "url": "https://github.com/blockscout/blockscout/blob/3326adfa878e0b929e85bea4e052c4ab1084cd46/apps/block_scout_web/lib/block_scout_web/router.ex",
+      "read": "2027-01-02"
+    },
+    "repo": {
+      "title": "Database access, repo.ex",
+      "url": "https://github.com/blockscout/blockscout/blob/3326adfa878e0b929e85bea4e052c4ab1084cd46/apps/explorer/lib/explorer/repo.ex",
+      "read": "2027-01-02"
+    },
+    "apidocs": {
+      "title": "API page, index.html.eex",
+      "url": "https://github.com/blockscout/blockscout/blob/3326adfa878e0b929e85bea4e052c4ab1084cd46/apps/block_scout_web/lib/block_scout_web/templates/api_docs/index.html.eex",
+      "read": "2027-01-02"
+    },
+    "etherscan": {
+      "title": "API description, etherscan.ex",
+      "url": "https://github.com/blockscout/blockscout/blob/3326adfa878e0b929e85bea4e052c4ab1084cd46/apps/block_scout_web/lib/block_scout_web/etherscan.ex",
+      "read": "2027-01-02"
+    },
+    "docker": {
+      "title": "Docker setup, its README",
+      "url": "https://github.com/blockscout/blockscout/blob/3326adfa878e0b929e85bea4e052c4ab1084cd46/docker-compose/README.md",
+      "read": "2027-01-02"
+    },
+    "front": {
+      "title": "Web interface, blockscout/frontend",
+      "url": "https://github.com/blockscout/frontend#readme",
+      "read": "2027-01-02"
+    },
+    "verifier": {
+      "title": "Verifier link, rust_verifier_interface.ex",
+      "url": "https://github.com/blockscout/blockscout/blob/3326adfa878e0b929e85bea4e052c4ab1084cd46/apps/explorer/lib/explorer/smart_contract/rust_verifier_interface.ex",
+      "read": "2027-01-02"
+    },
+    "sourcify": {
+      "title": "Sourcify link, sourcify.ex",
+      "url": "https://github.com/blockscout/blockscout/blob/3326adfa878e0b929e85bea4e052c4ab1084cd46/apps/explorer/lib/explorer/third_party_integrations/sourcify.ex",
+      "read": "2027-01-02"
+    },
+    "r1": {
+      "title": "Older web interface, page templates",
+      "url": "https://github.com/blockscout/blockscout/tree/3326adfa878e0b929e85bea4e052c4ab1084cd46/apps/block_scout_web/lib/block_scout_web/templates",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "60%",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "January 2018",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Elixir",
+      "sources": [
+        "mix"
+      ]
+    },
+    "packages": {
+      "value": "50, explorer app",
+      "sources": [
+        "mix"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its own indexer follows new blocks, handles reorgs and fills gaps, then prepares the data for the database.",
+      "sources": [
+        "indexer"
+      ]
+    },
+    {
+      "text": "Its README names eleven networks that the indexer has extra code for, such as Optimism, Arbitrum and Celo.",
+      "sources": [
+        "indexer"
+      ]
+    },
+    {
+      "text": "It wrote its own library for talking to nodes, with a part for each type, such as Geth or Nethermind.",
+      "sources": [
+        "rpc"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Blocks, balances and traces come from an outside Ethereum node. The explorer asks it over JSON-RPC.",
+      "sources": [
+        "rpc",
+        "docker"
+      ]
+    },
+    {
+      "text": "Its web app is built on the Phoenix framework, and its database access on Ecto and PostgreSQL.",
+      "sources": [
+        "web",
+        "router",
+        "repo"
+      ]
+    },
+    {
+      "text": "One of its APIs is made to match Etherscan's, for developers who move their apps over from there.",
+      "sources": [
+        "apidocs",
+        "etherscan"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether the separate web interface and contract verifier, both by Blockscout, count here. This repository still holds an older interface.",
+    "sources": [
+      "front",
+      "verifier",
+      "readme",
+      "r1"
+    ]
+  },
+  "parts": [
+    {
+      "label": "An Ethereum node, such as Geth or Erigon",
+      "note": "Supplies the blocks, receipts, balances and traces",
+      "sources": [
+        "rpc",
+        "docker"
+      ]
+    },
+    {
+      "label": "Phoenix",
+      "note": "Web framework for the pages and the API",
+      "sources": [
+        "web",
+        "router"
+      ]
+    },
+    {
+      "label": "Ecto and PostgreSQL",
+      "note": "Store and query the indexed data",
+      "sources": [
+        "repo",
+        "mix"
+      ]
+    },
+    {
+      "label": "Absinthe",
+      "note": "The GraphQL API",
+      "sources": [
+        "web",
+        "router"
+      ]
+    },
+    {
+      "label": "Etherscan's API",
+      "note": "The model for one of its own APIs",
+      "sources": [
+        "apidocs",
+        "etherscan"
+      ]
+    },
+    {
+      "label": "Sourcify",
+      "note": "One of the ways to verify a contract's source code",
+      "sources": [
+        "sourcify"
+      ]
+    }
+  ]
+}

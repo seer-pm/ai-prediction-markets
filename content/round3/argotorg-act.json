@@ -1,0 +1,208 @@
+{
+  "item": "argotorg/act",
+  "summary": {
+    "text": "A language to describe what a contract must do, and a tool to prove that it does.",
+    "sources": [
+      "readme",
+      "equiv"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Act README",
+      "url": "https://github.com/argotorg/act/blob/b1424bd3f6d60287927a8f7bad1435f148bac6ae/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, September 2019",
+      "url": "https://github.com/argotorg/act/commit/02e135d7d5a3373436a9aa9686474f25e4535807",
+      "read": "2027-01-02"
+    },
+    "cabal": {
+      "title": "Package list, act.cabal",
+      "url": "https://github.com/argotorg/act/blob/b1424bd3f6d60287927a8f7bad1435f148bac6ae/act.cabal",
+      "read": "2027-01-02"
+    },
+    "code": {
+      "title": "Main code, src/Act folder",
+      "url": "https://github.com/argotorg/act/tree/b1424bd3f6d60287927a8f7bad1435f148bac6ae/src/Act",
+      "read": "2027-01-02"
+    },
+    "parse": {
+      "title": "Grammar, Parse.y",
+      "url": "https://github.com/argotorg/act/blob/b1424bd3f6d60287927a8f7bad1435f148bac6ae/src/Act/Parse.y",
+      "read": "2027-01-02"
+    },
+    "type": {
+      "title": "Type checker, Type.hs",
+      "url": "https://github.com/argotorg/act/blob/b1424bd3f6d60287927a8f7bad1435f148bac6ae/src/Act/Type.hs",
+      "read": "2027-01-02"
+    },
+    "rocq": {
+      "title": "Rocq export, Rocq.hs",
+      "url": "https://github.com/argotorg/act/blob/b1424bd3f6d60287927a8f7bad1435f148bac6ae/src/Act/Rocq.hs",
+      "read": "2027-01-02"
+    },
+    "lean": {
+      "title": "Lean export, Lean.hs",
+      "url": "https://github.com/argotorg/act/blob/b1424bd3f6d60287927a8f7bad1435f148bac6ae/src/Act/Lean.hs",
+      "read": "2027-01-02"
+    },
+    "equiv": {
+      "title": "Bytecode check, equiv.md",
+      "url": "https://github.com/argotorg/act/blob/b1424bd3f6d60287927a8f7bad1435f148bac6ae/doc/src/equiv.md",
+      "read": "2027-01-02"
+    },
+    "eqcode": {
+      "title": "Bytecode check code, Equiv.hs",
+      "url": "https://github.com/argotorg/act/blob/b1424bd3f6d60287927a8f7bad1435f148bac6ae/src/Act/Equiv.hs",
+      "read": "2027-01-02"
+    },
+    "rocqdoc": {
+      "title": "Rocq documentation, rocq.md",
+      "url": "https://github.com/argotorg/act/blob/b1424bd3f6d60287927a8f7bad1435f148bac6ae/doc/src/rocq.md",
+      "read": "2027-01-02"
+    },
+    "leandoc": {
+      "title": "Lean documentation, lean.md",
+      "url": "https://github.com/argotorg/act/blob/b1424bd3f6d60287927a8f7bad1435f148bac6ae/doc/src/lean.md",
+      "read": "2027-01-02"
+    },
+    "klab": {
+      "title": "Earlier Act format, klab acts.md",
+      "url": "https://github.com/dapphub/klab/blob/39c32e2b98b8327d99c4a41b8ae5230341dedd02/acts.md",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "September 2019",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Haskell",
+      "sources": [
+        "code"
+      ]
+    },
+    "packages": {
+      "value": "26, plus Haskell's base",
+      "sources": [
+        "cabal"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "The specification language is its own, with a grammar and a type checker written for it.",
+      "sources": [
+        "parse",
+        "type"
+      ]
+    },
+    {
+      "text": "It has two exporters that turn one specification into definitions for the proof assistants Rocq and Lean.",
+      "sources": [
+        "rocq",
+        "lean"
+      ]
+    },
+    {
+      "text": "It translates a specification into hevm's format and checks itself that both sides accept the same inputs.",
+      "sources": [
+        "equiv",
+        "eqcode"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "For the bytecode check it relies on hevm, which runs the code and compares the results with the specification.",
+      "sources": [
+        "equiv",
+        "eqcode"
+      ]
+    },
+    {
+      "text": "It builds on an earlier Act, the specification format of the klab project.",
+      "sources": [
+        "readme",
+        "klab"
+      ]
+    },
+    {
+      "text": "Its proofs are found or checked elsewhere: by solvers such as Z3 and cvc5, or by a user in Rocq or Lean.",
+      "sources": [
+        "equiv",
+        "rocqdoc",
+        "leandoc"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "How jurors count hevm. It does much of the bytecode check, and one GitHub organisation, argotorg, keeps both repositories.",
+    "sources": [
+      "equiv",
+      "readme"
+    ]
+  },
+  "parts": [
+    {
+      "label": "hevm",
+      "note": "Runs the bytecode symbolically and compares it",
+      "sources": [
+        "equiv",
+        "eqcode"
+      ]
+    },
+    {
+      "label": "klab's Act",
+      "note": "The earlier format that it continues",
+      "sources": [
+        "readme",
+        "klab"
+      ]
+    },
+    {
+      "label": "Z3, cvc5 and Bitwuzla",
+      "note": "Solve the logic queries",
+      "sources": [
+        "equiv"
+      ]
+    },
+    {
+      "label": "Rocq",
+      "note": "Proof assistant for one of the two exports",
+      "sources": [
+        "rocqdoc"
+      ]
+    },
+    {
+      "label": "Lean and Mathlib",
+      "note": "Proof assistant and maths library for the other",
+      "sources": [
+        "leandoc"
+      ]
+    },
+    {
+      "label": "Solidity and Vyper",
+      "note": "Languages of the contracts that it can check",
+      "sources": [
+        "equiv"
+      ]
+    }
+  ]
+}

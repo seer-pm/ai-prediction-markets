@@ -1,0 +1,219 @@
+{
+  "item": "apeworx/ape",
+  "summary": {
+    "text": "A Python tool to compile, test and use smart contracts from the command line.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Ape README",
+      "url": "https://github.com/ApeWorX/ape/blob/ff2abfa1c61d2ab08aeef359d1680317ddc4ffd2/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, January 2021",
+      "url": "https://github.com/ApeWorX/ape/commit/60191378758d8d0b8c3945eaa796ef8e7e757bd2",
+      "read": "2027-01-02"
+    },
+    "deps": {
+      "title": "Package list, pyproject.toml",
+      "url": "https://github.com/ApeWorX/ape/blob/ff2abfa1c61d2ab08aeef359d1680317ddc4ffd2/pyproject.toml",
+      "read": "2027-01-02"
+    },
+    "deppm": {
+      "title": "Package manager, dependency.py",
+      "url": "https://github.com/ApeWorX/ape/blob/ff2abfa1c61d2ab08aeef359d1680317ddc4ffd2/src/ape_pm/dependency.py",
+      "read": "2027-01-02"
+    },
+    "proxies": {
+      "title": "Proxy kinds, proxies.py",
+      "url": "https://github.com/ApeWorX/ape/blob/ff2abfa1c61d2ab08aeef359d1680317ddc4ffd2/src/ape_ethereum/proxies.py",
+      "read": "2027-01-02"
+    },
+    "ecosystem": {
+      "title": "Proxy detection, ecosystem.py",
+      "url": "https://github.com/ApeWorX/ape/blob/ff2abfa1c61d2ab08aeef359d1680317ddc4ffd2/src/ape_ethereum/ecosystem.py",
+      "read": "2027-01-02"
+    },
+    "api": {
+      "title": "Plugin interfaces, api folder",
+      "url": "https://github.com/ApeWorX/ape/tree/ff2abfa1c61d2ab08aeef359d1680317ddc4ffd2/src/ape/api",
+      "read": "2027-01-02"
+    },
+    "tester": {
+      "title": "Local test chain, ape_test/provider.py",
+      "url": "https://github.com/ApeWorX/ape/blob/ff2abfa1c61d2ab08aeef359d1680317ddc4ffd2/src/ape_test/provider.py",
+      "read": "2027-01-02"
+    },
+    "testcli": {
+      "title": "Test command, ape_test/_cli.py",
+      "url": "https://github.com/ApeWorX/ape/blob/ff2abfa1c61d2ab08aeef359d1680317ddc4ffd2/src/ape_test/_cli.py",
+      "read": "2027-01-02"
+    },
+    "provider": {
+      "title": "Node connection, ape_ethereum/provider.py",
+      "url": "https://github.com/ApeWorX/ape/blob/ff2abfa1c61d2ab08aeef359d1680317ddc4ffd2/src/ape_ethereum/provider.py",
+      "read": "2027-01-02"
+    },
+    "compile": {
+      "title": "Guide to compiling, compile.md",
+      "url": "https://github.com/ApeWorX/ape/blob/ff2abfa1c61d2ab08aeef359d1680317ddc4ffd2/docs/userguides/compile.md",
+      "read": "2027-01-02"
+    },
+    "plugins": {
+      "title": "Guide to plugins, developing_plugins.md",
+      "url": "https://github.com/ApeWorX/ape/blob/ff2abfa1c61d2ab08aeef359d1680317ddc4ffd2/docs/userguides/developing_plugins.md",
+      "read": "2027-01-02"
+    },
+    "solidity": {
+      "title": "ape-solidity README",
+      "url": "https://github.com/ApeWorX/ape-solidity/blob/c1186bd58b606fcf043e4cb10dc5a30fc346c4ce/README.md",
+      "read": "2027-01-02"
+    },
+    "pluggy": {
+      "title": "Plugin loading, pluggy_patch.py",
+      "url": "https://github.com/ApeWorX/ape/blob/ff2abfa1c61d2ab08aeef359d1680317ddc4ffd2/src/ape/plugins/pluggy_patch.py",
+      "read": "2027-01-02"
+    },
+    "console": {
+      "title": "Console, ape_console/_cli.py",
+      "url": "https://github.com/ApeWorX/ape/blob/ff2abfa1c61d2ab08aeef359d1680317ddc4ffd2/src/ape_console/_cli.py",
+      "read": "2027-01-02"
+    },
+    "trace": {
+      "title": "Traces, ape_ethereum/trace.py",
+      "url": "https://github.com/ApeWorX/ape/blob/ff2abfa1c61d2ab08aeef359d1680317ddc4ffd2/src/ape_ethereum/trace.py",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "January 2021",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Python",
+      "sources": [
+        "deps"
+      ]
+    },
+    "packages": {
+      "value": "34, or 35 on Python 3.10",
+      "sources": [
+        "deps"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "It has its own manager for contract packages, from GitHub, PyPI, a local folder or what npm has already installed.",
+      "sources": [
+        "deppm"
+      ]
+    },
+    {
+      "text": "It recognises 20 kinds of proxy contract and finds the contract behind them.",
+      "sources": [
+        "proxies",
+        "ecosystem"
+      ]
+    },
+    {
+      "text": "Its own interface classes set what a plugin for accounts, networks, compilers or explorers must offer.",
+      "sources": [
+        "api"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Its local test chain is eth-tester with the PyEVM backend, and \"ape test\" starts pytest.",
+      "sources": [
+        "tester",
+        "testcli"
+      ]
+    },
+    {
+      "text": "It talks to Ethereum nodes through the web3.py library.",
+      "sources": [
+        "provider"
+      ]
+    },
+    {
+      "text": "The compiler it ships with reads JSON files. Solidity needs a plugin, ape-solidity, from another repository.",
+      "sources": [
+        "compile",
+        "plugins",
+        "solidity"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors judge this core alone, or together with the compiler plugins that ApeWorX keeps in other repositories.",
+    "sources": [
+      "readme",
+      "plugins"
+    ]
+  },
+  "parts": [
+    {
+      "label": "web3.py",
+      "note": "Sends requests to Ethereum nodes",
+      "sources": [
+        "provider"
+      ]
+    },
+    {
+      "label": "ApeWorX's own libraries",
+      "note": "Contract types, chain data and traces, from other repositories of the team",
+      "sources": [
+        "deps",
+        "provider",
+        "trace"
+      ]
+    },
+    {
+      "label": "eth-tester and PyEVM",
+      "note": "The local chain for tests",
+      "sources": [
+        "tester"
+      ]
+    },
+    {
+      "label": "pytest",
+      "note": "Finds and runs the tests",
+      "sources": [
+        "testcli"
+      ]
+    },
+    {
+      "label": "pluggy",
+      "note": "Loads the plugins and calls their hooks",
+      "sources": [
+        "pluggy"
+      ]
+    },
+    {
+      "label": "IPython",
+      "note": "The interactive console",
+      "sources": [
+        "console"
+      ]
+    }
+  ]
+}

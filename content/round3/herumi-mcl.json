@@ -1,0 +1,219 @@
+{
+  "item": "herumi/mcl",
+  "summary": {
+    "text": "A C++ library for pairing-based cryptography on curves such as BN254 and BLS12-381.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "mcl README",
+      "url": "https://github.com/herumi/mcl/blob/ef3dcdab3fc870a733132796152f31e8d4ec9307/readme.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, May 2015",
+      "url": "https://github.com/herumi/mcl/commit/14fd1d125d21f47c2539a0e820e2a417e0c715f8",
+      "read": "2027-01-02"
+    },
+    "src": {
+      "title": "Source code, src folder",
+      "url": "https://github.com/herumi/mcl/tree/ef3dcdab3fc870a733132796152f31e8d4ec9307/src",
+      "read": "2027-01-02"
+    },
+    "jit": {
+      "title": "Code generator, fp_generator.hpp",
+      "url": "https://github.com/herumi/mcl/blob/ef3dcdab3fc870a733132796152f31e8d4ec9307/src/fp_generator.hpp#L133",
+      "read": "2027-01-02"
+    },
+    "gen": {
+      "title": "LLVM code generator, gen.py",
+      "url": "https://github.com/herumi/mcl/blob/ef3dcdab3fc870a733132796152f31e8d4ec9307/src/gen.py",
+      "read": "2027-01-02"
+    },
+    "llvm": {
+      "title": "LLVM setting, config.hpp",
+      "url": "https://github.com/herumi/mcl/blob/ef3dcdab3fc870a733132796152f31e8d4ec9307/include/mcl/config.hpp#L153-L159",
+      "read": "2027-01-02"
+    },
+    "vint": {
+      "title": "Big integers, vint.hpp",
+      "url": "https://github.com/herumi/mcl/blob/ef3dcdab3fc870a733132796152f31e8d4ec9307/include/mcl/vint.hpp",
+      "read": "2027-01-02"
+    },
+    "config": {
+      "title": "Default settings, config.hpp",
+      "url": "https://github.com/herumi/mcl/blob/ef3dcdab3fc870a733132796152f31e8d4ec9307/include/mcl/config.hpp#L123-L125",
+      "read": "2027-01-02"
+    },
+    "mapto": {
+      "title": "Hashing to BLS12-381, mapto_wb19.hpp",
+      "url": "https://github.com/herumi/mcl/blob/ef3dcdab3fc870a733132796152f31e8d4ec9307/src/mapto_wb19.hpp",
+      "read": "2027-01-02"
+    },
+    "pair": {
+      "title": "Pairing code, pairing_impl.hpp",
+      "url": "https://github.com/herumi/mcl/blob/ef3dcdab3fc870a733132796152f31e8d4ec9307/src/pairing_impl.hpp",
+      "read": "2027-01-02"
+    },
+    "xbyak": {
+      "title": "Xbyak copy, xbyak.h",
+      "url": "https://github.com/herumi/mcl/blob/ef3dcdab3fc870a733132796152f31e8d4ec9307/src/xbyak/xbyak.h",
+      "read": "2027-01-02"
+    },
+    "cyb": {
+      "title": "cybozulib copy, cybozu folder",
+      "url": "https://github.com/herumi/mcl/tree/ef3dcdab3fc870a733132796152f31e8d4ec9307/include/cybozu",
+      "read": "2027-01-02"
+    },
+    "malloc": {
+      "title": "Memory allocator, dlmalloc.c",
+      "url": "https://github.com/herumi/mcl/blob/ef3dcdab3fc870a733132796152f31e8d4ec9307/src/wasm/dlmalloc.c",
+      "read": "2027-01-02"
+    },
+    "elgamal": {
+      "title": "ElGamal encryption, elgamal.hpp",
+      "url": "https://github.com/herumi/mcl/blob/ef3dcdab3fc870a733132796152f31e8d4ec9307/include/mcl/elgamal.hpp",
+      "read": "2027-01-02"
+    },
+    "r1": {
+      "title": "WebAssembly build, Makefile.wasm",
+      "url": "https://github.com/herumi/mcl/blob/ef3dcdab3fc870a733132796152f31e8d4ec9307/Makefile.wasm",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "May 2015",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "C++",
+      "sources": [
+        "src"
+      ]
+    },
+    "packages": {
+      "value": "None",
+      "sources": [
+        "readme"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "On x86-64 its own generator writes the field arithmetic as machine code while the program runs.",
+      "sources": [
+        "jit",
+        "readme"
+      ]
+    },
+    {
+      "text": "On 64-bit ARM it uses LLVM code for this arithmetic by default. Its own Python scripts generate that code.",
+      "sources": [
+        "gen",
+        "llvm"
+      ]
+    },
+    {
+      "text": "It has its own big integer class and uses it by default, so only its test programs need GMP.",
+      "sources": [
+        "vint",
+        "config",
+        "readme"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "It carries copies of Xbyak, whose main file alone has over 4,000 lines, and of cybozulib, and parts of Lifted-ElGamal.",
+      "sources": [
+        "readme",
+        "xbyak",
+        "cyb"
+      ]
+    },
+    {
+      "text": "Hashing to BLS12-381 refers to a 2019 paper and Algorand's code. One square root uses the same method as blst.",
+      "sources": [
+        "mapto"
+      ]
+    },
+    {
+      "text": "The final exponentiation for BLS12 curves and the G2 point check follow two published papers.",
+      "sources": [
+        "pair"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether copied code still counts as borrowed when its author is the same. mcl's author also wrote Xbyak and cybozulib.",
+    "sources": [
+      "readme",
+      "xbyak",
+      "cyb"
+    ]
+  },
+  "parts": [
+    {
+      "label": "Xbyak",
+      "note": "Turns C++ calls into x86-64 machine code for its generator",
+      "sources": [
+        "jit",
+        "xbyak"
+      ]
+    },
+    {
+      "label": "cybozulib",
+      "note": "Helpers such as SHA-2, AES and random numbers",
+      "sources": [
+        "cyb"
+      ]
+    },
+    {
+      "label": "Lifted-ElGamal by AIST",
+      "note": "The original of its ElGamal encryption file",
+      "sources": [
+        "elgamal",
+        "readme"
+      ]
+    },
+    {
+      "label": "Research paper, eprint 2019/403",
+      "note": "How a message becomes a point on BLS12-381",
+      "sources": [
+        "mapto"
+      ]
+    },
+    {
+      "label": "LLVM",
+      "note": "Compiles its generated code for 64-bit ARM processors",
+      "sources": [
+        "llvm",
+        "gen"
+      ]
+    },
+    {
+      "label": "dlmalloc by Doug Lea",
+      "note": "Memory for its standalone WebAssembly build, a copied file",
+      "sources": [
+        "malloc",
+        "r1"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,196 @@
+{
+  "item": "ethpandaops/checkpointz",
+  "summary": {
+    "text": "A server that lets new Ethereum nodes start from a recent checkpoint, or check one.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Checkpointz README",
+      "url": "https://github.com/ethpandaops/checkpointz/blob/66e6859991b235289873b41e8f2dbce32aa2b0cd/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Round 2 market on Seer",
+      "url": "https://app.seer.pm/markets/10/0x298e9fa6891f8519ba9ee90642f237841aa61353",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, July 2022",
+      "url": "https://github.com/ethpandaops/checkpointz/commit/1114ab3",
+      "read": "2027-01-02"
+    },
+    "gomod": {
+      "title": "go.mod",
+      "url": "https://github.com/ethpandaops/checkpointz/blob/66e6859991b235289873b41e8f2dbce32aa2b0cd/go.mod",
+      "read": "2027-01-02"
+    },
+    "web": {
+      "title": "Web page code",
+      "url": "https://github.com/ethpandaops/checkpointz/tree/66e6859991b235289873b41e8f2dbce32aa2b0cd/web",
+      "read": "2027-01-02"
+    },
+    "majority": {
+      "title": "Majority check, majority.go",
+      "url": "https://github.com/ethpandaops/checkpointz/blob/66e6859991b235289873b41e8f2dbce32aa2b0cd/pkg/beacon/checkpoints/majority/majority.go",
+      "read": "2027-01-02"
+    },
+    "main": {
+      "title": "Main logic, default.go",
+      "url": "https://github.com/ethpandaops/checkpointz/blob/66e6859991b235289873b41e8f2dbce32aa2b0cd/pkg/beacon/default.go",
+      "read": "2027-01-02"
+    },
+    "store": {
+      "title": "Stored blocks and states",
+      "url": "https://github.com/ethpandaops/checkpointz/tree/66e6859991b235289873b41e8f2dbce32aa2b0cd/pkg/beacon/store",
+      "read": "2027-01-02"
+    },
+    "nodes": {
+      "title": "Node connections, nodes.go",
+      "url": "https://github.com/ethpandaops/checkpointz/blob/66e6859991b235289873b41e8f2dbce32aa2b0cd/pkg/beacon/nodes.go",
+      "read": "2027-01-02"
+    },
+    "client": {
+      "title": "go-eth2-client README",
+      "url": "https://github.com/ethpandaops/go-eth2-client#readme",
+      "read": "2027-01-02"
+    },
+    "ssz": {
+      "title": "Encoding, encoder.go",
+      "url": "https://github.com/ethpandaops/checkpointz/blob/66e6859991b235289873b41e8f2dbce32aa2b0cd/pkg/beacon/ssz/encoder.go",
+      "read": "2027-01-02"
+    },
+    "server": {
+      "title": "Web server, checkpointz.go",
+      "url": "https://github.com/ethpandaops/checkpointz/blob/66e6859991b235289873b41e8f2dbce32aa2b0cd/pkg/checkpointz/checkpointz.go",
+      "read": "2027-01-02"
+    },
+    "metrics": {
+      "title": "Metrics, metrics.go",
+      "url": "https://github.com/ethpandaops/checkpointz/blob/66e6859991b235289873b41e8f2dbce32aa2b0cd/pkg/api/metrics.go",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "50%",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "July 2022",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Go and TypeScript",
+      "sources": [
+        "gomod",
+        "web"
+      ]
+    },
+    "packages": {
+      "value": "14",
+      "sources": [
+        "gomod"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "It serves a new checkpoint only when more than half of its ready nodes agree. That check is its own code.",
+      "sources": [
+        "majority",
+        "main"
+      ]
+    },
+    {
+      "text": "It answers from its own store of blocks, and of states in full mode, never straight from a node.",
+      "sources": [
+        "readme",
+        "store"
+      ]
+    },
+    {
+      "text": "It has its own web page, where people can compare checkpoints.",
+      "sources": [
+        "web",
+        "readme"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Every node connection and health check goes through another library, ethpandaops/beacon.",
+      "sources": [
+        "nodes",
+        "gomod"
+      ]
+    },
+    {
+      "text": "Its block, state and checkpoint types come from go-eth2-client, a fork of Attestant's library.",
+      "sources": [
+        "store",
+        "majority",
+        "client"
+      ]
+    },
+    {
+      "text": "The checkpoints themselves come from other beacon nodes, such as Lighthouse or Teku.",
+      "sources": [
+        "readme"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors count ethpandaops/beacon and go-eth2-client as outside work. The same team keeps both.",
+    "sources": [
+      "nodes",
+      "client"
+    ]
+  },
+  "parts": [
+    {
+      "label": "ethpandaops/beacon",
+      "note": "Connects to the beacon nodes and watches their health",
+      "sources": [
+        "nodes"
+      ]
+    },
+    {
+      "label": "go-eth2-client",
+      "note": "Beacon chain types and requests, a fork of Attestant's library",
+      "sources": [
+        "store",
+        "client"
+      ]
+    },
+    {
+      "label": "dynamic-ssz",
+      "note": "Encodes blocks and states",
+      "sources": [
+        "ssz"
+      ]
+    },
+    {
+      "label": "ethwallclock",
+      "note": "Epoch times",
+      "sources": [
+        "main"
+      ]
+    },
+    {
+      "label": "httprouter, gocron, prometheus",
+      "note": "Web server, scheduled jobs and metrics",
+      "sources": [
+        "server",
+        "main",
+        "metrics"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,203 @@
+{
+  "item": "EspressoSystems/jellyfish",
+  "summary": {
+    "text": "A Rust library for Plonk proofs, with the hashes, signatures and trees they need.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Jellyfish README",
+      "url": "https://github.com/EspressoSystems/jellyfish/blob/33d24682025aa0c0ecdafee8cf5af3229b229771/README.md",
+      "read": "2027-01-02"
+    },
+    "cargo": {
+      "title": "Packages and members, Cargo.toml",
+      "url": "https://github.com/EspressoSystems/jellyfish/blob/33d24682025aa0c0ecdafee8cf5af3229b229771/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "builder": {
+      "title": "Circuit builder, constraint_system.rs",
+      "url": "https://github.com/EspressoSystems/jellyfish/blob/33d24682025aa0c0ecdafee8cf5af3229b229771/relation/src/constraint_system.rs",
+      "read": "2027-01-02"
+    },
+    "prover": {
+      "title": "Plonk prover, prover.rs",
+      "url": "https://github.com/EspressoSystems/jellyfish/blob/33d24682025aa0c0ecdafee8cf5af3229b229771/plonk/src/proof_system/prover.rs",
+      "read": "2027-01-02"
+    },
+    "verifier": {
+      "title": "Verifier as a circuit, mod.rs",
+      "url": "https://github.com/EspressoSystems/jellyfish/blob/33d24682025aa0c0ecdafee8cf5af3229b229771/plonk/src/circuit/plonk_verifier/mod.rs",
+      "read": "2027-01-02"
+    },
+    "constants": {
+      "title": "Poseidon2 constants, constants.rs",
+      "url": "https://github.com/EspressoSystems/jellyfish/blob/33d24682025aa0c0ecdafee8cf5af3229b229771/poseidon2/src/constants.rs",
+      "read": "2027-01-02"
+    },
+    "external": {
+      "title": "Poseidon2 outer rounds, external.rs",
+      "url": "https://github.com/EspressoSystems/jellyfish/blob/33d24682025aa0c0ecdafee8cf5af3229b229771/poseidon2/src/external.rs",
+      "read": "2027-01-02"
+    },
+    "bls": {
+      "title": "BLS signatures, bls_over_bls12381.rs",
+      "url": "https://github.com/EspressoSystems/jellyfish/blob/33d24682025aa0c0ecdafee8cf5af3229b229771/signature/src/bls_over_bls12381.rs",
+      "read": "2027-01-02"
+    },
+    "transcript": {
+      "title": "Standard transcript, standard.rs",
+      "url": "https://github.com/EspressoSystems/jellyfish/blob/33d24682025aa0c0ecdafee8cf5af3229b229771/plonk/src/transcript/standard.rs",
+      "read": "2027-01-02"
+    },
+    "srs": {
+      "title": "KZG setup data, srs.rs",
+      "url": "https://github.com/EspressoSystems/jellyfish/blob/33d24682025aa0c0ecdafee8cf5af3229b229771/pcs/src/univariate_kzg/srs.rs",
+      "read": "2027-01-02"
+    },
+    "steps": {
+      "title": "Plonk verifier steps, verifier.rs",
+      "url": "https://github.com/EspressoSystems/jellyfish/blob/33d24682025aa0c0ecdafee8cf5af3229b229771/plonk/src/proof_system/verifier.rs",
+      "read": "2027-01-02"
+    },
+    "snark": {
+      "title": "Plonk proof system, snark.rs",
+      "url": "https://github.com/EspressoSystems/jellyfish/blob/33d24682025aa0c0ecdafee8cf5af3229b229771/plonk/src/proof_system/snark.rs",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Round 2 market on Seer",
+      "url": "https://app.seer.pm/markets/10/0x3959f313fa7f849f965a7cebd7317cd122b1a6b5",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, January 2022",
+      "url": "https://github.com/EspressoSystems/jellyfish/commit/7c089b0e00e06cf179700494436817629e399873",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "50%",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "January 2022",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Rust",
+      "sources": [
+        "cargo"
+      ]
+    },
+    "packages": {
+      "value": "About 35 for 13 libraries",
+      "sources": [
+        "cargo"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "It has its own circuit builder and prover for TurboPlonk, and for UltraPlonk, which adds lookup tables.",
+      "sources": [
+        "builder",
+        "prover",
+        "readme"
+      ]
+    },
+    {
+      "text": "It implements KZG commitments for one or many variables, and plain, sparse and namespaced Merkle trees.",
+      "sources": [
+        "readme"
+      ]
+    },
+    {
+      "text": "It has a circuit that checks a batched Plonk proof inside another proof, up to the last pairing step.",
+      "sources": [
+        "verifier"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Its Plonk prover does its field, curve and polynomial arithmetic with the arkworks libraries.",
+      "sources": [
+        "prover"
+      ]
+    },
+    {
+      "text": "Its Poseidon2 constants are copied from Horizen Labs, and its permutation steps credit Plonky3.",
+      "sources": [
+        "constants",
+        "external"
+      ]
+    },
+    {
+      "text": "Its BLS12-381 signatures wrap the blst library, and its standard proof transcript runs on merlin.",
+      "sources": [
+        "bls",
+        "transcript"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "How the code began. Its first commit adds 106 files and 35,515 lines at once, so the work before it is not visible here.",
+    "sources": [
+      "first"
+    ]
+  },
+  "parts": [
+    {
+      "label": "arkworks",
+      "note": "Fields, curves, pairings and polynomials",
+      "sources": [
+        "prover"
+      ]
+    },
+    {
+      "label": "arkworks poly-commit",
+      "note": "Its KZG setup data is adapted from there",
+      "sources": [
+        "srs"
+      ]
+    },
+    {
+      "label": "PLONK paper",
+      "note": "Its prover and verifier follow the steps in this paper",
+      "sources": [
+        "snark",
+        "steps"
+      ]
+    },
+    {
+      "label": "Horizen Labs' Poseidon2 and Plonky3",
+      "note": "Constants and permutation steps of its Poseidon2 hash",
+      "sources": [
+        "constants",
+        "external"
+      ]
+    },
+    {
+      "label": "blst",
+      "note": "Signs and checks BLS12-381 signatures",
+      "sources": [
+        "bls"
+      ]
+    },
+    {
+      "label": "merlin",
+      "note": "Turns the Plonk proof steps into challenges",
+      "sources": [
+        "transcript"
+      ]
+    }
+  ]
+}

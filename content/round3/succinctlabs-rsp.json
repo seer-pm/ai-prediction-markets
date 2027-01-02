@@ -1,0 +1,201 @@
+{
+  "item": "succinctlabs/rsp",
+  "summary": {
+    "text": "A program that proves the execution of Ethereum blocks, using Reth and SP1.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "RSP README",
+      "url": "https://github.com/succinctlabs/rsp/blob/d2dfebff15a4ea101eab9110a2cf95570ad2b4a1/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, July 2024",
+      "url": "https://github.com/succinctlabs/rsp/commit/2ba762c9b3bd7d85f5cd216c26e2d2135026aab8",
+      "read": "2027-01-02"
+    },
+    "cargo": {
+      "title": "Workspace list, Cargo.toml",
+      "url": "https://github.com/succinctlabs/rsp/blob/d2dfebff15a4ea101eab9110a2cf95570ad2b4a1/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "exe": {
+      "title": "Client logic, executor.rs",
+      "url": "https://github.com/succinctlabs/rsp/blob/d2dfebff15a4ea101eab9110a2cf95570ad2b4a1/crates/executor/client/src/executor.rs",
+      "read": "2027-01-02"
+    },
+    "host": {
+      "title": "Host logic, host_executor.rs",
+      "url": "https://github.com/succinctlabs/rsp/blob/d2dfebff15a4ea101eab9110a2cf95570ad2b4a1/crates/executor/host/src/host_executor.rs",
+      "read": "2027-01-02"
+    },
+    "ethp": {
+      "title": "ethproofs service README",
+      "url": "https://github.com/succinctlabs/rsp/blob/d2dfebff15a4ea101eab9110a2cf95570ad2b4a1/bin/ethproofs/README.md",
+      "read": "2027-01-02"
+    },
+    "val": {
+      "title": "Block checks, into_primitives.rs",
+      "url": "https://github.com/succinctlabs/rsp/blob/d2dfebff15a4ea101eab9110a2cf95570ad2b4a1/crates/executor/client/src/into_primitives.rs",
+      "read": "2027-01-02"
+    },
+    "mpt": {
+      "title": "State tree, mpt.rs",
+      "url": "https://github.com/succinctlabs/rsp/blob/d2dfebff15a4ea101eab9110a2cf95570ad2b4a1/crates/mpt/src/mpt.rs",
+      "read": "2027-01-02"
+    },
+    "arena": {
+      "title": "Newer state tree, arena/mod.rs",
+      "url": "https://github.com/succinctlabs/rsp/blob/d2dfebff15a4ea101eab9110a2cf95570ad2b4a1/crates/mpt/src/arena/mod.rs",
+      "read": "2027-01-02"
+    },
+    "cust": {
+      "title": "EVM set-up, custom.rs",
+      "url": "https://github.com/succinctlabs/rsp/blob/d2dfebff15a4ea101eab9110a2cf95570ad2b4a1/crates/executor/client/src/custom.rs",
+      "read": "2027-01-02"
+    },
+    "main": {
+      "title": "zkVM program, main.rs",
+      "url": "https://github.com/succinctlabs/rsp/blob/d2dfebff15a4ea101eab9110a2cf95570ad2b4a1/bin/client/src/main.rs",
+      "read": "2027-01-02"
+    },
+    "rpc": {
+      "title": "State from a node, basic.rs",
+      "url": "https://github.com/succinctlabs/rsp/blob/d2dfebff15a4ea101eab9110a2cf95570ad2b4a1/crates/storage/rpc-db/src/basic.rs",
+      "read": "2027-01-02"
+    },
+    "hmain": {
+      "title": "Command line tool, main.rs",
+      "url": "https://github.com/succinctlabs/rsp/blob/d2dfebff15a4ea101eab9110a2cf95570ad2b4a1/bin/host/src/main.rs",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "July 2024",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Rust",
+      "sources": [
+        "cargo"
+      ]
+    },
+    "packages": {
+      "value": "About 57 for host and client",
+      "sources": [
+        "cargo"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its client program runs a block again from checked state inside SP1 and compares the new state root with the block's.",
+      "sources": [
+        "exe",
+        "main"
+      ]
+    },
+    {
+      "text": "Its host code can collect the state for a block in two ways: as account proofs or as one execution witness from a node.",
+      "sources": [
+        "host"
+      ]
+    },
+    {
+      "text": "It includes a service that follows new blocks, proves a sample of them and reports to the ethproofs API.",
+      "sources": [
+        "ethp"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Reth supplies the block execution set-up and the consensus checks. RSP calls them from inside its proof.",
+      "sources": [
+        "exe",
+        "val"
+      ]
+    },
+    {
+      "text": "The file for its state tree is modified from Zeth by RISC Zero and still carries that project's licence header.",
+      "sources": [
+        "mpt"
+      ]
+    },
+    {
+      "text": "A newer, experimental state tree is ported from openvm-eth, which is itself a fork of RSP.",
+      "sources": [
+        "arena"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "How jurors weigh a small codebase between two large ones. Its README says it would not exist without Reth and SP1.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "parts": [
+    {
+      "label": "Reth",
+      "note": "Block execution set-up, block types and consensus checks",
+      "sources": [
+        "exe",
+        "val"
+      ]
+    },
+    {
+      "label": "SP1",
+      "note": "Runs the client program and makes the proof",
+      "sources": [
+        "main",
+        "hmain"
+      ]
+    },
+    {
+      "label": "evm2",
+      "note": "Executes the transactions",
+      "sources": [
+        "cust"
+      ]
+    },
+    {
+      "label": "Zeth",
+      "note": "The origin of its state tree code",
+      "sources": [
+        "mpt"
+      ]
+    },
+    {
+      "label": "openvm-eth",
+      "note": "The origin of its newer state tree",
+      "sources": [
+        "arena"
+      ]
+    },
+    {
+      "label": "Alloy",
+      "note": "Fetches accounts, code and proofs from a node",
+      "sources": [
+        "rpc"
+      ]
+    }
+  ]
+}

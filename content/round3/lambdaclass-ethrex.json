@@ -1,0 +1,223 @@
+{
+  "item": "lambdaclass/ethrex",
+  "summary": {
+    "text": "An Ethereum client in Rust that runs as a layer 1 node or as a zero knowledge rollup.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "ethrex README",
+      "url": "https://github.com/lambdaclass/ethrex/blob/ecda16c615248f52e8c55cca843fee48a03ad706/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, May 2024",
+      "url": "https://github.com/lambdaclass/ethrex/commit/fff50fbfb6937cbbdd1a3ed546fe2e6c2ae09402",
+      "read": "2027-01-02"
+    },
+    "cargo": {
+      "title": "Package list, Cargo.toml",
+      "url": "https://github.com/lambdaclass/ethrex/blob/ecda16c615248f52e8c55cca843fee48a03ad706/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "cmd": {
+      "title": "Main program, cmd/ethrex/Cargo.toml",
+      "url": "https://github.com/lambdaclass/ethrex/blob/ecda16c615248f52e8c55cca843fee48a03ad706/cmd/ethrex/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "levm": {
+      "title": "LEVM opcodes",
+      "url": "https://github.com/lambdaclass/ethrex/tree/ecda16c615248f52e8c55cca843fee48a03ad706/crates/vm/levm/src/opcode_handlers",
+      "read": "2027-01-02"
+    },
+    "levmdoc": {
+      "title": "LEVM README",
+      "url": "https://github.com/lambdaclass/ethrex/blob/ecda16c615248f52e8c55cca843fee48a03ad706/crates/vm/levm/README.md",
+      "read": "2027-01-02"
+    },
+    "guest": {
+      "title": "Guest program README",
+      "url": "https://github.com/lambdaclass/ethrex/blob/ecda16c615248f52e8c55cca843fee48a03ad706/crates/guest-program-v2/README.md",
+      "read": "2027-01-02"
+    },
+    "prover": {
+      "title": "Prover packages, Cargo.toml",
+      "url": "https://github.com/lambdaclass/ethrex/blob/ecda16c615248f52e8c55cca843fee48a03ad706/crates/prover/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "bridge": {
+      "title": "Bridge contract, CommonBridge.sol",
+      "url": "https://github.com/lambdaclass/ethrex/blob/ecda16c615248f52e8c55cca843fee48a03ad706/crates/l2/contracts/src/l1/CommonBridge.sol",
+      "read": "2027-01-02"
+    },
+    "seq": {
+      "title": "Layer 2 sequencer",
+      "url": "https://github.com/lambdaclass/ethrex/tree/ecda16c615248f52e8c55cca843fee48a03ad706/crates/l2/sequencer",
+      "read": "2027-01-02"
+    },
+    "sol": {
+      "title": "Layer 2 contracts",
+      "url": "https://github.com/lambdaclass/ethrex/tree/ecda16c615248f52e8c55cca843fee48a03ad706/crates/l2/contracts/src",
+      "read": "2027-01-02"
+    },
+    "backend": {
+      "title": "Prover backends",
+      "url": "https://github.com/lambdaclass/ethrex/tree/ecda16c615248f52e8c55cca843fee48a03ad706/crates/prover/src/backend",
+      "read": "2027-01-02"
+    },
+    "provider": {
+      "title": "Cryptography, provider.rs",
+      "url": "https://github.com/lambdaclass/ethrex/blob/ecda16c615248f52e8c55cca843fee48a03ad706/crates/common/crypto/provider.rs",
+      "read": "2027-01-02"
+    },
+    "bls": {
+      "title": "BLS12-381 curve, bls_blst.rs",
+      "url": "https://github.com/lambdaclass/ethrex/blob/ecda16c615248f52e8c55cca843fee48a03ad706/crates/common/crypto/bls_blst.rs",
+      "read": "2027-01-02"
+    },
+    "keccak": {
+      "title": "Keccak README",
+      "url": "https://github.com/lambdaclass/ethrex/blob/ecda16c615248f52e8c55cca843fee48a03ad706/crates/common/crypto/keccak/README.md",
+      "read": "2027-01-02"
+    },
+    "db": {
+      "title": "EthrexDB repository",
+      "url": "https://github.com/lambdaclass/ethrexdb/tree/64f559e1f5843da9ee281a242a60a930eb837a2f",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "May 2024",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Rust",
+      "sources": [
+        "readme",
+        "cargo"
+      ]
+    },
+    "packages": {
+      "value": "About 100",
+      "sources": [
+        "cmd",
+        "cargo"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Contracts run in LEVM, an EVM of its own, with the code for each group of opcodes in this repository.",
+      "sources": [
+        "levm",
+        "levmdoc"
+      ]
+    },
+    {
+      "text": "It has a second EVM for machines that prove blocks (zkVMs), written from scratch. Its own prover does not use it yet.",
+      "sources": [
+        "guest",
+        "prover"
+      ]
+    },
+    {
+      "text": "It includes a full rollup: a sequencer, a prover and the Solidity contracts for layer 1 and layer 2.",
+      "sources": [
+        "seq",
+        "backend",
+        "sol"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "The zero knowledge proofs for its rollup are made by other teams' zkVMs: SP1, RISC Zero and ZisK.",
+      "sources": [
+        "backend",
+        "readme"
+      ]
+    },
+    {
+      "text": "Curve math and signature checks use outside libraries such as blst, ark-bn254 and libsecp256k1.",
+      "sources": [
+        "provider",
+        "bls"
+      ]
+    },
+    {
+      "text": "Its bridge contract builds on OpenZeppelin's contracts, and its Keccak assembly is adapted from CRYPTOGAMS.",
+      "sources": [
+        "bridge",
+        "keccak"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether the database EthrexDB counts as part of ethrex. LambdaClass wrote it but keeps it in a separate repository.",
+    "sources": [
+      "readme",
+      "db"
+    ]
+  },
+  "parts": [
+    {
+      "label": "EthrexDB",
+      "note": "Stores accounts, storage and the state trie",
+      "sources": [
+        "readme",
+        "db"
+      ]
+    },
+    {
+      "label": "SP1, RISC Zero, ZisK",
+      "note": "Make the zero knowledge proofs",
+      "sources": [
+        "backend"
+      ]
+    },
+    {
+      "label": "blst",
+      "note": "BLS12-381 curve math",
+      "sources": [
+        "bls"
+      ]
+    },
+    {
+      "label": "ark-bn254",
+      "note": "BN254 curve math",
+      "sources": [
+        "provider"
+      ]
+    },
+    {
+      "label": "CRYPTOGAMS",
+      "note": "The original of the Keccak assembly",
+      "sources": [
+        "keccak"
+      ]
+    },
+    {
+      "label": "OpenZeppelin",
+      "note": "Base code for the bridge contract of the rollup",
+      "sources": [
+        "bridge"
+      ]
+    }
+  ]
+}

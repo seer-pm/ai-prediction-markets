@@ -1,0 +1,215 @@
+{
+  "item": "Vectorized/solady",
+  "summary": {
+    "text": "Solidity building blocks for tokens, accounts, access and math, written to use little gas.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Solady README",
+      "url": "https://github.com/Vectorized/solady/blob/213c210e269b143b8e5728ac823aa71dbad2719d/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, July 2022",
+      "url": "https://github.com/Vectorized/solady/commit/3166c99a40b1ded40d92136ddeb5fc53605749a1",
+      "read": "2027-01-02"
+    },
+    "pkg": {
+      "title": "package.json",
+      "url": "https://github.com/Vectorized/solady/blob/213c210e269b143b8e5728ac823aa71dbad2719d/package.json",
+      "read": "2027-01-02"
+    },
+    "sort": {
+      "title": "Sorting, LibSort.sol",
+      "url": "https://github.com/Vectorized/solady/blob/213c210e269b143b8e5728ac823aa71dbad2719d/src/utils/LibSort.sol",
+      "read": "2027-01-02"
+    },
+    "json": {
+      "title": "JSON parser, JSONParserLib.sol",
+      "url": "https://github.com/Vectorized/solady/blob/213c210e269b143b8e5728ac823aa71dbad2719d/src/utils/JSONParserLib.sol",
+      "read": "2027-01-02"
+    },
+    "roles": {
+      "title": "Roles, OwnableRoles.sol",
+      "url": "https://github.com/Vectorized/solady/blob/213c210e269b143b8e5728ac823aa71dbad2719d/src/auth/OwnableRoles.sol",
+      "read": "2027-01-02"
+    },
+    "erc1271": {
+      "title": "Account signatures, ERC1271.sol",
+      "url": "https://github.com/Vectorized/solady/blob/213c210e269b143b8e5728ac823aa71dbad2719d/src/accounts/ERC1271.sol",
+      "read": "2027-01-02"
+    },
+    "erc7739": {
+      "title": "ERC-7739, its authors and text",
+      "url": "https://github.com/ethereum/ERCs/blob/f71faacc5ece95866462c71ff029ca437377f886/ERCS/erc-7739.md",
+      "read": "2027-01-02"
+    },
+    "erc20": {
+      "title": "ERC-20 token, ERC20.sol",
+      "url": "https://github.com/Vectorized/solady/blob/213c210e269b143b8e5728ac823aa71dbad2719d/src/tokens/ERC20.sol",
+      "read": "2027-01-02"
+    },
+    "erc721": {
+      "title": "ERC-721 token, ERC721.sol",
+      "url": "https://github.com/Vectorized/solady/blob/213c210e269b143b8e5728ac823aa71dbad2719d/src/tokens/ERC721.sol",
+      "read": "2027-01-02"
+    },
+    "erc1155": {
+      "title": "ERC-1155 token, ERC1155.sol",
+      "url": "https://github.com/Vectorized/solady/blob/213c210e269b143b8e5728ac823aa71dbad2719d/src/tokens/ERC1155.sol",
+      "read": "2027-01-02"
+    },
+    "math": {
+      "title": "Math, FixedPointMathLib.sol",
+      "url": "https://github.com/Vectorized/solady/blob/213c210e269b143b8e5728ac823aa71dbad2719d/src/utils/FixedPointMathLib.sol",
+      "read": "2027-01-02"
+    },
+    "zip": {
+      "title": "Compression, LibZip.sol",
+      "url": "https://github.com/Vectorized/solady/blob/213c210e269b143b8e5728ac823aa71dbad2719d/src/utils/LibZip.sol",
+      "read": "2027-01-02"
+    },
+    "clone": {
+      "title": "Small proxies, LibClone.sol",
+      "url": "https://github.com/Vectorized/solady/blob/213c210e269b143b8e5728ac823aa71dbad2719d/src/utils/LibClone.sol",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "July 2022",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Solidity",
+      "sources": [
+        "readme"
+      ]
+    },
+    "packages": {
+      "value": "None",
+      "sources": [
+        "pkg"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "It lists no packages, and its sorting, JSON and role contracts name only Solady as their author.",
+      "sources": [
+        "pkg",
+        "sort",
+        "json",
+        "roles"
+      ]
+    },
+    {
+      "text": "Its ERC-20 token does transfers in hand-written assembly, in storage slots that it works out itself.",
+      "sources": [
+        "erc20"
+      ]
+    },
+    {
+      "text": "Its account signatures follow ERC-7739. Vectorized, who made the first commit, is the first of its nine authors.",
+      "sources": [
+        "erc1271",
+        "first",
+        "erc7739"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Its README says that it is \"inspired by or directly modified from many sources\", with Solmate and OpenZeppelin first.",
+      "sources": [
+        "readme"
+      ]
+    },
+    {
+      "text": "Its ERC-20, ERC-721 and ERC-1155 tokens all say \"Modified from Solmate\" and \"Modified from OpenZeppelin\".",
+      "sources": [
+        "erc20",
+        "erc721",
+        "erc1155"
+      ]
+    },
+    {
+      "text": "Its math library credits others for exponents, logarithms, cube roots and full-precision multiplication.",
+      "sources": [
+        "math"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "How much new work jurors see when known contracts are written again in assembly to save gas.",
+    "sources": [
+      "erc20",
+      "readme"
+    ]
+  },
+  "parts": [
+    {
+      "label": "Solmate",
+      "note": "Named as an origin of its tokens and its math library",
+      "sources": [
+        "erc20",
+        "erc721",
+        "math"
+      ]
+    },
+    {
+      "label": "OpenZeppelin Contracts",
+      "note": "Named as the other origin of its token contracts",
+      "sources": [
+        "erc20",
+        "erc1155"
+      ]
+    },
+    {
+      "label": "Remco Bloemen's math",
+      "note": "Exponents, logarithms and full-precision multiplication",
+      "sources": [
+        "math"
+      ]
+    },
+    {
+      "label": "FastLZ, 0age and jtriley-eth",
+      "note": "One of its compression methods, and small proxies in LibClone",
+      "sources": [
+        "zip",
+        "clone"
+      ]
+    },
+    {
+      "label": "Femplate",
+      "note": "Project template that its first commit holds, before any library code",
+      "sources": [
+        "first",
+        "readme"
+      ]
+    },
+    {
+      "label": "Ethereum's ERC standards",
+      "note": "Rules for its tokens, accounts and signatures",
+      "sources": [
+        "readme"
+      ]
+    }
+  ]
+}

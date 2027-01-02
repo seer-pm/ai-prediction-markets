@@ -1,0 +1,223 @@
+{
+  "item": "ethdebug/format",
+  "summary": {
+    "text": "A draft standard for the data that lets debuggers link EVM bytecode to source code.",
+    "sources": [
+      "readme",
+      "fpkg"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "ethdebug/format README",
+      "url": "https://github.com/ethdebug/format/blob/952f1bd290759cad74b1b9ed9258a944ad04b769/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, November 2022",
+      "url": "https://github.com/ethdebug/format/commit/6b8136af565ee5c94b2bb95f928e98362c638c9a",
+      "read": "2027-01-02"
+    },
+    "fpkg": {
+      "title": "Format package list, package.json",
+      "url": "https://github.com/ethdebug/format/blob/952f1bd290759cad74b1b9ed9258a944ad04b769/packages/format/package.json",
+      "read": "2027-01-02"
+    },
+    "schemas": {
+      "title": "The schemas",
+      "url": "https://github.com/ethdebug/format/tree/952f1bd290759cad74b1b9ed9258a944ad04b769/schemas",
+      "read": "2027-01-02"
+    },
+    "packages": {
+      "title": "Its packages",
+      "url": "https://github.com/ethdebug/format/tree/952f1bd290759cad74b1b9ed9258a944ad04b769/packages",
+      "read": "2027-01-02"
+    },
+    "pointer": {
+      "title": "Pointer schema, pointer.schema.yaml",
+      "url": "https://github.com/ethdebug/format/blob/952f1bd290759cad74b1b9ed9258a944ad04b769/schemas/pointer.schema.yaml",
+      "read": "2027-01-02"
+    },
+    "expr": {
+      "title": "Expressions, expression.schema.yaml",
+      "url": "https://github.com/ethdebug/format/blob/952f1bd290759cad74b1b9ed9258a944ad04b769/schemas/pointer/expression.schema.yaml",
+      "read": "2027-01-02"
+    },
+    "regions": {
+      "title": "Places for data, region folder",
+      "url": "https://github.com/ethdebug/format/tree/952f1bd290759cad74b1b9ed9258a944ad04b769/schemas/pointer/region",
+      "read": "2027-01-02"
+    },
+    "deref": {
+      "title": "Pointer reader, dereference folder",
+      "url": "https://github.com/ethdebug/format/tree/952f1bd290759cad74b1b9ed9258a944ad04b769/packages/pointers/src/dereference",
+      "read": "2027-01-02"
+    },
+    "play": {
+      "title": "BUG documentation, bug-playground.mdx",
+      "url": "https://github.com/ethdebug/format/blob/952f1bd290759cad74b1b9ed9258a944ad04b769/packages/web/docs/explore/bug-playground.mdx",
+      "read": "2027-01-02"
+    },
+    "bugc": {
+      "title": "BUG compiler code",
+      "url": "https://github.com/ethdebug/format/tree/952f1bd290759cad74b1b9ed9258a944ad04b769/packages/bugc/src",
+      "read": "2027-01-02"
+    },
+    "parser": {
+      "title": "BUG parser, parser.ts",
+      "url": "https://github.com/ethdebug/format/blob/952f1bd290759cad74b1b9ed9258a944ad04b769/packages/bugc/src/parser/parser.ts",
+      "read": "2027-01-02"
+    },
+    "evm": {
+      "title": "Test EVM, executor.ts",
+      "url": "https://github.com/ethdebug/format/blob/952f1bd290759cad74b1b9ed9258a944ad04b769/packages/evm/src/executor.ts",
+      "read": "2027-01-02"
+    },
+    "solc": {
+      "title": "solc adapter, solc.ts",
+      "url": "https://github.com/ethdebug/format/blob/952f1bd290759cad74b1b9ed9258a944ad04b769/packages/conformance/src/adapters/solc.ts",
+      "read": "2027-01-02"
+    },
+    "guide": {
+      "title": "BUG case study, case-study-bug.mdx",
+      "url": "https://github.com/ethdebug/format/blob/952f1bd290759cad74b1b9ed9258a944ad04b769/packages/web/docs/implementation-guides/compiler/case-study-bug.mdx",
+      "read": "2027-01-02"
+    },
+    "r1": {
+      "title": "BUG compiler packages, package.json",
+      "url": "https://github.com/ethdebug/format/blob/952f1bd290759cad74b1b9ed9258a944ad04b769/packages/bugc/package.json",
+      "read": "2027-01-02"
+    },
+    "r2": {
+      "title": "EVM tool packages, package.json",
+      "url": "https://github.com/ethdebug/format/blob/952f1bd290759cad74b1b9ed9258a944ad04b769/packages/evm/package.json",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "November 2022",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "TypeScript and YAML",
+      "sources": [
+        "packages",
+        "schemas"
+      ]
+    },
+    "packages": {
+      "value": "2, format package",
+      "sources": [
+        "fpkg"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "It defines its own way to say where a value is in the EVM, with formulas that a debugger works out at run time.",
+      "sources": [
+        "pointer",
+        "expr",
+        "regions"
+      ]
+    },
+    {
+      "text": "It has reference code that follows such a pointer through the state of a running EVM.",
+      "sources": [
+        "readme",
+        "deref"
+      ]
+    },
+    {
+      "text": "It includes BUG, a small contract language with its own compiler, made to try out the format.",
+      "sources": [
+        "play",
+        "bugc"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "The format is written in JSON Schema, a general standard for describing JSON data.",
+      "sources": [
+        "pointer",
+        "readme"
+      ]
+    },
+    {
+      "text": "BUG follows Solidity in how it converts types, lays out storage arrays and reports an index out of bounds.",
+      "sources": [
+        "guide"
+      ]
+    },
+    {
+      "text": "Its tools run contracts on the EVM of EthereumJS, and the BUG parser is built with Parsimmon.",
+      "sources": [
+        "evm",
+        "parser"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "How much jurors count the BUG compiler and other tools. The schemas are the standard; the tools need more outside packages.",
+    "sources": [
+      "readme",
+      "bugc",
+      "packages",
+      "fpkg",
+      "r1",
+      "r2"
+    ]
+  },
+  "parts": [
+    {
+      "label": "JSON Schema, draft 2020-12",
+      "note": "The language that the schemas are written in",
+      "sources": [
+        "pointer"
+      ]
+    },
+    {
+      "label": "Solidity",
+      "note": "Model for type conversions and storage arrays in BUG",
+      "sources": [
+        "guide"
+      ]
+    },
+    {
+      "label": "EthereumJS",
+      "note": "Runs the bytecode in its tools",
+      "sources": [
+        "evm"
+      ]
+    },
+    {
+      "label": "Parsimmon",
+      "note": "Builds the parser of the BUG language",
+      "sources": [
+        "parser"
+      ]
+    },
+    {
+      "label": "solc",
+      "note": "An outside compiler whose output it can test",
+      "sources": [
+        "solc"
+      ]
+    }
+  ]
+}

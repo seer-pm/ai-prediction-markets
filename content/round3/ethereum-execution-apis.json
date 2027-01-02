@@ -1,0 +1,204 @@
+{
+  "item": "ethereum/execution-apis",
+  "summary": {
+    "text": "The specification of the calls that Ethereum's execution clients answer.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Execution APIs README",
+      "url": "https://github.com/ethereum/execution-apis/blob/074c220c6a19b89f5c75642c23a44e036c35a60c/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, June 2021",
+      "url": "https://github.com/ethereum/execution-apis/commit/0bb43f8f804b3b89298786e10c7ff881d7e62586",
+      "read": "2027-01-02"
+    },
+    "engine": {
+      "title": "Engine API overview",
+      "url": "https://github.com/ethereum/execution-apis/blob/074c220c6a19b89f5c75642c23a44e036c35a60c/src/engine/README.md",
+      "read": "2027-01-02"
+    },
+    "paris": {
+      "title": "First Engine API version, paris.md",
+      "url": "https://github.com/ethereum/execution-apis/blob/074c220c6a19b89f5c75642c23a44e036c35a60c/src/engine/paris.md",
+      "read": "2027-01-02"
+    },
+    "auth": {
+      "title": "Engine API login, authentication.md",
+      "url": "https://github.com/ethereum/execution-apis/blob/074c220c6a19b89f5c75642c23a44e036c35a60c/src/engine/authentication.md",
+      "read": "2027-01-02"
+    },
+    "src": {
+      "title": "API definitions, src folder",
+      "url": "https://github.com/ethereum/execution-apis/tree/074c220c6a19b89f5c75642c23a44e036c35a60c/src",
+      "read": "2027-01-02"
+    },
+    "eth": {
+      "title": "User methods, src/eth folder",
+      "url": "https://github.com/ethereum/execution-apis/tree/074c220c6a19b89f5c75642c23a44e036c35a60c/src/eth",
+      "read": "2027-01-02"
+    },
+    "state": {
+      "title": "Balance and state calls, state.yaml",
+      "url": "https://github.com/ethereum/execution-apis/blob/074c220c6a19b89f5c75642c23a44e036c35a60c/src/eth/state.yaml",
+      "read": "2027-01-02"
+    },
+    "tools": {
+      "title": "Tools README",
+      "url": "https://github.com/ethereum/execution-apis/blob/074c220c6a19b89f5c75642c23a44e036c35a60c/tools/README.md",
+      "read": "2027-01-02"
+    },
+    "specgen": {
+      "title": "Spec compiler, specgen folder",
+      "url": "https://github.com/ethereum/execution-apis/tree/074c220c6a19b89f5c75642c23a44e036c35a60c/tools/internal/specgen",
+      "read": "2027-01-02"
+    },
+    "testsdoc": {
+      "title": "How the tests work, tests.md",
+      "url": "https://github.com/ethereum/execution-apis/blob/074c220c6a19b89f5c75642c23a44e036c35a60c/docs-api/docs/tests.md",
+      "read": "2027-01-02"
+    },
+    "contributing": {
+      "title": "Contribution steps, CONTRIBUTING.md",
+      "url": "https://github.com/ethereum/execution-apis/blob/074c220c6a19b89f5c75642c23a44e036c35a60c/CONTRIBUTING.md",
+      "read": "2027-01-02"
+    },
+    "eip1474": {
+      "title": "Earlier method list, EIP-1474",
+      "url": "https://github.com/ethereum/EIPs/blob/052f084ebe44492b87fe912043768dab98860df1/EIPS/eip-1474.md",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "June 2021",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "YAML and Go",
+      "sources": [
+        "src",
+        "specgen"
+      ]
+    },
+    "packages": {
+      "value": "None, it is text",
+      "sources": [
+        "src"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "It specifies the Engine API, which links the two halves of a node: consensus client and execution client.",
+      "sources": [
+        "engine",
+        "paris"
+      ]
+    },
+    {
+      "text": "The Hive simulator runs the test cases kept here against every major execution client.",
+      "sources": [
+        "testsdoc"
+      ]
+    },
+    {
+      "text": "Its own Go tools join the YAML files into one document and check each test case against it.",
+      "sources": [
+        "tools",
+        "specgen"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "EIP-1474, a 2018 proposal now marked stagnant, already describes eth_getBalance, eth_call and eth_getLogs.",
+      "sources": [
+        "eip1474",
+        "eth"
+      ]
+    },
+    {
+      "text": "The expected answers in its tests are recorded from Geth, so tests for a new method need Geth to have it first.",
+      "sources": [
+        "tools",
+        "contributing"
+      ]
+    },
+    {
+      "text": "The block payload in its Engine API maps onto a structure that ethereum/consensus-specs defines.",
+      "sources": [
+        "paris"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors see these methods as designed here, or as a shared record of what Geth and other clients already offered.",
+    "sources": [
+      "eip1474",
+      "contributing"
+    ]
+  },
+  "parts": [
+    {
+      "label": "OpenRPC",
+      "note": "The format that the method files are written in",
+      "sources": [
+        "readme"
+      ]
+    },
+    {
+      "label": "JSON Schema",
+      "note": "Describes the shape of each parameter and result",
+      "sources": [
+        "readme",
+        "state"
+      ]
+    },
+    {
+      "label": "go-ethereum (Geth)",
+      "note": "Answers the test requests that become the fixtures",
+      "sources": [
+        "tools"
+      ]
+    },
+    {
+      "label": "EIP-1767",
+      "note": "The proposal behind the GraphQL schema",
+      "sources": [
+        "readme"
+      ]
+    },
+    {
+      "label": "JWT",
+      "note": "The tokens that protect the Engine API",
+      "sources": [
+        "auth"
+      ]
+    },
+    {
+      "label": "ethereum/consensus-specs",
+      "note": "Defines the block payload that the Engine API passes on",
+      "sources": [
+        "paris"
+      ]
+    }
+  ]
+}

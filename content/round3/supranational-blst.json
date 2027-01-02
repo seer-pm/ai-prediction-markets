@@ -1,0 +1,168 @@
+{
+  "item": "supranational/blst",
+  "summary": {
+    "text": "A library that signs and checks BLS12-381 signatures, written for speed and security.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "blst README",
+      "url": "https://github.com/supranational/blst/blob/2f0382c48e32e7574451629cb553e1fffa096d4b/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Round 2 market on Seer",
+      "url": "https://app.seer.pm/markets/10/0xa62e347b4e78552ecb9b86bc10277df8497e08ec",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, June 2020",
+      "url": "https://github.com/supranational/blst/commit/d02b0d8",
+      "read": "2027-01-02"
+    },
+    "gomod": {
+      "title": "go.mod",
+      "url": "https://github.com/supranational/blst/blob/2f0382c48e32e7574451629cb553e1fffa096d4b/go.mod",
+      "read": "2027-01-02"
+    },
+    "asm": {
+      "title": "Assembly sources",
+      "url": "https://github.com/supranational/blst/tree/2f0382c48e32e7574451629cb553e1fffa096d4b/src/asm",
+      "read": "2027-01-02"
+    },
+    "commits": {
+      "title": "blst commit history",
+      "url": "https://github.com/supranational/blst/commits/2f0382c48e32e7574451629cb553e1fffa096d4b",
+      "read": "2027-01-02"
+    },
+    "contributors": {
+      "title": "blst contributors",
+      "url": "https://github.com/supranational/blst/graphs/contributors",
+      "read": "2027-01-02"
+    },
+    "sha": {
+      "title": "sha256-x86_64.pl",
+      "url": "https://github.com/supranational/blst/blob/2f0382c48e32e7574451629cb553e1fffa096d4b/src/asm/sha256-x86_64.pl",
+      "read": "2027-01-02"
+    },
+    "cargo": {
+      "title": "Rust binding, Cargo.toml",
+      "url": "https://github.com/supranational/blst/blob/2f0382c48e32e7574451629cb553e1fffa096d4b/bindings/rust/Cargo.toml",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "99%",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "June 2020",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "C and assembly",
+      "sources": [
+        "readme"
+      ]
+    },
+    "packages": {
+      "value": "None for C and Go",
+      "sources": [
+        "readme",
+        "gomod"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "The C library needs nothing but a C compiler to build.",
+      "sources": [
+        "readme"
+      ]
+    },
+    {
+      "text": "Its field arithmetic is its own assembly code, for x86-64 and ARMv8 processors.",
+      "sources": [
+        "asm",
+        "readme"
+      ]
+    },
+    {
+      "text": "One developer, Andy Polyakov, wrote more than 90% of the commits.",
+      "sources": [
+        "commits",
+        "contributors"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "It implements designs made by others: the IETF's BLS signature draft and RFC 9380.",
+      "sources": [
+        "readme"
+      ]
+    },
+    {
+      "text": "Its SHA-256 assembly was first written for OpenSSL, by the same developer, Andy Polyakov.",
+      "sources": [
+        "sha"
+      ]
+    },
+    {
+      "text": "The Rust binding needs two outside packages to run, zeroize and threadpool, and cc to build.",
+      "sources": [
+        "cargo"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "How much jurors count the published standards it follows, when its C library needs no packages.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "parts": [
+    {
+      "label": "IETF BLS signature draft",
+      "note": "The signature scheme it implements",
+      "sources": [
+        "readme"
+      ]
+    },
+    {
+      "label": "RFC 9380",
+      "note": "How a message becomes a point on the curve",
+      "sources": [
+        "readme"
+      ]
+    },
+    {
+      "label": "Zcash's BLS12-381 format",
+      "note": "How keys and signatures are written as bytes",
+      "sources": [
+        "readme"
+      ]
+    },
+    {
+      "label": "CRYPTOGAMS",
+      "note": "The original of its SHA-256 assembly code",
+      "sources": [
+        "sha"
+      ]
+    },
+    {
+      "label": "zeroize and threadpool",
+      "note": "Used by the Rust binding only",
+      "sources": [
+        "cargo"
+      ]
+    }
+  ]
+}

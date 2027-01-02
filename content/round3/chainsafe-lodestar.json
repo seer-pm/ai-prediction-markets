@@ -1,0 +1,237 @@
+{
+  "item": "chainsafe/lodestar",
+  "summary": {
+    "text": "ChainSafe's Ethereum consensus client in TypeScript, with native parts in Zig.",
+    "sources": [
+      "readme",
+      "zig"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Lodestar README",
+      "url": "https://github.com/ChainSafe/lodestar/blob/35de8578a380d92f966c4897b56896fd1ecff9eb/README.md",
+      "read": "2027-01-02"
+    },
+    "pkg": {
+      "title": "beacon-node package list, package.json",
+      "url": "https://github.com/ChainSafe/lodestar/blob/35de8578a380d92f966c4897b56896fd1ecff9eb/packages/beacon-node/package.json",
+      "read": "2027-01-02"
+    },
+    "ts": {
+      "title": "Chain rules in TypeScript",
+      "url": "https://github.com/ChainSafe/lodestar/tree/35de8578a380d92f966c4897b56896fd1ecff9eb/packages/state-transition/src",
+      "read": "2027-01-02"
+    },
+    "zig": {
+      "title": "Chain rules in Zig",
+      "url": "https://github.com/ChainSafe/lodestar/tree/35de8578a380d92f966c4897b56896fd1ecff9eb/src/state_transition",
+      "read": "2027-01-02"
+    },
+    "opts": {
+      "title": "Default settings, options.ts",
+      "url": "https://github.com/ChainSafe/lodestar/blob/35de8578a380d92f966c4897b56896fd1ecff9eb/packages/beacon-node/src/chain/options.ts",
+      "read": "2027-01-02"
+    },
+    "ssz": {
+      "title": "ChainSafe ssz README",
+      "url": "https://github.com/ChainSafe/ssz/blob/8590b5344edf38ae21dcadd9647027ae2645171e/README.md",
+      "read": "2027-01-02"
+    },
+    "merge": {
+      "title": "Merge of lodestar-z, October 2026",
+      "url": "https://github.com/ChainSafe/lodestar/commit/c1ee822deff1b5c58fdf8224e34bc5523e17bc33",
+      "read": "2027-01-02"
+    },
+    "cli": {
+      "title": "Package list of the program, package.json",
+      "url": "https://github.com/ChainSafe/lodestar/blob/35de8578a380d92f966c4897b56896fd1ecff9eb/packages/cli/package.json",
+      "read": "2027-01-02"
+    },
+    "zon": {
+      "title": "Zig package list, build.zig.zon",
+      "url": "https://github.com/ChainSafe/lodestar/blob/35de8578a380d92f966c4897b56896fd1ecff9eb/build.zig.zon",
+      "read": "2027-01-02"
+    },
+    "rate": {
+      "title": "Request limits, rateLimit.ts",
+      "url": "https://github.com/ChainSafe/lodestar/blob/35de8578a380d92f966c4897b56896fd1ecff9eb/packages/beacon-node/src/network/reqresp/rateLimit.ts",
+      "read": "2027-01-02"
+    },
+    "score": {
+      "title": "Peer scoring, scoringParameters.ts",
+      "url": "https://github.com/ChainSafe/lodestar/blob/35de8578a380d92f966c4897b56896fd1ecff9eb/packages/beacon-node/src/network/gossip/scoringParameters.ts",
+      "read": "2027-01-02"
+    },
+    "queue": {
+      "title": "Message queues, gossipQueues",
+      "url": "https://github.com/ChainSafe/lodestar/blob/35de8578a380d92f966c4897b56896fd1ecff9eb/packages/beacon-node/src/network/processor/gossipQueues/index.ts",
+      "read": "2027-01-02"
+    },
+    "net": {
+      "title": "Network setup, libp2p/index.ts",
+      "url": "https://github.com/ChainSafe/lodestar/blob/35de8578a380d92f966c4897b56896fd1ecff9eb/packages/beacon-node/src/network/libp2p/index.ts",
+      "read": "2027-01-02"
+    },
+    "blst": {
+      "title": "Signature binding, blst.zig",
+      "url": "https://github.com/ChainSafe/lodestar/blob/35de8578a380d92f966c4897b56896fd1ecff9eb/bindings/napi/blst.zig",
+      "read": "2027-01-02"
+    },
+    "kzg": {
+      "title": "Blob proofs, kzg.ts",
+      "url": "https://github.com/ChainSafe/lodestar/blob/35de8578a380d92f966c4897b56896fd1ecff9eb/packages/beacon-node/src/util/kzg.ts",
+      "read": "2027-01-02"
+    },
+    "gossip": {
+      "title": "js-libp2p gossipsub README",
+      "url": "https://github.com/libp2p/js-libp2p/blob/ab80a37fd4a947f90fbdbe6ca8ffb6d04e6ae861/packages/gossipsub/README.md",
+      "read": "2027-01-02"
+    },
+    "level": {
+      "title": "Database code, level.ts",
+      "url": "https://github.com/ChainSafe/lodestar/blob/35de8578a380d92f966c4897b56896fd1ecff9eb/packages/db/src/controller/level.ts",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, June 2018",
+      "url": "https://github.com/ChainSafe/lodestar/commit/11408e95ecd4f64282adfd7ebd9f4ad8c36a4417",
+      "read": "2027-01-02"
+    },
+    "r1": {
+      "title": "Folder with all package lists",
+      "url": "https://github.com/ChainSafe/lodestar/tree/35de8578a380d92f966c4897b56896fd1ecff9eb/packages",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "June 2018",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "TypeScript and Zig",
+      "sources": [
+        "readme",
+        "zig"
+      ]
+    },
+    "packages": {
+      "value": "About 70",
+      "sources": [
+        "cli",
+        "pkg",
+        "zon",
+        "r1"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "It holds the chain's rules twice, in TypeScript and in Zig. By default Zig runs them, and TypeScript runs the fork choice.",
+      "sources": [
+        "ts",
+        "zig",
+        "opts"
+      ]
+    },
+    {
+      "text": "Its data encoding and state trees come from ssz, which ChainSafe wrote as part of the Lodestar project.",
+      "sources": [
+        "ssz",
+        "pkg"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Its peer score thresholds, message queue sizes and request limits cite Lighthouse's code.",
+      "sources": [
+        "score",
+        "queue",
+        "rate"
+      ]
+    },
+    {
+      "text": "Its connections to peers are set up with js-libp2p. The beacon node lists 12 packages from that project.",
+      "sources": [
+        "net",
+        "pkg"
+      ]
+    },
+    {
+      "text": "It calls blst for signatures and crate-crypto's KZG library for the proofs of blob data.",
+      "sources": [
+        "blst",
+        "kzg"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "How jurors weigh the Zig code. It was merged in from ChainSafe's own lodestar-z in October 2026, and runs the state changes by default.",
+    "sources": [
+      "merge",
+      "opts"
+    ]
+  },
+  "parts": [
+    {
+      "label": "js-libp2p",
+      "note": "Connections to peers",
+      "sources": [
+        "net"
+      ]
+    },
+    {
+      "label": "gossipsub, in js-libp2p",
+      "note": "Spreads messages. ChainSafe published it before",
+      "sources": [
+        "gossip",
+        "pkg"
+      ]
+    },
+    {
+      "label": "blst",
+      "note": "Makes and checks signatures",
+      "sources": [
+        "blst"
+      ]
+    },
+    {
+      "label": "node-eth-kzg, by crate-crypto",
+      "note": "Proofs for blob data",
+      "sources": [
+        "kzg"
+      ]
+    },
+    {
+      "label": "Lighthouse",
+      "note": "The source of several network limits",
+      "sources": [
+        "score",
+        "queue",
+        "rate"
+      ]
+    },
+    {
+      "label": "LevelDB, through classic-level",
+      "note": "Stores the chain on disk",
+      "sources": [
+        "level"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,228 @@
+{
+  "item": "nethermindeth/nethermind",
+  "summary": {
+    "text": "An Ethereum execution client written in C# for the .NET platform.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Nethermind README",
+      "url": "https://github.com/NethermindEth/nethermind/blob/be37f581390100fd1ee0d7faeeb1cfce2531a6d2/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Round 2 market on Seer",
+      "url": "https://app.seer.pm/markets/10/0x89b82e03409175be4bd35664ce4bdeccf4fff0b1",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, August 2017",
+      "url": "https://github.com/NethermindEth/nethermind/commit/3cd1daaa79c42a72c37e102a3981338f99b50402",
+      "read": "2027-01-02"
+    },
+    "props": {
+      "title": "Package list, Directory.Packages.props",
+      "url": "https://github.com/NethermindEth/nethermind/blob/be37f581390100fd1ee0d7faeeb1cfce2531a6d2/Directory.Packages.props",
+      "read": "2027-01-02"
+    },
+    "runner": {
+      "title": "Main program, Nethermind.Runner.csproj",
+      "url": "https://github.com/NethermindEth/nethermind/blob/be37f581390100fd1ee0d7faeeb1cfce2531a6d2/src/Nethermind/Nethermind.Runner/Nethermind.Runner.csproj",
+      "read": "2027-01-02"
+    },
+    "evm": {
+      "title": "EVM code",
+      "url": "https://github.com/NethermindEth/nethermind/tree/be37f581390100fd1ee0d7faeeb1cfce2531a6d2/src/Nethermind/Nethermind.Evm",
+      "read": "2027-01-02"
+    },
+    "beacon": {
+      "title": "Beacon chain settings, IBeaconChainConfig.cs",
+      "url": "https://github.com/NethermindEth/nethermind/blob/be37f581390100fd1ee0d7faeeb1cfce2531a6d2/src/Nethermind/Nethermind.BeaconChain/IBeaconChainConfig.cs",
+      "read": "2027-01-02"
+    },
+    "flatcfg": {
+      "title": "State store settings, IFlatDbConfig.cs",
+      "url": "https://github.com/NethermindEth/nethermind/blob/be37f581390100fd1ee0d7faeeb1cfce2531a6d2/src/Nethermind/Nethermind.Db/IFlatDbConfig.cs",
+      "read": "2027-01-02"
+    },
+    "flat": {
+      "title": "State store code",
+      "url": "https://github.com/NethermindEth/nethermind/tree/be37f581390100fd1ee0d7faeeb1cfce2531a6d2/src/Nethermind/Nethermind.State.Flat",
+      "read": "2027-01-02"
+    },
+    "proto": {
+      "title": "Fork choice, ProtoArray.cs",
+      "url": "https://github.com/NethermindEth/nethermind/blob/be37f581390100fd1ee0d7faeeb1cfce2531a6d2/src/Nethermind/Nethermind.BeaconChain/ForkChoice/ProtoArray.cs",
+      "read": "2027-01-02"
+    },
+    "lighthouse": {
+      "title": "Lighthouse README",
+      "url": "https://github.com/sigp/lighthouse/blob/b31bb4ede94963a33392ab1925f530650dd70ea0/README.md",
+      "read": "2027-01-02"
+    },
+    "rocks": {
+      "title": "Database code, DbOnTheRocks.cs",
+      "url": "https://github.com/NethermindEth/nethermind/blob/be37f581390100fd1ee0d7faeeb1cfce2531a6d2/src/Nethermind/Nethermind.Db.Rocks/DbOnTheRocks.cs",
+      "read": "2027-01-02"
+    },
+    "sender": {
+      "title": "Peer messages, PacketSender.cs",
+      "url": "https://github.com/NethermindEth/nethermind/blob/be37f581390100fd1ee0d7faeeb1cfce2531a6d2/src/Nethermind/Nethermind.Network/P2P/PacketSender.cs",
+      "read": "2027-01-02"
+    },
+    "netty": {
+      "title": "Nethermind's fork of DotNetty",
+      "url": "https://github.com/NethermindEth/DotNetty/tree/0b1cad5b49b1b923a70275cf7ba9bc6190484ee6",
+      "read": "2027-01-02"
+    },
+    "ecies": {
+      "title": "Handshake encryption, EciesCipher.cs",
+      "url": "https://github.com/NethermindEth/nethermind/blob/be37f581390100fd1ee0d7faeeb1cfce2531a6d2/src/Nethermind/Nethermind.Crypto/EciesCipher.cs",
+      "read": "2027-01-02"
+    },
+    "blake": {
+      "title": "BLAKE2, Blake2Compression.cs",
+      "url": "https://github.com/NethermindEth/nethermind/blob/be37f581390100fd1ee0d7faeeb1cfce2531a6d2/src/Nethermind/Nethermind.Crypto/Blake2/Blake2Compression.cs",
+      "read": "2027-01-02"
+    },
+    "bn": {
+      "title": "BN254 curve, BN254.cs",
+      "url": "https://github.com/NethermindEth/nethermind/blob/be37f581390100fd1ee0d7faeeb1cfce2531a6d2/src/Nethermind/Nethermind.Evm.Precompiles/BN254.cs",
+      "read": "2027-01-02"
+    },
+    "bindings": {
+      "title": "RocksDB bindings by Nethermind",
+      "url": "https://github.com/NethermindEth/rocksdb-bindings/tree/dc530ac747f27c56ce427a43403477afc9cbbc5d",
+      "read": "2027-01-02"
+    },
+    "r1": {
+      "title": "Handshake, HandshakeService.cs",
+      "url": "https://github.com/NethermindEth/nethermind/blob/be37f581390100fd1ee0d7faeeb1cfce2531a6d2/src/Nethermind/Nethermind.Network/Rlpx/Handshake/HandshakeService.cs",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "70%",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "August 2017",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "C#",
+      "sources": [
+        "readme",
+        "evm"
+      ]
+    },
+    "packages": {
+      "value": "About 75",
+      "sources": [
+        "props",
+        "runner"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "It executes contracts in an EVM of its own in C#, with separate files for use inside zero knowledge provers.",
+      "sources": [
+        "evm",
+        "readme"
+      ]
+    },
+    {
+      "text": "A built-in beacon chain client, off by default, lets it follow the chain without a second program.",
+      "sources": [
+        "beacon"
+      ]
+    },
+    {
+      "text": "New nodes keep the state in a flat layout of its own, written in this repository on top of RocksDB.",
+      "sources": [
+        "flatcfg",
+        "flat"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "The block tree in its beacon chain client's fork choice, off by default, is ported from Lighthouse, a Rust client.",
+      "sources": [
+        "proto",
+        "beacon",
+        "lighthouse"
+      ]
+    },
+    {
+      "text": "It stores data in RocksDB and talks to peers through a fork of DotNetty, a .NET network library.",
+      "sources": [
+        "rocks",
+        "sender",
+        "netty"
+      ]
+    },
+    {
+      "text": "Its handshake encryption is adapted from ethereumJ, its BLAKE2 hash from Pantheon and Blake2Fast.",
+      "sources": [
+        "ecies",
+        "blake",
+        "r1"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "How jurors see the C# packages that Nethermind publishes itself but that wrap outside libraries, such as RocksDB and MCL.",
+    "sources": [
+      "props",
+      "bindings"
+    ]
+  },
+  "parts": [
+    {
+      "label": "RocksDB",
+      "note": "Stores the chain and the state",
+      "sources": [
+        "rocks"
+      ]
+    },
+    {
+      "label": "DotNetty",
+      "note": "Sends and receives peer messages",
+      "sources": [
+        "sender",
+        "netty"
+      ]
+    },
+    {
+      "label": "Lighthouse",
+      "note": "The original of the block tree in its fork choice",
+      "sources": [
+        "proto"
+      ]
+    },
+    {
+      "label": "ethereumJ",
+      "note": "The original of the handshake encryption",
+      "sources": [
+        "ecies",
+        "r1"
+      ]
+    },
+    {
+      "label": "MCL",
+      "note": "BN254 curve math for the built-in contracts",
+      "sources": [
+        "bn"
+      ]
+    }
+  ]
+}

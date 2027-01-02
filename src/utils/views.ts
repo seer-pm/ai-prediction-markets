@@ -3,7 +3,8 @@
  *
  * `contests` is the index at `/`: what is live, what has ended, how to take part. `markets` is one
  * contest's workspace at `/contests/<id>` (its chart, table and run actions; the id picks the
- * contest). `run` is where a person's agent takes part: with the agent skill, or with a CSV uploaded
+ * contest), and `item` one of its entries in words at `/contests/<id>/<item>`, for the entries that have
+ * a file in `content/` (see `src/items`). `run` is where a person's agent takes part: with the agent skill, or with a CSV uploaded
  * here (`?with=agent|csv`, beside `?id=`; see `./agentContests`). The leaderboard
  * is not a contest (it spans all of them), so it is a page of its own.
  *
@@ -25,6 +26,7 @@
 export type View =
   | "contests"
   | "markets"
+  | "item"
   | "run"
   | "leaderboard"
   | "ended"
@@ -47,7 +49,8 @@ export const SETTLEMENT_GUIDE_PATH = `${GUIDE_PATH}/advanced#how-a-contest-settl
 /** The Run page's "How it works, in the guide →" */
 export const AGENT_GUIDE_PATH = `${GUIDE_PATH}/beginner#use-your-ai-agent`;
 
-export const PATHS: Record<View, string> = {
+/** Every view with one address of its own: an item page has one for each item */
+export const PATHS: Record<Exclude<View, "item">, string> = {
   contests: "/",
   markets: CONTESTS_PATH,
   run: "/run",
@@ -93,12 +96,19 @@ export function viewFromPath(pathname: string): View {
   if (path === PATHS["recover-positions"]) return "recover-positions";
   if (path === GUIDE_PATH || /^\/guide\/[a-z0-9-]+$/.test(path)) return "guide";
   if (path === CONTESTS_PATH || /^\/contests\/[a-z0-9-]+$/.test(path)) return "markets";
+  if (/^\/contests\/[a-z0-9-]+\/[a-z0-9-]+$/.test(path)) return "item";
   return "contests";
 }
 
-/** The contest a workspace path names, if any: `/contests/zcash-q4` gives `zcash-q4`. */
+/** The contest a path names, if any: `/contests/zcash-q4` and its items' pages give `zcash-q4`. */
 export function contestIdFromPath(pathname: string): string | null {
-  const match = /^\/contests\/([a-z0-9-]+)$/.exec(normalise(pathname));
+  const match = /^\/contests\/([a-z0-9-]+)(?:\/[a-z0-9-]+)?$/.exec(normalise(pathname));
+  return match ? match[1] : null;
+}
+
+/** The item a path names: `/contests/zcash-q4/leodex` gives `leodex`. */
+export function itemSlugFromPath(pathname: string): string | null {
+  const match = /^\/contests\/[a-z0-9-]+\/([a-z0-9-]+)$/.exec(normalise(pathname));
   return match ? match[1] : null;
 }
 

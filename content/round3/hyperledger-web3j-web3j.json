@@ -1,0 +1,213 @@
+{
+  "item": "hyperledger-web3j/web3j",
+  "summary": {
+    "text": "Java code for Ethereum nodes and contracts, the same repository as LFDT-web3j/web3j.",
+    "sources": [
+      "readme",
+      "old"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Web3j README",
+      "url": "https://github.com/LFDT-web3j/web3j/blob/217c6a31131a92297c7f0f275ded1408eaedd127/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, September 2016",
+      "url": "https://github.com/LFDT-web3j/web3j/commit/ab40e573f53a813990b3349758531d2c815620ae",
+      "read": "2027-01-02"
+    },
+    "core": {
+      "title": "Packages of the core module, core/build.gradle",
+      "url": "https://github.com/LFDT-web3j/web3j/blob/217c6a31131a92297c7f0f275ded1408eaedd127/core/build.gradle",
+      "read": "2027-01-02"
+    },
+    "crypto": {
+      "title": "Packages of the crypto module",
+      "url": "https://github.com/LFDT-web3j/web3j/blob/217c6a31131a92297c7f0f275ded1408eaedd127/crypto/build.gradle",
+      "read": "2027-01-02"
+    },
+    "utilsmod": {
+      "title": "Packages of the utils module",
+      "url": "https://github.com/LFDT-web3j/web3j/blob/217c6a31131a92297c7f0f275ded1408eaedd127/utils/build.gradle",
+      "read": "2027-01-02"
+    },
+    "old": {
+      "title": "This address opens LFDT-web3j/web3j",
+      "url": "https://github.com/hyperledger-web3j/web3j/tree/217c6a31131a92297c7f0f275ded1408eaedd127",
+      "read": "2027-01-02"
+    },
+    "types": {
+      "title": "Transaction types",
+      "url": "https://github.com/LFDT-web3j/web3j/tree/217c6a31131a92297c7f0f275ded1408eaedd127/crypto/src/main/java/org/web3j/crypto/transaction/type",
+      "read": "2027-01-02"
+    },
+    "bal": {
+      "title": "BlockAccessListCodec.java",
+      "url": "https://github.com/LFDT-web3j/web3j/blob/217c6a31131a92297c7f0f275ded1408eaedd127/crypto/src/main/java/org/web3j/crypto/BlockAccessListCodec.java",
+      "read": "2027-01-02"
+    },
+    "tx": {
+      "title": "Sending transactions",
+      "url": "https://github.com/LFDT-web3j/web3j/tree/217c6a31131a92297c7f0f275ded1408eaedd127/core/src/main/java/org/web3j/tx",
+      "read": "2027-01-02"
+    },
+    "random": {
+      "title": "Random numbers, LinuxSecureRandom.java",
+      "url": "https://github.com/LFDT-web3j/web3j/blob/217c6a31131a92297c7f0f275ded1408eaedd127/crypto/src/main/java/org/web3j/crypto/LinuxSecureRandom.java",
+      "read": "2027-01-02"
+    },
+    "utils": {
+      "title": "SecureRandomUtils.java",
+      "url": "https://github.com/LFDT-web3j/web3j/blob/217c6a31131a92297c7f0f275ded1408eaedd127/crypto/src/main/java/org/web3j/crypto/SecureRandomUtils.java",
+      "read": "2027-01-02"
+    },
+    "sign": {
+      "title": "Signatures, Sign.java",
+      "url": "https://github.com/LFDT-web3j/web3j/blob/217c6a31131a92297c7f0f275ded1408eaedd127/crypto/src/main/java/org/web3j/crypto/Sign.java",
+      "read": "2027-01-02"
+    },
+    "bip32": {
+      "title": "Derived keys, Bip32ECKeyPair.java",
+      "url": "https://github.com/LFDT-web3j/web3j/blob/217c6a31131a92297c7f0f275ded1408eaedd127/crypto/src/main/java/org/web3j/crypto/Bip32ECKeyPair.java",
+      "read": "2027-01-02"
+    },
+    "names": {
+      "title": "ENS names, NameHash.java",
+      "url": "https://github.com/LFDT-web3j/web3j/blob/217c6a31131a92297c7f0f275ded1408eaedd127/core/src/main/java/org/web3j/ens/NameHash.java",
+      "read": "2027-01-02"
+    },
+    "blobs": {
+      "title": "Blob proofs, BlobUtils.java",
+      "url": "https://github.com/LFDT-web3j/web3j/blob/217c6a31131a92297c7f0f275ded1408eaedd127/crypto/src/main/java/org/web3j/crypto/BlobUtils.java",
+      "read": "2027-01-02"
+    },
+    "rx": {
+      "title": "Filters as streams, JsonRpc2_0Rx.java",
+      "url": "https://github.com/LFDT-web3j/web3j/blob/217c6a31131a92297c7f0f275ded1408eaedd127/core/src/main/java/org/web3j/protocol/rx/JsonRpc2_0Rx.java",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "September 2016",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Java",
+      "sources": [
+        "readme"
+      ]
+    },
+    "packages": {
+      "value": "14, core module",
+      "sources": [
+        "core",
+        "crypto",
+        "utilsmod"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "It has its own classes for five kinds of transaction, from the first format to EIP-7702.",
+      "sources": [
+        "types"
+      ]
+    },
+    {
+      "text": "It reads and writes block access lists (EIP-7928) with its own code, built on its own RLP module.",
+      "sources": [
+        "bal"
+      ]
+    },
+    {
+      "text": "Its own transaction managers sign locally, leave that to the node, or count nonces for fast sending.",
+      "sources": [
+        "tx"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "JSON, event streams and local sockets to a node come from Jackson, RxJava and Jnr-unixsocket.",
+      "sources": [
+        "readme",
+        "rx"
+      ]
+    },
+    {
+      "text": "For ENS names it uses ens-normalize, and points to ethers.js as the reference for the DNS form.",
+      "sources": [
+        "names"
+      ]
+    },
+    {
+      "text": "Commitments and proofs for blob transactions are computed by another library, c-kzg-4844.",
+      "sources": [
+        "blobs"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors score this item and LFDT-web3j/web3j alike. Both names open one repository with the same code.",
+    "sources": [
+      "old",
+      "readme"
+    ]
+  },
+  "parts": [
+    {
+      "label": "bitcoinj",
+      "note": "Model or origin of four crypto classes",
+      "sources": [
+        "sign",
+        "bip32",
+        "random",
+        "utils"
+      ]
+    },
+    {
+      "label": "ens-normalize",
+      "note": "Checks and cleans ENS names",
+      "sources": [
+        "names"
+      ]
+    },
+    {
+      "label": "ethers.js",
+      "note": "Reference for the DNS form of an ENS name",
+      "sources": [
+        "names"
+      ]
+    },
+    {
+      "label": "c-kzg-4844",
+      "note": "Commitments and proofs for blobs",
+      "sources": [
+        "blobs"
+      ]
+    },
+    {
+      "label": "RxJava",
+      "note": "Turns filters into streams",
+      "sources": [
+        "rx"
+      ]
+    }
+  ]
+}

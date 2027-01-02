@@ -1,0 +1,192 @@
+{
+  "item": "ethereum-lists/chains",
+  "summary": {
+    "text": "A public list of EVM chains: their IDs, names, currencies, servers and explorers.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Chains README",
+      "url": "https://github.com/ethereum-lists/chains/blob/0e9e704dd9e1127e3b4192ffab615574c7672b83/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, December 2018",
+      "url": "https://github.com/ethereum-lists/chains/commit/06fa37c8d28f4f043a464f040dd29a9ca07c30c5",
+      "read": "2027-01-02"
+    },
+    "data": {
+      "title": "Chain files, _data/chains folder",
+      "url": "https://github.com/ethereum-lists/chains/tree/0e9e704dd9e1127e3b4192ffab615574c7672b83/_data/chains",
+      "read": "2027-01-02"
+    },
+    "retired": {
+      "title": "Kotti, a chain marked deprecated",
+      "url": "https://github.com/ethereum-lists/chains/blob/0e9e704dd9e1127e3b4192ffab615574c7672b83/_data/chains/eip155-6.json",
+      "read": "2027-01-02"
+    },
+    "checker": {
+      "title": "Checks and output, Main.kt",
+      "url": "https://github.com/ethereum-lists/chains/blob/0e9e704dd9e1127e3b4192ffab615574c7672b83/processor/src/main/kotlin/org/ethereum/lists/chains/Main.kt",
+      "read": "2027-01-02"
+    },
+    "build": {
+      "title": "Checker's packages, build.gradle",
+      "url": "https://github.com/ethereum-lists/chains/blob/0e9e704dd9e1127e3b4192ffab615574c7672b83/processor/build.gradle",
+      "read": "2027-01-02"
+    },
+    "pkg": {
+      "title": "package.json",
+      "url": "https://github.com/ethereum-lists/chains/blob/0e9e704dd9e1127e3b4192ffab615574c7672b83/package.json",
+      "read": "2027-01-02"
+    },
+    "modules": {
+      "title": "Linked repositories, .gitmodules",
+      "url": "https://github.com/ethereum-lists/chains/blob/0e9e704dd9e1127e3b4192ffab615574c7672b83/.gitmodules",
+      "read": "2027-01-02"
+    },
+    "deploy": {
+      "title": "Website build, deploy.yml",
+      "url": "https://github.com/ethereum-lists/chains/blob/0e9e704dd9e1127e3b4192ffab615574c7672b83/.github/workflows/deploy.yml",
+      "read": "2027-01-02"
+    },
+    "eip155": {
+      "title": "Chain IDs, EIP-155",
+      "url": "https://github.com/ethereum/EIPs/blob/052f084ebe44492b87fe912043768dab98860df1/EIPS/eip-155.md",
+      "read": "2027-01-02"
+    },
+    "caip2": {
+      "title": "File name standard, CAIP-2",
+      "url": "https://github.com/ChainAgnostic/CAIPs/blob/cbee09d2885065ba15482398828d5c5e3ac57faa/CAIPs/caip-2.md",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "December 2018",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "JSON and Kotlin",
+      "sources": [
+        "data",
+        "checker"
+      ]
+    },
+    "packages": {
+      "value": "None, it is data",
+      "sources": [
+        "pkg"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "It holds almost 3,000 JSON files, one per chain, some of them for chains now marked deprecated.",
+      "sources": [
+        "data",
+        "readme",
+        "retired"
+      ]
+    },
+    {
+      "text": "Its own Kotlin program checks every chain file, and refuses a name that is already taken.",
+      "sources": [
+        "checker"
+      ]
+    },
+    {
+      "text": "EIP-155, which puts chain IDs into signatures, asks its readers to contribute to this list.",
+      "sources": [
+        "eip155"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "The entries come in as pull requests from contributors, and the first request for a chain ID gets that ID.",
+      "sources": [
+        "readme"
+      ]
+    },
+    {
+      "text": "The chain ID in every entry is an idea from EIP-155, and the file names follow CAIP-2, another group's standard.",
+      "sources": [
+        "readme",
+        "eip155",
+        "caip2"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "How much weight jurors give to sorting and checking the entries, when the entries themselves come in as pull requests.",
+    "sources": [
+      "readme",
+      "checker"
+    ]
+  },
+  "parts": [
+    {
+      "label": "EIP-155",
+      "note": "The chain ID that each entry is about",
+      "sources": [
+        "readme",
+        "eip155"
+      ]
+    },
+    {
+      "label": "CAIP-2",
+      "note": "The standard that the file names follow",
+      "sources": [
+        "readme",
+        "caip2"
+      ]
+    },
+    {
+      "label": "FrederikBolding/chainlist",
+      "note": "The website that shows the list",
+      "sources": [
+        "modules",
+        "deploy"
+      ]
+    },
+    {
+      "label": "KEthereum",
+      "note": "Asks a chain's server for its ID, to compare with the file",
+      "sources": [
+        "checker",
+        "build"
+      ]
+    },
+    {
+      "label": "Klaxon and Moshi",
+      "note": "Read the JSON files in the checker",
+      "sources": [
+        "checker",
+        "build"
+      ]
+    },
+    {
+      "label": "IPFS",
+      "note": "Holds the chain icons that the files point to",
+      "sources": [
+        "readme"
+      ]
+    }
+  ]
+}

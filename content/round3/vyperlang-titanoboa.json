@@ -1,0 +1,197 @@
+{
+  "item": "vyperlang/titanoboa",
+  "summary": {
+    "text": "A Python tool that runs, tests and debugs Vyper contracts.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Titanoboa README",
+      "url": "https://github.com/vyperlang/titanoboa/blob/710369bdec0e2a4cf29bde52802bba0c02eeb190/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, June 2022",
+      "url": "https://github.com/vyperlang/titanoboa/commit/700de2af129cee3442227aab7ce55762fa12121b",
+      "read": "2027-01-02"
+    },
+    "deps": {
+      "title": "Package list, pyproject.toml",
+      "url": "https://github.com/vyperlang/titanoboa/blob/710369bdec0e2a4cf29bde52802bba0c02eeb190/pyproject.toml",
+      "read": "2027-01-02"
+    },
+    "code": {
+      "title": "Main code, boa folder",
+      "url": "https://github.com/vyperlang/titanoboa/tree/710369bdec0e2a4cf29bde52802bba0c02eeb190/boa",
+      "read": "2027-01-02"
+    },
+    "ir": {
+      "title": "Fast executor, ir_executor.py",
+      "url": "https://github.com/vyperlang/titanoboa/blob/710369bdec0e2a4cf29bde52802bba0c02eeb190/boa/contracts/vyper/ir_executor.py",
+      "read": "2027-01-02"
+    },
+    "fast": {
+      "title": "Fast mode, performance_optimization.md",
+      "url": "https://github.com/vyperlang/titanoboa/blob/710369bdec0e2a4cf29bde52802bba0c02eeb190/docs/guides/performance_optimization.md",
+      "read": "2027-01-02"
+    },
+    "contract": {
+      "title": "Contract object, vyper_contract.py",
+      "url": "https://github.com/vyperlang/titanoboa/blob/710369bdec0e2a4cf29bde52802bba0c02eeb190/boa/contracts/vyper/vyper_contract.py",
+      "read": "2027-01-02"
+    },
+    "evm": {
+      "title": "EVM wrapper, py_evm.py",
+      "url": "https://github.com/vyperlang/titanoboa/blob/710369bdec0e2a4cf29bde52802bba0c02eeb190/boa/vm/py_evm.py",
+      "read": "2027-01-02"
+    },
+    "strat": {
+      "title": "Fuzz test inputs, strategies.py",
+      "url": "https://github.com/vyperlang/titanoboa/blob/710369bdec0e2a4cf29bde52802bba0c02eeb190/boa/test/strategies.py",
+      "read": "2027-01-02"
+    },
+    "deal": {
+      "title": "Token balances, dealer.py",
+      "url": "https://github.com/vyperlang/titanoboa/blob/710369bdec0e2a4cf29bde52802bba0c02eeb190/boa/dealer.py",
+      "read": "2027-01-02"
+    },
+    "vvm": {
+      "title": "Older Vyper versions, vvm_contract.py",
+      "url": "https://github.com/vyperlang/titanoboa/blob/710369bdec0e2a4cf29bde52802bba0c02eeb190/boa/contracts/vvm/vvm_contract.py",
+      "read": "2027-01-02"
+    },
+    "fork": {
+      "title": "Live chain state, fork.py",
+      "url": "https://github.com/vyperlang/titanoboa/blob/710369bdec0e2a4cf29bde52802bba0c02eeb190/boa/vm/fork.py",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "June 2022",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Python",
+      "sources": [
+        "code"
+      ]
+    },
+    "packages": {
+      "value": "13",
+      "sources": [
+        "deps"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "An optional fast mode turns Vyper's intermediate code into Python and, where it can, runs that instead of bytecode.",
+      "sources": [
+        "ir",
+        "fast"
+      ]
+    },
+    {
+      "text": "It can evaluate a new Vyper statement, or add a test function, inside a contract that is already deployed.",
+      "sources": [
+        "contract"
+      ]
+    },
+    {
+      "text": "When a call fails, it shows the line of Vyper source and the values of the local variables.",
+      "sources": [
+        "contract"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "By default, two other projects compile and run each contract: the Vyper compiler and py-evm.",
+      "sources": [
+        "readme"
+      ]
+    },
+    {
+      "text": "Its debugging code reads the Vyper compiler's internal data, such as its syntax tree and memory positions.",
+      "sources": [
+        "contract"
+      ]
+    },
+    {
+      "text": "Its code that makes fuzz test inputs is adapted from Brownie, and its \"deal\" helper is inspired by Foundry's forge-std.",
+      "sources": [
+        "strat",
+        "deal"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "How jurors weigh the debugging layer written here against the compiler and the EVM that it drives.",
+    "sources": [
+      "readme",
+      "contract"
+    ]
+  },
+  "parts": [
+    {
+      "label": "Vyper compiler",
+      "note": "Compiles the contracts and supplies source positions",
+      "sources": [
+        "readme",
+        "contract"
+      ]
+    },
+    {
+      "label": "py-evm",
+      "note": "Runs the bytecode and holds the chain state",
+      "sources": [
+        "readme",
+        "evm"
+      ]
+    },
+    {
+      "label": "Hypothesis",
+      "note": "Generates inputs for fuzz tests",
+      "sources": [
+        "strat"
+      ]
+    },
+    {
+      "label": "Brownie",
+      "note": "Origin of the code that makes the fuzz test inputs",
+      "sources": [
+        "strat"
+      ]
+    },
+    {
+      "label": "vvm",
+      "note": "Compiles contracts for older Vyper versions",
+      "sources": [
+        "vvm"
+      ]
+    },
+    {
+      "label": "Ethereum node (JSON-RPC)",
+      "note": "Supplies accounts and storage of a live chain",
+      "sources": [
+        "fork"
+      ]
+    }
+  ]
+}

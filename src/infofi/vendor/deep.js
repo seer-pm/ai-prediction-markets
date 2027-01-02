@@ -253,11 +253,20 @@ export function createDeep(env) {
       b.textContent = 'Mine' + (h.state === 'read' && h.count ? ' · ' + h.count : '');
       b.title = 'Show only the ' + unitWord(c) + ' your ' + (h.isOld ? 'old ' : '') + 'trade wallet holds';
     }
+    // Deep: what each row asked for, and the link to its own page (env.asked, env.pageOf). A column shows
+    // only where a row of this contest has something in it
+    var ask = o.asked || function () { return ''; }, page = o.pageOf || function () { return ''; };
+    var hasAsk = d.rows.some(function (r) { return ask(r.name); }), hasPage = false;
+    function colsHTML() {
+      return hasAsk ? '<div class="dp-cols" aria-hidden="true"><span class="dp-ask">Asked for</span><span class="dp-cols-v">' + esc(d.valueWord.charAt(0).toUpperCase() + d.valueWord.slice(1)) + ' price</span>' + (hasPage ? '<span class="dp-cols-p">Page</span>' : '') + '</div>' : '';
+    }
+    // On a phone what was asked for stands under the name (item-page.css)
+    function rowPx() { return hasAsk && narrowTree() ? 52 : SLIM; }
     function rowHTML(i, k) {
       var r = d.rows[i], w = Math.max(0.6, 100 * (r.value || 0) / max), yv = you && isNum(you[r.key]) ? you[r.key] : null;
       var l2 = orig ? pct(r.value, 0) + ' original, ' + pct(r.down, 0) + ' dependencies' : d.kind === 'odds' ? pct(r.value) + ' yes' + (r.flag ? ' · ' + r.flag : '') : d.kind === 'ballot' ? pct(r.value) + (r.flag ? ' · ' + r.flag : '') : d.kind === 'deps' ? 'largest dependency ' + r.flag + ', ' + pct(r.value) : pct(r.value);
       var mine = mineOf(r);
-      var aria = r.name + ', ' + l2 + (isNum(r.jury) ? ', jury ' + pct(r.jury) : '') + (yv != null ? ', your file ' + pct(yv) : '') + (mine ? ', ' + mine.text : '');
+      var aria = r.name + ', ' + (ask(r.name) ? 'asked for ' + ask(r.name) + ', ' : '') + l2 + (isNum(r.jury) ? ', jury ' + pct(r.jury) : '') + (yv != null ? ', your file ' + pct(yv) : '') + (mine ? ', ' + mine.text : '');
       var bar = orig
         ? '<span class="dp-pair2"><span class="dp-bar" style="width:' + w.toFixed(2) + '%"></span><span class="dp-bar dp-bar--deps" style="width:' + Math.max(0.6, 100 * (r.down || 0) / max).toFixed(2) + '%"></span></span>'
         : '<span class="dp-bar" style="width:' + w.toFixed(2) + '%"></span>';
@@ -265,10 +274,12 @@ export function createDeep(env) {
       return '<li class="dp-li' + (mine ? ' dp-li--mine' : '') + '" style="--i:' + k + '"><button type="button" class="dp-br' + (r.hit === false ? ' is-miss' : '') + '" data-i="' + i + '" aria-pressed="false" aria-label="' + esc(aria) + '">' +
         '<span class="dp-name"><span class="dp-rank">' + (i + 1) + '</span><span class="dp-nm" title="' + esc(r.name) + '">' + esc(shortName(r.name)) + '</span>' +
         (r.flag ? '<span class="dp-flag' + (r.hit === false ? ' dp-flag--miss' : '') + (d.kind === 'deps' ? ' dp-flag--dep' : '') + '">' + esc(r.flag) + '</span>' : '') + '</span>' +
+        (hasAsk ? '<span class="dp-ask"><span class="dp-ask-k">asked </span>' + esc(ask(r.name) || '') + '</span>' : '') +
         '<span class="dp-bars' + (orig ? ' dp-bars--2' : '') + '"><span class="dp-track">' + bar +
         (isNum(r.jury) ? '<span class="dp-bar dp-bar--jury" style="width:' + Math.max(0.6, 100 * r.jury / max).toFixed(2) + '%"></span>' : '') +
         (yv != null ? '<span class="dp-bar dp-bar--you" style="width:' + Math.max(0.6, 100 * yv / max).toFixed(2) + '%"></span>' : '') +
         '</span><span class="dp-val">' + (orig ? esc(pct(r.value, 0)) + '<span class="dp-val-d">' + esc(pct(r.down, 0)) + '</span>' : esc(pct(r.value))) + '</span></span>' + (mine ? mine.html : '') + '</button>' +
+        (hasPage ? page(r.name) ? '<a class="dp-page" href="' + esc(page(r.name)) + '" aria-label="' + esc('Read about ' + r.name) + '">Read</a>' : '<span class="dp-page"></span>' : '') +
         seerLink(r.seer, 'dp-seer', U.icon('arrow-up-right', { size: 14 }), 'Open ' + r.name + ' on Seer') + '</li>';
     }
     // Deep: one line per row (SLIM px, deep-app.css .dp-rows--slim); a row with the reader's own
@@ -277,12 +288,12 @@ export function createDeep(env) {
     function woodSVG(ix) {
       var n = ix.length, G = narrowTree() ? 28 : 56, x = 10, s = '', remaining = ix.reduce(function (t, i) { return t + (d.rows[i].value || 0); }, 0), sumAll = remaining || 1, top = 0, at = 0;
       ix.forEach(function (i) {
-        var r = d.rows[i], y = at + SLIM / 2, tw = 2 + 6 * remaining / (query || mineOnly() ? sumAll : total), bw = 1.5 + 4.5 * (r.value || 0) / max;
+        var r = d.rows[i], y = at + rowPx() / 2, tw = 2 + 6 * remaining / (query || mineOnly() ? sumAll : total), bw = 1.5 + 4.5 * (r.value || 0) / max;
         s += '<path class="dp-trunk" stroke-width="' + tw.toFixed(1) + '" d="M' + x + ' ' + top + 'V' + (y - 7) + '"/>';
         s += '<path class="dp-branch" data-i="' + i + '" stroke-width="' + bw.toFixed(1) + '" d="M' + x + ' ' + (y - 8) + 'Q' + x + ' ' + y + ' ' + (x + 8) + ' ' + y + 'H' + G + '"/>';
-        remaining -= r.value || 0; top = y - 8; at += SLIM + (mineOf(r) ? MINE : 0);
+        remaining -= r.value || 0; top = y - 8; at += rowPx() + (mineOf(r) ? MINE : 0);
       });
-      var H = Math.max(at, n ? SLIM : 0) + 4;
+      var H = Math.max(at, n ? rowPx() : 0) + 4;
       return '<svg class="dp-wood" width="' + G + '" height="' + H + '" viewBox="0 0 ' + G + ' ' + H + '" aria-hidden="true" focusable="false">' + s + '</svg>';
     }
     function narrowTree() { return window.matchMedia('(max-width: 767px)').matches; }
@@ -293,10 +304,12 @@ export function createDeep(env) {
         return;
       }
       drawSwitch();
-      var ix = vis(), part = query || mineOnly(), more = part ? 0 : d.rows.length - shown, fewer = !part && shown > limit && d.rows.length > limit, beyond = Math.max(0, (c.outcomeCount || d.count) - d.rows.length);
+      var ix = vis();
+      hasPage = ix.some(function (i) { return page(d.rows[i].name); });
+      var part = query || mineOnly(), more = part ? 0 : d.rows.length - shown, fewer = !part && shown > limit && d.rows.length > limit, beyond = Math.max(0, (c.outcomeCount || d.count) - d.rows.length);
       body.innerHTML = '<div class="dp-tree"><div class="dp-root"><span class="dp-root-dot" aria-hidden="true"></span><span><b>' + esc(c.label) + '</b><span class="dp-root-sub">' +
         (isNum(c.volumeUsd) ? usd(c.volumeUsd, c.valuesApproximate) + ' traded · ' : '') + esc(n0(c.outcomeCount || d.count)) + ' ' + esc(unitWord(c)) + '</span></span></div>' +
-        (ix.length ? '<div class="dp-branches">' + woodSVG(ix) + '<ol class="dp-rows dp-rows--slim" aria-label="' + esc(c.label + ', ' + d.valueWord + ' per ' + unitWord(c).replace(/ies$/, 'y').replace(/s$/, '')) + '">' + ix.map(rowHTML).join('') + '</ol></div>'
+        (ix.length ? '<div class="dp-branches' + (hasAsk ? ' dp-branches--ask' : '') + (hasPage ? ' dp-branches--page' : '') + '">' + colsHTML() + woodSVG(ix) + '<ol class="dp-rows dp-rows--slim" aria-label="' + esc(c.label + ', ' + d.valueWord + ' per ' + unitWord(c).replace(/ies$/, 'y').replace(/s$/, '')) + '">' + ix.map(rowHTML).join('') + '</ol></div>'
           : '<p class="dp-beyond" role="status">' + noneText() + '</p>') +
         (more > 0 ? '<button type="button" class="ef-btn ef-btn--neutral ef-btn--pill ef-btn--sm dp-more" data-more>Show all ' + n0(d.rows.length) + '</button>' : '') +
         (fewer ? '<button type="button" class="ef-btn ef-btn--neutral ef-btn--pill ef-btn--sm dp-more" data-fewer>Show fewer</button>' : '') +
@@ -1018,7 +1031,7 @@ export function createDeep(env) {
     }
     // Deep: the top 15, then "Show all"; the filter box searches every row
     var t = tree(host, c, { onSelect: function (r) { onPick(r); }, search: true, limit: 15,
-      mine: env.mine ? function (r) { return env.mine(c.id, r); } : null, holdings: env.holdings });
+      mine: env.mine ? function (r) { return env.mine(c.id, r); } : null, holdings: env.holdings, asked: env.asked, pageOf: env.pageOf });
     if (env.onTree) env.onTree(t);
     if (row0) t.select(d.rows.indexOf(row0), true);
     mount();

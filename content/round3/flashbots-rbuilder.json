@@ -1,0 +1,195 @@
+{
+  "item": "flashbots/rbuilder",
+  "summary": {
+    "text": "A program that builds Ethereum blocks from transactions and bundles for MEV-Boost relays.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "rbuilder README",
+      "url": "https://github.com/flashbots/rbuilder/blob/6037fa728b13bf1806e16fff2586414216f6b8fa/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Round 2 market on Seer",
+      "url": "https://app.seer.pm/markets/10/0xe05f63e0df4a31eceda638230dbe23dd522a1614",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First public commit, July 2024",
+      "url": "https://github.com/flashbots/rbuilder/commit/2507fd8f7de1929623e980da4f0528c4313b566c",
+      "read": "2027-01-02"
+    },
+    "cargo": {
+      "title": "Main crate, Cargo.toml",
+      "url": "https://github.com/flashbots/rbuilder/blob/6037fa728b13bf1806e16fff2586414216f6b8fa/crates/rbuilder/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "ordering": {
+      "title": "First algorithm, ordering_builder.rs",
+      "url": "https://github.com/flashbots/rbuilder/blob/6037fa728b13bf1806e16fff2586414216f6b8fa/crates/rbuilder/src/building/builders/ordering_builder.rs",
+      "read": "2027-01-02"
+    },
+    "parallel": {
+      "title": "Second algorithm, its readme.md",
+      "url": "https://github.com/flashbots/rbuilder/blob/6037fa728b13bf1806e16fff2586414216f6b8fa/crates/rbuilder/src/building/builders/parallel_builder/readme.md",
+      "read": "2027-01-02"
+    },
+    "mpt": {
+      "title": "State root library, its README",
+      "url": "https://github.com/flashbots/rbuilder/blob/6037fa728b13bf1806e16fff2586414216f6b8fa/crates/eth-sparse-mpt/README.md",
+      "read": "2027-01-02"
+    },
+    "config": {
+      "title": "Settings, CONFIG.md",
+      "url": "https://github.com/flashbots/rbuilder/blob/6037fa728b13bf1806e16fff2586414216f6b8fa/docs/CONFIG.md",
+      "read": "2027-01-02"
+    },
+    "evm": {
+      "title": "EVM setup, evm.rs",
+      "url": "https://github.com/flashbots/rbuilder/blob/6037fa728b13bf1806e16fff2586414216f6b8fa/crates/rbuilder/src/building/evm.rs",
+      "read": "2027-01-02"
+    },
+    "commit": {
+      "title": "Running orders, order_commit.rs",
+      "url": "https://github.com/flashbots/rbuilder/blob/6037fa728b13bf1806e16fff2586414216f6b8fa/crates/rbuilder/src/building/order_commit.rs",
+      "read": "2027-01-02"
+    },
+    "building": {
+      "title": "Finishing a block, building/mod.rs",
+      "url": "https://github.com/flashbots/rbuilder/blob/6037fa728b13bf1806e16fff2586414216f6b8fa/crates/rbuilder/src/building/mod.rs",
+      "read": "2027-01-02"
+    },
+    "cl": {
+      "title": "Consensus node client, mod.rs",
+      "url": "https://github.com/flashbots/rbuilder/blob/6037fa728b13bf1806e16fff2586414216f6b8fa/crates/rbuilder/src/beacon_api_client/mod.rs",
+      "read": "2027-01-02"
+    },
+    "mempool": {
+      "title": "Past transactions, mempool.rs",
+      "url": "https://github.com/flashbots/rbuilder/blob/6037fa728b13bf1806e16fff2586414216f6b8fa/crates/rbuilder/src/backtest/fetch/mempool.rs",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "70%",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "July 2024",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Rust",
+      "sources": [
+        "cargo"
+      ]
+    },
+    "packages": {
+      "value": "About 92, main crate",
+      "sources": [
+        "cargo"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "It has two algorithms of its own to fill a block. One sorts by profit or gas price, one solves conflicts in parallel.",
+      "sources": [
+        "ordering",
+        "parallel",
+        "readme"
+      ]
+    },
+    {
+      "text": "It wrote an optional library, eth-sparse-mpt, that uses a cache to get many state roots on one parent block.",
+      "sources": [
+        "mpt",
+        "config"
+      ]
+    },
+    {
+      "text": "It can rebuild past blocks and compare them with the blocks that really landed on chain.",
+      "sources": [
+        "readme"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "To run live, its README asks for a Reth node, which supplies Ethereum's state and waiting transactions.",
+      "sources": [
+        "readme"
+      ]
+    },
+    {
+      "text": "Transactions run in the EVM of Reth and revm. rbuilder puts a cache around part of it.",
+      "sources": [
+        "evm",
+        "commit"
+      ]
+    },
+    {
+      "text": "A comment in its code says that the step that finishes a block is mostly based on Reth's payload builder.",
+      "sources": [
+        "building"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether choosing and ordering the transactions counts for more than the Reth parts that execute them and hold the state.",
+    "sources": [
+      "ordering",
+      "evm",
+      "readme"
+    ]
+  },
+  "parts": [
+    {
+      "label": "Reth",
+      "note": "Ethereum node: state, EVM setup and waiting transactions",
+      "sources": [
+        "readme",
+        "evm"
+      ]
+    },
+    {
+      "label": "revm",
+      "note": "Executes each transaction",
+      "sources": [
+        "evm",
+        "commit"
+      ]
+    },
+    {
+      "label": "Alloy",
+      "note": "Ethereum types, such as blocks, addresses and numbers",
+      "sources": [
+        "building",
+        "cargo"
+      ]
+    },
+    {
+      "label": "beacon-api-client",
+      "note": "Listens to the consensus node for new payload events",
+      "sources": [
+        "cl"
+      ]
+    },
+    {
+      "label": "mempool-dumpster",
+      "note": "Flashbots' archive of past transactions, for backtests",
+      "sources": [
+        "mempool",
+        "readme"
+      ]
+    }
+  ]
+}

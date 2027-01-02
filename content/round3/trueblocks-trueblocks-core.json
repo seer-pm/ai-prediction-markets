@@ -1,0 +1,227 @@
+{
+  "item": "TrueBlocks/trueblocks-core",
+  "summary": {
+    "text": "Docs, tests, scripts. Main program chifra moved to a linked team repository on 3 Nov 2025.",
+    "sources": [
+      "tree",
+      "modules",
+      "moved"
+    ]
+  },
+  "sources": {
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, April 2017",
+      "url": "https://github.com/TrueBlocks/trueblocks-core/commit/e7641270fe0b1123e2db85519cd6f3001f84ef2a",
+      "read": "2027-01-02"
+    },
+    "readme": {
+      "title": "TrueBlocks README",
+      "url": "https://github.com/TrueBlocks/trueblocks-core/blob/4366660c967f88ba0aa1eda7127009f7dbbff001/README.md",
+      "read": "2027-01-02"
+    },
+    "modules": {
+      "title": "Linked repositories, .gitmodules",
+      "url": "https://github.com/TrueBlocks/trueblocks-core/blob/4366660c967f88ba0aa1eda7127009f7dbbff001/.gitmodules",
+      "read": "2027-01-02"
+    },
+    "gomod": {
+      "title": "Packages of chifra, go.mod",
+      "url": "https://github.com/TrueBlocks/trueblocks-chifra/blob/ddf49b656e09eb1800ee949c0373fcac3576308a/go.mod",
+      "read": "2027-01-02"
+    },
+    "uniq": {
+      "title": "How it finds addresses, uniq_appearances.go",
+      "url": "https://github.com/TrueBlocks/trueblocks-chifra/blob/ddf49b656e09eb1800ee949c0373fcac3576308a/pkg/uniq/uniq_appearances.go",
+      "read": "2027-01-02"
+    },
+    "implicit": {
+      "title": "Test for hidden addresses, address_isimplicit",
+      "url": "https://github.com/TrueBlocks/trueblocks-chifra/blob/ddf49b656e09eb1800ee949c0373fcac3576308a/pkg/uniq/address_isimplicit.go",
+      "read": "2027-01-02"
+    },
+    "bloom": {
+      "title": "Index filter, bloom.go",
+      "url": "https://github.com/TrueBlocks/trueblocks-chifra/blob/ddf49b656e09eb1800ee949c0373fcac3576308a/pkg/index/bloom.go",
+      "read": "2027-01-02"
+    },
+    "papers": {
+      "title": "List of its white papers",
+      "url": "https://github.com/TrueBlocks/trueblocks-core/blob/4366660c967f88ba0aa1eda7127009f7dbbff001/src/other/papers/README.md",
+      "read": "2027-01-02"
+    },
+    "ledger": {
+      "title": "Balance checks, trial_balance.go",
+      "url": "https://github.com/TrueBlocks/trueblocks-chifra/blob/ddf49b656e09eb1800ee949c0373fcac3576308a/pkg/ledger/trial_balance.go",
+      "read": "2027-01-02"
+    },
+    "scrape": {
+      "title": "Index builder, scrape_blaze.go",
+      "url": "https://github.com/TrueBlocks/trueblocks-chifra/blob/ddf49b656e09eb1800ee949c0373fcac3576308a/internal/scrape/scrape_blaze.go",
+      "read": "2027-01-02"
+    },
+    "abi": {
+      "title": "Sources of ABIs, sources.go",
+      "url": "https://github.com/TrueBlocks/trueblocks-chifra/blob/ddf49b656e09eb1800ee949c0373fcac3576308a/pkg/abi/sources.go",
+      "read": "2027-01-02"
+    },
+    "price": {
+      "title": "Token prices, uniswap.go",
+      "url": "https://github.com/TrueBlocks/trueblocks-chifra/blob/ddf49b656e09eb1800ee949c0373fcac3576308a/pkg/pricing/uniswap.go",
+      "read": "2027-01-02"
+    },
+    "names": {
+      "title": "Name list, names.tab",
+      "url": "https://raw.githubusercontent.com/TrueBlocks/trueblocks-core/4366660c967f88ba0aa1eda7127009f7dbbff001/src/other/install/names/names.tab",
+      "read": "2027-01-02"
+    },
+    "decode": {
+      "title": "Call and log decoding, decode_record.go",
+      "url": "https://github.com/TrueBlocks/trueblocks-chifra/blob/ddf49b656e09eb1800ee949c0373fcac3576308a/pkg/articulate/decode_record.go",
+      "read": "2027-01-02"
+    },
+    "tree": {
+      "title": "Files and linked repositories",
+      "url": "https://github.com/TrueBlocks/trueblocks-core/tree/4366660c967f88ba0aa1eda7127009f7dbbff001",
+      "read": "2027-01-02"
+    },
+    "golang": {
+      "title": "chifra rewritten in Go here, October 2021",
+      "url": "https://github.com/TrueBlocks/trueblocks-core/commit/dd62b40184c8a40cb12077c7107376b2a9abdb9a",
+      "read": "2027-01-02"
+    },
+    "moved": {
+      "title": "chifra moved out, 3 November 2025",
+      "url": "https://github.com/TrueBlocks/trueblocks-core/commit/dcd92ea23331cf08535faf28a5b0dc8e62ac3950",
+      "read": "2027-01-02"
+    },
+    "r1": {
+      "title": "Index chunk, chunk.go",
+      "url": "https://github.com/TrueBlocks/trueblocks-chifra/blob/ddf49b656e09eb1800ee949c0373fcac3576308a/pkg/index/chunk.go",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "April 2017",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Go, in linked chifra",
+      "sources": [
+        "gomod",
+        "modules"
+      ]
+    },
+    "packages": {
+      "value": "16, main tool chifra",
+      "sources": [
+        "gomod"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "To build an index of address activity, chifra also looks for addresses hidden in log data, with rules of its own.",
+      "sources": [
+        "uniq",
+        "implicit"
+      ]
+    },
+    {
+      "text": "Each chifra index file has a filter file in its own format, with adaptive Bloom filters from a TrueBlocks paper of 2017.",
+      "sources": [
+        "bloom",
+        "papers",
+        "r1"
+      ]
+    },
+    {
+      "text": "With its own code, chifra compares the statements of an address with the balances on chain, block by block.",
+      "sources": [
+        "ledger"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "To build the index, chifra needs a tracing archive node, and reads the traces and receipts of each block from it.",
+      "sources": [
+        "readme",
+        "scrape"
+      ]
+    },
+    {
+      "text": "For contract ABIs, chifra asks Sourcify and Etherscan. For token prices, it asks Uniswap V2.",
+      "sources": [
+        "abi",
+        "price"
+      ]
+    },
+    {
+      "text": "The list of address names here comes from many sources, among them banteg on Twitter, Rotki and Etherscan.",
+      "sources": [
+        "names"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors score chifra with this repository. Its Go code was written here from 2021 until it moved out on 3 November 2025.",
+    "sources": [
+      "golang",
+      "moved"
+    ]
+  },
+  "parts": [
+    {
+      "label": "trueblocks-chifra",
+      "note": "Linked repository of the same team with the code of the main program",
+      "sources": [
+        "modules",
+        "readme"
+      ]
+    },
+    {
+      "label": "An Ethereum archive node with traces",
+      "note": "Gives all blocks, traces and receipts",
+      "sources": [
+        "readme",
+        "scrape"
+      ]
+    },
+    {
+      "label": "go-ethereum",
+      "note": "Decodes calls and logs with its ABI package",
+      "sources": [
+        "decode",
+        "gomod"
+      ]
+    },
+    {
+      "label": "Sourcify and Etherscan",
+      "note": "Supply the ABIs of contracts",
+      "sources": [
+        "abi"
+      ]
+    },
+    {
+      "label": "Uniswap V2",
+      "note": "Prices of tokens in US dollars",
+      "sources": [
+        "price"
+      ]
+    }
+  ]
+}

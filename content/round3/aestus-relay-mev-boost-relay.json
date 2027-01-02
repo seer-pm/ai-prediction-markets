@@ -1,0 +1,180 @@
+{
+  "item": "aestus-relay/mev-boost-relay",
+  "summary": {
+    "text": "A fork of the Flashbots relay, with changes for the relay that Aestus runs.",
+    "sources": [
+      "readme",
+      "compare"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "README, taken over from Flashbots",
+      "url": "https://github.com/aestus-relay/mev-boost-relay/blob/1569ab4a05e7d815fcf6769a8d1615ee3647befc/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Round 2 market on Seer",
+      "url": "https://app.seer.pm/markets/10/0x99a45ced155084f19f1395ac2eee3ce473376571",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "Flashbots' first commit, May 2022",
+      "url": "https://github.com/aestus-relay/mev-boost-relay/commit/180b65f579aafccec85811e91571ff7c590c10da",
+      "read": "2027-01-02"
+    },
+    "compare": {
+      "title": "Changes since Flashbots, on GitHub",
+      "url": "https://github.com/aestus-relay/mev-boost-relay/compare/26ac3e217b1e4788db8b29ad885723809638a56c...1569ab4a05e7d815fcf6769a8d1615ee3647befc",
+      "read": "2027-01-02"
+    },
+    "gomod": {
+      "title": "go.mod",
+      "url": "https://github.com/aestus-relay/mev-boost-relay/blob/1569ab4a05e7d815fcf6769a8d1615ee3647befc/go.mod",
+      "read": "2027-01-02"
+    },
+    "lua": {
+      "title": "Redis script, topbid.lua",
+      "url": "https://github.com/aestus-relay/mev-boost-relay/blob/1569ab4a05e7d815fcf6769a8d1615ee3647befc/datastore/topbid.lua",
+      "read": "2027-01-02"
+    },
+    "redis": {
+      "title": "Bids in Redis, redis.go",
+      "url": "https://github.com/aestus-relay/mev-boost-relay/blob/1569ab4a05e7d815fcf6769a8d1615ee3647befc/datastore/redis.go",
+      "read": "2027-01-02"
+    },
+    "latency": {
+      "title": "Latency estimate, latency.go",
+      "url": "https://github.com/aestus-relay/mev-boost-relay/blob/1569ab4a05e7d815fcf6769a8d1615ee3647befc/services/api/latency.go",
+      "read": "2027-01-02"
+    },
+    "service": {
+      "title": "Relay API, service.go",
+      "url": "https://github.com/aestus-relay/mev-boost-relay/blob/1569ab4a05e7d815fcf6769a8d1615ee3647befc/services/api/service.go",
+      "read": "2027-01-02"
+    },
+    "mevcommit": {
+      "title": "mev-commit client, mev_commit_client.go",
+      "url": "https://github.com/aestus-relay/mev-boost-relay/blob/1569ab4a05e7d815fcf6769a8d1615ee3647befc/mevcommitclient/mev_commit_client.go",
+      "read": "2027-01-02"
+    },
+    "orig": {
+      "title": "Flashbots' version of redis.go",
+      "url": "https://github.com/flashbots/mev-boost-relay/blob/7acedf38425f0e43a5b628d29f78ba55586ae502/datastore/redis.go",
+      "read": "2027-01-02"
+    },
+    "merge": {
+      "title": "Merge of Primev's code, January 2025",
+      "url": "https://github.com/aestus-relay/mev-boost-relay/commit/bd1853ffa5c29c290f543e3afcb2cc0494f0e200",
+      "read": "2027-01-02"
+    },
+    "primev": {
+      "title": "Primev's fork of the relay",
+      "url": "https://github.com/primev/mev-commit-relay/tree/1af722effc6ed0d57d35dad7411c4c19e0c1549f",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "89%",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "May 2022",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Go",
+      "sources": [
+        "gomod"
+      ]
+    },
+    "packages": {
+      "value": "32",
+      "sources": [
+        "gomod"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its script topbid.lua moves Flashbots' step that picks the top bid from Go into Redis.",
+      "sources": [
+        "lua",
+        "redis",
+        "orig"
+      ]
+    },
+    {
+      "text": "It can hold back its answer to a validator. Its own latency.go estimates how long the reply will travel.",
+      "sources": [
+        "latency",
+        "service"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "It is a GitHub fork. On top of Flashbots' code it changes 26 files: 2,027 lines added, 532 removed.",
+      "sources": [
+        "compare"
+      ]
+    },
+    {
+      "text": "Its mev-commit filter and client came from Primev, which had built them in its own fork of the relay.",
+      "sources": [
+        "merge",
+        "primev"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors score only what Aestus added, or the whole relay that comes with the fork.",
+    "sources": [
+      "compare"
+    ]
+  },
+  "parts": [
+    {
+      "label": "flashbots/mev-boost-relay",
+      "note": "The relay that it forks. 26 files differ from the last version that it merged",
+      "sources": [
+        "compare"
+      ]
+    },
+    {
+      "label": "Redis",
+      "note": "Stores the bids and runs the topbid.lua script",
+      "sources": [
+        "redis",
+        "lua"
+      ]
+    },
+    {
+      "label": "Primev's mev-commit-relay and contracts-abi",
+      "note": "The mev-commit filter, and Go code for its contracts",
+      "sources": [
+        "primev",
+        "mevcommit"
+      ]
+    },
+    {
+      "label": "go-ethereum",
+      "note": "Connects to Ethereum and to the mev-commit chain",
+      "sources": [
+        "mevcommit"
+      ]
+    },
+    {
+      "label": "go-builder-client and go-eth2-client",
+      "note": "Types for bids and payloads, as in the original",
+      "sources": [
+        "redis"
+      ]
+    }
+  ]
+}

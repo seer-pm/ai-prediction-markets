@@ -1,0 +1,233 @@
+{
+  "item": "skalenetwork/libBLS",
+  "summary": {
+    "text": "A C++ library for threshold signatures, shared key generation and encryption.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "libBLS README",
+      "url": "https://github.com/skalenetwork/libBLS/blob/adb04458ef39eefd19068cee0e2a1835c11678fc/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, February 2019",
+      "url": "https://github.com/skalenetwork/libBLS/commit/dbca653a71e990f1e16c150d3e816b61320261dd",
+      "read": "2027-01-02"
+    },
+    "tree": {
+      "title": "libBLS source code",
+      "url": "https://github.com/skalenetwork/libBLS/tree/adb04458ef39eefd19068cee0e2a1835c11678fc",
+      "read": "2027-01-02"
+    },
+    "cmake": {
+      "title": "Build file, CMakeLists.txt",
+      "url": "https://github.com/skalenetwork/libBLS/blob/adb04458ef39eefd19068cee0e2a1835c11678fc/CMakeLists.txt",
+      "read": "2027-01-02"
+    },
+    "dkg": {
+      "title": "Shared key generation, dkg.cpp",
+      "url": "https://github.com/skalenetwork/libBLS/blob/adb04458ef39eefd19068cee0e2a1835c11678fc/dkg/dkg.cpp",
+      "read": "2027-01-02"
+    },
+    "bls": {
+      "title": "Signatures, bls.cpp",
+      "url": "https://github.com/skalenetwork/libBLS/blob/adb04458ef39eefd19068cee0e2a1835c11678fc/bls/bls.cpp",
+      "read": "2027-01-02"
+    },
+    "lagrange": {
+      "title": "Lagrange coefficients, functions.cpp",
+      "url": "https://github.com/skalenetwork/libBLS/blob/adb04458ef39eefd19068cee0e2a1835c11678fc/backends/interface/functions.cpp",
+      "read": "2027-01-02"
+    },
+    "te": {
+      "title": "Encryption, threshold_encryption.cpp",
+      "url": "https://github.com/skalenetwork/libBLS/blob/adb04458ef39eefd19068cee0e2a1835c11678fc/threshold_encryption/threshold_encryption.cpp",
+      "read": "2027-01-02"
+    },
+    "node": {
+      "title": "npm package, package.json",
+      "url": "https://github.com/skalenetwork/libBLS/blob/adb04458ef39eefd19068cee0e2a1835c11678fc/node/package.json",
+      "read": "2027-01-02"
+    },
+    "py": {
+      "title": "Python package, setup_t_encrypt.py",
+      "url": "https://github.com/skalenetwork/libBLS/blob/adb04458ef39eefd19068cee0e2a1835c11678fc/python/setup_t_encrypt.py",
+      "read": "2027-01-02"
+    },
+    "mcl": {
+      "title": "Pairings with mcl, functions.cpp",
+      "url": "https://github.com/skalenetwork/libBLS/blob/adb04458ef39eefd19068cee0e2a1835c11678fc/backends/mcl/functions.cpp",
+      "read": "2027-01-02"
+    },
+    "backends": {
+      "title": "Backend build file, CMakeLists.txt",
+      "url": "https://github.com/skalenetwork/libBLS/blob/adb04458ef39eefd19068cee0e2a1835c11678fc/backends/CMakeLists.txt",
+      "read": "2027-01-02"
+    },
+    "sha": {
+      "title": "SHA-256 copy, sha256.h",
+      "url": "https://github.com/skalenetwork/libBLS/blob/adb04458ef39eefd19068cee0e2a1835c11678fc/third_party/cryptlite/sha256.h",
+      "read": "2027-01-02"
+    },
+    "json": {
+      "title": "JSON copy, json.hpp",
+      "url": "https://github.com/skalenetwork/libBLS/blob/adb04458ef39eefd19068cee0e2a1835c11678fc/third_party/json.hpp",
+      "read": "2027-01-02"
+    },
+    "glue": {
+      "title": "Command-line tool, dkg_glue.cpp",
+      "url": "https://github.com/skalenetwork/libBLS/blob/adb04458ef39eefd19068cee0e2a1835c11678fc/tools/dkg_glue.cpp",
+      "read": "2027-01-02"
+    },
+    "aes": {
+      "title": "AES encryption, AesGcmCipher.cpp",
+      "url": "https://github.com/skalenetwork/libBLS/blob/adb04458ef39eefd19068cee0e2a1835c11678fc/threshold_encryption/AesGcmCipher.cpp",
+      "read": "2027-01-02"
+    },
+    "utils": {
+      "title": "Helpers and threads, utils.cpp",
+      "url": "https://github.com/skalenetwork/libBLS/blob/adb04458ef39eefd19068cee0e2a1835c11678fc/tools/utils.cpp",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "February 2019",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "C++",
+      "sources": [
+        "tree"
+      ]
+    },
+    "packages": {
+      "value": "4",
+      "sources": [
+        "cmake",
+        "backends",
+        "sha",
+        "utils",
+        "aes"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its own code lets a group make a key together: it draws polynomials, computes shares and checks each share.",
+      "sources": [
+        "dkg"
+      ]
+    },
+    {
+      "text": "It computes the Lagrange coefficients itself and uses them to join partial signatures into one.",
+      "sources": [
+        "lagrange",
+        "bls"
+      ]
+    },
+    {
+      "text": "It has its own threshold encryption code, and packages it for JavaScript and for Python.",
+      "sources": [
+        "te",
+        "node",
+        "py"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Curve points, fields and pairings are computed by herumi's mcl, the one backend that its build accepts.",
+      "sources": [
+        "mcl",
+        "backends",
+        "readme"
+      ]
+    },
+    {
+      "text": "Its SHA-256 and its JSON code are copied files by other authors. AES encryption comes from OpenSSL.",
+      "sources": [
+        "sha",
+        "json",
+        "aes"
+      ]
+    },
+    {
+      "text": "The README says it mostly follows a draft BLS signature standard, and links the papers behind its other schemes.",
+      "sources": [
+        "readme"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "How jurors split the credit between the group protocols, written here, and mcl, which does the curve maths below them.",
+    "sources": [
+      "dkg",
+      "mcl"
+    ]
+  },
+  "parts": [
+    {
+      "label": "mcl by herumi",
+      "note": "Curve points, field arithmetic and pairings",
+      "sources": [
+        "mcl",
+        "readme"
+      ]
+    },
+    {
+      "label": "OpenSSL",
+      "note": "AES encryption and random bytes",
+      "sources": [
+        "aes"
+      ]
+    },
+    {
+      "label": "cryptlite and nlohmann JSON",
+      "note": "Copied files for SHA-256, and for JSON in its command-line tools",
+      "sources": [
+        "sha",
+        "json",
+        "glue"
+      ]
+    },
+    {
+      "label": "Folly",
+      "note": "Runs batches of work on many threads",
+      "sources": [
+        "utils"
+      ]
+    },
+    {
+      "label": "Boost",
+      "note": "Small data types in cryptlite, and options for its tools",
+      "sources": [
+        "sha",
+        "glue"
+      ]
+    },
+    {
+      "label": "BLS signature draft, and papers on the rest",
+      "note": "The schemes that it implements",
+      "sources": [
+        "readme"
+      ]
+    }
+  ]
+}

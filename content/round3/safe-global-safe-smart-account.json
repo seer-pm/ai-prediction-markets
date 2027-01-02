@@ -1,0 +1,209 @@
+{
+  "item": "safe-global/safe-smart-account",
+  "summary": {
+    "text": "A smart contract wallet that acts only when enough of its owners approve.",
+    "sources": [
+      "safe"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Safe Smart Account README",
+      "url": "https://github.com/safe-fndn/safe-smart-account/blob/beb51a4d01841a86be61f92860ef646907a11045/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, September 2017",
+      "url": "https://github.com/safe-fndn/safe-smart-account/commit/4be13b2e77ec86058b73fbd3e235be1f367a2ac6",
+      "read": "2027-01-02"
+    },
+    "pkg": {
+      "title": "package.json",
+      "url": "https://github.com/safe-fndn/safe-smart-account/blob/beb51a4d01841a86be61f92860ef646907a11045/package.json",
+      "read": "2027-01-02"
+    },
+    "tests": {
+      "title": "Tests in TypeScript",
+      "url": "https://github.com/safe-fndn/safe-smart-account/tree/beb51a4d01841a86be61f92860ef646907a11045/test",
+      "read": "2027-01-02"
+    },
+    "safe": {
+      "title": "Main contract, Safe.sol",
+      "url": "https://github.com/safe-fndn/safe-smart-account/blob/beb51a4d01841a86be61f92860ef646907a11045/contracts/Safe.sol",
+      "read": "2027-01-02"
+    },
+    "modules": {
+      "title": "Modules, ModuleManager.sol",
+      "url": "https://github.com/safe-fndn/safe-smart-account/blob/beb51a4d01841a86be61f92860ef646907a11045/contracts/base/ModuleManager.sol",
+      "read": "2027-01-02"
+    },
+    "guards": {
+      "title": "Guards, GuardManager.sol",
+      "url": "https://github.com/safe-fndn/safe-smart-account/blob/beb51a4d01841a86be61f92860ef646907a11045/contracts/base/GuardManager.sol",
+      "read": "2027-01-02"
+    },
+    "pq": {
+      "title": "Post-quantum security, post_quantum.md",
+      "url": "https://github.com/safe-fndn/safe-smart-account/blob/beb51a4d01841a86be61f92860ef646907a11045/docs/post_quantum.md",
+      "read": "2027-01-02"
+    },
+    "lean": {
+      "title": "Copied verifier, vendor README",
+      "url": "https://github.com/safe-fndn/safe-smart-account/blob/beb51a4d01841a86be61f92860ef646907a11045/vendor/lean-sphincs/README.md",
+      "read": "2027-01-02"
+    },
+    "handler": {
+      "title": "Caller details, HandlerContext.sol",
+      "url": "https://github.com/safe-fndn/safe-smart-account/blob/beb51a4d01841a86be61f92860ef646907a11045/contracts/handler/HandlerContext.sol",
+      "read": "2027-01-02"
+    },
+    "storage": {
+      "title": "Storage reads, StorageAccessible.sol",
+      "url": "https://github.com/safe-fndn/safe-smart-account/blob/beb51a4d01841a86be61f92860ef646907a11045/contracts/common/StorageAccessible.sol",
+      "read": "2027-01-02"
+    },
+    "changes": {
+      "title": "Changes since version 1.5.0, CHANGELOG.md",
+      "url": "https://github.com/safe-fndn/safe-smart-account/blob/beb51a4d01841a86be61f92860ef646907a11045/CHANGELOG.md",
+      "read": "2027-01-02"
+    },
+    "safemath": {
+      "title": "Sums, SafeMath.sol",
+      "url": "https://github.com/safe-fndn/safe-smart-account/blob/beb51a4d01841a86be61f92860ef646907a11045/contracts/external/SafeMath.sol",
+      "read": "2027-01-02"
+    },
+    "ozmath": {
+      "title": "OpenZeppelin's SafeMath.sol, version 2.0.0",
+      "url": "https://github.com/OpenZeppelin/openzeppelin-contracts/blob/06e265b38d3e9daeaa7b33f9035c700d6bc0c6a0/contracts/math/SafeMath.sol",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "September 2017",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Solidity and TypeScript",
+      "sources": [
+        "safe",
+        "tests"
+      ]
+    },
+    "packages": {
+      "value": "None",
+      "sources": [
+        "pkg"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Safe.sol, the main contract, imports only files of this repository, and the wallet needs no package to run.",
+      "sources": [
+        "safe",
+        "pkg"
+      ]
+    },
+    {
+      "text": "One function here checks four kinds of approval: two signature types, contracts and hashes approved on chain.",
+      "sources": [
+        "safe"
+      ]
+    },
+    {
+      "text": "It has its own add-on system: modules act without owner signatures, and guards can block a transaction.",
+      "sources": [
+        "modules",
+        "guards",
+        "pq"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Its post-quantum owners, not yet in a release, rely on a verifier copied from ethereum/lean-sphincs as bytecode.",
+      "sources": [
+        "lean",
+        "pq",
+        "changes",
+        "readme"
+      ]
+    },
+    {
+      "text": "HandlerContext is based on OpenZeppelin's ERC2771Context, and storage reads on Gnosis's util-contracts.",
+      "sources": [
+        "handler",
+        "storage"
+      ]
+    },
+    {
+      "text": "Safe.sol does its sums with SafeMath, whose multiplication is OpenZeppelin's code and links to its pull request.",
+      "sources": [
+        "safe",
+        "safemath",
+        "ozmath"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors count Gnosis code as outside work. The first commit here is named \"GnosisSafe base contracts\".",
+    "sources": [
+      "storage",
+      "first"
+    ]
+  },
+  "parts": [
+    {
+      "label": "ethereum/lean-sphincs",
+      "note": "Checks signatures of post-quantum owners, not yet in a release",
+      "sources": [
+        "lean",
+        "changes"
+      ]
+    },
+    {
+      "label": "gnosis/util-contracts",
+      "note": "Origin of its code to read storage and simulate calls",
+      "sources": [
+        "storage"
+      ]
+    },
+    {
+      "label": "OpenZeppelin Contracts",
+      "note": "Model for how a handler learns the caller, and origin of SafeMath's multiply",
+      "sources": [
+        "handler",
+        "safemath",
+        "ozmath"
+      ]
+    },
+    {
+      "label": "EIP-712 and EIP-1271",
+      "note": "How owners sign, and how contracts act as owners",
+      "sources": [
+        "safe"
+      ]
+    },
+    {
+      "label": "EIP-7997 deployment factory",
+      "note": "Gives its contracts the same address on every network",
+      "sources": [
+        "readme"
+      ]
+    }
+  ]
+}

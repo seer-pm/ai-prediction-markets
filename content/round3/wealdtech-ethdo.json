@@ -1,0 +1,192 @@
+{
+  "item": "wealdtech/ethdo",
+  "summary": {
+    "text": "A command-line tool to manage validator keys, wallets and other staking tasks.",
+    "sources": [
+      "usage"
+    ]
+  },
+  "sources": {
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, November 2019",
+      "url": "https://github.com/wealdtech/ethdo/commit/e0fe0e26bfbab472a4c4511a5fb1994ef30c7059",
+      "read": "2027-01-02"
+    },
+    "usage": {
+      "title": "List of commands, usage.md",
+      "url": "https://github.com/wealdtech/ethdo/blob/5c31e4907605f351804d1dff88469f2100486e11/docs/usage.md",
+      "read": "2027-01-02"
+    },
+    "gomod": {
+      "title": "go.mod",
+      "url": "https://github.com/wealdtech/ethdo/blob/5c31e4907605f351804d1dff88469f2100486e11/go.mod",
+      "read": "2027-01-02"
+    },
+    "analyze": {
+      "title": "Value of a block, analyze/process.go",
+      "url": "https://github.com/wealdtech/ethdo/blob/5c31e4907605f351804d1dff88469f2100486e11/cmd/block/analyze/process.go",
+      "read": "2027-01-02"
+    },
+    "creds": {
+      "title": "Withdrawal change, credentials/set/process.go",
+      "url": "https://github.com/wealdtech/ethdo/blob/5c31e4907605f351804d1dff88469f2100486e11/cmd/validator/credentials/set/process.go",
+      "read": "2027-01-02"
+    },
+    "offline": {
+      "title": "Online and offline guide",
+      "url": "https://github.com/wealdtech/ethdo/blob/5c31e4907605f351804d1dff88469f2100486e11/docs/changingwithdrawalcredentials.md",
+      "read": "2027-01-02"
+    },
+    "log": {
+      "title": "CHANGELOG, version 1.10.2",
+      "url": "https://github.com/wealdtech/ethdo/blob/5c31e4907605f351804d1dff88469f2100486e11/CHANGELOG.md",
+      "read": "2027-01-02"
+    },
+    "shamir": {
+      "title": "Shared key code, shamir.go",
+      "url": "https://github.com/wealdtech/ethdo/blob/5c31e4907605f351804d1dff88469f2100486e11/shamir/shamir.go",
+      "read": "2027-01-02"
+    },
+    "share": {
+      "title": "Shared wallet export, process.go",
+      "url": "https://github.com/wealdtech/ethdo/blob/5c31e4907605f351804d1dff88469f2100486e11/cmd/wallet/sharedexport/process.go",
+      "read": "2027-01-02"
+    },
+    "node": {
+      "title": "Link to the beacon node, beaconnode.go",
+      "url": "https://github.com/wealdtech/ethdo/blob/5c31e4907605f351804d1dff88469f2100486e11/util/beaconnode.go",
+      "read": "2027-01-02"
+    },
+    "create": {
+      "title": "Wallet creation, process.go",
+      "url": "https://github.com/wealdtech/ethdo/blob/5c31e4907605f351804d1dff88469f2100486e11/cmd/wallet/create/process.go",
+      "read": "2027-01-02"
+    },
+    "bls": {
+      "title": "Combining signatures, signatureaggregate.go",
+      "url": "https://github.com/wealdtech/ethdo/blob/5c31e4907605f351804d1dff88469f2100486e11/cmd/signatureaggregate.go",
+      "read": "2027-01-02"
+    },
+    "readme": {
+      "title": "ethdo README, maintainers",
+      "url": "https://github.com/wealdtech/ethdo/blob/5c31e4907605f351804d1dff88469f2100486e11/README.md",
+      "read": "2027-01-02"
+    },
+    "client": {
+      "title": "go-eth2-client README, maintainers",
+      "url": "https://github.com/attestantio/go-eth2-client/blob/e64d780e9f880894e28cba99c8d4db0e9d92918c/README.md",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "November 2019",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Go",
+      "sources": [
+        "gomod"
+      ]
+    },
+    "packages": {
+      "value": "34",
+      "sources": [
+        "gomod"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its own code works out how much each attestation adds to a block, and leaves out votes already counted.",
+      "sources": [
+        "analyze"
+      ]
+    },
+    {
+      "text": "It finds the validators of a mnemonic and prepares their withdrawal changes, also on a computer that stays offline.",
+      "sources": [
+        "creds",
+        "offline"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Of its 34 packages, 16 come from other wealdtech repositories. Among them are its wallets and keystores.",
+      "sources": [
+        "gomod",
+        "create"
+      ]
+    },
+    {
+      "text": "A shared wallet export is locked with a passphrase. The code that splits it into shares is a copy from HashiCorp's Vault.",
+      "sources": [
+        "log",
+        "share"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors count the wallet libraries and go-eth2-client as ethdo's own. The same person maintains ethdo and go-eth2-client.",
+    "sources": [
+      "gomod",
+      "readme",
+      "client"
+    ]
+  },
+  "parts": [
+    {
+      "label": "go-eth2-wallet family",
+      "note": "Creates, stores and opens wallets and accounts",
+      "sources": [
+        "create",
+        "gomod"
+      ]
+    },
+    {
+      "label": "go-eth2-client",
+      "note": "Chain data from a beacon node, and the types of Ethereum staking",
+      "sources": [
+        "node",
+        "analyze"
+      ]
+    },
+    {
+      "label": "HashiCorp Vault",
+      "note": "Origin of the code that splits a secret into shares",
+      "sources": [
+        "log",
+        "shamir"
+      ]
+    },
+    {
+      "label": "herumi BLS library",
+      "note": "Joins partial signatures into one",
+      "sources": [
+        "bls"
+      ]
+    },
+    {
+      "label": "Cobra and Viper",
+      "note": "Commands, options and settings",
+      "sources": [
+        "bls",
+        "gomod"
+      ]
+    }
+  ]
+}

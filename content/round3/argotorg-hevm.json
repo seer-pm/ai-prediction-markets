@@ -1,0 +1,202 @@
+{
+  "item": "argotorg/hevm",
+  "summary": {
+    "text": "An EVM that runs contracts with unknown inputs, to prove properties or find bugs.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "hevm README",
+      "url": "https://github.com/argotorg/hevm/blob/e2bf379b9facc35f665f479253d5db632f64aec8/readme.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, of Seth, May 2016",
+      "url": "https://github.com/argotorg/hevm/commit/da7af0fa864f59dcae772a73890b8d5e6bcbfbe2",
+      "read": "2027-01-02"
+    },
+    "cabal": {
+      "title": "Package list, hevm.cabal",
+      "url": "https://github.com/argotorg/hevm/blob/e2bf379b9facc35f665f479253d5db632f64aec8/hevm.cabal",
+      "read": "2027-01-02"
+    },
+    "code": {
+      "title": "Main code, src folder",
+      "url": "https://github.com/argotorg/hevm/tree/e2bf379b9facc35f665f479253d5db632f64aec8/src",
+      "read": "2027-01-02"
+    },
+    "arch": {
+      "title": "Architecture, architecture.md",
+      "url": "https://github.com/argotorg/hevm/blob/e2bf379b9facc35f665f479253d5db632f64aec8/doc/src/architecture.md",
+      "read": "2027-01-02"
+    },
+    "evm": {
+      "title": "EVM rules, EVM.hs",
+      "url": "https://github.com/argotorg/hevm/blob/e2bf379b9facc35f665f479253d5db632f64aec8/src/EVM.hs",
+      "read": "2027-01-02"
+    },
+    "lemmas": {
+      "title": "Arithmetic facts, AbstractLemmas.hs",
+      "url": "https://github.com/argotorg/hevm/blob/e2bf379b9facc35f665f479253d5db632f64aec8/src/EVM/SMT/AbstractLemmas.hs",
+      "read": "2027-01-02"
+    },
+    "merge": {
+      "title": "Path merging, Merge.hs",
+      "url": "https://github.com/argotorg/hevm/blob/e2bf379b9facc35f665f479253d5db632f64aec8/src/EVM/Merge.hs",
+      "read": "2027-01-02"
+    },
+    "solvers": {
+      "title": "Solver control, Solvers.hs",
+      "url": "https://github.com/argotorg/hevm/blob/e2bf379b9facc35f665f479253d5db632f64aec8/src/EVM/Solvers.hs",
+      "read": "2027-01-02"
+    },
+    "ff": {
+      "title": "BN254 code, ethjet-ff.cc",
+      "url": "https://github.com/argotorg/hevm/blob/e2bf379b9facc35f665f479253d5db632f64aec8/ethjet/ethjet-ff.cc",
+      "read": "2027-01-02"
+    },
+    "jet": {
+      "title": "Signature recovery, ethjet.c",
+      "url": "https://github.com/argotorg/hevm/blob/e2bf379b9facc35f665f479253d5db632f64aec8/ethjet/ethjet.c",
+      "read": "2027-01-02"
+    },
+    "keccak": {
+      "title": "Keccak code, tinykeccak.c",
+      "url": "https://github.com/argotorg/hevm/blob/e2bf379b9facc35f665f479253d5db632f64aec8/ethjet/tinykeccak.c",
+      "read": "2027-01-02"
+    },
+    "copy": {
+      "title": "Copyright line, COPYRIGHT",
+      "url": "https://github.com/argotorg/hevm/blob/e2bf379b9facc35f665f479253d5db632f64aec8/COPYRIGHT",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "May 2016",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Haskell",
+      "sources": [
+        "code"
+      ]
+    },
+    "packages": {
+      "value": "About 50",
+      "sources": [
+        "cabal"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "It has its own EVM, written in Haskell, that can run with known values or with symbols in their place.",
+      "sources": [
+        "arch",
+        "evm"
+      ]
+    },
+    {
+      "text": "It describes all possible end states of a program in Expr, an intermediate language of its own.",
+      "sources": [
+        "arch"
+      ]
+    },
+    {
+      "text": "It makes the search smaller itself: it merges short branches and gives the solver facts about multiplication.",
+      "sources": [
+        "merge",
+        "lemmas"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "It was developed inside dapptools and forked here in 2022. The oldest commits belong to another tool, Seth.",
+      "sources": [
+        "readme",
+        "first"
+      ]
+    },
+    {
+      "text": "An outside solver, such as Z3, cvc5 or Bitwuzla, has to answer its logic queries.",
+      "sources": [
+        "solvers"
+      ]
+    },
+    {
+      "text": "For some precompiles it calls C and C++ libraries: libff for BN254 and secp256k1 for signatures.",
+      "sources": [
+        "ff",
+        "jet"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors count the dapptools years as its own past. Its copyright line starts in 2017, before the fork.",
+    "sources": [
+      "readme",
+      "copy"
+    ]
+  },
+  "parts": [
+    {
+      "label": "dapptools",
+      "note": "The project where hevm was first developed",
+      "sources": [
+        "readme"
+      ]
+    },
+    {
+      "label": "Z3, cvc5 and Bitwuzla",
+      "note": "Answer the logic queries",
+      "sources": [
+        "solvers"
+      ]
+    },
+    {
+      "label": "libff",
+      "note": "Arithmetic on the BN254 curve",
+      "sources": [
+        "ff"
+      ]
+    },
+    {
+      "label": "secp256k1",
+      "note": "Recovers the signer from a signature",
+      "sources": [
+        "jet"
+      ]
+    },
+    {
+      "label": "libkeccak-tiny",
+      "note": "Copied C code for Keccak",
+      "sources": [
+        "keccak"
+      ]
+    },
+    {
+      "label": "Forge",
+      "note": "Builds the test suites that hevm can run",
+      "sources": [
+        "readme"
+      ]
+    }
+  ]
+}

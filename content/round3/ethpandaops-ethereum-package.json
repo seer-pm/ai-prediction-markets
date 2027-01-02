@@ -1,0 +1,228 @@
+{
+  "item": "ethpandaops/ethereum-package",
+  "summary": {
+    "text": "A package that starts a private Ethereum test network with one command.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "README, and the number of commits",
+      "url": "https://github.com/ethpandaops/ethereum-package/tree/676b35b7ba2948121387b3793fb0464d76c5b5c1",
+      "read": "2027-01-02"
+    },
+    "el": {
+      "title": "Execution client launchers",
+      "url": "https://github.com/ethpandaops/ethereum-package/tree/676b35b7ba2948121387b3793fb0464d76c5b5c1/src/el",
+      "read": "2027-01-02"
+    },
+    "cl": {
+      "title": "Consensus client launchers",
+      "url": "https://github.com/ethpandaops/ethereum-package/tree/676b35b7ba2948121387b3793fb0464d76c5b5c1/src/cl",
+      "read": "2027-01-02"
+    },
+    "fork": {
+      "title": "Shadowfork mode, shadowfork.star",
+      "url": "https://github.com/ethpandaops/ethereum-package/blob/676b35b7ba2948121387b3793fb0464d76c5b5c1/src/network_launcher/shadowfork.star",
+      "read": "2027-01-02"
+    },
+    "parser": {
+      "title": "Settings parser, input_parser.star",
+      "url": "https://github.com/ethpandaops/ethereum-package/blob/676b35b7ba2948121387b3793fb0464d76c5b5c1/src/package_io/input_parser.star",
+      "read": "2027-01-02"
+    },
+    "const": {
+      "title": "Default images, constants.star",
+      "url": "https://github.com/ethpandaops/ethereum-package/blob/676b35b7ba2948121387b3793fb0464d76c5b5c1/src/package_io/constants.star",
+      "read": "2027-01-02"
+    },
+    "genesis": {
+      "title": "Genesis step, el_cl_genesis_generator.star",
+      "url": "https://github.com/ethpandaops/ethereum-package/blob/676b35b7ba2948121387b3793fb0464d76c5b5c1/src/prelaunch_data_generator/el_cl_genesis/el_cl_genesis_generator.star",
+      "read": "2027-01-02"
+    },
+    "keys": {
+      "title": "Validator keys, validator_keystore_generator",
+      "url": "https://github.com/ethpandaops/ethereum-package/blob/676b35b7ba2948121387b3793fb0464d76c5b5c1/src/prelaunch_data_generator/validator_keystores/validator_keystore_generator.star",
+      "read": "2027-01-02"
+    },
+    "changes": {
+      "title": "Changelog, version 0.0.1 at the end",
+      "url": "https://github.com/ethpandaops/ethereum-package/blob/676b35b7ba2948121387b3793fb0464d76c5b5c1/CHANGELOG.md",
+      "read": "2027-01-02"
+    },
+    "move": {
+      "title": "Move to ethPandaOps, June 2024",
+      "url": "https://github.com/ethpandaops/ethereum-package/commit/d980feedac0fbe6a18a6b699f62d3f3275657b16",
+      "read": "2027-01-02"
+    },
+    "licence": {
+      "title": "Licence change, June 2024",
+      "url": "https://github.com/ethpandaops/ethereum-package/commit/caf393d73b280663003cd45fbae985f739286afc",
+      "read": "2027-01-02"
+    },
+    "prom": {
+      "title": "Metrics, prometheus_launcher.star",
+      "url": "https://github.com/ethpandaops/ethereum-package/blob/676b35b7ba2948121387b3793fb0464d76c5b5c1/src/prometheus/prometheus_launcher.star",
+      "read": "2027-01-02"
+    },
+    "relay": {
+      "title": "MEV relay, mev_relay_launcher.star",
+      "url": "https://github.com/ethpandaops/ethereum-package/blob/676b35b7ba2948121387b3793fb0464d76c5b5c1/src/mev/flashbots/mev_relay/mev_relay_launcher.star",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, October 2022",
+      "url": "https://github.com/ethpandaops/ethereum-package/commit/7bde1638dff252df334077aa8512d08f226a401b",
+      "read": "2027-01-02"
+    },
+    "atmove": {
+      "title": "Code at the move, June 2024",
+      "url": "https://github.com/ethpandaops/ethereum-package/tree/d980feedac0fbe6a18a6b699f62d3f3275657b16",
+      "read": "2027-01-02"
+    },
+    "helper": {
+      "title": "Kurtosis's helper image, run_sh.go",
+      "url": "https://github.com/kurtosis-tech/kurtosis/blob/a2d73a2f9564f1de23138ad7f17b01d6819582f6/core/server/api_container/server/startosis_engine/kurtosis_instruction/tasks/run_sh.go",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "October 2022",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Starlark",
+      "sources": [
+        "parser",
+        "el"
+      ]
+    },
+    "packages": {
+      "value": "About 5 images by default",
+      "sources": [
+        "parser",
+        "const",
+        "keys",
+        "genesis",
+        "helper"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "It has its own launcher for each of 8 execution clients and 10 consensus clients.",
+      "sources": [
+        "el",
+        "cl"
+      ]
+    },
+    {
+      "text": "It can start a private copy of a public network. Its own script fetches the data, 16 pieces at a time.",
+      "sources": [
+        "fork"
+      ]
+    },
+    {
+      "text": "Its settings parser, 3,100 lines long, fills in defaults and refuses settings that don't work together.",
+      "sources": [
+        "parser"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "It runs only inside Kurtosis, another project's tool, which starts the containers on Docker or Kubernetes.",
+      "sources": [
+        "readme"
+      ]
+    },
+    {
+      "text": "Two other ethPandaOps tools make the genesis files and the validator keys: ethereum-genesis-generator and eth2-val-tools.",
+      "sources": [
+        "genesis",
+        "const",
+        "keys"
+      ]
+    },
+    {
+      "text": "Kurtosis Tech began it in 2022, on the model of the older eth2-merge-kurtosis-module. It moved to ethPandaOps in June 2024.",
+      "sources": [
+        "changes",
+        "first",
+        "licence",
+        "move"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "How much weight jurors give to the time at Kurtosis Tech: 750 of the 1,372 commits came before or with the move to ethPandaOps.",
+    "sources": [
+      "atmove",
+      "readme",
+      "licence"
+    ]
+  },
+  "parts": [
+    {
+      "label": "Kurtosis",
+      "note": "Runs the package and starts its containers",
+      "sources": [
+        "readme"
+      ]
+    },
+    {
+      "label": "ethereum-genesis-generator",
+      "note": "Makes the first block and the network settings",
+      "sources": [
+        "genesis",
+        "const"
+      ]
+    },
+    {
+      "label": "eth2-val-tools",
+      "note": "Makes the validator keys",
+      "sources": [
+        "keys"
+      ]
+    },
+    {
+      "label": "Geth and Lighthouse",
+      "note": "The clients of a network with default settings",
+      "sources": [
+        "parser"
+      ]
+    },
+    {
+      "label": "Kurtosis packages",
+      "note": "Ready-made Prometheus, PostgreSQL and Redis",
+      "sources": [
+        "prom",
+        "relay"
+      ]
+    },
+    {
+      "label": "Flashbots relay and MEV-Boost",
+      "note": "Optional market for blocks from outside builders",
+      "sources": [
+        "const",
+        "relay"
+      ]
+    }
+  ]
+}

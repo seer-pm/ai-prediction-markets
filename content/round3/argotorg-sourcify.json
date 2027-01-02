@@ -1,0 +1,213 @@
+{
+  "item": "argotorg/sourcify",
+  "summary": {
+    "text": "A service that checks whether published source code matches a contract on the chain.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Sourcify README",
+      "url": "https://github.com/argotorg/sourcify/blob/c413f243d78c04d9c902a990cb8b6e701e829648/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, April 2019",
+      "url": "https://github.com/argotorg/sourcify/commit/cb47cf2635deb6f773327e18b0ba9412cd39488e",
+      "read": "2027-01-02"
+    },
+    "server": {
+      "title": "Server package, package.json",
+      "url": "https://github.com/argotorg/sourcify/blob/c413f243d78c04d9c902a990cb8b6e701e829648/services/server/package.json",
+      "read": "2027-01-02"
+    },
+    "transform": {
+      "title": "Allowed differences, Transformations.ts",
+      "url": "https://github.com/argotorg/sourcify/blob/c413f243d78c04d9c902a990cb8b6e701e829648/packages/lib-sourcify/src/Verification/Transformations.ts",
+      "read": "2027-01-02"
+    },
+    "verify": {
+      "title": "Comparison, Verification.ts",
+      "url": "https://github.com/argotorg/sourcify/blob/c413f243d78c04d9c902a990cb8b6e701e829648/packages/lib-sourcify/src/Verification/Verification.ts",
+      "read": "2027-01-02"
+    },
+    "monitor": {
+      "title": "Monitor README",
+      "url": "https://github.com/argotorg/sourcify/blob/c413f243d78c04d9c902a990cb8b6e701e829648/services/monitor/README.md",
+      "read": "2027-01-02"
+    },
+    "api": {
+      "title": "API description, apiv2.yaml",
+      "url": "https://github.com/argotorg/sourcify/blob/c413f243d78c04d9c902a990cb8b6e701e829648/services/server/src/apiv2.yaml",
+      "read": "2027-01-02"
+    },
+    "metadata": {
+      "title": "Solidity docs 0.8.30, metadata.rst",
+      "url": "https://github.com/argotorg/solidity/blob/73712a01b2de56d9ad91e3b6936f85c90cb7de36/docs/metadata.rst",
+      "read": "2027-01-02"
+    },
+    "solc": {
+      "title": "Solidity compiler, solidityCompiler.ts",
+      "url": "https://github.com/argotorg/sourcify/blob/c413f243d78c04d9c902a990cb8b6e701e829648/packages/compilers/src/lib/solidityCompiler.ts",
+      "read": "2027-01-02"
+    },
+    "vyper": {
+      "title": "Vyper compiler, vyperCompiler.ts",
+      "url": "https://github.com/argotorg/sourcify/blob/c413f243d78c04d9c902a990cb8b6e701e829648/packages/compilers/src/lib/vyperCompiler.ts",
+      "read": "2027-01-02"
+    },
+    "compilers": {
+      "title": "Compiler code, lib folder",
+      "url": "https://github.com/argotorg/sourcify/tree/c413f243d78c04d9c902a990cb8b6e701e829648/packages/compilers/src/lib",
+      "read": "2027-01-02"
+    },
+    "database": {
+      "title": "Database README",
+      "url": "https://github.com/argotorg/sourcify/blob/c413f243d78c04d9c902a990cb8b6e701e829648/services/database/README.md",
+      "read": "2027-01-02"
+    },
+    "proxy": {
+      "title": "Proxy detection, proxy-contract-util.ts",
+      "url": "https://github.com/argotorg/sourcify/blob/c413f243d78c04d9c902a990cb8b6e701e829648/services/server/src/server/services/utils/proxy-contract-util.ts",
+      "read": "2027-01-02"
+    },
+    "chain": {
+      "title": "Chain access, SourcifyChain.ts",
+      "url": "https://github.com/argotorg/sourcify/blob/c413f243d78c04d9c902a990cb8b6e701e829648/packages/lib-sourcify/src/SourcifyChain/SourcifyChain.ts",
+      "read": "2027-01-02"
+    },
+    "packages": {
+      "title": "Sourcify's own packages, folder",
+      "url": "https://github.com/argotorg/sourcify/tree/c413f243d78c04d9c902a990cb8b6e701e829648/packages",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "April 2019",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "TypeScript",
+      "sources": [
+        "verify",
+        "packages"
+      ]
+    },
+    "packages": {
+      "value": "About 30",
+      "sources": [
+        "server",
+        "packages"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its own code compares compiled and deployed bytecode, and handles linked libraries and constructor arguments.",
+      "sources": [
+        "verify",
+        "transform"
+      ]
+    },
+    {
+      "text": "Its monitor watches chains for new contracts and submits those whose metadata is published on IPFS.",
+      "sources": [
+        "monitor"
+      ]
+    },
+    {
+      "text": "For a contract without source code, its server tries the sources of similar contracts verified before.",
+      "sources": [
+        "api"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "It recompiles the code with outside compilers that it downloads, such as solc and Vyper.",
+      "sources": [
+        "solc",
+        "vyper"
+      ]
+    },
+    {
+      "text": "Its full match for Solidity rests on the metadata hash that the Solidity compiler puts in the bytecode.",
+      "sources": [
+        "readme",
+        "metadata"
+      ]
+    },
+    {
+      "text": "Its database extends the schema of the Verifier Alliance and runs all of that group's migrations.",
+      "sources": [
+        "database"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "How much credit jurors give for comparing bytecode, when one of the two sides is the output of somebody else's compiler.",
+    "sources": [
+      "verify",
+      "solc"
+    ]
+  },
+  "parts": [
+    {
+      "label": "solc",
+      "note": "Compiles Solidity sources again for the comparison",
+      "sources": [
+        "solc"
+      ]
+    },
+    {
+      "label": "Solidity metadata",
+      "note": "Its hash shows if the sources match in full",
+      "sources": [
+        "readme"
+      ]
+    },
+    {
+      "label": "Vyper, Fe and Solar",
+      "note": "Other compilers that it can run",
+      "sources": [
+        "compilers"
+      ]
+    },
+    {
+      "label": "Verifier Alliance schema",
+      "note": "The base of the database",
+      "sources": [
+        "database"
+      ]
+    },
+    {
+      "label": "WhatsABI",
+      "note": "Finds out if a contract is a proxy",
+      "sources": [
+        "proxy"
+      ]
+    },
+    {
+      "label": "ethers",
+      "note": "Reads contracts and transactions from chains",
+      "sources": [
+        "chain"
+      ]
+    }
+  ]
+}

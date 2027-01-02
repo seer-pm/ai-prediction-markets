@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run codegen && npm run check:quotes && npm run build:skill -- --check && tsc -b && vite build",
+    "build": "npm run codegen && npm run check:quotes && npm run check:items -- --offline && npm run build:skill -- --check && tsc -b && vite build",
     "check:quotes": "node scripts/checkQuoteDrops.mjs",
+    "check:items": "esbuild scripts/checkItems.ts --bundle --platform=node --format=esm --packages=external --alias:@=./src --outfile=scripts/.checkItems.mjs --log-level=warning && node scripts/.checkItems.mjs",
     "build:skill": "node scripts/buildSkill.mjs",
     "lint": "eslint .",
     "test": "vitest run",

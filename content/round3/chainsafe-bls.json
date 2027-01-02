@@ -1,0 +1,188 @@
+{
+  "item": "ChainSafe/bls",
+  "summary": {
+    "text": "One JavaScript interface to two libraries for BLS signatures, blst and herumi's.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "ChainSafe bls README",
+      "url": "https://github.com/ChainSafe/bls/blob/d0e2fb5438aa9ddc3af38951b11485c15cbc8a4d/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, August 2019",
+      "url": "https://github.com/ChainSafe/bls/commit/b651b83accc414dd3e5def873cb98dac6155f1db",
+      "read": "2027-01-02"
+    },
+    "src": {
+      "title": "Source code, src folder",
+      "url": "https://github.com/ChainSafe/bls/tree/d0e2fb5438aa9ddc3af38951b11485c15cbc8a4d/src",
+      "read": "2027-01-02"
+    },
+    "pkg": {
+      "title": "package.json",
+      "url": "https://github.com/ChainSafe/bls/blob/d0e2fb5438aa9ddc3af38951b11485c15cbc8a4d/package.json",
+      "read": "2027-01-02"
+    },
+    "types": {
+      "title": "Shared interface, types.ts",
+      "url": "https://github.com/ChainSafe/bls/blob/d0e2fb5438aa9ddc3af38951b11485c15cbc8a4d/src/types.ts",
+      "read": "2027-01-02"
+    },
+    "func": {
+      "title": "Plain functions, functional.ts",
+      "url": "https://github.com/ChainSafe/bls/blob/d0e2fb5438aa9ddc3af38951b11485c15cbc8a4d/src/functional.ts",
+      "read": "2027-01-02"
+    },
+    "index": {
+      "title": "Choice of library, index.ts",
+      "url": "https://github.com/ChainSafe/bls/blob/d0e2fb5438aa9ddc3af38951b11485c15cbc8a4d/src/index.ts",
+      "read": "2027-01-02"
+    },
+    "errors": {
+      "title": "Error types, errors.ts",
+      "url": "https://github.com/ChainSafe/bls/blob/d0e2fb5438aa9ddc3af38951b11485c15cbc8a4d/src/errors.ts",
+      "read": "2027-01-02"
+    },
+    "hpk": {
+      "title": "Keys with herumi, publicKey.ts",
+      "url": "https://github.com/ChainSafe/bls/blob/d0e2fb5438aa9ddc3af38951b11485c15cbc8a4d/src/herumi/publicKey.ts",
+      "read": "2027-01-02"
+    },
+    "bsig": {
+      "title": "Signatures with blst, signature.ts",
+      "url": "https://github.com/ChainSafe/bls/blob/d0e2fb5438aa9ddc3af38951b11485c15cbc8a4d/src/blst-native/signature.ts",
+      "read": "2027-01-02"
+    },
+    "hsig": {
+      "title": "Signatures with herumi, signature.ts",
+      "url": "https://github.com/ChainSafe/bls/blob/d0e2fb5438aa9ddc3af38951b11485c15cbc8a4d/src/herumi/signature.ts",
+      "read": "2027-01-02"
+    },
+    "bsk": {
+      "title": "Secret keys with blst, secretKey.ts",
+      "url": "https://github.com/ChainSafe/bls/blob/d0e2fb5438aa9ddc3af38951b11485c15cbc8a4d/src/blst-native/secretKey.ts",
+      "read": "2027-01-02"
+    },
+    "hsk": {
+      "title": "Secret keys with herumi, secretKey.ts",
+      "url": "https://github.com/ChainSafe/bls/blob/d0e2fb5438aa9ddc3af38951b11485c15cbc8a4d/src/herumi/secretKey.ts",
+      "read": "2027-01-02"
+    },
+    "blstts": {
+      "title": "ChainSafe blst-ts README",
+      "url": "https://github.com/ChainSafe/blst-ts/blob/86c49590d37d4e1dd44b3b5ba604132f3b51d99d/README.md",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "August 2019",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "TypeScript",
+      "sources": [
+        "src"
+      ]
+    },
+    "packages": {
+      "value": "2",
+      "sources": [
+        "pkg"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its own classes and functions give two signature libraries one interface, with its own input checks and error types.",
+      "sources": [
+        "types",
+        "func",
+        "errors",
+        "hpk"
+      ]
+    },
+    {
+      "text": "It tries the native library first in Node.js. It loads the WebAssembly one in browsers or after an error.",
+      "sources": [
+        "index",
+        "readme"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "To sign, verify or combine signatures, its classes call blst or bls-eth-wasm. It has no curve maths of its own.",
+      "sources": [
+        "bsig",
+        "hsig",
+        "bsk",
+        "hsk",
+        "src"
+      ]
+    },
+    {
+      "text": "The native path needs a separate install, @chainsafe/blst, which wraps Supranational's blst.",
+      "sources": [
+        "readme",
+        "blstts"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors count @chainsafe/blst as ChainSafe's own work. The code under it is Supranational's.",
+    "sources": [
+      "blstts",
+      "readme"
+    ]
+  },
+  "parts": [
+    {
+      "label": "@chainsafe/blst",
+      "note": "The native library, an optional install for Node.js",
+      "sources": [
+        "bsig",
+        "readme"
+      ]
+    },
+    {
+      "label": "bls-eth-wasm by herumi",
+      "note": "The WebAssembly library, used in browsers",
+      "sources": [
+        "hsig",
+        "readme"
+      ]
+    },
+    {
+      "label": "@chainsafe/bls-keygen",
+      "note": "Makes random secret keys on the WebAssembly path",
+      "sources": [
+        "hsk"
+      ]
+    },
+    {
+      "label": "Ethereum's BLS signature spec",
+      "note": "The rules that its signatures follow",
+      "sources": [
+        "readme"
+      ]
+    }
+  ]
+}

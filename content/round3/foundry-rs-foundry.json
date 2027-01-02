@@ -1,0 +1,214 @@
+{
+  "item": "foundry-rs/foundry",
+  "summary": {
+    "text": "A toolkit in Rust to build, test and deploy Solidity contracts and to talk to a chain.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Foundry README",
+      "url": "https://github.com/foundry-rs/foundry/blob/3796b366ccba5c706d2a7d257cadbbc099a57c29/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Round 2 market on Seer",
+      "url": "https://app.seer.pm/markets/10/0xfd7df08023ffdd98392b6fc16cb779d374c64fe5",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, September 2021",
+      "url": "https://github.com/foundry-rs/foundry/commit/f1d339a0f1694fb775494ea64ff3621868f9923a",
+      "read": "2027-01-02"
+    },
+    "deps": {
+      "title": "Shared package list, Cargo.toml",
+      "url": "https://github.com/foundry-rs/foundry/blob/3796b366ccba5c706d2a7d257cadbbc099a57c29/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "symbolic": {
+      "title": "Symbolic test engine, README",
+      "url": "https://github.com/foundry-rs/foundry/blob/3796b366ccba5c706d2a7d257cadbbc099a57c29/crates/evm/symbolic/README.md",
+      "read": "2027-01-02"
+    },
+    "cheats": {
+      "title": "Cheatcodes, README",
+      "url": "https://github.com/foundry-rs/foundry/blob/3796b366ccba5c706d2a7d257cadbbc099a57c29/crates/cheatcodes/README.md",
+      "read": "2027-01-02"
+    },
+    "anvil": {
+      "title": "Anvil's chain code, eth folder",
+      "url": "https://github.com/foundry-rs/foundry/tree/3796b366ccba5c706d2a7d257cadbbc099a57c29/crates/anvil/src/eth",
+      "read": "2027-01-02"
+    },
+    "old": {
+      "title": "README of October 2021",
+      "url": "https://github.com/foundry-rs/foundry/blob/dd6457d26688d8cc3df44c1bdd405a3bf86a9899/README.md",
+      "read": "2027-01-02"
+    },
+    "executor": {
+      "title": "Test executor, executors/mod.rs",
+      "url": "https://github.com/foundry-rs/foundry/blob/3796b366ccba5c706d2a7d257cadbbc099a57c29/crates/evm/evm/src/executors/mod.rs",
+      "read": "2027-01-02"
+    },
+    "anvilevm": {
+      "title": "Anvil's EVM, backend/evm.rs",
+      "url": "https://github.com/foundry-rs/foundry/blob/3796b366ccba5c706d2a7d257cadbbc099a57c29/crates/anvil/src/eth/backend/evm.rs",
+      "read": "2027-01-02"
+    },
+    "fmt": {
+      "title": "Formatter, README",
+      "url": "https://github.com/foundry-rs/foundry/blob/3796b366ccba5c706d2a7d257cadbbc099a57c29/crates/fmt/README.md",
+      "read": "2027-01-02"
+    },
+    "pool": {
+      "title": "Anvil's transaction pool, pool/mod.rs",
+      "url": "https://github.com/foundry-rs/foundry/blob/3796b366ccba5c706d2a7d257cadbbc099a57c29/crates/anvil/src/eth/pool/mod.rs",
+      "read": "2027-01-02"
+    },
+    "provider": {
+      "title": "Node connection, provider/mod.rs",
+      "url": "https://github.com/foundry-rs/foundry/blob/3796b366ccba5c706d2a7d257cadbbc099a57c29/crates/common/src/provider/mod.rs",
+      "read": "2027-01-02"
+    },
+    "solc": {
+      "title": "Finding solc, solc/compiler.rs",
+      "url": "https://github.com/foundry-rs/foundry/blob/3796b366ccba5c706d2a7d257cadbbc099a57c29/crates/compilers/crates/compilers/src/compilers/solc/compiler.rs",
+      "read": "2027-01-02"
+    },
+    "compilers": {
+      "title": "Compiler code, README",
+      "url": "https://github.com/foundry-rs/foundry/blob/3796b366ccba5c706d2a7d257cadbbc099a57c29/crates/compilers/README.md",
+      "read": "2027-01-02"
+    },
+    "lint": {
+      "title": "Linter, lint/src/sol/mod.rs",
+      "url": "https://github.com/foundry-rs/foundry/blob/3796b366ccba5c706d2a7d257cadbbc099a57c29/crates/lint/src/sol/mod.rs",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "89%",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "September 2021",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Rust",
+      "sources": [
+        "readme"
+      ]
+    },
+    "packages": {
+      "value": "About 170",
+      "sources": [
+        "deps"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its engine for symbolic tests, a preview feature that looks for failing inputs with a solver such as Z3, is written here.",
+      "sources": [
+        "symbolic"
+      ]
+    },
+    {
+      "text": "It implements its cheatcodes itself: commands that let a test control the chain. The first ones followed DappTools' HEVM.",
+      "sources": [
+        "cheats",
+        "old"
+      ]
+    },
+    {
+      "text": "Anvil, its local test node, has its own code for mining, forks, fees and the RPC methods.",
+      "sources": [
+        "anvil"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "It began as dapptools.rs, a \"Rust port of DappTools\" with the same commands, seth and dapp.",
+      "sources": [
+        "old"
+      ]
+    },
+    {
+      "text": "Contract code in Forge tests and in Anvil runs in evm2, an EVM from the alloy-rs project.",
+      "sources": [
+        "executor",
+        "anvilevm",
+        "deps"
+      ]
+    },
+    {
+      "text": "Its code to find and run compilers began as ethers-solc, a part of the ethers-rs library.",
+      "sources": [
+        "compilers"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "How much jurors count the EVM, the part that runs the tests, which Foundry takes from another project.",
+    "sources": [
+      "executor",
+      "deps"
+    ]
+  },
+  "parts": [
+    {
+      "label": "evm2",
+      "note": "Runs the contracts in tests and in Anvil",
+      "sources": [
+        "executor",
+        "anvilevm"
+      ]
+    },
+    {
+      "label": "Solar",
+      "note": "Parses Solidity for the formatter and the linter, and runs the editor server",
+      "sources": [
+        "fmt",
+        "lint",
+        "readme"
+      ]
+    },
+    {
+      "label": "Alloy",
+      "note": "Connects to Ethereum nodes",
+      "sources": [
+        "provider"
+      ]
+    },
+    {
+      "label": "solc and svm",
+      "note": "The Solidity compiler, and the tool that installs its versions",
+      "sources": [
+        "solc"
+      ]
+    },
+    {
+      "label": "DappTools",
+      "note": "The older toolkit that it first set out to port",
+      "sources": [
+        "old"
+      ]
+    },
+    {
+      "label": "Substrate's transaction pool",
+      "note": "The model for the pool in Anvil",
+      "sources": [
+        "pool"
+      ]
+    }
+  ]
+}

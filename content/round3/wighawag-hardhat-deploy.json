@@ -1,0 +1,174 @@
+{
+  "item": "wighawag/hardhat-deploy",
+  "summary": {
+    "text": "A Hardhat plugin whose code moved to rocketh in July 2026. A branch keeps version 1.",
+    "sources": [
+      "readme",
+      "moved"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "hardhat-deploy README",
+      "url": "https://github.com/wighawag/hardhat-deploy/blob/98ed04471b1e535a9a9a2aa5ae281447cbf0417c/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, March 2020",
+      "url": "https://github.com/wighawag/hardhat-deploy/commit/01453adc698b61d4720ee7a36547bd7cb514d170",
+      "read": "2027-01-02"
+    },
+    "moved": {
+      "title": "Commit that removed the code, July 2026",
+      "url": "https://github.com/wighawag/hardhat-deploy/commit/dee85bf7bf7762ad908eef37289e22ba000c0e69",
+      "read": "2027-01-02"
+    },
+    "pkg": {
+      "title": "Plugin package.json, in rocketh",
+      "url": "https://github.com/wighawag/rocketh/blob/57723bd40c3a6b8857b54b276030c0362801230c/packages/hardhat-deploy/package.json",
+      "read": "2027-01-02"
+    },
+    "task": {
+      "title": "Deploy command, deploy.ts, in rocketh",
+      "url": "https://github.com/wighawag/rocketh/blob/57723bd40c3a6b8857b54b276030c0362801230c/packages/hardhat-deploy/src/tasks/deploy.ts",
+      "read": "2027-01-02"
+    },
+    "engine": {
+      "title": "rocketh package.json",
+      "url": "https://github.com/wighawag/rocketh/blob/57723bd40c3a6b8857b54b276030c0362801230c/packages/rocketh/package.json",
+      "read": "2027-01-02"
+    },
+    "helpers": {
+      "title": "Version 1 main logic, helpers.ts",
+      "url": "https://github.com/wighawag/hardhat-deploy/blob/7530f4a9651292b6fbae9425adda218c36209cf1/src/helpers.ts",
+      "read": "2027-01-02"
+    },
+    "manager": {
+      "title": "Version 1 records, DeploymentsManager.ts",
+      "url": "https://github.com/wighawag/hardhat-deploy/blob/7530f4a9651292b6fbae9425adda218c36209cf1/src/DeploymentsManager.ts",
+      "read": "2027-01-02"
+    },
+    "diamond": {
+      "title": "Version 1 diamond, Diamond.sol",
+      "url": "https://github.com/wighawag/hardhat-deploy/blob/7530f4a9651292b6fbae9425adda218c36209cf1/solc_0.8/diamond/Diamond.sol",
+      "read": "2027-01-02"
+    },
+    "oz": {
+      "title": "Version 1 proxy, TransparentUpgradeableProxy",
+      "url": "https://github.com/wighawag/hardhat-deploy/blob/7530f4a9651292b6fbae9425adda218c36209cf1/solc_0.8/openzeppelin/proxy/transparent/TransparentUpgradeableProxy.sol",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "March 2020",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "TypeScript, until July 2026",
+      "sources": [
+        "moved",
+        "helpers"
+      ]
+    },
+    "packages": {
+      "value": "None, the code has moved",
+      "sources": [
+        "moved"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Version 1 is still here, on its v1 branch. Two of its files, about 5,000 lines, handle proxies, diamonds and records.",
+      "sources": [
+        "readme",
+        "helpers",
+        "manager"
+      ]
+    },
+    {
+      "text": "Ronan Sandford is the author of both the plugin and rocketh, the engine that version 2 runs on.",
+      "sources": [
+        "pkg",
+        "engine"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Its main branch has held no source code since July 2026, when the author moved it to the rocketh repository.",
+      "sources": [
+        "moved",
+        "readme"
+      ]
+    },
+    {
+      "text": "Version 1 ships proxy contracts from OpenZeppelin and diamond contracts by Nick Mudge.",
+      "sources": [
+        "oz",
+        "diamond"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors score what is left here, a README and the version 1 branch, or the plugin in its new place, by the same author.",
+    "sources": [
+      "readme",
+      "moved",
+      "pkg"
+    ]
+  },
+  "parts": [
+    {
+      "label": "rocketh",
+      "note": "Now holds the plugin's code, and runs the deployments of version 2",
+      "sources": [
+        "readme",
+        "task"
+      ]
+    },
+    {
+      "label": "Hardhat",
+      "note": "The tool it plugs into, which builds the contracts",
+      "sources": [
+        "readme",
+        "task"
+      ]
+    },
+    {
+      "label": "OpenZeppelin proxies",
+      "note": "Upgradeable proxies that version 1 can deploy",
+      "sources": [
+        "oz"
+      ]
+    },
+    {
+      "label": "Nick Mudge's diamond contracts",
+      "note": "Base for diamond proxies in version 1",
+      "sources": [
+        "diamond"
+      ]
+    },
+    {
+      "label": "Arachnid's deployment proxy",
+      "note": "Deploys contracts to addresses fixed in advance, in version 1",
+      "sources": [
+        "helpers"
+      ]
+    }
+  ]
+}

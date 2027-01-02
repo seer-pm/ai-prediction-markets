@@ -1,0 +1,195 @@
+{
+  "item": "otterscan/otterscan",
+  "summary": {
+    "text": "A block explorer that runs in the browser and reads from your own Erigon node.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Otterscan README",
+      "url": "https://github.com/otterscan/otterscan/blob/67ac249315f00a9d13f1a9186b7c47b76a7692d3/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, July 2021",
+      "url": "https://github.com/otterscan/otterscan/commit/4cf8252e866d6c7f639a290cd37b440924d3daf6",
+      "read": "2027-01-02"
+    },
+    "pkg": {
+      "title": "package.json",
+      "url": "https://github.com/otterscan/otterscan/blob/67ac249315f00a9d13f1a9186b7c47b76a7692d3/package.json",
+      "read": "2027-01-02"
+    },
+    "api": {
+      "title": "Its own node calls, ots-api.md",
+      "url": "https://github.com/otterscan/otterscan-book/blob/949235c2e2da1b8adcd1f5f4068bd2021df32a18/src/api-docs/ots-api.md",
+      "read": "2027-01-02"
+    },
+    "hooks": {
+      "title": "Calls to the node, useErigonHooks.ts",
+      "url": "https://github.com/otterscan/otterscan/blob/67ac249315f00a9d13f1a9186b7c47b76a7692d3/src/useErigonHooks.ts",
+      "read": "2027-01-02"
+    },
+    "price": {
+      "title": "Token prices, usePriceOracle.ts",
+      "url": "https://github.com/otterscan/otterscan/blob/67ac249315f00a9d13f1a9186b7c47b76a7692d3/src/usePriceOracle.ts",
+      "read": "2027-01-02"
+    },
+    "revert": {
+      "title": "Failed transactions, trace folder",
+      "url": "https://github.com/otterscan/otterscan/tree/67ac249315f00a9d13f1a9186b7c47b76a7692d3/src/execution/transaction/trace",
+      "read": "2027-01-02"
+    },
+    "mapping": {
+      "title": "From bytecode to source, sourceMapping.ts",
+      "url": "https://github.com/otterscan/otterscan/blob/67ac249315f00a9d13f1a9186b7c47b76a7692d3/src/sourcify/sourceMapping.ts",
+      "read": "2027-01-02"
+    },
+    "sourcify": {
+      "title": "Verified source code, useSourcify.ts",
+      "url": "https://github.com/otterscan/otterscan/blob/67ac249315f00a9d13f1a9186b7c47b76a7692d3/src/sourcify/useSourcify.ts",
+      "read": "2027-01-02"
+    },
+    "bytes": {
+      "title": "Method names, use4Bytes.ts",
+      "url": "https://github.com/otterscan/otterscan/blob/67ac249315f00a9d13f1a9186b7c47b76a7692d3/src/use4Bytes.ts",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "July 2021",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "TypeScript",
+      "sources": [
+        "pkg",
+        "hooks"
+      ]
+    },
+    "packages": {
+      "value": "35",
+      "sources": [
+        "pkg"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Otterscan designed extra node calls, named ots_, for data that the standard Ethereum calls don't give.",
+      "sources": [
+        "api",
+        "hooks"
+      ]
+    },
+    {
+      "text": "It works out token prices itself, from Uniswap pools and Chainlink feeds on the chain.",
+      "sources": [
+        "price"
+      ]
+    },
+    {
+      "text": "Its own code follows a failed transaction to the place in the source code where it reverted.",
+      "sources": [
+        "revert",
+        "mapping"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Its README says that it is heavily based on Erigon. The code of the Otterscan API that it uses is part of Erigon.",
+      "sources": [
+        "readme"
+      ]
+    },
+    {
+      "text": "Verified source code comes from Sourcify, and method names from the public 4bytes list.",
+      "sources": [
+        "sourcify",
+        "bytes",
+        "readme"
+      ]
+    },
+    {
+      "text": "ethers, a library by others, sends the calls to the node and decodes contract data.",
+      "sources": [
+        "hooks",
+        "bytes",
+        "readme"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether the ots_ code inside Erigon counts as Otterscan's work. This repository holds only the web app.",
+    "sources": [
+      "readme",
+      "api"
+    ]
+  },
+  "parts": [
+    {
+      "label": "Erigon",
+      "note": "Node that stores the chain and answers the ots_ calls",
+      "sources": [
+        "readme",
+        "hooks"
+      ]
+    },
+    {
+      "label": "Sourcify",
+      "note": "Verified source code of contracts",
+      "sources": [
+        "sourcify",
+        "readme"
+      ]
+    },
+    {
+      "label": "4bytes",
+      "note": "Turns method codes into readable names",
+      "sources": [
+        "bytes",
+        "readme"
+      ]
+    },
+    {
+      "label": "ethers",
+      "note": "Talks to the node and decodes data",
+      "sources": [
+        "hooks",
+        "readme"
+      ]
+    },
+    {
+      "label": "React",
+      "note": "Draws the pages",
+      "sources": [
+        "pkg",
+        "readme"
+      ]
+    },
+    {
+      "label": "Uniswap and Chainlink",
+      "note": "On-chain sources for token prices",
+      "sources": [
+        "price"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,223 @@
+{
+  "item": "erigontech/silkworm",
+  "summary": {
+    "text": "An unfinished Ethereum execution client in C++ by Erigon's team, last changed in May 2025.",
+    "sources": [
+      "readme",
+      "last"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Silkworm README",
+      "url": "https://github.com/erigontech/silkworm/blob/aeb2302151d9212637f42d85de1cfade8fa5d879/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, June 2020",
+      "url": "https://github.com/erigontech/silkworm/commit/3279152b3a1393e90fc68de91cc28e222fc2a463",
+      "read": "2027-01-02"
+    },
+    "last": {
+      "title": "Newest commit, May 2025",
+      "url": "https://github.com/erigontech/silkworm/commit/aeb2302151d9212637f42d85de1cfade8fa5d879",
+      "read": "2027-01-02"
+    },
+    "rules": {
+      "title": "Block rules",
+      "url": "https://github.com/erigontech/silkworm/tree/aeb2302151d9212637f42d85de1cfade8fa5d879/silkworm/core/protocol",
+      "read": "2027-01-02"
+    },
+    "conan": {
+      "title": "Package list, conanfile.py",
+      "url": "https://github.com/erigontech/silkworm/blob/aeb2302151d9212637f42d85de1cfade8fa5d879/conanfile.py",
+      "read": "2027-01-02"
+    },
+    "mods": {
+      "title": "Linked repositories, .gitmodules",
+      "url": "https://github.com/erigontech/silkworm/blob/aeb2302151d9212637f42d85de1cfade8fa5d879/.gitmodules",
+      "read": "2027-01-02"
+    },
+    "rlpx": {
+      "title": "Encrypted peer connection code",
+      "url": "https://github.com/erigontech/silkworm/tree/aeb2302151d9212637f42d85de1cfade8fa5d879/silkworm/sentry/rlpx",
+      "read": "2027-01-02"
+    },
+    "disc": {
+      "title": "Peer discovery code",
+      "url": "https://github.com/erigontech/silkworm/tree/aeb2302151d9212637f42d85de1cfade8fa5d879/silkworm/sentry/discovery",
+      "read": "2027-01-02"
+    },
+    "rpc": {
+      "title": "JSON-RPC methods",
+      "url": "https://github.com/erigontech/silkworm/tree/aeb2302151d9212637f42d85de1cfade8fa5d879/silkworm/rpc/commands",
+      "read": "2027-01-02"
+    },
+    "evm": {
+      "title": "EVM wrapper, evm.cpp",
+      "url": "https://github.com/erigontech/silkworm/blob/aeb2302151d9212637f42d85de1cfade8fa5d879/silkworm/core/execution/evm.cpp",
+      "read": "2027-01-02"
+    },
+    "evmone": {
+      "title": "README of the linked evmone",
+      "url": "https://github.com/erigontech/evmone/blob/3f35fc8c5b1fdfbe26906f22e6c9839a0068ebd2/README.md",
+      "read": "2027-01-02"
+    },
+    "contrib": {
+      "title": "Code structure, CONTRIBUTING.md",
+      "url": "https://github.com/erigontech/silkworm/blob/aeb2302151d9212637f42d85de1cfade8fa5d879/docs/CONTRIBUTING.md",
+      "read": "2027-01-02"
+    },
+    "grpc": {
+      "title": "Interface generator, generate_grpc.cmake",
+      "url": "https://github.com/erigontech/silkworm/blob/aeb2302151d9212637f42d85de1cfade8fa5d879/silkworm/interfaces/generate_grpc.cmake",
+      "read": "2027-01-02"
+    },
+    "rec": {
+      "title": "File index, rec_split.hpp",
+      "url": "https://github.com/erigontech/silkworm/blob/aeb2302151d9212637f42d85de1cfade8fa5d879/silkworm/db/datastore/snapshots/rec_split/rec_split.hpp",
+      "read": "2027-01-02"
+    },
+    "mdbx": {
+      "title": "Database code, mdbx.hpp",
+      "url": "https://github.com/erigontech/silkworm/blob/aeb2302151d9212637f42d85de1cfade8fa5d879/silkworm/db/datastore/kvdb/mdbx.hpp",
+      "read": "2027-01-02"
+    },
+    "torrent": {
+      "title": "Snapshot downloads, client.hpp",
+      "url": "https://github.com/erigontech/silkworm/blob/aeb2302151d9212637f42d85de1cfade8fa5d879/silkworm/db/datastore/snapshots/bittorrent/client.hpp",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "June 2020",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "C++",
+      "sources": [
+        "readme"
+      ]
+    },
+    "packages": {
+      "value": "21, plus linked code",
+      "sources": [
+        "conan",
+        "mods"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its block checks, with sets of rules for proof of work and for proof of stake, are written in C++ here.",
+      "sources": [
+        "rules"
+      ]
+    },
+    {
+      "text": "Finding peers and the encrypted RLPx connection, from handshake to message frames, are its own C++ code.",
+      "sources": [
+        "rlpx",
+        "disc"
+      ]
+    },
+    {
+      "text": "It answers JSON-RPC calls with its own handlers, among them the eth, debug, trace and engine methods.",
+      "sources": [
+        "rpc"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Contracts run in evmone, a C++ EVM by the Ipsilon team. Silkworm links the copy that Erigon keeps.",
+      "sources": [
+        "evm",
+        "mods",
+        "evmone"
+      ]
+    },
+    {
+      "text": "Its parts follow Erigon's architecture, and the messages between them are generated from Erigon's files.",
+      "sources": [
+        "contrib",
+        "grpc",
+        "mods"
+      ]
+    },
+    {
+      "text": "The RecSplit index for its data files carries the copyright notice of Sux, a library by Esposito and Vigna.",
+      "sources": [
+        "rec"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "How jurors count the design taken over from Erigon. The README says a main goal was to make C++ libraries for use inside Erigon.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "parts": [
+    {
+      "label": "Erigon",
+      "note": "The design, and the interfaces between the parts",
+      "sources": [
+        "contrib",
+        "grpc"
+      ]
+    },
+    {
+      "label": "evmone",
+      "note": "Runs the contract code",
+      "sources": [
+        "evm"
+      ]
+    },
+    {
+      "label": "libmdbx",
+      "note": "The database",
+      "sources": [
+        "readme",
+        "mdbx"
+      ]
+    },
+    {
+      "label": "Sux",
+      "note": "The RecSplit index for its data files",
+      "sources": [
+        "rec"
+      ]
+    },
+    {
+      "label": "libtorrent",
+      "note": "Downloads snapshot files",
+      "sources": [
+        "torrent",
+        "conan"
+      ]
+    },
+    {
+      "label": "gRPC and Protocol Buffers",
+      "note": "Messages between the parts",
+      "sources": [
+        "grpc",
+        "conan"
+      ]
+    }
+  ]
+}

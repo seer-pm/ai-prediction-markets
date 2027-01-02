@@ -1,0 +1,240 @@
+{
+  "item": "taikoxyz/taiko-mono",
+  "summary": {
+    "text": "The main code of Taiko, an Ethereum rollup: contracts, node clients, bridge and apps.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "taiko-mono README",
+      "url": "https://github.com/taikoxyz/taiko-mono/blob/476af7b5006f9a8a6c3c8adf65c0b988052640a2/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, July 2022",
+      "url": "https://github.com/taikoxyz/taiko-mono/commit/8144dd1beda6d0c8ec75354c01fea392428c6561",
+      "read": "2027-01-02"
+    },
+    "inbox": {
+      "title": "Main rollup contract, Inbox.sol",
+      "url": "https://github.com/taikoxyz/taiko-mono/blob/476af7b5006f9a8a6c3c8adf65c0b988052640a2/packages/protocol/contracts/layer1/core/impl/Inbox.sol",
+      "read": "2027-01-02"
+    },
+    "rs": {
+      "title": "Rust client README",
+      "url": "https://github.com/taikoxyz/taiko-mono/blob/476af7b5006f9a8a6c3c8adf65c0b988052640a2/packages/taiko-client-rs/README.md",
+      "read": "2027-01-02"
+    },
+    "gomod": {
+      "title": "go.mod",
+      "url": "https://github.com/taikoxyz/taiko-mono/blob/476af7b5006f9a8a6c3c8adf65c0b988052640a2/go.mod",
+      "read": "2027-01-02"
+    },
+    "pjson": {
+      "title": "Contract packages, package.json",
+      "url": "https://github.com/taikoxyz/taiko-mono/blob/476af7b5006f9a8a6c3c8adf65c0b988052640a2/packages/protocol/package.json",
+      "read": "2027-01-02"
+    },
+    "rules": {
+      "title": "Block derivation rules",
+      "url": "https://github.com/taikoxyz/taiko-mono/blob/476af7b5006f9a8a6c3c8adf65c0b988052640a2/packages/protocol/docs/Derivation.md",
+      "read": "2027-01-02"
+    },
+    "formal": {
+      "title": "Lean proofs of the derivation rules",
+      "url": "https://github.com/taikoxyz/taiko-mono/blob/476af7b5006f9a8a6c3c8adf65c0b988052640a2/packages/formal/derivation/README.md",
+      "read": "2027-01-02"
+    },
+    "bridge": {
+      "title": "Bridge contracts",
+      "url": "https://github.com/taikoxyz/taiko-mono/tree/476af7b5006f9a8a6c3c8adf65c0b988052640a2/packages/protocol/contracts/shared/bridge",
+      "read": "2027-01-02"
+    },
+    "geth": {
+      "title": "taiko-geth README",
+      "url": "https://github.com/taikoxyz/taiko-geth/blob/8a71a2ecb3b70b96023a986a8a4de2ee25c55ca1/README.md",
+      "read": "2027-01-02"
+    },
+    "reth": {
+      "title": "alethia-reth README",
+      "url": "https://github.com/taikoxyz/alethia-reth/blob/9b4694e763e168bf9942772ecef4d1490f8067c2/README.md",
+      "read": "2027-01-02"
+    },
+    "driver": {
+      "title": "Go driver, driver.go",
+      "url": "https://github.com/taikoxyz/taiko-mono/blob/476af7b5006f9a8a6c3c8adf65c0b988052640a2/packages/taiko-client/driver/driver.go",
+      "read": "2027-01-02"
+    },
+    "tx": {
+      "title": "Sending transactions, txmgr_selector.go",
+      "url": "https://github.com/taikoxyz/taiko-mono/blob/476af7b5006f9a8a6c3c8adf65c0b988052640a2/packages/taiko-client/pkg/utils/txmgr_selector.go",
+      "read": "2027-01-02"
+    },
+    "raiko": {
+      "title": "Proof requests, compose_proof_producer.go",
+      "url": "https://github.com/taikoxyz/taiko-mono/blob/476af7b5006f9a8a6c3c8adf65c0b988052640a2/packages/taiko-client/prover/proof_producer/compose_proof_producer.go",
+      "read": "2027-01-02"
+    },
+    "goread": {
+      "title": "Go client README",
+      "url": "https://github.com/taikoxyz/taiko-mono/blob/476af7b5006f9a8a6c3c8adf65c0b988052640a2/packages/taiko-client/README.md",
+      "read": "2027-01-02"
+    },
+    "ess": {
+      "title": "Base contract, EssentialContract.sol",
+      "url": "https://github.com/taikoxyz/taiko-mono/blob/476af7b5006f9a8a6c3c8adf65c0b988052640a2/packages/protocol/contracts/shared/common/EssentialContract.sol",
+      "read": "2027-01-02"
+    },
+    "rscargo": {
+      "title": "Rust client packages, Cargo.toml",
+      "url": "https://github.com/taikoxyz/taiko-mono/blob/476af7b5006f9a8a6c3c8adf65c0b988052640a2/packages/taiko-client-rs/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "trielib": {
+      "title": "State proof check, LibTrieProof.sol",
+      "url": "https://github.com/taikoxyz/taiko-mono/blob/476af7b5006f9a8a6c3c8adf65c0b988052640a2/packages/protocol/contracts/shared/libs/LibTrieProof.sol",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "July 2022",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Rust and Solidity",
+      "sources": [
+        "rs",
+        "inbox"
+      ]
+    },
+    "packages": {
+      "value": "About 95, 70 of them in Rust",
+      "sources": [
+        "gomod",
+        "pjson",
+        "rscargo"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its Inbox contract is written here. It takes block proposals, verifies their proofs and handles the bonds.",
+      "sources": [
+        "inbox"
+      ]
+    },
+    {
+      "text": "Its token bridge is built here too: the contracts, the relayer that carries messages and the web page.",
+      "sources": [
+        "bridge",
+        "readme"
+      ]
+    },
+    {
+      "text": "Its own rules for turning proposals into blocks come with a Go client, a Rust client and Lean proofs on a model.",
+      "sources": [
+        "rules",
+        "readme",
+        "formal"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Other repositories execute the blocks: taiko-geth, which is based on Geth, and alethia-reth, which is built on Reth.",
+      "sources": [
+        "geth",
+        "reth",
+        "gomod"
+      ]
+    },
+    {
+      "text": "Both clients link to their peers with Optimism's code. The Go client also sends its transactions with it.",
+      "sources": [
+        "driver",
+        "rscargo",
+        "tx",
+        "gomod"
+      ]
+    },
+    {
+      "text": "The Go prover gets its proofs from a Raiko server, by default one from SP1 and one from Intel SGX. RISC Zero is optional.",
+      "sources": [
+        "goread",
+        "raiko"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors count the Geth and Reth versions and the Raiko prover. Taiko keeps all three, but outside this repository.",
+    "sources": [
+      "geth",
+      "reth",
+      "rs"
+    ]
+  },
+  "parts": [
+    {
+      "label": "taiko-geth",
+      "note": "Runs the blocks, and gives the Go client its Ethereum types",
+      "sources": [
+        "geth",
+        "gomod"
+      ]
+    },
+    {
+      "label": "alethia-reth",
+      "note": "Runs the blocks that the Rust client builds and checks",
+      "sources": [
+        "rs"
+      ]
+    },
+    {
+      "label": "Optimism",
+      "note": "Peer network of both clients, transaction sending in Go, state proofs on chain",
+      "sources": [
+        "driver",
+        "rscargo",
+        "tx",
+        "trielib"
+      ]
+    },
+    {
+      "label": "Raiko",
+      "note": "The server that the Go prover asks for proofs",
+      "sources": [
+        "raiko"
+      ]
+    },
+    {
+      "label": "CometBFT",
+      "note": "Orders and finalizes blocks for the Rust client's Etna chain, so far on devnets",
+      "sources": [
+        "rs"
+      ]
+    },
+    {
+      "label": "OpenZeppelin",
+      "note": "Upgrade and ownership code under its contracts",
+      "sources": [
+        "ess"
+      ]
+    }
+  ]
+}

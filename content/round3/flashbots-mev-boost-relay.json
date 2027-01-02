@@ -1,0 +1,201 @@
+{
+  "item": "flashbots/mev-boost-relay",
+  "summary": {
+    "text": "A relay: it takes blocks from builders and offers validators the one with the highest bid.",
+    "sources": [
+      "readme",
+      "redis"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "MEV-Boost Relay README",
+      "url": "https://github.com/flashbots/mev-boost-relay/blob/7acedf38425f0e43a5b628d29f78ba55586ae502/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, May 2022",
+      "url": "https://github.com/flashbots/mev-boost-relay/commit/180b65f579aafccec85811e91571ff7c590c10da",
+      "read": "2027-01-02"
+    },
+    "gomod": {
+      "title": "go.mod",
+      "url": "https://github.com/flashbots/mev-boost-relay/blob/7acedf38425f0e43a5b628d29f78ba55586ae502/go.mod",
+      "read": "2027-01-02"
+    },
+    "redis": {
+      "title": "Bids in Redis, redis.go",
+      "url": "https://github.com/flashbots/mev-boost-relay/blob/7acedf38425f0e43a5b628d29f78ba55586ae502/datastore/redis.go",
+      "read": "2027-01-02"
+    },
+    "service": {
+      "title": "Relay API, service.go",
+      "url": "https://github.com/flashbots/mev-boost-relay/blob/7acedf38425f0e43a5b628d29f78ba55586ae502/services/api/service.go",
+      "read": "2027-01-02"
+    },
+    "specs": {
+      "title": "Relay API specification",
+      "url": "https://github.com/flashbots/relay-specs#readme",
+      "read": "2027-01-02"
+    },
+    "sim": {
+      "title": "Block checks, blocksim_ratelimiter.go",
+      "url": "https://github.com/flashbots/mev-boost-relay/blob/7acedf38425f0e43a5b628d29f78ba55586ae502/services/api/blocksim_ratelimiter.go",
+      "read": "2027-01-02"
+    },
+    "builder": {
+      "title": "Flashbots' geth-based builder",
+      "url": "https://github.com/flashbots/builder#readme",
+      "read": "2027-01-02"
+    },
+    "db": {
+      "title": "Database code, database.go",
+      "url": "https://github.com/flashbots/mev-boost-relay/blob/7acedf38425f0e43a5b628d29f78ba55586ae502/database/database.go",
+      "read": "2027-01-02"
+    },
+    "types": {
+      "title": "Shared types, types.go",
+      "url": "https://github.com/flashbots/mev-boost-relay/blob/7acedf38425f0e43a5b628d29f78ba55586ae502/common/types.go",
+      "read": "2027-01-02"
+    },
+    "sign": {
+      "title": "Signing of bids, types_spec.go",
+      "url": "https://github.com/flashbots/mev-boost-relay/blob/7acedf38425f0e43a5b628d29f78ba55586ae502/common/types_spec.go",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "May 2022",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Go",
+      "sources": [
+        "gomod"
+      ]
+    },
+    "packages": {
+      "value": "31",
+      "sources": [
+        "gomod"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its own code keeps the latest bid of every builder in Redis and works out which one leads.",
+      "sources": [
+        "redis"
+      ]
+    },
+    {
+      "text": "It can accept a block before the check if the builder's deposit covers the bid. If the check fails, it can demote them.",
+      "sources": [
+        "service"
+      ]
+    },
+    {
+      "text": "Before it releases a block, it checks the validator's signature and refuses a second, different block for that slot.",
+      "sources": [
+        "service",
+        "redis"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "It sends each block to a separate node for the check. Its README suggests Flashbots' geth-based builder.",
+      "sources": [
+        "sim",
+        "readme",
+        "builder"
+      ]
+    },
+    {
+      "text": "Bids, payloads and validator registrations use types from Attestant's Go libraries.",
+      "sources": [
+        "redis",
+        "types"
+      ]
+    },
+    {
+      "text": "It can't publish a winning block alone. Outside beacon nodes, such as Lighthouse or Prysm, do that.",
+      "sources": [
+        "service",
+        "readme"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether the separate checking node counts against it. The one its README names is also by Flashbots, built on geth.",
+    "sources": [
+      "readme",
+      "builder"
+    ]
+  },
+  "parts": [
+    {
+      "label": "Redis and PostgreSQL",
+      "note": "Hold the live bids, and the history of blocks",
+      "sources": [
+        "redis",
+        "db",
+        "readme"
+      ]
+    },
+    {
+      "label": "go-builder-client and go-eth2-client",
+      "note": "Types for bids, payloads and registrations",
+      "sources": [
+        "redis",
+        "types"
+      ]
+    },
+    {
+      "label": "Validation node, such as Flashbots' builder",
+      "note": "Runs each block and says if it is valid",
+      "sources": [
+        "readme",
+        "sim"
+      ]
+    },
+    {
+      "label": "Lighthouse or Prysm",
+      "note": "Beacon nodes that publish the winning blocks",
+      "sources": [
+        "readme"
+      ]
+    },
+    {
+      "label": "Ethereum Builder API",
+      "note": "The requests from validators that the relay answers",
+      "sources": [
+        "service",
+        "specs"
+      ]
+    },
+    {
+      "label": "go-boost-utils",
+      "note": "Signs bids, checks validators' signatures, reads keys and addresses",
+      "sources": [
+        "sign",
+        "service",
+        "types"
+      ]
+    }
+  ]
+}

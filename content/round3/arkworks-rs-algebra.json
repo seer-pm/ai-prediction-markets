@@ -1,0 +1,225 @@
+{
+  "item": "arkworks-rs/algebra",
+  "summary": {
+    "text": "Rust libraries for finite fields, elliptic curves and polynomials, made for zkSNARKs.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "arkworks algebra README",
+      "url": "https://github.com/arkworks-rs/algebra/blob/722284bc16aaf3eae2c49a28840477745b37ac46/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, April 2019",
+      "url": "https://github.com/arkworks-rs/algebra/commit/f004500039e5eb4975a9d5188bc9009420a5c3b5",
+      "read": "2027-01-02"
+    },
+    "ffcargo": {
+      "title": "Field package list, ff/Cargo.toml",
+      "url": "https://github.com/arkworks-rs/algebra/blob/722284bc16aaf3eae2c49a28840477745b37ac46/ff/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "eccargo": {
+      "title": "Curve package list, ec/Cargo.toml",
+      "url": "https://github.com/arkworks-rs/algebra/blob/722284bc16aaf3eae2c49a28840477745b37ac46/ec/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "polycargo": {
+      "title": "Polynomial package list, poly/Cargo.toml",
+      "url": "https://github.com/arkworks-rs/algebra/blob/722284bc16aaf3eae2c49a28840477745b37ac46/poly/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "sercargo": {
+      "title": "Encoding package list, serialize/Cargo.toml",
+      "url": "https://github.com/arkworks-rs/algebra/blob/722284bc16aaf3eae2c49a28840477745b37ac46/serialize/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "oldreadme": {
+      "title": "README of the first commit",
+      "url": "https://github.com/arkworks-rs/algebra/blob/f004500039e5eb4975a9d5188bc9009420a5c3b5/README.md",
+      "read": "2027-01-02"
+    },
+    "authors": {
+      "title": "AUTHORS file of the first commit",
+      "url": "https://github.com/arkworks-rs/algebra/blob/f004500039e5eb4975a9d5188bc9009420a5c3b5/AUTHORS",
+      "read": "2027-01-02"
+    },
+    "bls12": {
+      "title": "BLS12 pairing, bls12/mod.rs",
+      "url": "https://github.com/arkworks-rs/algebra/blob/722284bc16aaf3eae2c49a28840477745b37ac46/ec/src/models/bls12/mod.rs",
+      "read": "2027-01-02"
+    },
+    "c381": {
+      "title": "BLS12-381 settings, curves/mod.rs",
+      "url": "https://github.com/arkworks-rs/algebra/blob/722284bc16aaf3eae2c49a28840477745b37ac46/curves/bls12_381/src/curves/mod.rs",
+      "read": "2027-01-02"
+    },
+    "asm": {
+      "title": "Assembly macro, ff-asm/src/lib.rs",
+      "url": "https://github.com/arkworks-rs/algebra/blob/722284bc16aaf3eae2c49a28840477745b37ac46/ff-asm/src/lib.rs",
+      "read": "2027-01-02"
+    },
+    "glv": {
+      "title": "Point multiplication, glv.rs",
+      "url": "https://github.com/arkworks-rs/algebra/blob/722284bc16aaf3eae2c49a28840477745b37ac46/ec/src/scalar_mul/glv.rs#L111-L115",
+      "read": "2027-01-02"
+    },
+    "fft": {
+      "title": "FFT code, fft.rs",
+      "url": "https://github.com/arkworks-rs/algebra/blob/722284bc16aaf3eae2c49a28840477745b37ac46/poly/src/domain/radix2/fft.rs#L26-L29",
+      "read": "2027-01-02"
+    },
+    "macros": {
+      "title": "Field macro, ff-macros/src/lib.rs",
+      "url": "https://github.com/arkworks-rs/algebra/blob/722284bc16aaf3eae2c49a28840477745b37ac46/ff-macros/src/lib.rs#L110",
+      "read": "2027-01-02"
+    },
+    "swu": {
+      "title": "Hashing to a curve, swu.rs",
+      "url": "https://github.com/arkworks-rs/algebra/blob/722284bc16aaf3eae2c49a28840477745b37ac46/ec/src/hashing/curve_maps/swu.rs#L42-L45",
+      "read": "2027-01-02"
+    },
+    "mont": {
+      "title": "Field products, montgomery_backend.rs",
+      "url": "https://github.com/arkworks-rs/algebra/blob/722284bc16aaf3eae2c49a28840477745b37ac46/ff/src/fields/models/fp/montgomery_backend.rs#L419",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "April 2019",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Rust",
+      "sources": [
+        "readme"
+      ]
+    },
+    "packages": {
+      "value": "10 for its four libraries",
+      "sources": [
+        "ffcargo",
+        "eccargo",
+        "polycargo",
+        "sercargo"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "It has one generic pairing code for all curves of the BLS12 family. BLS12-381 hands it its own numbers and types.",
+      "sources": [
+        "bls12",
+        "c381"
+      ]
+    },
+    {
+      "text": "Its own Rust macro writes x86-64 assembly for field multiplication. This part is off by default.",
+      "sources": [
+        "asm",
+        "readme"
+      ]
+    },
+    {
+      "text": "It began as the code of the Zexe paper. The first commit names the same six people as its authors and as the paper's.",
+      "sources": [
+        "authors",
+        "oldreadme"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "The first commit's README says parts of its field, curve and FFT code were adapted from Zcash's ff, pairing and bellman.",
+      "sources": [
+        "oldreadme"
+      ]
+    },
+    {
+      "text": "The last step of its BLS12 pairing is adapted from Consensys's gurvy, and a GLV routine from gnark-crypto.",
+      "sources": [
+        "bls12",
+        "glv"
+      ]
+    },
+    {
+      "text": "Single routines are copied from libiop or adapted from ff-derive, Zcash's pasta_curves and zkcrypto's bls12_381.",
+      "sources": [
+        "fft",
+        "macros",
+        "swu",
+        "mont"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "How much weight the early Zcash code and the adapted routines have beside the generic framework built around them.",
+    "sources": [
+      "oldreadme",
+      "glv",
+      "fft"
+    ]
+  },
+  "parts": [
+    {
+      "label": "Zcash's ff, pairing and bellman",
+      "note": "A base for parts of its early field, curve and FFT code",
+      "sources": [
+        "oldreadme"
+      ]
+    },
+    {
+      "label": "gurvy and gnark-crypto",
+      "note": "Final step of the BLS12 pairing, and a GLV multiplication",
+      "sources": [
+        "bls12",
+        "glv"
+      ]
+    },
+    {
+      "label": "Zcash's pasta_curves",
+      "note": "The simplified SWU map, used to hash to a curve",
+      "sources": [
+        "swu"
+      ]
+    },
+    {
+      "label": "zkcrypto's bls12_381",
+      "note": "The way it adds up products of field elements",
+      "sources": [
+        "mont"
+      ]
+    },
+    {
+      "label": "libiop",
+      "note": "An FFT for polynomials of low degree",
+      "sources": [
+        "fft"
+      ]
+    },
+    {
+      "label": "ff-derive",
+      "note": "The macro that sets up a prime field",
+      "sources": [
+        "macros"
+      ]
+    }
+  ]
+}

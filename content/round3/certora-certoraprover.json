@@ -1,0 +1,242 @@
+{
+  "item": "Certora/CertoraProver",
+  "summary": {
+    "text": "A tool that checks by mathematical proof if a smart contract obeys written rules.",
+    "sources": [
+      "readme",
+      "cvl"
+    ]
+  },
+  "sources": {
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, February 2025",
+      "url": "https://github.com/Certora/CertoraProver/commit/ed4124ec8a43759218a7bf887c2c0744d3a75b50",
+      "read": "2027-01-02"
+    },
+    "readme": {
+      "title": "Certora Prover README",
+      "url": "https://github.com/Certora/CertoraProver/blob/86fda496a86b2a1fcf48daaf8bfb828d162d0eee/README.md",
+      "read": "2027-01-02"
+    },
+    "gradle": {
+      "title": "Kotlin packages, build.gradle.kts",
+      "url": "https://github.com/Certora/CertoraProver/blob/86fda496a86b2a1fcf48daaf8bfb828d162d0eee/build.gradle.kts",
+      "read": "2027-01-02"
+    },
+    "pip": {
+      "title": "Python packages, requirements file",
+      "url": "https://github.com/Certora/CertoraProver/blob/86fda496a86b2a1fcf48daaf8bfb828d162d0eee/scripts/certora_cli_requirements.txt",
+      "read": "2027-01-02"
+    },
+    "egg": {
+      "title": "Rust packages, fried-egg/Cargo.toml",
+      "url": "https://github.com/Certora/CertoraProver/blob/86fda496a86b2a1fcf48daaf8bfb828d162d0eee/fried-egg/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "evm": {
+      "title": "EVM bytecode translation, Decompiler.kt",
+      "url": "https://github.com/Certora/CertoraProver/blob/86fda496a86b2a1fcf48daaf8bfb828d162d0eee/src/main/kotlin/decompiler/Decompiler.kt",
+      "read": "2027-01-02"
+    },
+    "sbf": {
+      "title": "Solana front end README",
+      "url": "https://github.com/Certora/CertoraProver/blob/86fda496a86b2a1fcf48daaf8bfb828d162d0eee/src/main/kotlin/sbf/README.md",
+      "read": "2027-01-02"
+    },
+    "wasm": {
+      "title": "Soroban entry point, WasmEntryPoint.kt",
+      "url": "https://github.com/Certora/CertoraProver/blob/86fda496a86b2a1fcf48daaf8bfb828d162d0eee/src/main/kotlin/wasm/WasmEntryPoint.kt",
+      "read": "2027-01-02"
+    },
+    "move": {
+      "title": "Move translation, MoveToTAC.kt",
+      "url": "https://github.com/Certora/CertoraProver/blob/86fda496a86b2a1fcf48daaf8bfb828d162d0eee/src/main/kotlin/move/MoveToTAC.kt",
+      "read": "2027-01-02"
+    },
+    "cvl": {
+      "title": "Grammar of its rule language, cvl.cup",
+      "url": "https://github.com/Certora/CertoraProver/blob/86fda496a86b2a1fcf48daaf8bfb828d162d0eee/lib/Shared/src/main/cup/cvl.cup",
+      "read": "2027-01-02"
+    },
+    "types": {
+      "title": "Type checker for rules, CVLTypeChecker.kt",
+      "url": "https://github.com/Certora/CertoraProver/blob/86fda496a86b2a1fcf48daaf8bfb828d162d0eee/lib/Shared/src/main/kotlin/spec/cvlast/typechecker/CVLTypeChecker.kt",
+      "read": "2027-01-02"
+    },
+    "config": {
+      "title": "Solver settings, Config.kt",
+      "url": "https://github.com/Certora/CertoraProver/blob/86fda496a86b2a1fcf48daaf8bfb828d162d0eee/lib/Shared/src/main/kotlin/config/Config.kt",
+      "read": "2027-01-02"
+    },
+    "elf": {
+      "title": "Solana file reader, ElfParser.kt",
+      "url": "https://github.com/Certora/CertoraProver/blob/86fda496a86b2a1fcf48daaf8bfb828d162d0eee/src/main/kotlin/sbf/disassembler/ElfParser.kt",
+      "read": "2027-01-02"
+    },
+    "loader": {
+      "title": "Wasm file reader, WasmLoader.kt",
+      "url": "https://github.com/Certora/CertoraProver/blob/86fda496a86b2a1fcf48daaf8bfb828d162d0eee/src/main/kotlin/wasm/WasmLoader.kt",
+      "read": "2027-01-02"
+    },
+    "equal": {
+      "title": "Expression check, LogicalEquivalence.kt",
+      "url": "https://github.com/Certora/CertoraProver/blob/86fda496a86b2a1fcf48daaf8bfb828d162d0eee/src/main/kotlin/analysis/LogicalEquivalence.kt",
+      "read": "2027-01-02"
+    },
+    "dwarf": {
+      "title": "Debug data loader, DebugSymbols.kt",
+      "url": "https://github.com/Certora/CertoraProver/blob/86fda496a86b2a1fcf48daaf8bfb828d162d0eee/lib/Shared/src/main/kotlin/dwarf/DebugSymbols.kt",
+      "read": "2027-01-02"
+    },
+    "gimli": {
+      "title": "Rust packages, Gimli-DWARF-JSONDump",
+      "url": "https://github.com/Certora/CertoraProver/blob/86fda496a86b2a1fcf48daaf8bfb828d162d0eee/scripts/Gimli-DWARF-JSONDump/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "r1": {
+      "title": "Soroban part, wasm README",
+      "url": "https://github.com/Certora/CertoraProver/blob/86fda496a86b2a1fcf48daaf8bfb828d162d0eee/src/main/kotlin/wasm/README.md",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "February 2025",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Kotlin",
+      "sources": [
+        "evm",
+        "gradle"
+      ]
+    },
+    "packages": {
+      "value": "About 50 in three languages",
+      "sources": [
+        "gradle",
+        "pip",
+        "egg",
+        "gimli"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its own code turns EVM, Solana, Soroban and Move bytecode into one internal form, called TAC.",
+      "sources": [
+        "evm",
+        "sbf",
+        "wasm",
+        "move"
+      ]
+    },
+    {
+      "text": "People write their rules in CVL, a language with its grammar and type checker in this repository.",
+      "sources": [
+        "cvl",
+        "types"
+      ]
+    },
+    {
+      "text": "For Solana, its own analysis splits the memory of a program into separate regions before the translation to TAC.",
+      "sources": [
+        "sbf"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "It requires two outside solvers, Z3 and CVC5. By default it also uses CVC4, Yices and Bitwuzla if it finds them.",
+      "sources": [
+        "readme",
+        "config"
+      ]
+    },
+    {
+      "text": "It reads Wasm files with the Chicory library, and its Solana file parser says it is part of the jelf library.",
+      "sources": [
+        "loader",
+        "elf"
+      ]
+    },
+    {
+      "text": "Its own Rust helper asks egg, an outside library, if two expressions are equal. Another reads debug data with gimli.",
+      "sources": [
+        "equal",
+        "egg",
+        "dwarf",
+        "gimli"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors count work from before February 2025. The first public commit is already version 7.25.1, with no history before it.",
+    "sources": [
+      "first"
+    ]
+  },
+  "parts": [
+    {
+      "label": "Z3 and CVC5",
+      "note": "Required solvers that answer the questions it builds",
+      "sources": [
+        "readme",
+        "config"
+      ]
+    },
+    {
+      "label": "Solidity compiler",
+      "note": "Compiles Solidity contracts before the check; required",
+      "sources": [
+        "readme"
+      ]
+    },
+    {
+      "label": "egg",
+      "note": "Checks if two expressions are equal",
+      "sources": [
+        "equal",
+        "egg"
+      ]
+    },
+    {
+      "label": "Chicory and jelf",
+      "note": "Read the Wasm files of Soroban and the program files of Solana",
+      "sources": [
+        "loader",
+        "elf",
+        "r1",
+        "sbf"
+      ]
+    },
+    {
+      "label": "gimli",
+      "note": "Reads debug data, through an extension by Certora",
+      "sources": [
+        "dwarf"
+      ]
+    },
+    {
+      "label": "Java CUP and JFlex",
+      "note": "Generate the parser of the rule language from its grammar",
+      "sources": [
+        "gradle",
+        "cvl"
+      ]
+    }
+  ]
+}

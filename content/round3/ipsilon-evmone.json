@@ -1,0 +1,215 @@
+{
+  "item": "ipsilon/evmone",
+  "summary": {
+    "text": "An EVM in C++ that Ethereum clients can load as a library.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "evmone README",
+      "url": "https://github.com/ipsilon/evmone/blob/cc488a799c7f02c99710cb5fc3345a3958ad4b74/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, of EVMC, April 2018",
+      "url": "https://github.com/ipsilon/evmone/commit/f976f63639012328b09b34c9fdf9b2951773c191",
+      "read": "2027-01-02"
+    },
+    "pre": {
+      "title": "Precompiles library, CMakeLists.txt",
+      "url": "https://github.com/ipsilon/evmone/blob/cc488a799c7f02c99710cb5fc3345a3958ad4b74/lib/evmone_precompiles/CMakeLists.txt",
+      "read": "2027-01-02"
+    },
+    "gas": {
+      "title": "Gas algorithm article",
+      "url": "https://github.com/ipsilon/evmone/blob/cc488a799c7f02c99710cb5fc3345a3958ad4b74/docs/efficient_gas_calculation_algorithm.md",
+      "read": "2027-01-02"
+    },
+    "secp": {
+      "title": "Signature recovery, secp256k1.cpp",
+      "url": "https://github.com/ipsilon/evmone/blob/cc488a799c7f02c99710cb5fc3345a3958ad4b74/lib/evmone_precompiles/secp256k1.cpp",
+      "read": "2027-01-02"
+    },
+    "pair": {
+      "title": "BN254 pairing, pairing.cpp",
+      "url": "https://github.com/ipsilon/evmone/blob/cc488a799c7f02c99710cb5fc3345a3958ad4b74/lib/evmone_precompiles/pairing/bn254/pairing.cpp",
+      "read": "2027-01-02"
+    },
+    "modexp": {
+      "title": "Modular powers, modexp.cpp",
+      "url": "https://github.com/ipsilon/evmone/blob/cc488a799c7f02c99710cb5fc3345a3958ad4b74/lib/evmone_precompiles/modexp.cpp",
+      "read": "2027-01-02"
+    },
+    "base": {
+      "title": "Baseline interpreter, baseline_execution.cpp",
+      "url": "https://github.com/ipsilon/evmone/blob/cc488a799c7f02c99710cb5fc3345a3958ad4b74/lib/evmone/baseline_execution.cpp",
+      "read": "2027-01-02"
+    },
+    "adv": {
+      "title": "Advanced interpreter, advanced_execution.cpp",
+      "url": "https://github.com/ipsilon/evmone/blob/cc488a799c7f02c99710cb5fc3345a3958ad4b74/lib/evmone/advanced_execution.cpp",
+      "read": "2027-01-02"
+    },
+    "instr": {
+      "title": "EVM instructions, instructions.hpp",
+      "url": "https://github.com/ipsilon/evmone/blob/cc488a799c7f02c99710cb5fc3345a3958ad4b74/lib/evmone/instructions.hpp",
+      "read": "2027-01-02"
+    },
+    "bls": {
+      "title": "BLS12-381 code, bls.cpp",
+      "url": "https://github.com/ipsilon/evmone/blob/cc488a799c7f02c99710cb5fc3345a3958ad4b74/lib/evmone_precompiles/bls.cpp",
+      "read": "2027-01-02"
+    },
+    "sha": {
+      "title": "SHA-256 code, sha256.cpp",
+      "url": "https://github.com/ipsilon/evmone/blob/cc488a799c7f02c99710cb5fc3345a3958ad4b74/lib/evmone_precompiles/sha256.cpp",
+      "read": "2027-01-02"
+    },
+    "kec": {
+      "title": "Keccak code, keccak.cpp",
+      "url": "https://github.com/ipsilon/evmone/blob/cc488a799c7f02c99710cb5fc3345a3958ad4b74/lib/evmone_precompiles/keccak.cpp",
+      "read": "2027-01-02"
+    },
+    "log": {
+      "title": "Changelog, CHANGELOG.md",
+      "url": "https://github.com/ipsilon/evmone/blob/cc488a799c7f02c99710cb5fc3345a3958ad4b74/CHANGELOG.md",
+      "read": "2027-01-02"
+    },
+    "own": {
+      "title": "First commit of evmone, December 2018",
+      "url": "https://github.com/ipsilon/evmone/commit/f2dac861c2017449c08035d9744006d649ff7896",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "April 2018",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "C++",
+      "sources": [
+        "readme"
+      ]
+    },
+    "packages": {
+      "value": "2",
+      "sources": [
+        "pre"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "It has two interpreters of its own. The default one is kept simple, the other first analyses the code at length.",
+      "sources": [
+        "readme",
+        "base",
+        "adv"
+      ]
+    },
+    {
+      "text": "The optional one adds up gas and stack needs per block of instructions, a method that its own article explains.",
+      "sources": [
+        "readme",
+        "gas"
+      ]
+    },
+    {
+      "text": "It has its own code for signature recovery, BN254 pairings and modular powers.",
+      "sources": [
+        "secp",
+        "pair",
+        "modexp"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "EVMC, its client interface, was a separate project until 2026. The oldest commits are EVMC's; evmone starts in December 2018.",
+      "sources": [
+        "log",
+        "first",
+        "own"
+      ]
+    },
+    {
+      "text": "The 256-bit numbers in its instructions come from intx, and the BLS12-381 operations from blst.",
+      "sources": [
+        "instr",
+        "bls"
+      ]
+    },
+    {
+      "text": "Its SHA-256 code was first copied from Silkworm, and its Keccak file carries the header of the ethash library.",
+      "sources": [
+        "sha",
+        "kec"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "How jurors count EVMC, intx and ethash: separate projects, but evmone's maintainer wrote code in them too.",
+    "sources": [
+      "readme",
+      "first",
+      "kec"
+    ]
+  },
+  "parts": [
+    {
+      "label": "EVMC",
+      "note": "The interface through which a client loads and calls it",
+      "sources": [
+        "readme",
+        "log"
+      ]
+    },
+    {
+      "label": "intx",
+      "note": "256-bit integers",
+      "sources": [
+        "readme",
+        "instr"
+      ]
+    },
+    {
+      "label": "blst",
+      "note": "Operations on the BLS12-381 curve",
+      "sources": [
+        "bls",
+        "pre"
+      ]
+    },
+    {
+      "label": "ethash",
+      "note": "Origin of the Keccak code",
+      "sources": [
+        "kec",
+        "readme"
+      ]
+    },
+    {
+      "label": "Silkworm",
+      "note": "Origin of the SHA-256 code",
+      "sources": [
+        "sha"
+      ]
+    }
+  ]
+}

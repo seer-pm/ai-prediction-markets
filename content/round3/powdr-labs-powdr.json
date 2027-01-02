@@ -1,0 +1,239 @@
+{
+  "item": "powdr-labs/powdr",
+  "summary": {
+    "text": "A tool that makes proving virtual machines faster with circuits built for one program.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "powdr README",
+      "url": "https://github.com/powdr-labs/powdr/blob/e21205e3a1cf6d92de5467b89edc2d05d8fdb2aa/README.md",
+      "read": "2027-01-02"
+    },
+    "cargo": {
+      "title": "Packages, Cargo.toml",
+      "url": "https://github.com/powdr-labs/powdr/blob/e21205e3a1cf6d92de5467b89edc2d05d8fdb2aa/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "cli": {
+      "title": "Command line README",
+      "url": "https://github.com/powdr-labs/powdr/blob/e21205e3a1cf6d92de5467b89edc2d05d8fdb2aa/cli-openvm-riscv/README.md",
+      "read": "2027-01-02"
+    },
+    "solver": {
+      "title": "Constraint solver code",
+      "url": "https://github.com/powdr-labs/powdr/tree/e21205e3a1cf6d92de5467b89edc2d05d8fdb2aa/constraint-solver/src",
+      "read": "2027-01-02"
+    },
+    "rules": {
+      "title": "Solver rules, rules.rs",
+      "url": "https://github.com/powdr-labs/powdr/blob/e21205e3a1cf6d92de5467b89edc2d05d8fdb2aa/constraint-solver/src/rule_based_optimizer/rules.rs",
+      "read": "2027-01-02"
+    },
+    "adapter": {
+      "title": "Link to a virtual machine, adapter.rs",
+      "url": "https://github.com/powdr-labs/powdr/blob/e21205e3a1cf6d92de5467b89edc2d05d8fdb2aa/autoprecompiles/src/adapter.rs",
+      "read": "2027-01-02"
+    },
+    "sp1": {
+      "title": "SP1 tests",
+      "url": "https://github.com/powdr-labs/powdr/tree/e21205e3a1cf6d92de5467b89edc2d05d8fdb2aa/sp1-benchmarks/tests",
+      "read": "2027-01-02"
+    },
+    "extract": {
+      "title": "Reading OpenVM circuits, extraction_utils.rs",
+      "url": "https://github.com/powdr-labs/powdr/blob/e21205e3a1cf6d92de5467b89edc2d05d8fdb2aa/openvm/src/extraction_utils.rs",
+      "read": "2027-01-02"
+    },
+    "elf": {
+      "title": "Program reader, lib.rs",
+      "url": "https://github.com/powdr-labs/powdr/blob/e21205e3a1cf6d92de5467b89edc2d05d8fdb2aa/riscv-elf/src/lib.rs",
+      "read": "2027-01-02"
+    },
+    "lean": {
+      "title": "Lean optimizer link, build.rs",
+      "url": "https://github.com/powdr-labs/powdr/blob/e21205e3a1cf6d92de5467b89edc2d05d8fdb2aa/autoprecompiles-lean-ffi/build.rs",
+      "read": "2027-01-02"
+    },
+    "oldreadme": {
+      "title": "README of the first commit",
+      "url": "https://github.com/powdr-labs/powdr/blob/4c62f497090fc13e5a71836f421d05c79cec013a/README.md",
+      "read": "2027-01-02"
+    },
+    "fork": {
+      "title": "powdr's fork of OpenVM",
+      "url": "https://github.com/powdr-labs/openvm/tree/9460cbfb874856c63fc5b8587c57fed69d2da72a",
+      "read": "2027-01-02"
+    },
+    "forkstark": {
+      "title": "powdr's fork of stark-backend",
+      "url": "https://github.com/powdr-labs/stark-backend/tree/8d36ad26236029242535c3f2df18a2fe83ad44d2",
+      "read": "2027-01-02"
+    },
+    "chip": {
+      "title": "Circuit link to OpenVM, chip.rs",
+      "url": "https://github.com/powdr-labs/powdr/blob/e21205e3a1cf6d92de5467b89edc2d05d8fdb2aa/openvm/src/powdr_extension/chip.rs",
+      "read": "2027-01-02"
+    },
+    "vm": {
+      "title": "Machine link to OpenVM, vm.rs",
+      "url": "https://github.com/powdr-labs/powdr/blob/e21205e3a1cf6d92de5467b89edc2d05d8fdb2aa/openvm/src/powdr_extension/vm.rs",
+      "read": "2027-01-02"
+    },
+    "k256": {
+      "title": "Number field, field10x26_k256.rs",
+      "url": "https://github.com/powdr-labs/powdr/blob/e21205e3a1cf6d92de5467b89edc2d05d8fdb2aa/openvm-riscv/extensions/hints-circuit/src/field10x26_k256.rs",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, January 2023",
+      "url": "https://github.com/powdr-labs/powdr/commit/4c62f497090fc13e5a71836f421d05c79cec013a",
+      "read": "2027-01-02"
+    },
+    "r1": {
+      "title": "Folder with all package lists",
+      "url": "https://github.com/powdr-labs/powdr/tree/e21205e3a1cf6d92de5467b89edc2d05d8fdb2aa",
+      "read": "2027-01-02"
+    },
+    "r2": {
+      "title": "Joining and shrinking, lib.rs",
+      "url": "https://github.com/powdr-labs/powdr/blob/e21205e3a1cf6d92de5467b89edc2d05d8fdb2aa/autoprecompiles/src/lib.rs",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "January 2023",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Rust",
+      "sources": [
+        "cargo"
+      ]
+    },
+    "packages": {
+      "value": "About 80",
+      "sources": [
+        "cargo",
+        "r1"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "It builds and ranks new circuits for the blocks of instructions in a given program, guided by a test run.",
+      "sources": [
+        "readme",
+        "cli"
+      ]
+    },
+    {
+      "text": "It has its own constraint solver, with its own rules for making circuits smaller.",
+      "sources": [
+        "solver",
+        "rules"
+      ]
+    },
+    {
+      "text": "Its circuit generator is separate from any one virtual machine and is also tested on SP1's instructions.",
+      "sources": [
+        "adapter",
+        "sp1"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "The virtual machine and the STARK prover come from OpenVM, through forks that powdr keeps.",
+      "sources": [
+        "cargo",
+        "fork",
+        "forkstark"
+      ]
+    },
+    {
+      "text": "The instruction circuits that it joins and shrinks are read from OpenVM's own machine.",
+      "sources": [
+        "extract",
+        "r2"
+      ]
+    },
+    {
+      "text": "Two files of its OpenVM link are mostly taken from OpenVM, and a number field for its hint circuits from the k256 package.",
+      "sources": [
+        "chip",
+        "vm",
+        "k256"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors score only today's tool. The project began as a circuit language, and that older work is now in powdr-legacy.",
+    "sources": [
+      "readme",
+      "oldreadme"
+    ]
+  },
+  "parts": [
+    {
+      "label": "OpenVM",
+      "note": "The virtual machine whose programs it speeds up",
+      "sources": [
+        "cargo",
+        "fork"
+      ]
+    },
+    {
+      "label": "OpenVM's stark-backend",
+      "note": "Makes the STARK proofs",
+      "sources": [
+        "cargo",
+        "forkstark"
+      ]
+    },
+    {
+      "label": "crepe",
+      "note": "Runs the logic rules inside the solver",
+      "sources": [
+        "rules"
+      ]
+    },
+    {
+      "label": "goblin and raki",
+      "note": "Read RISC-V program files and instructions",
+      "sources": [
+        "elf"
+      ]
+    },
+    {
+      "label": "apc-optimizer",
+      "note": "An optional second optimizer in Lean, by the same team",
+      "sources": [
+        "lean"
+      ]
+    },
+    {
+      "label": "SP1",
+      "note": "A second virtual machine, used in its tests",
+      "sources": [
+        "sp1"
+      ]
+    }
+  ]
+}

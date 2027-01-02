@@ -1,0 +1,221 @@
+{
+  "item": "ethstaker/ethstaker-deposit-cli",
+  "summary": {
+    "text": "A command-line tool that makes the keys and deposit files for Ethereum validators.",
+    "sources": [
+      "landing"
+    ]
+  },
+  "sources": {
+    "landing": {
+      "title": "Introduction, landing.md",
+      "url": "https://github.com/ethstaker/ethstaker-deposit-cli/blob/3d965556cd377ae886cb02a910fcde5044113509/docs/src/landing.md",
+      "read": "2027-01-02"
+    },
+    "main": {
+      "title": "Command list, deposit.py",
+      "url": "https://github.com/ethstaker/ethstaker-deposit-cli/blob/3d965556cd377ae886cb02a910fcde5044113509/ethstaker_deposit/deposit.py",
+      "read": "2027-01-02"
+    },
+    "oldmain": {
+      "title": "Original command list, deposit.py",
+      "url": "https://github.com/ethereum/staking-deposit-cli/blob/fdab65d33a63632e1935e9a9235119a46e37c221/staking_deposit/deposit.py",
+      "read": "2027-01-02"
+    },
+    "old": {
+      "title": "The original at the fork point, Sept 2023",
+      "url": "https://github.com/ethereum/staking-deposit-cli/tree/fdab65d33a63632e1935e9a9235119a46e37c221",
+      "read": "2027-01-02"
+    },
+    "compare": {
+      "title": "Commits since the fork point",
+      "url": "https://github.com/ethereum/staking-deposit-cli/compare/fdab65d33a63632e1935e9a9235119a46e37c221...ethstaker:ethstaker-deposit-cli:3d965556cd377ae886cb02a910fcde5044113509",
+      "read": "2027-01-02"
+    },
+    "guard": {
+      "title": "Used key record, signing_protection.py",
+      "url": "https://github.com/ethstaker/ethstaker-deposit-cli/blob/3d965556cd377ae886cb02a910fcde5044113509/ethstaker_deposit/signing_protection.py",
+      "read": "2027-01-02"
+    },
+    "tree": {
+      "title": "Key derivation, tree.py",
+      "url": "https://github.com/ethstaker/ethstaker-deposit-cli/blob/3d965556cd377ae886cb02a910fcde5044113509/ethstaker_deposit/key_handling/key_derivation/tree.py",
+      "read": "2027-01-02"
+    },
+    "oldtree": {
+      "title": "Original key derivation, tree.py",
+      "url": "https://github.com/ethereum/staking-deposit-cli/blob/fdab65d33a63632e1935e9a9235119a46e37c221/staking_deposit/key_handling/key_derivation/tree.py",
+      "read": "2027-01-02"
+    },
+    "pq": {
+      "title": "Post-quantum keys, pq_tree.py",
+      "url": "https://github.com/ethstaker/ethstaker-deposit-cli/blob/3d965556cd377ae886cb02a910fcde5044113509/ethstaker_deposit/key_handling/key_derivation/pq_tree.py",
+      "read": "2027-01-02"
+    },
+    "cred": {
+      "title": "Deposit signing, credentials.py",
+      "url": "https://github.com/ethstaker/ethstaker-deposit-cli/blob/3d965556cd377ae886cb02a910fcde5044113509/ethstaker_deposit/credentials.py",
+      "read": "2027-01-02"
+    },
+    "pyproject": {
+      "title": "pyproject.toml",
+      "url": "https://github.com/ethstaker/ethstaker-deposit-cli/blob/3d965556cd377ae886cb02a910fcde5044113509/pyproject.toml",
+      "read": "2027-01-02"
+    },
+    "deprecated": {
+      "title": "Original marked as deprecated, October 2025",
+      "url": "https://github.com/ethereum/staking-deposit-cli/commit/e3f8efba7ae76404b5b1821f37b7c7bf5c573761",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, of the original, February 2020",
+      "url": "https://github.com/ethstaker/ethstaker-deposit-cli/commit/2904973aa1fdd1e00e38f95b7ca267e7fc801a9d",
+      "read": "2027-01-02"
+    },
+    "forkfirst": {
+      "title": "First commit of the fork, April 2024",
+      "url": "https://github.com/ethstaker/ethstaker-deposit-cli/commit/76280de9d7ab5b7d5d3a3451ea34cd25c964739d",
+      "read": "2027-01-02"
+    },
+    "pqreg": {
+      "title": "Post-quantum signing, pq_registration.py",
+      "url": "https://github.com/ethstaker/ethstaker-deposit-cli/blob/3d965556cd377ae886cb02a910fcde5044113509/ethstaker_deposit/pq_registration.py",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "February 2020",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Python",
+      "sources": [
+        "main",
+        "tree"
+      ]
+    },
+    "packages": {
+      "value": "11, one only on Windows",
+      "sources": [
+        "pyproject"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "It has 11 commands. The version of the original that it was forked from, of September 2023, had three.",
+      "sources": [
+        "main",
+        "oldmain",
+        "old",
+        "forkfirst"
+      ]
+    },
+    {
+      "text": "Signed exits, deposits for an existing key, builder deposits and post-quantum keys are all additions of the fork.",
+      "sources": [
+        "main",
+        "oldmain",
+        "landing"
+      ]
+    },
+    {
+      "text": "Its own code records each one-time post-quantum key that it signs with, so that none is used twice.",
+      "sources": [
+        "guard"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "A fork of Ethereum's staking-deposit-cli, it keeps the 554 commits of 2020 to 2023. The fork's own start in April 2024.",
+      "sources": [
+        "landing",
+        "old",
+        "compare",
+        "forkfirst"
+      ]
+    },
+    {
+      "text": "The code that derives BLS keys from a seed is the original's. Only four lines of that 84-line file differ.",
+      "sources": [
+        "tree",
+        "oldtree"
+      ]
+    },
+    {
+      "text": "It signs with other people's libraries: py_ecc for BLS keys and eth-xmss-vrf for post-quantum keys.",
+      "sources": [
+        "cred",
+        "pqreg"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors see a fork or a successor. The original is deprecated and sends its users here.",
+    "sources": [
+      "deprecated",
+      "landing"
+    ]
+  },
+  "parts": [
+    {
+      "label": "staking-deposit-cli",
+      "note": "The Ethereum project that it was forked from",
+      "sources": [
+        "landing",
+        "old"
+      ]
+    },
+    {
+      "label": "py_ecc",
+      "note": "BLS signatures and public keys",
+      "sources": [
+        "cred"
+      ]
+    },
+    {
+      "label": "eth-xmss-vrf",
+      "note": "Post-quantum keys and signatures",
+      "sources": [
+        "pq",
+        "pqreg"
+      ]
+    },
+    {
+      "label": "EIP-2333",
+      "note": "The rule that turns one seed into many BLS keys",
+      "sources": [
+        "tree"
+      ]
+    },
+    {
+      "label": "ERC-8517",
+      "note": "The rule that derives post-quantum seeds from the same secret phrase",
+      "sources": [
+        "pq"
+      ]
+    },
+    {
+      "label": "click",
+      "note": "The commands and their questions",
+      "sources": [
+        "main"
+      ]
+    }
+  ]
+}

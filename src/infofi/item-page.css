@@ -1,0 +1,371 @@
+/* One item's own page (ItemPage.tsx). What it shares with a contest's page has that page's classes
+   (.dp-head, .dp-stats, .if-trade); only its own parts are here, under ip-. */
+.ip-h1 {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 767px) {
+  /* A letter is about 0.6 of the size wide, and the page has 16px at each side */
+  .ip-h1 {
+    font-size: min(var(--fs-3xl), calc((100vw - 32px) / (var(--longest) * 0.6)));
+  }
+}
+.ip-page .dp-head {
+  align-items: flex-start;
+}
+.ip-page .dp-ctas {
+  align-items: flex-start;
+}
+.ip-share {
+  display: inline-grid;
+  justify-items: stretch;
+  max-width: 220px;
+}
+.ip-share-note {
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+.ip-facts dd {
+  overflow-wrap: anywhere;
+}
+
+/* The price stands beside the text on a wide screen and before it on a narrow one, as in the markup */
+.ip-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: var(--space-8);
+  align-items: start;
+}
+.ip-side {
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  gap: var(--space-4);
+}
+.ip-text {
+  grid-column: 1;
+  grid-row: 1;
+  display: grid;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.ip-cases {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8);
+}
+.ip-case ul {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ip-case li {
+  position: relative;
+  padding-left: var(--space-4);
+  line-height: 1.5;
+}
+.ip-case li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-3);
+}
+.ip-case--for li::before {
+  background: var(--pos);
+}
+.ip-case--against li::before {
+  background: var(--neg);
+}
+
+.ip-box {
+  padding: var(--space-4) var(--space-6);
+  border-radius: var(--radius-panel);
+  background: var(--violet-soft);
+}
+.ip-box--yes {
+  background: var(--pos-soft);
+}
+.ip-box--no {
+  background: var(--neg-soft);
+}
+.ip-box h2,
+.ip-vote h2 {
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
+}
+/* The kit keeps running text narrow; a box fills its column */
+.ip-box p {
+  max-width: none;
+  margin-top: var(--space-1);
+  line-height: 1.5;
+}
+
+/* A source's number, small beside its claim but large enough to tap */
+.ip-refs {
+  white-space: nowrap;
+}
+.ip-refs a {
+  position: relative;
+  display: inline-block;
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 16px;
+  text-align: center;
+  text-decoration: none;
+  vertical-align: 2px;
+}
+.ip-refs a::after {
+  content: "";
+  position: absolute;
+  inset: -6px -2px;
+}
+.ip-refs a + a {
+  margin-left: 4px;
+}
+@media (hover: hover) {
+  .ip-refs a:hover {
+    background: var(--surface-3);
+    color: var(--text);
+  }
+}
+
+.ip-parts {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ip-parts li {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 2px var(--space-4);
+  align-items: center;
+  min-height: 44px;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--border);
+}
+.ip-parts li:first-child {
+  border-top: 0;
+}
+.ip-parts--usd li {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) 72px;
+}
+.ip-part-note {
+  color: var(--text-2);
+}
+.ip-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface-2);
+}
+.ip-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--chart-1);
+}
+.ip-usd {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.ip-sources {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-3) 0 0;
+  padding-left: 2.2em;
+  list-style: decimal;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.ip-read-on {
+  margin-top: 2px;
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.ip-sources a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--btn-2-fg);
+  text-decoration: none;
+}
+@media (hover: hover) {
+  .ip-sources a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.ip-vote {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: var(--elev-1);
+}
+.ip-big {
+  color: var(--text-2);
+}
+.ip-big b {
+  margin-right: 4px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--fs-4xl);
+  font-weight: var(--fw-medium);
+  font-variant-numeric: tabular-nums;
+}
+.ip-big b.ip-big--none,
+.ip-big--word {
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-medium);
+}
+
+@media (max-width: 1023px) {
+  .ip-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ip-side,
+  .ip-text {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+@media (max-width: 767px) {
+  .ip-cases {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+  .ip-parts li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ip-parts--usd li {
+    grid-template-columns: minmax(0, 1fr) 72px;
+  }
+  .ip-parts--usd .ip-bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .ip-share {
+    flex: 1 1 auto;
+    max-width: none;
+  }
+}
+
+/* The ranking's own columns for these pages (deep.js tree): what an item asked for, and the link to it */
+.dp-page {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 36px;
+  color: var(--btn-2-fg);
+  font-size: var(--fs-sm);
+  text-decoration: none;
+}
+@media (hover: hover) {
+  a.dp-page:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+.dp-ask {
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+  text-align: right;
+}
+.dp-br .dp-ask {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.dp-ask-k {
+  display: none;
+}
+.dp-branches--ask .dp-rows--slim .dp-br {
+  grid-template-columns: minmax(0, 1fr) 72px auto;
+}
+/* The two columns' names, over the first row: the row's own widths, so they stand above its figures */
+.dp-cols {
+  position: absolute;
+  right: calc(32px + var(--space-3));
+  bottom: 100%;
+  display: flex;
+  gap: var(--space-3);
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+.dp-branches--page .dp-cols {
+  right: 32px;
+}
+.dp-cols-p {
+  width: 44px;
+  text-align: center;
+}
+.dp-cols .dp-ask {
+  width: 72px;
+  font-size: inherit;
+}
+.dp-cols-v {
+  width: calc(200px + var(--space-2) + 64px);
+  text-align: right;
+}
+@media (max-width: 767px) {
+  .dp-branches--page .dp-rows--slim {
+    --slim-bar: 24px;
+  }
+  .dp-cols {
+    display: none;
+  }
+  /* deep.js places the branches by this height: its rowPx() */
+  .dp-branches--ask .dp-rows--slim .dp-li {
+    height: 52px;
+  }
+  .dp-branches--ask .dp-rows--slim .dp-li--mine {
+    height: 72px;
+  }
+  .dp-branches--ask .dp-rows--slim .dp-br {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 26px 20px;
+    align-content: center;
+  }
+  .dp-branches--ask .dp-rows--slim .dp-li--mine .dp-br {
+    grid-template-rows: 26px 20px 20px;
+  }
+  .dp-branches--ask .dp-br .dp-ask {
+    grid-column: 1;
+    grid-row: 2;
+    padding-left: calc(2ch + var(--space-2) + 4px);
+    font-size: var(--fs-xs);
+    text-align: left;
+  }
+  .dp-branches--ask .dp-br .dp-bars {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+  .dp-branches--ask .dp-ask-k {
+    display: inline;
+    font-family: var(--font-sans, inherit);
+  }
+  .dp-branches--ask .dp-page,
+  .dp-branches--ask .dp-seer {
+    height: 52px;
+  }
+}

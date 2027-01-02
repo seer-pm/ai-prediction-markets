@@ -1,0 +1,185 @@
+{
+  "item": "flashbots/mev-boost",
+  "summary": {
+    "text": "Lets Ethereum validators get blocks from outside builders. Now kept by the PBS Foundation.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "MEV-Boost README",
+      "url": "https://github.com/PBS-Foundation/mev-boost/blob/bec5b2b6bd4f8c14a21db68d5a8fb2cf6b40ef5e/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Round 2 market on Seer",
+      "url": "https://app.seer.pm/markets/10/0x60a002f728ad76a5aaa3e5934c904de7a556343d",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, a copy of gorilla/rpc",
+      "url": "https://github.com/PBS-Foundation/mev-boost/commit/21a0fcd4352b6fccf2e6e71f0bcad23ed8361916",
+      "read": "2027-01-02"
+    },
+    "gomod": {
+      "title": "go.mod",
+      "url": "https://github.com/PBS-Foundation/mev-boost/blob/bec5b2b6bd4f8c14a21db68d5a8fb2cf6b40ef5e/go.mod",
+      "read": "2027-01-02"
+    },
+    "header": {
+      "title": "Choosing a bid, get_header.go",
+      "url": "https://github.com/PBS-Foundation/mev-boost/blob/bec5b2b6bd4f8c14a21db68d5a8fb2cf6b40ef5e/server/get_header.go",
+      "read": "2027-01-02"
+    },
+    "mux": {
+      "title": "Relay groups, mux_config.go",
+      "url": "https://github.com/PBS-Foundation/mev-boost/blob/bec5b2b6bd4f8c14a21db68d5a8fb2cf6b40ef5e/config/mux_config.go",
+      "read": "2027-01-02"
+    },
+    "service": {
+      "title": "Service, service.go",
+      "url": "https://github.com/PBS-Foundation/mev-boost/blob/bec5b2b6bd4f8c14a21db68d5a8fb2cf6b40ef5e/server/service.go",
+      "read": "2027-01-02"
+    },
+    "utils": {
+      "title": "Signature check, utils.go",
+      "url": "https://github.com/PBS-Foundation/mev-boost/blob/bec5b2b6bd4f8c14a21db68d5a8fb2cf6b40ef5e/server/utils.go",
+      "read": "2027-01-02"
+    },
+    "config": {
+      "title": "Settings file, config.go",
+      "url": "https://github.com/PBS-Foundation/mev-boost/blob/bec5b2b6bd4f8c14a21db68d5a8fb2cf6b40ef5e/cli/config.go",
+      "read": "2027-01-02"
+    },
+    "specs": {
+      "title": "Ethereum Builder API README",
+      "url": "https://github.com/ethereum/builder-specs#readme",
+      "read": "2027-01-02"
+    },
+    "bls": {
+      "title": "go-boost-utils, bls.go",
+      "url": "https://github.com/flashbots/go-boost-utils/blob/60e8958c9720f7f985635944db9275ef2dd35b0c/bls/bls.go",
+      "read": "2027-01-02"
+    },
+    "gone": {
+      "title": "Removal of gorilla/rpc, April 2022",
+      "url": "https://github.com/PBS-Foundation/mev-boost/commit/017d6475617188004f67583cbf240d729b35e3b6",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "100%",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "November 2021",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Go",
+      "sources": [
+        "gomod"
+      ]
+    },
+    "packages": {
+      "value": "15",
+      "sources": [
+        "gomod"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its own code asks the relays at the same time, checks the signature on each bid and picks the highest one.",
+      "sources": [
+        "header"
+      ]
+    },
+    {
+      "text": "The Ethereum Builder API says that its design is based on the original MEV-Boost proposal.",
+      "sources": [
+        "specs"
+      ]
+    },
+    {
+      "text": "It can send each validator to its own group of relays. The code for those groups is its own.",
+      "sources": [
+        "mux",
+        "service"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "It builds no blocks. Outside builders make them, and relays hand them to MEV-Boost.",
+      "sources": [
+        "readme"
+      ]
+    },
+    {
+      "text": "Bids use types from two Go libraries by Attestant, go-builder-client and go-eth2-client.",
+      "sources": [
+        "header"
+      ]
+    },
+    {
+      "text": "The signature check runs in Flashbots' go-boost-utils, on top of Consensys' gnark-crypto.",
+      "sources": [
+        "utils",
+        "bls"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors also score the proposal behind the Builder API. The copy of gorilla/rpc in the first commit was removed in April 2022.",
+    "sources": [
+      "specs",
+      "first",
+      "gone"
+    ]
+  },
+  "parts": [
+    {
+      "label": "Ethereum Builder API",
+      "note": "The requests between validators, MEV-Boost and relays",
+      "sources": [
+        "readme",
+        "specs"
+      ]
+    },
+    {
+      "label": "go-builder-client and go-eth2-client",
+      "note": "Types for bids, blocks and slots",
+      "sources": [
+        "header"
+      ]
+    },
+    {
+      "label": "go-boost-utils",
+      "note": "BLS signatures and signing domains",
+      "sources": [
+        "utils"
+      ]
+    },
+    {
+      "label": "gorilla/mux",
+      "note": "Routes the web requests",
+      "sources": [
+        "service"
+      ]
+    },
+    {
+      "label": "viper and fsnotify",
+      "note": "Read the settings file and notice changes in it",
+      "sources": [
+        "config"
+      ]
+    }
+  ]
+}

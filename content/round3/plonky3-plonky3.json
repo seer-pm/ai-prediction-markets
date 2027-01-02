@@ -1,0 +1,221 @@
+{
+  "item": "Plonky3/Plonky3",
+  "summary": {
+    "text": "A toolkit of parts for building STARK provers, used mainly by proving virtual machines.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Plonky3 README",
+      "url": "https://github.com/Plonky3/Plonky3/blob/7546277a9ddc94af9126aafa834aeaed1738b006/README.md",
+      "read": "2027-01-02"
+    },
+    "cargo": {
+      "title": "Packages, Cargo.toml",
+      "url": "https://github.com/Plonky3/Plonky3/blob/7546277a9ddc94af9126aafa834aeaed1738b006/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "mersenne": {
+      "title": "Mersenne31 field code",
+      "url": "https://github.com/Plonky3/Plonky3/tree/7546277a9ddc94af9126aafa834aeaed1738b006/mersenne-31/src",
+      "read": "2027-01-02"
+    },
+    "monty": {
+      "title": "BabyBear and KoalaBear field code",
+      "url": "https://github.com/Plonky3/Plonky3/tree/7546277a9ddc94af9126aafa834aeaed1738b006/monty-31/src",
+      "read": "2027-01-02"
+    },
+    "whir": {
+      "title": "WHIR README",
+      "url": "https://github.com/Plonky3/Plonky3/blob/7546277a9ddc94af9126aafa834aeaed1738b006/whir/README.md",
+      "read": "2027-01-02"
+    },
+    "flock": {
+      "title": "Flock prover, lib.rs",
+      "url": "https://github.com/Plonky3/Plonky3/blob/7546277a9ddc94af9126aafa834aeaed1738b006/flock/src/lib.rs",
+      "read": "2027-01-02"
+    },
+    "bytelde": {
+      "title": "Credit to flock, byte_lde.rs",
+      "url": "https://github.com/Plonky3/Plonky3/blob/7546277a9ddc94af9126aafa834aeaed1738b006/binary-dft/src/byte_lde.rs",
+      "read": "2027-01-02"
+    },
+    "column": {
+      "title": "Credit to leanVM, column.rs",
+      "url": "https://github.com/Plonky3/Plonky3/blob/7546277a9ddc94af9126aafa834aeaed1738b006/binary-field/src/clmul/column.rs",
+      "read": "2027-01-02"
+    },
+    "mds": {
+      "title": "Goldilocks matrix step, mds.rs",
+      "url": "https://github.com/Plonky3/Plonky3/blob/7546277a9ddc94af9126aafa834aeaed1738b006/goldilocks/src/aarch64_neon/mds.rs",
+      "read": "2027-01-02"
+    },
+    "keccak": {
+      "title": "Keccak, lib.rs",
+      "url": "https://github.com/Plonky3/Plonky3/blob/7546277a9ddc94af9126aafa834aeaed1738b006/keccak/src/lib.rs",
+      "read": "2027-01-02"
+    },
+    "blake3": {
+      "title": "BLAKE3, lib.rs",
+      "url": "https://github.com/Plonky3/Plonky3/blob/7546277a9ddc94af9126aafa834aeaed1738b006/blake3/src/lib.rs",
+      "read": "2027-01-02"
+    },
+    "whirp3": {
+      "title": "Commit that brings in whir-p3 code",
+      "url": "https://github.com/Plonky3/Plonky3/commit/6c4824823345b5903f03e06fa7a97733f22b9842",
+      "read": "2027-01-02"
+    },
+    "whirp3readme": {
+      "title": "whir-p3 README",
+      "url": "https://github.com/tcoratger/whir-p3/blob/a755a26ae41c52e3a1695ac4c443af627c96fe77/README.md",
+      "read": "2027-01-02"
+    },
+    "notice": {
+      "title": "Notice on owned works, NOTICE-CC0.md",
+      "url": "https://github.com/Plonky3/Plonky3/blob/7546277a9ddc94af9126aafa834aeaed1738b006/NOTICE-CC0.md",
+      "read": "2027-01-02"
+    },
+    "circle": {
+      "title": "Circle STARK README",
+      "url": "https://github.com/Plonky3/Plonky3/blob/7546277a9ddc94af9126aafa834aeaed1738b006/circle/README.md",
+      "read": "2027-01-02"
+    },
+    "poseidon2": {
+      "title": "Poseidon2, lib.rs",
+      "url": "https://github.com/Plonky3/Plonky3/blob/7546277a9ddc94af9126aafa834aeaed1738b006/poseidon2/src/lib.rs",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Round 2 market on Seer",
+      "url": "https://app.seer.pm/markets/10/0x7d4ed01a6c92bee878e9d11a3033c1b82e552047",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, February 2023",
+      "url": "https://github.com/Plonky3/Plonky3/commit/0cfce15d502079187791c0514821298d189aac8c",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "75%",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "February 2023",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Rust",
+      "sources": [
+        "cargo"
+      ]
+    },
+    "packages": {
+      "value": "About 17",
+      "sources": [
+        "cargo"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "It writes its own arithmetic for Mersenne31, BabyBear and KoalaBear, with AVX2, AVX-512 and NEON versions.",
+      "sources": [
+        "readme",
+        "mersenne",
+        "monty"
+      ]
+    },
+    {
+      "text": "No outside package on its list supplies finite fields, polynomial commitments or proof systems.",
+      "sources": [
+        "cargo"
+      ]
+    },
+    {
+      "text": "It has provers for single, batched and multivariate STARKs. FRI, STIR and WHIR are among its ways to commit to polynomials.",
+      "sources": [
+        "readme"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Its WHIR, Flock and Circle STARK code each implements a published research paper that the code names.",
+      "sources": [
+        "whir",
+        "flock",
+        "circle"
+      ]
+    },
+    {
+      "text": "Parts of its binary field code credit flock and leanVM. A Goldilocks step is ported from Plonky2, a work of the same company.",
+      "sources": [
+        "bytelde",
+        "column",
+        "mds",
+        "notice"
+      ]
+    },
+    {
+      "text": "Parts of its WHIR code come from whir-p3, a Plonky3 developer's version of the library WizardOfMenlo/whir.",
+      "sources": [
+        "whirp3",
+        "whirp3readme"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors count protocols such as FRI, WHIR and Circle STARKs as outside work when the code for them is written here.",
+    "sources": [
+      "readme",
+      "whir",
+      "circle"
+    ]
+  },
+  "parts": [
+    {
+      "label": "Horizen Labs' Poseidon2",
+      "note": "The reference that its Poseidon2 hash is based on",
+      "sources": [
+        "poseidon2"
+      ]
+    },
+    {
+      "label": "Flock by Succinct",
+      "note": "Table code for its transforms over binary fields",
+      "sources": [
+        "bytelde"
+      ]
+    },
+    {
+      "label": "leanVM",
+      "note": "Code for fast column sums in binary fields",
+      "sources": [
+        "column"
+      ]
+    },
+    {
+      "label": "tiny-keccak and blake3",
+      "note": "Hash one message at a time with Keccak or BLAKE3",
+      "sources": [
+        "keccak",
+        "blake3"
+      ]
+    },
+    {
+      "label": "Circle STARKs paper",
+      "note": "The method behind its prover over Mersenne31",
+      "sources": [
+        "circle"
+      ]
+    }
+  ]
+}

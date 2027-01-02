@@ -13,6 +13,7 @@ import {
   DeepEndedPage,
   DeepRunPage,
   GuidePage,
+  ItemPage,
   LeaderboardPanel,
   loadRestWhenIdle,
   RecoverPositions,
@@ -131,7 +132,7 @@ const AppContent: React.FC = () => {
     [show],
   );
 
-  const goTo = useCallback((next: View) => navigate(PATHS[next]), [navigate]);
+  const goTo = useCallback((next: keyof typeof PATHS) => navigate(PATHS[next]), [navigate]);
   const openContest = useCallback(
     (contestId: string, options?: { replace?: boolean }) => navigate(contestPath(contestId), options),
     [navigate],
@@ -168,7 +169,7 @@ const AppContent: React.FC = () => {
       return;
     }
     if (!namesAPlace(window.location)) window.scrollTo({ top: 0 });
-  }, [route.view, route.contestId, route.guideSlug]);
+  }, [route.view, route.contestId, route.itemSlug, route.guideSlug]);
 
   // The wallet modal follows the app's theme.
   const theme = useThemeStore((s) => s.theme);
@@ -221,6 +222,19 @@ const AppContent: React.FC = () => {
                     onSelectContest={openContest}
                     navigate={navigate}
                     active={route.view === "markets"}
+                  />
+                </View>
+              </div>
+            )}
+
+            {mounted.has("item") && (
+              <div style={{ display: route.view === "item" ? "block" : "none" }}>
+                <View title="This page could not be displayed">
+                  <ItemPage
+                    contestId={route.contestId}
+                    slug={route.itemSlug}
+                    active={route.view === "item"}
+                    navigate={navigate}
                   />
                 </View>
               </div>

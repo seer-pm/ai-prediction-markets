@@ -1,0 +1,215 @@
+{
+  "item": "ethereum/py_ecc",
+  "summary": {
+    "text": "A Python library for the curves secp256k1, alt_bn128 and BLS12-381.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "py_ecc README",
+      "url": "https://github.com/ethereum/py_ecc/blob/37dd7b5f424b139b80f14dc50ad4d20cecfcbdc0/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, June 2017",
+      "url": "https://github.com/ethereum/py_ecc/commit/ef0b041fd0a53e4daa9a25795d560c4e8bbaeeb1",
+      "read": "2027-01-02"
+    },
+    "setup": {
+      "title": "Package list, setup.py",
+      "url": "https://github.com/ethereum/py_ecc/blob/37dd7b5f424b139b80f14dc50ad4d20cecfcbdc0/setup.py",
+      "read": "2027-01-02"
+    },
+    "code": {
+      "title": "Library code, py_ecc folder",
+      "url": "https://github.com/ethereum/py_ecc/tree/37dd7b5f424b139b80f14dc50ad4d20cecfcbdc0/py_ecc",
+      "read": "2027-01-02"
+    },
+    "pairing": {
+      "title": "Pairing code, optimized_pairing.py",
+      "url": "https://github.com/ethereum/py_ecc/blob/37dd7b5f424b139b80f14dc50ad4d20cecfcbdc0/py_ecc/optimized_bls12_381/optimized_pairing.py",
+      "read": "2027-01-02"
+    },
+    "suites": {
+      "title": "Signature schemes, ciphersuites.py",
+      "url": "https://github.com/ethereum/py_ecc/blob/37dd7b5f424b139b80f14dc50ad4d20cecfcbdc0/py_ecc/bls/ciphersuites.py",
+      "read": "2027-01-02"
+    },
+    "prims": {
+      "title": "Key and signature types, g2_primitives.py",
+      "url": "https://github.com/ethereum/py_ecc/blob/37dd7b5f424b139b80f14dc50ad4d20cecfcbdc0/py_ecc/bls/g2_primitives.py",
+      "read": "2027-01-02"
+    },
+    "h2c": {
+      "title": "Hashing to a curve, hash_to_curve.py",
+      "url": "https://github.com/ethereum/py_ecc/blob/37dd7b5f424b139b80f14dc50ad4d20cecfcbdc0/py_ecc/bls/hash_to_curve.py",
+      "read": "2027-01-02"
+    },
+    "swu": {
+      "title": "Map to the curve, optimized_swu.py",
+      "url": "https://github.com/ethereum/py_ecc/blob/37dd7b5f424b139b80f14dc50ad4d20cecfcbdc0/py_ecc/optimized_bls12_381/optimized_swu.py",
+      "read": "2027-01-02"
+    },
+    "consts": {
+      "title": "Constants for hashing, constants.py",
+      "url": "https://github.com/ethereum/py_ecc/blob/37dd7b5f424b139b80f14dc50ad4d20cecfcbdc0/py_ecc/optimized_bls12_381/constants.py",
+      "read": "2027-01-02"
+    },
+    "compress": {
+      "title": "Point format, point_compression.py",
+      "url": "https://github.com/ethereum/py_ecc/blob/37dd7b5f424b139b80f14dc50ad4d20cecfcbdc0/py_ecc/bls/point_compression.py",
+      "read": "2027-01-02"
+    },
+    "cofactor": {
+      "title": "Step after the map, clear_cofactor.py",
+      "url": "https://github.com/ethereum/py_ecc/blob/37dd7b5f424b139b80f14dc50ad4d20cecfcbdc0/py_ecc/optimized_bls12_381/optimized_clear_cofactor.py",
+      "read": "2027-01-02"
+    },
+    "docs": {
+      "title": "Documentation, docs/py_ecc.rst",
+      "url": "https://github.com/ethereum/py_ecc/blob/37dd7b5f424b139b80f14dc50ad4d20cecfcbdc0/docs/py_ecc.rst",
+      "read": "2027-01-02"
+    },
+    "pbt": {
+      "title": "pybitcointools, bitcoin/main.py",
+      "url": "https://github.com/vbuterin/pybitcointools/blob/29a135598bf952fccb1a771a61d79d12c5a2069a/bitcoin/main.py#L38-L144",
+      "read": "2027-01-02"
+    },
+    "secp": {
+      "title": "secp256k1 code, secp256k1.py",
+      "url": "https://github.com/ethereum/py_ecc/blob/37dd7b5f424b139b80f14dc50ad4d20cecfcbdc0/py_ecc/secp256k1/secp256k1.py",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "June 2017",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Python",
+      "sources": [
+        "code"
+      ]
+    },
+    "packages": {
+      "value": "2",
+      "sources": [
+        "setup"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "It writes the pairing out in plain Python: line functions, Miller loop and final exponentiation.",
+      "sources": [
+        "pairing"
+      ]
+    },
+    {
+      "text": "Its two outside packages give it only two type names and one error class. No curve maths comes from them.",
+      "sources": [
+        "suites",
+        "prims",
+        "code"
+      ]
+    },
+    {
+      "text": "It has two versions of its alt_bn128 and BLS12-381 code, a plain one and an optimized one.",
+      "sources": [
+        "code"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Hashing a message to a BLS12-381 point follows an IETF draft. Its comments link the matching sections.",
+      "sources": [
+        "h2c"
+      ]
+    },
+    {
+      "text": "Its optimized map to that curve comes from a 2019 paper. The next step uses two numbers from the same IETF draft.",
+      "sources": [
+        "swu",
+        "consts",
+        "cofactor"
+      ]
+    },
+    {
+      "text": "Its secp256k1 point functions are nearly line for line those of pybitcointools, an older library by Vitalik Buterin.",
+      "sources": [
+        "secp",
+        "pbt"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether a plain Python version of published algorithms counts as original work. The README calls part of the code experimental.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "parts": [
+    {
+      "label": "IETF BLS signature draft 04",
+      "note": "The rules for its BLS signatures",
+      "sources": [
+        "docs"
+      ]
+    },
+    {
+      "label": "IETF hash-to-curve draft 09",
+      "note": "How a message becomes a curve point, with constants",
+      "sources": [
+        "h2c",
+        "consts"
+      ]
+    },
+    {
+      "label": "Research paper, eprint 2019/403",
+      "note": "The optimized map from a field element to the curve",
+      "sources": [
+        "swu"
+      ]
+    },
+    {
+      "label": "Zcash's BLS12-381 format",
+      "note": "How points are packed into bytes",
+      "sources": [
+        "compress"
+      ]
+    },
+    {
+      "label": "pybitcointools",
+      "note": "Has nearly the same secp256k1 point functions",
+      "sources": [
+        "secp",
+        "pbt"
+      ]
+    },
+    {
+      "label": "eth-typing and eth-utils",
+      "note": "Names for key and signature types, and an error class",
+      "sources": [
+        "suites",
+        "prims"
+      ]
+    }
+  ]
+}

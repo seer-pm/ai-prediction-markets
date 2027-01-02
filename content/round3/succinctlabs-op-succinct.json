@@ -1,0 +1,217 @@
+{
+  "item": "succinctlabs/op-succinct",
+  "summary": {
+    "text": "Services, contracts and programs that prove OP Stack rollup blocks with SP1.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "op-succinct README",
+      "url": "https://github.com/succinctlabs/op-succinct/blob/bc3de3110510e2421a8c3f9af903142d5d26c8de/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Round 2 market on Seer",
+      "url": "https://app.seer.pm/markets/10/0x813a729c2bc0e816f5d6bdb7027801ba11769358",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, June 2024",
+      "url": "https://github.com/succinctlabs/op-succinct/commit/23c29c0dc791c38ddd89727d4f28647715683743",
+      "read": "2027-01-02"
+    },
+    "cargo": {
+      "title": "Workspace list, Cargo.toml",
+      "url": "https://github.com/succinctlabs/op-succinct/blob/bc3de3110510e2421a8c3f9af903142d5d26c8de/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "life": {
+      "title": "How the proposer works",
+      "url": "https://github.com/succinctlabs/op-succinct/blob/bc3de3110510e2421a8c3f9af903142d5d26c8de/book/validity/proposer-lifecycle.md",
+      "read": "2027-01-02"
+    },
+    "prop": {
+      "title": "Validity proposer, proposer.rs",
+      "url": "https://github.com/succinctlabs/op-succinct/blob/bc3de3110510e2421a8c3f9af903142d5d26c8de/validity/src/proposer.rs",
+      "read": "2027-01-02"
+    },
+    "fparch": {
+      "title": "Fault proof design",
+      "url": "https://github.com/succinctlabs/op-succinct/blob/bc3de3110510e2421a8c3f9af903142d5d26c8de/book/fault_proofs/fault_proof_architecture.md",
+      "read": "2027-01-02"
+    },
+    "game": {
+      "title": "Dispute contract",
+      "url": "https://github.com/succinctlabs/op-succinct/blob/bc3de3110510e2421a8c3f9af903142d5d26c8de/contracts/src/fp/OPSuccinctFaultDisputeGame.sol",
+      "read": "2027-01-02"
+    },
+    "agg": {
+      "title": "Aggregation program, main.rs",
+      "url": "https://github.com/succinctlabs/op-succinct/blob/bc3de3110510e2421a8c3f9af903142d5d26c8de/programs/aggregation/src/main.rs",
+      "read": "2027-01-02"
+    },
+    "exe": {
+      "title": "Block proving code, executor.rs",
+      "url": "https://github.com/succinctlabs/op-succinct/blob/bc3de3110510e2421a8c3f9af903142d5d26c8de/utils/client/src/witness/executor.rs",
+      "read": "2027-01-02"
+    },
+    "mods": {
+      "title": "Changes to L2OutputOracle",
+      "url": "https://github.com/succinctlabs/op-succinct/blob/bc3de3110510e2421a8c3f9af903142d5d26c8de/book/contracts/modifications.md",
+      "read": "2027-01-02"
+    },
+    "proof": {
+      "title": "Proof requests, utils/proof",
+      "url": "https://github.com/succinctlabs/op-succinct/blob/bc3de3110510e2421a8c3f9af903142d5d26c8de/utils/proof/src/lib.rs",
+      "read": "2027-01-02"
+    },
+    "arch": {
+      "title": "Architecture page",
+      "url": "https://github.com/succinctlabs/op-succinct/blob/bc3de3110510e2421a8c3f9af903142d5d26c8de/book/architecture.md",
+      "read": "2027-01-02"
+    },
+    "fact": {
+      "title": "EVM set-up, factory.rs",
+      "url": "https://github.com/succinctlabs/op-succinct/blob/bc3de3110510e2421a8c3f9af903142d5d26c8de/utils/client/src/precompiles/factory.rs",
+      "read": "2027-01-02"
+    },
+    "acc": {
+      "title": "AccessManager.sol",
+      "url": "https://github.com/succinctlabs/op-succinct/blob/bc3de3110510e2421a8c3f9af903142d5d26c8de/contracts/src/fp/AccessManager.sol",
+      "read": "2027-01-02"
+    },
+    "opgame": {
+      "title": "Optimism's FaultDisputeGame.sol",
+      "url": "https://github.com/ethereum-optimism/optimism/blob/ef7a933ca7f3d27ac40406f87fea25e0c3ba2016/packages/contracts-bedrock/src/dispute/FaultDisputeGame.sol",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "49%",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "June 2024",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Rust",
+      "sources": [
+        "cargo"
+      ]
+    },
+    "packages": {
+      "value": "About 85 in its Rust code",
+      "sources": [
+        "cargo"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its own service requests the proofs, splits block ranges that keep failing and submits the results to Ethereum.",
+      "sources": [
+        "life",
+        "prop"
+      ]
+    },
+    {
+      "text": "Its dispute contract settles a challenge in a single round with a proof, in place of the OP Stack's interactive game.",
+      "sources": [
+        "fparch",
+        "game"
+      ]
+    },
+    {
+      "text": "Its own aggregation program checks that proven block ranges follow on from each other and joins them into one proof.",
+      "sources": [
+        "agg"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Kona, Optimism's code, derives and executes the blocks inside the proof. The function that runs it is sourced from Kona.",
+      "sources": [
+        "exe",
+        "cargo"
+      ]
+    },
+    {
+      "text": "Its validity contract is Optimism's L2OutputOracle with changes. Its dispute contract repeats parts of Optimism's game.",
+      "sources": [
+        "mods",
+        "game",
+        "opgame"
+      ]
+    },
+    {
+      "text": "SP1, which Succinct keeps in another repository, makes the proofs. An SP1 verifier contract checks them on chain.",
+      "sources": [
+        "readme",
+        "proof",
+        "game"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "How jurors read a project whose own docs call it a lightweight upgrade to the OP Stack: as new proving work or as an add-on.",
+    "sources": [
+      "arch"
+    ]
+  },
+  "parts": [
+    {
+      "label": "Kona",
+      "note": "Derives the rollup's blocks and executes them",
+      "sources": [
+        "exe"
+      ]
+    },
+    {
+      "label": "SP1",
+      "note": "Runs the programs and proves the result",
+      "sources": [
+        "readme",
+        "proof"
+      ]
+    },
+    {
+      "label": "OP Stack dispute contracts",
+      "note": "The factory and the registry that its dispute contract plugs into",
+      "sources": [
+        "game"
+      ]
+    },
+    {
+      "label": "op-revm and revm",
+      "note": "The EVM inside the proof, with its own precompile set-up",
+      "sources": [
+        "fact"
+      ]
+    },
+    {
+      "label": "Alloy",
+      "note": "Talks to the chains and reads block headers",
+      "sources": [
+        "prop",
+        "agg"
+      ]
+    },
+    {
+      "label": "Solady and OpenZeppelin",
+      "note": "Clone and ownership code for the contracts",
+      "sources": [
+        "game",
+        "acc"
+      ]
+    }
+  ]
+}

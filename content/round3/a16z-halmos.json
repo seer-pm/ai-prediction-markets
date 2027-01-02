@@ -1,0 +1,181 @@
+{
+  "item": "a16z/halmos",
+  "summary": {
+    "text": "A tool that runs smart contract tests with symbols that stand for all possible inputs.",
+    "sources": [
+      "guide"
+    ]
+  },
+  "sources": {
+    "round2": {
+      "title": "Round 2 market on Seer",
+      "url": "https://app.seer.pm/markets/10/0x3360a8220cd9a2bc30744c7e198f791d34528cf5",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, December 2022, then named SymTest",
+      "url": "https://github.com/a16z/halmos/commit/587eaea4740590d07d47b5e64c9cc3629b8cf962",
+      "read": "2027-01-02"
+    },
+    "guide": {
+      "title": "Guide to writing tests, getting-started.md",
+      "url": "https://github.com/a16z/halmos/blob/079bb4241d1b460baf986257d56ea86977d73451/docs/getting-started.md",
+      "read": "2027-01-02"
+    },
+    "pyproject": {
+      "title": "Package list, pyproject.toml",
+      "url": "https://github.com/a16z/halmos/blob/079bb4241d1b460baf986257d56ea86977d73451/pyproject.toml",
+      "read": "2027-01-02"
+    },
+    "sevm": {
+      "title": "EVM interpreter, sevm.py",
+      "url": "https://github.com/a16z/halmos/blob/079bb4241d1b460baf986257d56ea86977d73451/src/halmos/sevm.py",
+      "read": "2027-01-02"
+    },
+    "main": {
+      "title": "Main program, __main__.py",
+      "url": "https://github.com/a16z/halmos/blob/079bb4241d1b460baf986257d56ea86977d73451/src/halmos/__main__.py",
+      "read": "2027-01-02"
+    },
+    "cheat": {
+      "title": "Cheatcodes, cheatcodes.py",
+      "url": "https://github.com/a16z/halmos/blob/079bb4241d1b460baf986257d56ea86977d73451/src/halmos/cheatcodes.py",
+      "read": "2027-01-02"
+    },
+    "solve": {
+      "title": "Calls to the solver, solve.py",
+      "url": "https://github.com/a16z/halmos/blob/079bb4241d1b460baf986257d56ea86977d73451/src/halmos/solve.py",
+      "read": "2027-01-02"
+    },
+    "config": {
+      "title": "Default settings, config.py",
+      "url": "https://github.com/a16z/halmos/blob/079bb4241d1b460baf986257d56ea86977d73451/src/halmos/config.py",
+      "read": "2027-01-02"
+    },
+    "image": {
+      "title": "Solver image README",
+      "url": "https://github.com/a16z/halmos/blob/079bb4241d1b460baf986257d56ea86977d73451/packages/solvers/README.md",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "69%",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "December 2022",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Python",
+      "sources": [
+        "sevm",
+        "main"
+      ]
+    },
+    "packages": {
+      "value": "10",
+      "sources": [
+        "pyproject"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "It runs EVM bytecode in its own Python interpreter, which branches wherever a condition is unknown.",
+      "sources": [
+        "sevm"
+      ]
+    },
+    {
+      "text": "Its own code carries out many of Foundry's test cheatcodes. It adds new ones for symbols that stand for any input.",
+      "sources": [
+        "cheat",
+        "guide"
+      ]
+    },
+    {
+      "text": "For invariant tests, its own code tries sequences of calls and skips contract states it has already seen.",
+      "sources": [
+        "main"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Where the code branches, it asks Z3, a solver from outside, whether each path is still possible.",
+      "sources": [
+        "sevm",
+        "pyproject"
+      ]
+    },
+    {
+      "text": "By default Yices, another outside solver, checks each path that ends in a test failure, and can rule it out.",
+      "sources": [
+        "solve",
+        "config",
+        "main"
+      ]
+    },
+    {
+      "text": "It runs \"forge build\" from Foundry first, and its tests use the setUp() form and cheatcodes known from Foundry.",
+      "sources": [
+        "main",
+        "guide",
+        "cheat"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors see the proof as the work of Z3 and Yices, or of the interpreter that writes the questions for them.",
+    "sources": [
+      "sevm",
+      "solve"
+    ]
+  },
+  "parts": [
+    {
+      "label": "Z3",
+      "note": "Holds the conditions of each path and rules out impossible ones",
+      "sources": [
+        "sevm"
+      ]
+    },
+    {
+      "label": "Yices",
+      "note": "Default solver for the paths that end in a test failure",
+      "sources": [
+        "config",
+        "solve",
+        "main"
+      ]
+    },
+    {
+      "label": "Foundry",
+      "note": "Compiles the contracts and sets the form of the tests",
+      "sources": [
+        "main",
+        "guide"
+      ]
+    },
+    {
+      "label": "DappTools ds-test",
+      "note": "Named in its code as the source of the test cheatcode address",
+      "sources": [
+        "cheat"
+      ]
+    },
+    {
+      "label": "EmperorOrokuSaki/solvers",
+      "note": "Basis of the Docker image with more solvers",
+      "sources": [
+        "image"
+      ]
+    }
+  ]
+}

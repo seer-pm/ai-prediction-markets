@@ -1,0 +1,223 @@
+{
+  "item": "erigontech/erigon",
+  "summary": {
+    "text": "An Ethereum node in Go that runs the execution and the consensus layer in one program.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Erigon README",
+      "url": "https://github.com/erigontech/erigon/blob/948c5431e81123f580d03c9b8fe9f6a20d50024c/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Round 2 market on Seer",
+      "url": "https://app.seer.pm/markets/10/0x5b3cbf5a4d5a2b0c42230c298c81e1e88c52e91b",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, December 2013",
+      "url": "https://github.com/erigontech/erigon/commit/5db3335dce766bd679c54ea44f6df08a7ff74762",
+      "read": "2027-01-02"
+    },
+    "gomod": {
+      "title": "Package list, go.mod",
+      "url": "https://github.com/erigontech/erigon/blob/948c5431e81123f580d03c9b8fe9f6a20d50024c/go.mod",
+      "read": "2027-01-02"
+    },
+    "caplin": {
+      "title": "Caplin, consensus layer code",
+      "url": "https://github.com/erigontech/erigon/tree/948c5431e81123f580d03c9b8fe9f6a20d50024c/cl",
+      "read": "2027-01-02"
+    },
+    "seg": {
+      "title": "Compressed files, compress.go",
+      "url": "https://github.com/erigontech/erigon/blob/948c5431e81123f580d03c9b8fe9f6a20d50024c/db/seg/compress.go",
+      "read": "2027-01-02"
+    },
+    "recsplit": {
+      "title": "File index, recsplit.go",
+      "url": "https://github.com/erigontech/erigon/blob/948c5431e81123f580d03c9b8fe9f6a20d50024c/db/recsplit/recsplit.go",
+      "read": "2027-01-02"
+    },
+    "staged": {
+      "title": "Staged Sync README",
+      "url": "https://github.com/erigontech/erigon/blob/948c5431e81123f580d03c9b8fe9f6a20d50024c/execution/stagedsync/README.md",
+      "read": "2027-01-02"
+    },
+    "etl": {
+      "title": "ETL README",
+      "url": "https://github.com/erigontech/erigon/blob/948c5431e81123f580d03c9b8fe9f6a20d50024c/db/etl/README.md",
+      "read": "2027-01-02"
+    },
+    "gethfirst": {
+      "title": "The same first commit in go-ethereum",
+      "url": "https://github.com/ethereum/go-ethereum/commit/5db3335dce766bd679c54ea44f6df08a7ff74762",
+      "read": "2027-01-02"
+    },
+    "evm": {
+      "title": "EVM, evm.go",
+      "url": "https://github.com/erigontech/erigon/blob/948c5431e81123f580d03c9b8fe9f6a20d50024c/execution/vm/evm.go",
+      "read": "2027-01-02"
+    },
+    "txs": {
+      "title": "Transaction types, transaction.go",
+      "url": "https://github.com/erigontech/erigon/blob/948c5431e81123f580d03c9b8fe9f6a20d50024c/execution/types/transaction.go",
+      "read": "2027-01-02"
+    },
+    "p2p": {
+      "title": "Peer server, server.go",
+      "url": "https://github.com/erigontech/erigon/blob/948c5431e81123f580d03c9b8fe9f6a20d50024c/p2p/server.go",
+      "read": "2027-01-02"
+    },
+    "mdbx": {
+      "title": "Database code, kv_mdbx.go",
+      "url": "https://github.com/erigontech/erigon/blob/948c5431e81123f580d03c9b8fe9f6a20d50024c/db/kv/mdbx/kv_mdbx.go",
+      "read": "2027-01-02"
+    },
+    "mdbxgo": {
+      "title": "mdbx-go README",
+      "url": "https://github.com/erigontech/mdbx-go/blob/d6b3cf257952bf0ba9d23c97bfb72d63737e6da7/README.md",
+      "read": "2027-01-02"
+    },
+    "layout": {
+      "title": "Storage design, db/agents.md",
+      "url": "https://github.com/erigontech/erigon/blob/948c5431e81123f580d03c9b8fe9f6a20d50024c/db/agents.md",
+      "read": "2027-01-02"
+    },
+    "down": {
+      "title": "Snapshot downloader, downloader.go",
+      "url": "https://github.com/erigontech/erigon/blob/948c5431e81123f580d03c9b8fe9f6a20d50024c/db/downloader/downloader.go",
+      "read": "2027-01-02"
+    },
+    "clp2p": {
+      "title": "Caplin peer network, config.go",
+      "url": "https://github.com/erigontech/erigon/blob/948c5431e81123f580d03c9b8fe9f6a20d50024c/cl/p2p/config.go",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "70%",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "December 2013",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Go",
+      "sources": [
+        "gomod"
+      ]
+    },
+    "packages": {
+      "value": "About 90",
+      "sources": [
+        "gomod"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "It contains its own consensus client, Caplin, which is switched on by default.",
+      "sources": [
+        "readme",
+        "caplin"
+      ]
+    },
+    {
+      "text": "Most data sits in files that never change, packed by its own compressor and found by its own index code.",
+      "sources": [
+        "readme",
+        "seg",
+        "recsplit"
+      ]
+    },
+    {
+      "text": "It syncs in stages, a redesign of geth's full sync. Some stages first sort data with its own ETL code.",
+      "sources": [
+        "staged",
+        "etl"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "It grew out of go-ethereum: both repositories have the same first commit, from December 2013.",
+      "sources": [
+        "first",
+        "gethfirst"
+      ]
+    },
+    {
+      "text": "Core files for its EVM, transactions and peer server name the go-ethereum authors for the original work.",
+      "sources": [
+        "evm",
+        "txs",
+        "p2p"
+      ]
+    },
+    {
+      "text": "Recent blocks and state sit in MDBX, an outside database library. Erigon keeps the Go bindings to it in another repository.",
+      "sources": [
+        "layout",
+        "mdbx",
+        "mdbxgo"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors weigh the geth code it began with, or the storage, sync and consensus code written since.",
+    "sources": [
+      "evm",
+      "staged",
+      "caplin"
+    ]
+  },
+  "parts": [
+    {
+      "label": "go-ethereum",
+      "note": "The first version of its EVM and peer network code",
+      "sources": [
+        "evm",
+        "p2p"
+      ]
+    },
+    {
+      "label": "libmdbx",
+      "note": "The database for recent blocks and state",
+      "sources": [
+        "layout",
+        "mdbx"
+      ]
+    },
+    {
+      "label": "anacrolix/torrent",
+      "note": "Downloads the snapshot files from other nodes over BitTorrent",
+      "sources": [
+        "down"
+      ]
+    },
+    {
+      "label": "RecSplit",
+      "note": "Published method behind the index of its data files",
+      "sources": [
+        "recsplit"
+      ]
+    },
+    {
+      "label": "go-libp2p",
+      "note": "The peer network of the consensus client",
+      "sources": [
+        "clp2p"
+      ]
+    }
+  ]
+}

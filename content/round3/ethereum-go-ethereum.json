@@ -1,0 +1,211 @@
+{
+  "item": "ethereum/go-ethereum",
+  "summary": {
+    "text": "Geth, the Go program that runs Ethereum's execution layer.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "go-ethereum README",
+      "url": "https://github.com/ethereum/go-ethereum/blob/df94691c06a924ce15880d9235ab8a5b50817258/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Round 2 market on Seer",
+      "url": "https://app.seer.pm/markets/10/0x5532edd83fa85a5058699c38bf3071246ddc08b7",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, December 2013",
+      "url": "https://github.com/ethereum/go-ethereum/commit/5db3335dce766bd679c54ea44f6df08a7ff74762",
+      "read": "2027-01-02"
+    },
+    "gomod": {
+      "title": "Package list, go.mod",
+      "url": "https://github.com/ethereum/go-ethereum/blob/df94691c06a924ce15880d9235ab8a5b50817258/go.mod",
+      "read": "2027-01-02"
+    },
+    "evmgen": {
+      "title": "EVM code generator, main.go",
+      "url": "https://github.com/ethereum/go-ethereum/blob/df94691c06a924ce15880d9235ab8a5b50817258/core/vm/gen/main.go",
+      "read": "2027-01-02"
+    },
+    "vm": {
+      "title": "EVM code",
+      "url": "https://github.com/ethereum/go-ethereum/tree/df94691c06a924ce15880d9235ab8a5b50817258/core/vm",
+      "read": "2027-01-02"
+    },
+    "freezer": {
+      "title": "Store for old blocks, freezer.go",
+      "url": "https://github.com/ethereum/go-ethereum/blob/df94691c06a924ce15880d9235ab8a5b50817258/core/rawdb/freezer.go",
+      "read": "2027-01-02"
+    },
+    "disc": {
+      "title": "Node discovery code",
+      "url": "https://github.com/ethereum/go-ethereum/tree/df94691c06a924ce15880d9235ab8a5b50817258/p2p/discover",
+      "read": "2027-01-02"
+    },
+    "rlpx": {
+      "title": "RLPx connection code",
+      "url": "https://github.com/ethereum/go-ethereum/tree/df94691c06a924ce15880d9235ab8a5b50817258/p2p/rlpx",
+      "read": "2027-01-02"
+    },
+    "secp": {
+      "title": "Signature wrapper, secp256.go",
+      "url": "https://github.com/ethereum/go-ethereum/blob/df94691c06a924ce15880d9235ab8a5b50817258/crypto/secp256k1/secp256.go",
+      "read": "2027-01-02"
+    },
+    "db": {
+      "title": "Database choice, database.go",
+      "url": "https://github.com/ethereum/go-ethereum/blob/df94691c06a924ce15880d9235ab8a5b50817258/node/database.go",
+      "read": "2027-01-02"
+    },
+    "pebble": {
+      "title": "Pebble README, v2.1.4",
+      "url": "https://github.com/cockroachdb/pebble/blob/2066be17d8122d056e0e1edf2d8a4213708f966c/README.md",
+      "read": "2027-01-02"
+    },
+    "pre": {
+      "title": "Built-in contracts, contracts.go",
+      "url": "https://github.com/ethereum/go-ethereum/blob/df94691c06a924ce15880d9235ab8a5b50817258/core/vm/contracts.go",
+      "read": "2027-01-02"
+    },
+    "kzg": {
+      "title": "KZG proofs, kzg4844_gokzg.go",
+      "url": "https://github.com/ethereum/go-ethereum/blob/df94691c06a924ce15880d9235ab8a5b50817258/crypto/kzg4844/kzg4844_gokzg.go",
+      "read": "2027-01-02"
+    },
+    "stack": {
+      "title": "EVM stack, stack.go",
+      "url": "https://github.com/ethereum/go-ethereum/blob/df94691c06a924ce15880d9235ab8a5b50817258/core/vm/stack.go",
+      "read": "2027-01-02"
+    },
+    "chainfreezer": {
+      "title": "Moving old blocks, chain_freezer.go",
+      "url": "https://github.com/ethereum/go-ethereum/blob/df94691c06a924ce15880d9235ab8a5b50817258/core/rawdb/chain_freezer.go",
+      "read": "2027-01-02"
+    },
+    "erigon": {
+      "title": "EVM file in Erigon, evm.go",
+      "url": "https://github.com/erigontech/erigon/blob/948c5431e81123f580d03c9b8fe9f6a20d50024c/execution/vm/evm.go",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "80%",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "December 2013",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Go",
+      "sources": [
+        "readme",
+        "gomod"
+      ]
+    },
+    "packages": {
+      "value": "About 60",
+      "sources": [
+        "gomod"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "It has its own EVM, and a generator in the repository writes the fast path of the interpreter.",
+      "sources": [
+        "vm",
+        "evmgen"
+      ]
+    },
+    {
+      "text": "Old blocks move out of the database into the freezer, its own append-only store of flat files.",
+      "sources": [
+        "chainfreezer",
+        "freezer"
+      ]
+    },
+    {
+      "text": "It has its own code to find other nodes (discovery versions 4 and 5) and to exchange messages with them over RLPx.",
+      "sources": [
+        "disc",
+        "rlpx"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "In normal builds, signatures are made and checked by Bitcoin's C library libsecp256k1, copied into the repository.",
+      "sources": [
+        "secp"
+      ]
+    },
+    {
+      "text": "A new node keeps its live data in Pebble, a storage engine from CockroachDB.",
+      "sources": [
+        "db",
+        "pebble"
+      ]
+    },
+    {
+      "text": "BLS12-381 curve math in its built-in contracts comes from gnark-crypto, and the proofs for blobs from go-eth-kzg.",
+      "sources": [
+        "pre",
+        "kzg"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors also credit geth for code that lives elsewhere. Erigon's EVM file names geth's authors for the original work.",
+    "sources": [
+      "erigon"
+    ]
+  },
+  "parts": [
+    {
+      "label": "libsecp256k1",
+      "note": "Makes and checks signatures",
+      "sources": [
+        "secp"
+      ]
+    },
+    {
+      "label": "Pebble",
+      "note": "Stores the recent chain data and the state",
+      "sources": [
+        "db"
+      ]
+    },
+    {
+      "label": "gnark-crypto",
+      "note": "BLS12-381 curve math for the built-in contracts of the EVM",
+      "sources": [
+        "pre"
+      ]
+    },
+    {
+      "label": "go-eth-kzg",
+      "note": "Commitments and proofs for blobs",
+      "sources": [
+        "kzg"
+      ]
+    },
+    {
+      "label": "uint256",
+      "note": "The 256-bit numbers that the EVM calculates with",
+      "sources": [
+        "stack"
+      ]
+    }
+  ]
+}

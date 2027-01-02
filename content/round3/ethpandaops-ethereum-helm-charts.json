@@ -1,0 +1,214 @@
+{
+  "item": "ethpandaops/ethereum-helm-charts",
+  "summary": {
+    "text": "82 Helm charts that run Ethereum clients and tools on Kubernetes.",
+    "sources": [
+      "readme",
+      "charts"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "ethereum-helm-charts README",
+      "url": "https://github.com/ethpandaops/ethereum-helm-charts/blob/6dcebd44bc235238e7654722e32a3f260158d620/README.md",
+      "read": "2027-01-02"
+    },
+    "charts": {
+      "title": "All charts",
+      "url": "https://github.com/ethpandaops/ethereum-helm-charts/tree/6dcebd44bc235238e7654722e32a3f260158d620/charts",
+      "read": "2027-01-02"
+    },
+    "node": {
+      "title": "Full node chart, Chart.yaml",
+      "url": "https://github.com/ethpandaops/ethereum-helm-charts/blob/6dcebd44bc235238e7654722e32a3f260158d620/charts/ethereum-node/Chart.yaml",
+      "read": "2027-01-02"
+    },
+    "gethvalues": {
+      "title": "Geth chart settings, values.yaml",
+      "url": "https://github.com/ethpandaops/ethereum-helm-charts/blob/6dcebd44bc235238e7654722e32a3f260158d620/charts/geth/values.yaml",
+      "read": "2027-01-02"
+    },
+    "lhvalues": {
+      "title": "Lighthouse chart settings, values.yaml",
+      "url": "https://github.com/ethpandaops/ethereum-helm-charts/blob/6dcebd44bc235238e7654722e32a3f260158d620/charts/lighthouse/values.yaml",
+      "read": "2027-01-02"
+    },
+    "helpers": {
+      "title": "Geth chart helpers, _helpers.tpl",
+      "url": "https://github.com/ethpandaops/ethereum-helm-charts/blob/6dcebd44bc235238e7654722e32a3f260158d620/charts/geth/templates/_helpers.tpl",
+      "read": "2027-01-02"
+    },
+    "starter": {
+      "title": "Helm's starter chart, create.go",
+      "url": "https://github.com/helm/helm/blob/eeac83883cb4014fe60267ec6373570374ce770b/pkg/chartutil/create.go",
+      "read": "2027-01-02"
+    },
+    "ipfs": {
+      "title": "IPFS Cluster chart README",
+      "url": "https://github.com/ethpandaops/ethereum-helm-charts/blob/6dcebd44bc235238e7654722e32a3f260158d620/charts/ipfs-cluster/README.md",
+      "read": "2027-01-02"
+    },
+    "dora": {
+      "title": "Dora chart, Chart.yaml",
+      "url": "https://github.com/ethpandaops/ethereum-helm-charts/blob/6dcebd44bc235238e7654722e32a3f260158d620/charts/dora/Chart.yaml",
+      "read": "2027-01-02"
+    },
+    "syncoor": {
+      "title": "Syncoor server chart, Chart.yaml",
+      "url": "https://github.com/ethpandaops/ethereum-helm-charts/blob/6dcebd44bc235238e7654722e32a3f260158d620/charts/syncoor-server/Chart.yaml",
+      "read": "2027-01-02"
+    },
+    "chaos": {
+      "title": "Chaos Mesh chart README",
+      "url": "https://github.com/ethpandaops/ethereum-helm-charts/blob/6dcebd44bc235238e7654722e32a3f260158d620/charts/chaos-mesh/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Round 2 market on Seer",
+      "url": "https://app.seer.pm/markets/10/0xcdc025c36ba21441e3a5a5e35cc2245739647938",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, September 2021",
+      "url": "https://github.com/ethpandaops/ethereum-helm-charts/commit/1856e9fbb896a3672080a2e2350b6ce5803349b0",
+      "read": "2027-01-02"
+    },
+    "nodevalues": {
+      "title": "Full node chart settings, values.yaml",
+      "url": "https://github.com/ethpandaops/ethereum-helm-charts/blob/6dcebd44bc235238e7654722e32a3f260158d620/charts/ethereum-node/values.yaml",
+      "read": "2027-01-02"
+    },
+    "syncoorweb": {
+      "title": "Syncoor web chart, Chart.yaml",
+      "url": "https://github.com/ethpandaops/ethereum-helm-charts/blob/6dcebd44bc235238e7654722e32a3f260158d620/charts/syncoor-web/Chart.yaml",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "50%",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "September 2021",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Go templates and YAML",
+      "sources": [
+        "helpers",
+        "gethvalues"
+      ]
+    },
+    "packages": {
+      "value": "About 80 container images",
+      "sources": [
+        "charts"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its chart for a full node offers 7 execution clients and 8 consensus clients, each with its own chart here.",
+      "sources": [
+        "node",
+        "charts"
+      ]
+    },
+    {
+      "text": "Its 15 client charts have a devnet mode that downloads a test network's files and joins it.",
+      "sources": [
+        "charts",
+        "gethvalues",
+        "lhvalues"
+      ]
+    },
+    {
+      "text": "The full node chart tells the consensus client where its partner is, and sets each client's flags for the chosen network.",
+      "sources": [
+        "nodevalues"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "The charts start programs from other repositories, some of them by ethPandaOps. The Geth chart runs ethereum/client-go.",
+      "sources": [
+        "charts",
+        "gethvalues"
+      ]
+    },
+    {
+      "text": "Six of the nine helpers in its Geth chart are the text of the starter chart that Helm writes for every new chart.",
+      "sources": [
+        "helpers",
+        "starter"
+      ]
+    },
+    {
+      "text": "Its IPFS Cluster chart is based on another team's chart, and its Dora chart takes PostgreSQL from Bitnami.",
+      "sources": [
+        "ipfs",
+        "dora"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether setup templates count as original work, when the programs that they start live in other repositories.",
+    "sources": [
+      "charts",
+      "readme"
+    ]
+  },
+  "parts": [
+    {
+      "label": "Helm and Kubernetes",
+      "note": "Install the charts and run the containers",
+      "sources": [
+        "readme"
+      ]
+    },
+    {
+      "label": "Ethereum clients",
+      "note": "The programs in 15 of the charts, such as Geth and Lighthouse",
+      "sources": [
+        "node",
+        "gethvalues"
+      ]
+    },
+    {
+      "label": "Helm's starter chart",
+      "note": "The names and labels in the Geth chart",
+      "sources": [
+        "starter",
+        "helpers"
+      ]
+    },
+    {
+      "label": "Bitnami charts",
+      "note": "PostgreSQL for charts such as Dora",
+      "sources": [
+        "dora"
+      ]
+    },
+    {
+      "label": "bjw-s common library",
+      "note": "Templates for the Syncoor charts",
+      "sources": [
+        "syncoor",
+        "syncoorweb"
+      ]
+    },
+    {
+      "label": "Chaos Mesh",
+      "note": "Wrapped in a chart that causes faults on test networks",
+      "sources": [
+        "chaos"
+      ]
+    }
+  ]
+}

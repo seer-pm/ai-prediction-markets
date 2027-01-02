@@ -1,0 +1,197 @@
+{
+  "item": "axiom-crypto/snark-verifier",
+  "summary": {
+    "text": "A fork of a library that checks Halo2 proofs, on Ethereum or inside another proof.",
+    "sources": [
+      "cargo",
+      "readmeup"
+    ]
+  },
+  "sources": {
+    "cargo": {
+      "title": "Main package, Cargo.toml",
+      "url": "https://github.com/axiom-crypto/snark-verifier/blob/07510df310b1579262c86369b0bfa23f6c477edc/snark-verifier/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "sdkcargo": {
+      "title": "SDK package, Cargo.toml",
+      "url": "https://github.com/axiom-crypto/snark-verifier/blob/07510df310b1579262c86369b0bfa23f6c477edc/snark-verifier-sdk/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "src": {
+      "title": "Main package code",
+      "url": "https://github.com/axiom-crypto/snark-verifier/tree/07510df310b1579262c86369b0bfa23f6c477edc/snark-verifier/src",
+      "read": "2027-01-02"
+    },
+    "sdkadd": {
+      "title": "Commit that adds the SDK",
+      "url": "https://github.com/axiom-crypto/snark-verifier/commit/68f7d1ef56d585b3f77f78bd10bfa3456bcc5fad",
+      "read": "2027-01-02"
+    },
+    "sdkup": {
+      "title": "SDK added to the original",
+      "url": "https://github.com/privacy-ethereum/snark-verifier/commit/7e5254cafab9468466cbb22b6699027ebe4f8fe4",
+      "read": "2027-01-02"
+    },
+    "agg": {
+      "title": "Aggregation circuit, aggregation.rs",
+      "url": "https://github.com/axiom-crypto/snark-verifier/blob/07510df310b1579262c86369b0bfa23f6c477edc/snark-verifier-sdk/src/halo2/aggregation.rs",
+      "read": "2027-01-02"
+    },
+    "vkey": {
+      "title": "Example, vkey_as_witness.rs",
+      "url": "https://github.com/axiom-crypto/snark-verifier/blob/07510df310b1579262c86369b0bfa23f6c477edc/snark-verifier-sdk/examples/vkey_as_witness.rs",
+      "read": "2027-01-02"
+    },
+    "compare": {
+      "title": "Changes since the last shared commit",
+      "url": "https://github.com/axiom-crypto/snark-verifier/compare/f1265f503f56ac640984532e1b7af4f06755f632...07510df310b1579262c86369b0bfa23f6c477edc",
+      "read": "2027-01-02"
+    },
+    "base": {
+      "title": "Original code at the last shared commit",
+      "url": "https://github.com/privacy-ethereum/snark-verifier/tree/f1265f503f56ac640984532e1b7af4f06755f632/snark-verifier/src",
+      "read": "2027-01-02"
+    },
+    "readmeup": {
+      "title": "README of the original",
+      "url": "https://github.com/privacy-ethereum/snark-verifier/blob/371ddb59064080170cd2c77fc84ec4d8abbe4a43/README.md",
+      "read": "2027-01-02"
+    },
+    "shim": {
+      "title": "Circuit link, shim.rs",
+      "url": "https://github.com/axiom-crypto/snark-verifier/blob/07510df310b1579262c86369b0bfa23f6c477edc/snark-verifier/src/loader/halo2/shim.rs",
+      "read": "2027-01-02"
+    },
+    "shimbase": {
+      "title": "Circuit link in the original, shim.rs",
+      "url": "https://github.com/privacy-ethereum/snark-verifier/blob/f1265f503f56ac640984532e1b7af4f06755f632/snark-verifier/src/loader/halo2/shim.rs",
+      "read": "2027-01-02"
+    },
+    "sdkhalo": {
+      "title": "SDK for Halo2, halo2.rs",
+      "url": "https://github.com/axiom-crypto/snark-verifier/blob/07510df310b1579262c86369b0bfa23f6c477edc/snark-verifier-sdk/src/halo2.rs",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Round 2 market on Seer",
+      "url": "https://app.seer.pm/markets/10/0xdb166d3495e143b9da0e4d9234474183babc861e",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, June 2022",
+      "url": "https://github.com/axiom-crypto/snark-verifier/commit/5ad46dc6e95ed2e1c7f7760f957a0b8d9095b052",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "69%",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "June 2022",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Rust",
+      "sources": [
+        "cargo"
+      ]
+    },
+    "packages": {
+      "value": "14 for its two libraries",
+      "sources": [
+        "cargo",
+        "sdkcargo"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Axiom's fork added the SDK package in December 2022. The same author brought it to the original in June 2023.",
+      "sources": [
+        "sdkadd",
+        "sdkup"
+      ]
+    },
+    {
+      "text": "It added a mode in which one aggregation circuit can check proofs made by different circuits.",
+      "sources": [
+        "agg",
+        "vkey",
+        "compare"
+      ]
+    },
+    {
+      "text": "Since the last shared commit it changed 36 of the 44 files in its main package, adding about 1,600 lines of 9,400.",
+      "sources": [
+        "compare",
+        "src"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Its package file calls it a fork of PSE's version, and its history opens with the original author's commits.",
+      "sources": [
+        "cargo",
+        "first"
+      ]
+    },
+    {
+      "text": "The modules for KZG, IPA and Plonk checks were already in the last commit that both repositories share.",
+      "sources": [
+        "base"
+      ]
+    },
+    {
+      "text": "Halo2, its curves and the Poseidon hash come from halo2-base, which Axiom keeps in another repository.",
+      "sources": [
+        "cargo"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "How much of the shared code jurors credit to the original team. That team plans to phase its version out and names this fork for production use.",
+    "sources": [
+      "readmeup"
+    ]
+  },
+  "parts": [
+    {
+      "label": "PSE's snark-verifier",
+      "note": "The original: loaders, commitment checks and Plonk verifier",
+      "sources": [
+        "base"
+      ]
+    },
+    {
+      "label": "halo2-lib",
+      "note": "Axiom's circuit library, in place of the original's halo2wrong",
+      "sources": [
+        "shim",
+        "shimbase"
+      ]
+    },
+    {
+      "label": "Halo2",
+      "note": "The proof system whose proofs it checks",
+      "sources": [
+        "cargo",
+        "readmeup"
+      ]
+    },
+    {
+      "label": "Scroll's Poseidon circuit",
+      "note": "Settings of the Poseidon hash in the SDK",
+      "sources": [
+        "sdkhalo"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,223 @@
+{
+  "item": "openzeppelin/openzeppelin-contracts",
+  "summary": {
+    "text": "A Solidity library of tokens, access control, governance and other contract parts.",
+    "sources": [
+      "readme",
+      "gov"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "OpenZeppelin Contracts README",
+      "url": "https://github.com/OpenZeppelin/openzeppelin-contracts/blob/db61a2b40d61447c4a4bb11d9aaef35909679b81/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Round 2 market on Seer",
+      "url": "https://app.seer.pm/markets/10/0xbc9074324e88811f3a137d8bb68d685e724cbcf0",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, August 2016",
+      "url": "https://github.com/OpenZeppelin/openzeppelin-contracts/commit/18f138dc473ac2a6716c66a7c895c85b0a4572e6",
+      "read": "2027-01-02"
+    },
+    "pkg": {
+      "title": "Package file, contracts/package.json",
+      "url": "https://github.com/OpenZeppelin/openzeppelin-contracts/blob/db61a2b40d61447c4a4bb11d9aaef35909679b81/contracts/package.json",
+      "read": "2027-01-02"
+    },
+    "tests": {
+      "title": "Tests, mostly JavaScript",
+      "url": "https://github.com/OpenZeppelin/openzeppelin-contracts/tree/db61a2b40d61447c4a4bb11d9aaef35909679b81/test",
+      "read": "2027-01-02"
+    },
+    "manager": {
+      "title": "Permissions, AccessManager.sol",
+      "url": "https://github.com/OpenZeppelin/openzeppelin-contracts/blob/db61a2b40d61447c4a4bb11d9aaef35909679b81/contracts/access/manager/AccessManager.sol",
+      "read": "2027-01-02"
+    },
+    "erc6093": {
+      "title": "ERC-6093, its authors and text",
+      "url": "https://github.com/ethereum/ERCs/blob/f71faacc5ece95866462c71ff029ca437377f886/ERCS/erc-6093.md",
+      "read": "2027-01-02"
+    },
+    "errors": {
+      "title": "Commit that added ERC-6093 errors",
+      "url": "https://github.com/OpenZeppelin/openzeppelin-contracts/commit/b425a722409fdf4f3e0ec8f42d686f3c0522af19",
+      "read": "2027-01-02"
+    },
+    "erc1155": {
+      "title": "ERC-1155 token, ERC1155.sol",
+      "url": "https://github.com/OpenZeppelin/openzeppelin-contracts/blob/db61a2b40d61447c4a4bb11d9aaef35909679b81/contracts/token/ERC1155/ERC1155.sol",
+      "read": "2027-01-02"
+    },
+    "p256": {
+      "title": "P-256 signatures, P256.sol",
+      "url": "https://github.com/OpenZeppelin/openzeppelin-contracts/blob/db61a2b40d61447c4a4bb11d9aaef35909679b81/contracts/utils/cryptography/P256.sol",
+      "read": "2027-01-02"
+    },
+    "rsa": {
+      "title": "RSA signatures, RSA.sol",
+      "url": "https://github.com/OpenZeppelin/openzeppelin-contracts/blob/db61a2b40d61447c4a4bb11d9aaef35909679b81/contracts/utils/cryptography/RSA.sol",
+      "read": "2027-01-02"
+    },
+    "trie": {
+      "title": "State proofs, TrieProof.sol",
+      "url": "https://github.com/OpenZeppelin/openzeppelin-contracts/blob/db61a2b40d61447c4a4bb11d9aaef35909679b81/contracts/utils/cryptography/TrieProof.sol",
+      "read": "2027-01-02"
+    },
+    "math": {
+      "title": "Math, Math.sol",
+      "url": "https://github.com/OpenZeppelin/openzeppelin-contracts/blob/db61a2b40d61447c4a4bb11d9aaef35909679b81/contracts/utils/math/Math.sol",
+      "read": "2027-01-02"
+    },
+    "governor": {
+      "title": "Split votes, GovernorCountingFractional.sol",
+      "url": "https://github.com/OpenZeppelin/openzeppelin-contracts/blob/db61a2b40d61447c4a4bb11d9aaef35909679b81/contracts/governance/extensions/GovernorCountingFractional.sol",
+      "read": "2027-01-02"
+    },
+    "gov": {
+      "title": "Voting system, Governor.sol",
+      "url": "https://github.com/OpenZeppelin/openzeppelin-contracts/blob/db61a2b40d61447c4a4bb11d9aaef35909679b81/contracts/governance/Governor.sol",
+      "read": "2027-01-02"
+    },
+    "modules": {
+      "title": "Governor modules",
+      "url": "https://github.com/OpenZeppelin/openzeppelin-contracts/tree/db61a2b40d61447c4a4bb11d9aaef35909679b81/contracts/governance/extensions",
+      "read": "2027-01-02"
+    },
+    "firstblood": {
+      "title": "ERC20.sol in version 2.0.0",
+      "url": "https://github.com/OpenZeppelin/openzeppelin-contracts/blob/06e265b38d3e9daeaa7b33f9035c700d6bc0c6a0/contracts/token/ERC20/ERC20.sol",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "82.5%",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "August 2016",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Solidity and JavaScript",
+      "sources": [
+        "gov",
+        "tests"
+      ]
+    },
+    "packages": {
+      "value": "None",
+      "sources": [
+        "pkg"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its voting contract, Governor, leaves vote counting and voting power to modules, which are also in this library.",
+      "sources": [
+        "gov",
+        "modules"
+      ]
+    },
+    {
+      "text": "AccessManager, its system of roles, delays and cancelled operations, imports only files of this repository.",
+      "sources": [
+        "manager"
+      ]
+    },
+    {
+      "text": "The three developers who wrote ERC-6093, a standard for token errors, also built it into this library.",
+      "sources": [
+        "erc6093",
+        "errors"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Its P-256 check is based on code by itsobvioustech, and its RSA check is inspired by Adrià Massanet's.",
+      "sources": [
+        "p256",
+        "rsa"
+      ]
+    },
+    {
+      "text": "Its ERC-20 token was at first based on FirstBlood's code, and its ERC-1155 token on Enjin's.",
+      "sources": [
+        "firstblood",
+        "erc1155"
+      ]
+    },
+    {
+      "text": "Its mulDiv math is Remco Bloemen's with edits by Uniswap Labs. Its split votes are based on ScopeLift's.",
+      "sources": [
+        "math",
+        "governor"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors count a public standard as the library's own work when its developers wrote both.",
+    "sources": [
+      "erc6093",
+      "errors"
+    ]
+  },
+  "parts": [
+    {
+      "label": "ERC-20, ERC-721 and ERC-1155",
+      "note": "Ethereum standards that its token contracts implement",
+      "sources": [
+        "readme",
+        "erc1155"
+      ]
+    },
+    {
+      "label": "Code by FirstBlood and Enjin",
+      "note": "First basis of its ERC-20 and ERC-1155 tokens",
+      "sources": [
+        "firstblood",
+        "erc1155"
+      ]
+    },
+    {
+      "label": "Signature code by others",
+      "note": "Basis or model for its P-256 and RSA checks",
+      "sources": [
+        "p256",
+        "rsa"
+      ]
+    },
+    {
+      "label": "Optimism's MerkleTrie",
+      "note": "Basis of its checks of Ethereum state proofs",
+      "sources": [
+        "trie"
+      ]
+    },
+    {
+      "label": "Remco Bloemen and Uniswap Labs",
+      "note": "Full-precision multiplication and division",
+      "sources": [
+        "math"
+      ]
+    },
+    {
+      "label": "ScopeLift's flexible voting",
+      "note": "Basis of votes that can be split between options",
+      "sources": [
+        "governor"
+      ]
+    }
+  ]
+}

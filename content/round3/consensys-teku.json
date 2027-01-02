@@ -1,0 +1,227 @@
+{
+  "item": "consensys/teku",
+  "summary": {
+    "text": "An Ethereum consensus client in Java, with a beacon node and a validator client.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Teku README",
+      "url": "https://github.com/Consensys-Incorporated/teku/blob/9db6b2fb5062fe3f2c2b133bf5f562dd7a82a33c/README.md",
+      "read": "2027-01-02"
+    },
+    "versions": {
+      "title": "Package versions, versions.gradle",
+      "url": "https://github.com/Consensys-Incorporated/teku/blob/9db6b2fb5062fe3f2c2b133bf5f562dd7a82a33c/gradle/versions.gradle",
+      "read": "2027-01-02"
+    },
+    "tree": {
+      "title": "Tree classes, TreeNode.java",
+      "url": "https://github.com/Consensys-Incorporated/teku/blob/9db6b2fb5062fe3f2c2b133bf5f562dd7a82a33c/infrastructure/ssz/src/main/java/tech/pegasys/teku/infrastructure/ssz/tree/TreeNode.java",
+      "read": "2027-01-02"
+    },
+    "sync": {
+      "title": "Sync with many peers, BatchSync.java",
+      "url": "https://github.com/Consensys-Incorporated/teku/blob/9db6b2fb5062fe3f2c2b133bf5f562dd7a82a33c/beacon/sync/src/main/java/tech/pegasys/teku/beacon/sync/forward/multipeer/BatchSync.java",
+      "read": "2027-01-02"
+    },
+    "conflict": {
+      "title": "Conflicts, PeerScoringConflictResolutionStrategy",
+      "url": "https://github.com/Consensys-Incorporated/teku/blob/9db6b2fb5062fe3f2c2b133bf5f562dd7a82a33c/beacon/sync/src/main/java/tech/pegasys/teku/beacon/sync/forward/multipeer/batches/PeerScoringConflictResolutionStrategy.java",
+      "read": "2027-01-02"
+    },
+    "fc": {
+      "title": "Fork choice notes, package-info.java",
+      "url": "https://github.com/Consensys-Incorporated/teku/blob/9db6b2fb5062fe3f2c2b133bf5f562dd7a82a33c/storage/src/main/java/tech/pegasys/teku/storage/protoarray/package-info.java",
+      "read": "2027-01-02"
+    },
+    "score": {
+      "title": "Message scoring, GossipScoringConfigurator.java",
+      "url": "https://github.com/Consensys-Incorporated/teku/blob/9db6b2fb5062fe3f2c2b133bf5f562dd7a82a33c/networking/eth2/src/main/java/tech/pegasys/teku/networking/eth2/gossip/config/GossipScoringConfigurator.java",
+      "read": "2027-01-02"
+    },
+    "spec": {
+      "title": "Rules per network upgrade, versions folder",
+      "url": "https://github.com/Consensys-Incorporated/teku/tree/9db6b2fb5062fe3f2c2b133bf5f562dd7a82a33c/ethereum/spec/src/main/java/tech/pegasys/teku/spec/logic/versions",
+      "read": "2027-01-02"
+    },
+    "hash": {
+      "title": "Block hash, ExecutionPayloadBlockHashCalculator",
+      "url": "https://github.com/Consensys-Incorporated/teku/blob/9db6b2fb5062fe3f2c2b133bf5f562dd7a82a33c/ethereum/spec/src/main/java/tech/pegasys/teku/spec/datastructures/execution/ExecutionPayloadBlockHashCalculator.java",
+      "read": "2027-01-02"
+    },
+    "snappy": {
+      "title": "Network compression, SnappyFrameDecoder.java",
+      "url": "https://github.com/Consensys-Incorporated/teku/blob/9db6b2fb5062fe3f2c2b133bf5f562dd7a82a33c/networking/eth2/src/main/java/tech/pegasys/teku/networking/eth2/rpc/core/encodings/compression/snappy/SnappyFrameDecoder.java",
+      "read": "2027-01-02"
+    },
+    "bls": {
+      "title": "Signatures, BlstBLS12381.java",
+      "url": "https://github.com/Consensys-Incorporated/teku/blob/9db6b2fb5062fe3f2c2b133bf5f562dd7a82a33c/infrastructure/bls/src/main/java/tech/pegasys/teku/bls/impl/blst/BlstBLS12381.java",
+      "read": "2027-01-02"
+    },
+    "kzg": {
+      "title": "Blob proofs, KZG.java",
+      "url": "https://github.com/Consensys-Incorporated/teku/blob/9db6b2fb5062fe3f2c2b133bf5f562dd7a82a33c/infrastructure/kzg/src/main/java/tech/pegasys/teku/kzg/KZG.java",
+      "read": "2027-01-02"
+    },
+    "net": {
+      "title": "Network setup, LibP2PNetworkBuilder.java",
+      "url": "https://github.com/Consensys-Incorporated/teku/blob/9db6b2fb5062fe3f2c2b133bf5f562dd7a82a33c/networking/p2p/src/main/java/tech/pegasys/teku/networking/p2p/libp2p/LibP2PNetworkBuilder.java",
+      "read": "2027-01-02"
+    },
+    "jblst": {
+      "title": "jblst README",
+      "url": "https://github.com/Consensys-Incorporated/jblst/blob/1ad1a36801d80569551ffcd69d79bfcbd840da68/README.md",
+      "read": "2027-01-02"
+    },
+    "discovery": {
+      "title": "discovery README",
+      "url": "https://github.com/Consensys-Incorporated/discovery/blob/b717cef8b61a2570b63e3919d94d223859a29ea4/README.md",
+      "read": "2027-01-02"
+    },
+    "disc": {
+      "title": "Peer discovery, DiscV5Service.java",
+      "url": "https://github.com/Consensys-Incorporated/teku/blob/9db6b2fb5062fe3f2c2b133bf5f562dd7a82a33c/networking/p2p/src/main/java/tech/pegasys/teku/networking/p2p/discovery/discv5/DiscV5Service.java",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, September 2018",
+      "url": "https://github.com/Consensys-Incorporated/teku/commit/8cfb072b5114f76703db04f729a889e05fff60e1",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "September 2018",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Java",
+      "sources": [
+        "spec"
+      ]
+    },
+    "packages": {
+      "value": "About 55",
+      "sources": [
+        "versions"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Chain states sit in its own tree classes. A change makes new nodes and keeps the old ones that stay the same.",
+      "sources": [
+        "tree"
+      ]
+    },
+    {
+      "text": "Its own sync code fetches batches of blocks from several peers and settles conflicts between them.",
+      "sources": [
+        "sync",
+        "conflict"
+      ]
+    },
+    {
+      "text": "It has its own Java classes for the rules of nine stages of the protocol, from phase0 to heze.",
+      "sources": [
+        "spec"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Its notes say that the fork choice, which picks the chain to follow, is mostly translated from Lighthouse's code.",
+      "sources": [
+        "fc"
+      ]
+    },
+    {
+      "text": "Its block hash code uses parts of Besu, and its Snappy network code says that it is mostly borrowed from Netty.",
+      "sources": [
+        "hash",
+        "snappy"
+      ]
+    },
+    {
+      "text": "Signatures run in blst and blob proofs in c-kzg or a Rust library, all reached through Java wrappers.",
+      "sources": [
+        "bls",
+        "jblst",
+        "kzg"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors count discovery and jblst as part of the work. Teku's own company keeps both, in other repositories.",
+    "sources": [
+      "discovery",
+      "jblst",
+      "disc"
+    ]
+  },
+  "parts": [
+    {
+      "label": "Lighthouse",
+      "note": "The origin of its fork choice, and the basis of its message scoring",
+      "sources": [
+        "fc",
+        "score"
+      ]
+    },
+    {
+      "label": "Besu and Netty",
+      "note": "Parts for the hashes of execution blocks, and the origin of its Snappy code",
+      "sources": [
+        "hash",
+        "snappy"
+      ]
+    },
+    {
+      "label": "jvm-libp2p",
+      "note": "Connections to other nodes",
+      "sources": [
+        "net"
+      ]
+    },
+    {
+      "label": "blst, through jblst",
+      "note": "Makes and checks signatures",
+      "sources": [
+        "bls",
+        "jblst"
+      ]
+    },
+    {
+      "label": "discovery",
+      "note": "Finds peers with the Discovery v5 protocol",
+      "sources": [
+        "disc",
+        "discovery"
+      ]
+    },
+    {
+      "label": "eth-merkle-trees, by Protolambda",
+      "note": "The tree idea that its state classes follow",
+      "sources": [
+        "tree"
+      ]
+    }
+  ]
+}

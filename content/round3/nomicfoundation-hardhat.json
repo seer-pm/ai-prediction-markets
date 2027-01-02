@@ -1,0 +1,213 @@
+{
+  "item": "nomicfoundation/hardhat",
+  "summary": {
+    "text": "A development environment to build, test and deploy Ethereum contracts.",
+    "sources": [
+      "readme",
+      "build",
+      "ignition"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Hardhat README",
+      "url": "https://github.com/NomicFoundation/hardhat/blob/6a36d9e89e9188354b9ff0ba7f4b1a408d4ad7a6/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, April 2018",
+      "url": "https://github.com/NomicFoundation/hardhat/commit/9cb747ad65459c8bd93f844f263131c516410cde",
+      "read": "2027-01-02"
+    },
+    "package": {
+      "title": "hardhat package, package.json",
+      "url": "https://github.com/NomicFoundation/hardhat/blob/6a36d9e89e9188354b9ff0ba7f4b1a408d4ad7a6/packages/hardhat/package.json",
+      "read": "2027-01-02"
+    },
+    "core": {
+      "title": "Hardhat's core, README",
+      "url": "https://github.com/NomicFoundation/hardhat/blob/6a36d9e89e9188354b9ff0ba7f4b1a408d4ad7a6/packages/hardhat/src/internal/core/README.md",
+      "read": "2027-01-02"
+    },
+    "build": {
+      "title": "Solidity build system, folder",
+      "url": "https://github.com/NomicFoundation/hardhat/tree/6a36d9e89e9188354b9ff0ba7f4b1a408d4ad7a6/packages/hardhat/src/internal/builtin-plugins/solidity/build-system",
+      "read": "2027-01-02"
+    },
+    "ignition": {
+      "title": "Hardhat Ignition core, folder",
+      "url": "https://github.com/NomicFoundation/hardhat/tree/6a36d9e89e9188354b9ff0ba7f4b1a408d4ad7a6/packages/ignition-core/src",
+      "read": "2027-01-02"
+    },
+    "reconcile": {
+      "title": "Ignition's comparison, reconciler.ts",
+      "url": "https://github.com/NomicFoundation/hardhat/blob/6a36d9e89e9188354b9ff0ba7f4b1a408d4ad7a6/packages/ignition-core/src/internal/reconciliation/reconciler.ts",
+      "read": "2027-01-02"
+    },
+    "network": {
+      "title": "Simulated network, edr-provider.ts",
+      "url": "https://github.com/NomicFoundation/hardhat/blob/6a36d9e89e9188354b9ff0ba7f4b1a408d4ad7a6/packages/hardhat/src/internal/builtin-plugins/network-manager/edr/edr-provider.ts",
+      "read": "2027-01-02"
+    },
+    "runner": {
+      "title": "Solidity test runner, runner.ts",
+      "url": "https://github.com/NomicFoundation/hardhat/blob/6a36d9e89e9188354b9ff0ba7f4b1a408d4ad7a6/packages/hardhat/src/internal/builtin-plugins/solidity-test/runner.ts",
+      "read": "2027-01-02"
+    },
+    "edr": {
+      "title": "EDR 0.27.2, README",
+      "url": "https://github.com/NomicFoundation/edr/blob/223391d4a45ca977cd2e3f510aba17a68615c2eb/README.md",
+      "read": "2027-01-02"
+    },
+    "forge": {
+      "title": "EDR 0.27.2, its fork of Forge, README",
+      "url": "https://github.com/NomicFoundation/edr/blob/223391d4a45ca977cd2e3f510aba17a68615c2eb/crates/foundry/README.md",
+      "read": "2027-01-02"
+    },
+    "downloader": {
+      "title": "Compiler download, downloader.ts",
+      "url": "https://github.com/NomicFoundation/hardhat/blob/6a36d9e89e9188354b9ff0ba7f4b1a408d4ad7a6/packages/hardhat/src/internal/builtin-plugins/solidity/build-system/compiler/downloader.ts",
+      "read": "2027-01-02"
+    },
+    "vendored": {
+      "title": "Copied code, VENDORED.md",
+      "url": "https://github.com/NomicFoundation/hardhat/blob/6a36d9e89e9188354b9ff0ba7f4b1a408d4ad7a6/packages/hardhat-vendored/VENDORED.md",
+      "read": "2027-01-02"
+    },
+    "html": {
+      "title": "Coverage pages, html.ts",
+      "url": "https://github.com/NomicFoundation/hardhat/blob/6a36d9e89e9188354b9ff0ba7f4b1a408d4ad7a6/packages/hardhat/src/internal/builtin-plugins/coverage/reports/html.ts",
+      "read": "2027-01-02"
+    },
+    "utils": {
+      "title": "Helper package, hardhat-utils/package.json",
+      "url": "https://github.com/NomicFoundation/hardhat/blob/6a36d9e89e9188354b9ff0ba7f4b1a408d4ad7a6/packages/hardhat-utils/package.json",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "April 2018",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "TypeScript",
+      "sources": [
+        "package",
+        "build"
+      ]
+    },
+    "packages": {
+      "value": "20",
+      "sources": [
+        "package",
+        "utils"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "The systems for configuration, plugins, hooks and tasks, which form its core, are its own code.",
+      "sources": [
+        "core"
+      ]
+    },
+    {
+      "text": "Its own build system works out which file each import means, handles npm remappings, caches results and plans compile jobs.",
+      "sources": [
+        "build"
+      ]
+    },
+    {
+      "text": "Its deployment tool, Hardhat Ignition, compares a new run with the saved state of the earlier one.",
+      "sources": [
+        "ignition",
+        "reconcile"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Its simulated network and Solidity tests run in EDR, a Rust library from another repository of the same team.",
+      "sources": [
+        "network",
+        "runner",
+        "edr"
+      ]
+    },
+    {
+      "text": "Inside EDR, contracts run on REVM, and the Solidity test features are based on a fork of Foundry's Forge.",
+      "sources": [
+        "edr",
+        "forge"
+      ]
+    },
+    {
+      "text": "It downloads the official Solidity compiler, and its coverage pages use code copied from Istanbul.",
+      "sources": [
+        "downloader",
+        "vendored",
+        "html"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors count EDR as Hardhat's own work. It grew out of Hardhat Network, but it runs on REVM and holds a fork of Forge.",
+    "sources": [
+      "edr",
+      "forge"
+    ]
+  },
+  "parts": [
+    {
+      "label": "EDR",
+      "note": "Runs the simulated network and the Solidity tests",
+      "sources": [
+        "network",
+        "runner"
+      ]
+    },
+    {
+      "label": "REVM",
+      "note": "The EVM inside EDR",
+      "sources": [
+        "edr"
+      ]
+    },
+    {
+      "label": "Foundry's Forge",
+      "note": "Forked inside EDR for the Solidity test features",
+      "sources": [
+        "forge"
+      ]
+    },
+    {
+      "label": "solc",
+      "note": "Compiles the contracts, downloaded from soliditylang.org",
+      "sources": [
+        "downloader"
+      ]
+    },
+    {
+      "label": "Istanbul",
+      "note": "Draws the HTML pages with test coverage",
+      "sources": [
+        "vendored",
+        "html"
+      ]
+    }
+  ]
+}

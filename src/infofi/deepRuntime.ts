@@ -61,6 +61,10 @@ export interface PageEnv {
     has: (row: { key: string }) => boolean;
     count: number;
   };
+  /** The ranking's "Asked for" column: what an item asked for, written out (contest page) */
+  asked?: (name: string) => string | undefined;
+  /** The ranking's "Read" link: the address of an item's own page, where it has one (contest page) */
+  pageOf?: (name: string) => string | undefined;
   /** The ranking, once drawn: `refresh()` redraws its rows */
   onTree?: (tree: { refresh: () => void }) => void;
 }
@@ -84,6 +88,29 @@ export function makeDeep(root: HTMLElement, page: DeepPageName, data: DeepLive, 
     page, D: data.D, DT: data.DT, juror: data.juror, I, K, guideUrl: GUIDE_URL, seerHref: seerMarketUrl,
     setTitle: () => {}, tradebar: () => {}, ...env,
   });
+}
+
+/** One row of a contest's ranking, as deep.js draws it */
+export interface RankingRow {
+  name: string;
+  /** Its price in percent: YES, or "more original" */
+  value: number | null;
+  /** The other side's, where the two are separate prices */
+  down?: number | null;
+  seer?: SeerRef;
+  /** That other side's own outcome: two of them in one market */
+  seerDown?: SeerRef;
+}
+
+/**
+ * The rows of a contest's ranking, without drawing them: an item's page shows the very price the ranking
+ * does, for every contest that has one.
+ */
+export function rankingRows(data: DeepLive, contestId: string): RankingRow[] {
+  const nowhere = document.createElement("div");
+  const deep = makeDeep(nowhere, "contest", data, undefined, { navigate: () => {}, listen: () => {} });
+  const contest = deep.contest(contestId);
+  return contest ? deep.data(contest).rows : [];
 }
 
 /** A listener registry for one page instance: `listen` for the page, `off()` on unmount */

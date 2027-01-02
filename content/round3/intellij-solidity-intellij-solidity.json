@@ -1,0 +1,219 @@
+{
+  "item": "intellij-solidity/intellij-solidity",
+  "summary": {
+    "text": "A plugin that adds Solidity support to IntelliJ IDEA and other JetBrains editors.",
+    "sources": [
+      "readme",
+      "plugin"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Plugin README",
+      "url": "https://github.com/intellij-solidity/intellij-solidity/blob/01f17164a9aff13051faf5995ca8055232d7a008/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Round 2 market on Seer",
+      "url": "https://app.seer.pm/markets/10/0x1f63c5d7f6a0b987e775bc9810c1ba8c4b5f074c",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, January 2017",
+      "url": "https://github.com/intellij-solidity/intellij-solidity/commit/de7f5085c9d15b21220938ecadfe0c8a389de1c8",
+      "read": "2027-01-02"
+    },
+    "build": {
+      "title": "Build file, build.gradle.kts",
+      "url": "https://github.com/intellij-solidity/intellij-solidity/blob/01f17164a9aff13051faf5995ca8055232d7a008/build.gradle.kts",
+      "read": "2027-01-02"
+    },
+    "types": {
+      "title": "Type inference, types folder",
+      "url": "https://github.com/intellij-solidity/intellij-solidity/tree/01f17164a9aff13051faf5995ca8055232d7a008/src/main/kotlin/me/serce/solidity/lang/types",
+      "read": "2027-01-02"
+    },
+    "resolve": {
+      "title": "Name lookup, resolve/engine.kt",
+      "url": "https://github.com/intellij-solidity/intellij-solidity/blob/01f17164a9aff13051faf5995ca8055232d7a008/src/main/kotlin/me/serce/solidity/lang/resolve/engine.kt",
+      "read": "2027-01-02"
+    },
+    "reference": {
+      "title": "Reference grammars, README",
+      "url": "https://github.com/intellij-solidity/intellij-solidity/blob/01f17164a9aff13051faf5995ca8055232d7a008/src/main/grammars/reference/README.md",
+      "read": "2027-01-02"
+    },
+    "plugin": {
+      "title": "What the plugin adds, plugin.xml",
+      "url": "https://github.com/intellij-solidity/intellij-solidity/blob/01f17164a9aff13051faf5995ca8055232d7a008/src/main/resources/META-INF/plugin.xml",
+      "read": "2027-01-02"
+    },
+    "inspections": {
+      "title": "Inspections, folder",
+      "url": "https://github.com/intellij-solidity/intellij-solidity/tree/01f17164a9aff13051faf5995ca8055232d7a008/src/main/kotlin/me/serce/solidity/ide/inspections",
+      "read": "2027-01-02"
+    },
+    "developing": {
+      "title": "Developer guide, DEVELOPING.md",
+      "url": "https://github.com/intellij-solidity/intellij-solidity/blob/01f17164a9aff13051faf5995ca8055232d7a008/DEVELOPING.md",
+      "read": "2027-01-02"
+    },
+    "forgetest": {
+      "title": "Test run, ForgeTestCommandLineState.kt",
+      "url": "https://github.com/intellij-solidity/intellij-solidity/blob/01f17164a9aff13051faf5995ca8055232d7a008/src/main/kotlin/me/serce/solidity/ide/run/ForgeTestCommandLineState.kt",
+      "read": "2027-01-02"
+    },
+    "forgefmt": {
+      "title": "Formatting, SolidityExternalFormatter.kt",
+      "url": "https://github.com/intellij-solidity/intellij-solidity/blob/01f17164a9aff13051faf5995ca8055232d7a008/src/main/kotlin/me/serce/solidity/ide/formatting/SolidityExternalFormatter.kt",
+      "read": "2027-01-02"
+    },
+    "imports": {
+      "title": "Import settings, SolImportConfigService.kt",
+      "url": "https://github.com/intellij-solidity/intellij-solidity/blob/01f17164a9aff13051faf5995ca8055232d7a008/src/main/kotlin/me/serce/solidity/lang/resolve/ref/SolImportConfigService.kt",
+      "read": "2027-01-02"
+    },
+    "errors": {
+      "title": "Error reports, errors.kt",
+      "url": "https://github.com/intellij-solidity/intellij-solidity/blob/01f17164a9aff13051faf5995ca8055232d7a008/src/main/kotlin/me/serce/solidity/ide/errors.kt",
+      "read": "2027-01-02"
+    },
+    "format": {
+      "title": "Formatting rules, folder",
+      "url": "https://github.com/intellij-solidity/intellij-solidity/tree/01f17164a9aff13051faf5995ca8055232d7a008/src/main/kotlin/me/serce/solidity/ide/formatting",
+      "read": "2027-01-02"
+    },
+    "docgrammar": {
+      "title": "Solidity's grammar.txt, January 2017",
+      "url": "https://github.com/argotorg/solidity/blob/50c1cfa348fab97c8d5f18303776fc82c88f657d/docs/grammar.txt",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "80%",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "January 2017",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Kotlin",
+      "sources": [
+        "types",
+        "resolve"
+      ]
+    },
+    "packages": {
+      "value": "3, on the IntelliJ Platform",
+      "sources": [
+        "build"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "It works out types and finds where names are declared with its own code for Solidity.",
+      "sources": [
+        "types",
+        "resolve"
+      ]
+    },
+    {
+      "text": "It has its own formatting rules for Solidity, which aim to follow the official style guide.",
+      "sources": [
+        "developing",
+        "format"
+      ]
+    },
+    {
+      "text": "It has 11 inspections of its own, such as missing returns, unknown names and unprotected functions.",
+      "sources": [
+        "plugin",
+        "inspections"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Completion, renaming, find usages and formatting all plug into JetBrains' IntelliJ Platform.",
+      "sources": [
+        "plugin"
+      ]
+    },
+    {
+      "text": "JetBrains' Grammar-Kit generates its lexer and parser from the grammar files when the plugin is built.",
+      "sources": [
+        "build",
+        "developing"
+      ]
+    },
+    {
+      "text": "Its grammar file began in 2017 as an adapted version of the Solidity project's own grammar.",
+      "sources": [
+        "first",
+        "docgrammar"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "How jurors split the credit between the plugin's knowledge of Solidity and the JetBrains platform that shows it.",
+    "sources": [
+      "types",
+      "plugin"
+    ]
+  },
+  "parts": [
+    {
+      "label": "IntelliJ Platform",
+      "note": "The editor, menus and search that the plugin fills",
+      "sources": [
+        "plugin"
+      ]
+    },
+    {
+      "label": "Grammar-Kit",
+      "note": "Generates the lexer and the parser",
+      "sources": [
+        "build"
+      ]
+    },
+    {
+      "label": "Forge",
+      "note": "Runs the tests and, if chosen, formats the code",
+      "sources": [
+        "forgetest",
+        "forgefmt"
+      ]
+    },
+    {
+      "label": "Solidity's own grammar",
+      "note": "The start of the plugin's grammar in 2017, and a reference for changes",
+      "sources": [
+        "first",
+        "docgrammar",
+        "reference"
+      ]
+    },
+    {
+      "label": "Jackson",
+      "note": "Reads Foundry's settings file for import paths",
+      "sources": [
+        "imports"
+      ]
+    },
+    {
+      "label": "Sentry",
+      "note": "Collects the error reports that users send",
+      "sources": [
+        "errors",
+        "developing"
+      ]
+    }
+  ]
+}

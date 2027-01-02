@@ -1,0 +1,192 @@
+{
+  "item": "shazow/whatsabi",
+  "summary": {
+    "text": "A tool that works out how to call a contract, even without its source code.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "WhatsABI README",
+      "url": "https://github.com/shazow/whatsabi/blob/efcccc011a9cb0bca3cdf3ad7e8255bd337125ba/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, September 2022",
+      "url": "https://github.com/shazow/whatsabi/commit/22724196434ef910f8a377e02a64494ed6ffa028",
+      "read": "2027-01-02"
+    },
+    "pkg": {
+      "title": "Package list, package.json",
+      "url": "https://github.com/shazow/whatsabi/blob/efcccc011a9cb0bca3cdf3ad7e8255bd337125ba/package.json",
+      "read": "2027-01-02"
+    },
+    "disasm": {
+      "title": "Bytecode reader, disasm.ts",
+      "url": "https://github.com/shazow/whatsabi/blob/efcccc011a9cb0bca3cdf3ad7e8255bd337125ba/src/disasm.ts",
+      "read": "2027-01-02"
+    },
+    "opcodes": {
+      "title": "Instruction table, opcodes.ts",
+      "url": "https://github.com/shazow/whatsabi/blob/efcccc011a9cb0bca3cdf3ad7e8255bd337125ba/src/opcodes.ts",
+      "read": "2027-01-02"
+    },
+    "proxies": {
+      "title": "Proxy contracts, proxies.ts",
+      "url": "https://github.com/shazow/whatsabi/blob/efcccc011a9cb0bca3cdf3ad7e8255bd337125ba/src/proxies.ts",
+      "read": "2027-01-02"
+    },
+    "auto": {
+      "title": "Main function, auto.ts",
+      "url": "https://github.com/shazow/whatsabi/blob/efcccc011a9cb0bca3cdf3ad7e8255bd337125ba/src/auto.ts",
+      "read": "2027-01-02"
+    },
+    "loaders": {
+      "title": "Public databases, loaders.ts",
+      "url": "https://github.com/shazow/whatsabi/blob/efcccc011a9cb0bca3cdf3ad7e8255bd337125ba/src/loaders.ts",
+      "read": "2027-01-02"
+    },
+    "slots": {
+      "title": "Storage reads, slots.ts",
+      "url": "https://github.com/shazow/whatsabi/blob/efcccc011a9cb0bca3cdf3ad7e8255bd337125ba/src/slots.ts",
+      "read": "2027-01-02"
+    },
+    "selectors": {
+      "title": "Function codes, selectors.ts",
+      "url": "https://github.com/shazow/whatsabi/blob/efcccc011a9cb0bca3cdf3ad7e8255bd337125ba/src/selectors.ts",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "September 2022",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "TypeScript",
+      "sources": [
+        "disasm"
+      ]
+    },
+    "packages": {
+      "value": "1",
+      "sources": [
+        "pkg"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "It walks through the bytecode of a contract and finds its functions, with no source code needed.",
+      "sources": [
+        "disasm",
+        "readme"
+      ]
+    },
+    {
+      "text": "This bytecode reader and its table of instructions import only files from this repository.",
+      "sources": [
+        "disasm",
+        "opcodes"
+      ]
+    },
+    {
+      "text": "It has its own classes for more than ten proxy designs, such as EIP-1967, Diamond and Aragon.",
+      "sources": [
+        "proxies"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "It first asks Sourcify and Etherscan for a published ABI. It guesses one from bytecode only if they have none.",
+      "sources": [
+        "auto",
+        "loaders"
+      ]
+    },
+    {
+      "text": "Function names come from the databases OpenChain and 4byte. Bytecode holds only a short code for each.",
+      "sources": [
+        "loaders",
+        "readme"
+      ]
+    },
+    {
+      "text": "Ox, its only outside package, makes its hashes, its address checksums and the short codes of functions.",
+      "sources": [
+        "pkg",
+        "slots",
+        "proxies",
+        "selectors"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors see it as a bytecode reader of its own or as one door to public ABI databases. One call does both.",
+    "sources": [
+      "auto",
+      "readme"
+    ]
+  },
+  "parts": [
+    {
+      "label": "Sourcify, Etherscan and Blockscout",
+      "note": "Supply the published ABI of a contract",
+      "sources": [
+        "loaders"
+      ]
+    },
+    {
+      "label": "OpenChain and 4byte",
+      "note": "Turn a short function code into a name",
+      "sources": [
+        "loaders"
+      ]
+    },
+    {
+      "label": "Ox",
+      "note": "Hashes, address checksums and function codes",
+      "sources": [
+        "slots",
+        "proxies",
+        "selectors"
+      ]
+    },
+    {
+      "label": "A script by banteg",
+      "note": "Basis for how it reads arrays from storage",
+      "sources": [
+        "slots"
+      ]
+    },
+    {
+      "label": "Solidity",
+      "note": "Its compiled function table is the pattern to look for",
+      "sources": [
+        "disasm"
+      ]
+    },
+    {
+      "label": "ethers.js",
+      "note": "The README calls its assembler package inspiring",
+      "sources": [
+        "readme"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,213 @@
+{
+  "item": "a16z/helios",
+  "summary": {
+    "text": "A light client that checks the answers of an untrusted Ethereum server on your own device.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Helios README",
+      "url": "https://github.com/a16z/helios/blob/088f19ee9066dc5993a8fd1f7f9df38108c911d4/README.md",
+      "read": "2027-01-02"
+    },
+    "cargo": {
+      "title": "Shared package list, Cargo.toml",
+      "url": "https://github.com/a16z/helios/blob/088f19ee9066dc5993a8fd1f7f9df38108c911d4/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "core": {
+      "title": "Update checks, consensus_core.rs",
+      "url": "https://github.com/a16z/helios/blob/088f19ee9066dc5993a8fd1f7f9df38108c911d4/ethereum/consensus-core/src/consensus_core.rs",
+      "read": "2027-01-02"
+    },
+    "cproof": {
+      "title": "Merkle checks for updates, proof.rs",
+      "url": "https://github.com/a16z/helios/blob/088f19ee9066dc5993a8fd1f7f9df38108c911d4/ethereum/consensus-core/src/proof.rs",
+      "read": "2027-01-02"
+    },
+    "rpc": {
+      "title": "Checks on answers, rpc.rs",
+      "url": "https://github.com/a16z/helios/blob/088f19ee9066dc5993a8fd1f7f9df38108c911d4/core/src/execution/providers/rpc.rs",
+      "read": "2027-01-02"
+    },
+    "proof": {
+      "title": "State and receipt proofs, proof.rs",
+      "url": "https://github.com/a16z/helios/blob/088f19ee9066dc5993a8fd1f7f9df38108c911d4/core/src/execution/proof.rs",
+      "read": "2027-01-02"
+    },
+    "gossip": {
+      "title": "OP Stack network, gossip.rs",
+      "url": "https://github.com/a16z/helios/blob/088f19ee9066dc5993a8fd1f7f9df38108c911d4/opstack/src/server/net/gossip.rs",
+      "read": "2027-01-02"
+    },
+    "handler": {
+      "title": "OP Stack block check, block_handler.rs",
+      "url": "https://github.com/a16z/helios/blob/088f19ee9066dc5993a8fd1f7f9df38108c911d4/opstack/src/server/net/block_handler.rs",
+      "read": "2027-01-02"
+    },
+    "magi": {
+      "title": "Magi's network code, mod.rs",
+      "url": "https://github.com/a16z/magi/blob/922e6a2fcfa5cb98d2d6ba4fad92b36f3844eadd/src/network/service/mod.rs",
+      "read": "2027-01-02"
+    },
+    "cli": {
+      "title": "Package list of the program, Cargo.toml",
+      "url": "https://github.com/a16z/helios/blob/088f19ee9066dc5993a8fd1f7f9df38108c911d4/cli/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "eth": {
+      "title": "Ethereum package list, Cargo.toml",
+      "url": "https://github.com/a16z/helios/blob/088f19ee9066dc5993a8fd1f7f9df38108c911d4/ethereum/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "evm": {
+      "title": "Simulated calls, evm.rs",
+      "url": "https://github.com/a16z/helios/blob/088f19ee9066dc5993a8fd1f7f9df38108c911d4/ethereum/src/evm.rs",
+      "read": "2027-01-02"
+    },
+    "bls": {
+      "title": "Signature check, bls.rs",
+      "url": "https://github.com/a16z/helios/blob/088f19ee9066dc5993a8fd1f7f9df38108c911d4/ethereum/consensus-core/src/types/bls.rs",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Round 2 market on Seer",
+      "url": "https://app.seer.pm/markets/10/0x229b0e371c07a85eaa794c1e352e9e96fe4924a5",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, August 2022",
+      "url": "https://github.com/a16z/helios/commit/2dd11e6a1c3e905a07e43d5a1507f91df57c3d5c",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "80%",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "August 2022",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Rust",
+      "sources": [
+        "cargo",
+        "core"
+      ]
+    },
+    "packages": {
+      "value": "About 50",
+      "sources": [
+        "cargo",
+        "cli",
+        "eth"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its own consensus-core package checks each light client update: the signatures and the Merkle proofs.",
+      "sources": [
+        "core",
+        "cproof"
+      ]
+    },
+    {
+      "text": "It checks accounts, storage, code and receipts from a server against block headers, in its own provider code.",
+      "sources": [
+        "rpc",
+        "proof"
+      ]
+    },
+    {
+      "text": "Its OP Stack listener takes blocks only with the right signature. Much of its network code is from a16z's own Magi.",
+      "sources": [
+        "gossip",
+        "handler",
+        "magi"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "It runs simulated contract calls in revm, an Ethereum virtual machine from another project.",
+      "sources": [
+        "evm"
+      ]
+    },
+    {
+      "text": "It stores no chain itself. It needs one server for accounts and blocks, and another for consensus data.",
+      "sources": [
+        "readme"
+      ]
+    },
+    {
+      "text": "The math inside its checks comes from packages: alloy-trie for state proofs and bls12_381 for signatures.",
+      "sources": [
+        "proof",
+        "bls"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether the work that counts is checking a server's answers, or also running calls, which Helios leaves to revm.",
+    "sources": [
+      "rpc",
+      "evm"
+    ]
+  },
+  "parts": [
+    {
+      "label": "revm",
+      "note": "Runs simulated contract calls",
+      "sources": [
+        "evm"
+      ]
+    },
+    {
+      "label": "Alloy",
+      "note": "Block, transaction and proof types, and trie checks",
+      "sources": [
+        "proof",
+        "evm"
+      ]
+    },
+    {
+      "label": "bls12_381",
+      "note": "Curve math for the signature check",
+      "sources": [
+        "bls"
+      ]
+    },
+    {
+      "label": "Ethereum's light client API",
+      "note": "The updates that it follows, served by a consensus node",
+      "sources": [
+        "readme"
+      ]
+    },
+    {
+      "label": "rust-libp2p",
+      "note": "Listens to blocks on OP Stack networks",
+      "sources": [
+        "gossip"
+      ]
+    },
+    {
+      "label": "ethereum_ssz and tree_hash",
+      "note": "Encode and hash consensus data",
+      "sources": [
+        "cargo",
+        "bls"
+      ]
+    }
+  ]
+}

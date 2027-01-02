@@ -1,0 +1,218 @@
+{
+  "item": "sigp/lighthouse",
+  "summary": {
+    "text": "Sigma Prime's Ethereum consensus client, written in Rust.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Lighthouse README",
+      "url": "https://github.com/sigp/lighthouse/blob/b31bb4ede94963a33392ab1925f530650dd70ea0/README.md",
+      "read": "2027-01-02"
+    },
+    "cargo": {
+      "title": "Shared package list, Cargo.toml",
+      "url": "https://github.com/sigp/lighthouse/blob/b31bb4ede94963a33392ab1925f530650dd70ea0/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "proc": {
+      "title": "Work scheduler, beacon_processor",
+      "url": "https://github.com/sigp/lighthouse/blob/b31bb4ede94963a33392ab1925f530650dd70ea0/beacon_node/beacon_processor/src/lib.rs",
+      "read": "2027-01-02"
+    },
+    "prysm": {
+      "title": "Prysm's slasher notes, doc.go",
+      "url": "https://github.com/OffchainLabs/prysm/blob/37217027734bf2f3753e82414b8ab7e466acda89/beacon-chain/slasher/doc.go",
+      "read": "2027-01-02"
+    },
+    "prog": {
+      "title": "Package list of the program, Cargo.toml",
+      "url": "https://github.com/sigp/lighthouse/blob/b31bb4ede94963a33392ab1925f530650dd70ea0/lighthouse/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "rules": {
+      "title": "Chain rules, state_processing",
+      "url": "https://github.com/sigp/lighthouse/tree/b31bb4ede94963a33392ab1925f530650dd70ea0/consensus/state_processing/src",
+      "read": "2027-01-02"
+    },
+    "upg": {
+      "title": "Network upgrades, upgrade folder",
+      "url": "https://github.com/sigp/lighthouse/tree/b31bb4ede94963a33392ab1925f530650dd70ea0/consensus/state_processing/src/upgrade",
+      "read": "2027-01-02"
+    },
+    "bls": {
+      "title": "BLS wrapper, lib.rs",
+      "url": "https://github.com/sigp/lighthouse/blob/b31bb4ede94963a33392ab1925f530650dd70ea0/crypto/bls/src/lib.rs",
+      "read": "2027-01-02"
+    },
+    "kzg": {
+      "title": "Blob proofs, lib.rs",
+      "url": "https://github.com/sigp/lighthouse/blob/b31bb4ede94963a33392ab1925f530650dd70ea0/crypto/kzg/src/lib.rs",
+      "read": "2027-01-02"
+    },
+    "net": {
+      "title": "Network service, mod.rs",
+      "url": "https://github.com/sigp/lighthouse/blob/b31bb4ede94963a33392ab1925f530650dd70ea0/beacon_node/lighthouse_network/src/service/mod.rs",
+      "read": "2027-01-02"
+    },
+    "gossip": {
+      "title": "rust-libp2p gossipsub, behaviour.rs",
+      "url": "https://github.com/libp2p/rust-libp2p/blob/9eb8691cd760418305baab4d87c8f4e23573222f/protocols/gossipsub/src/behaviour.rs",
+      "read": "2027-01-02"
+    },
+    "nimbus": {
+      "title": "Nimbus's note on fork choice, proto_array.nim",
+      "url": "https://github.com/status-im/nimbus-eth2/blob/0608140f37b2abf9ac3a3bbc1d5579fc0904e019/beacon_chain/fork_choice/proto_array.nim",
+      "read": "2027-01-02"
+    },
+    "hdiff": {
+      "title": "Prysm's notes on state differences",
+      "url": "https://github.com/OffchainLabs/prysm/blob/37217027734bf2f3753e82414b8ab7e466acda89/consensus-types/hdiff/state_diff.md",
+      "read": "2027-01-02"
+    },
+    "firstreadme": {
+      "title": "First README, July 2018",
+      "url": "https://github.com/sigp/lighthouse/blob/7db81b167f992c8fd96b4f02c4de774940ef7282/README.md",
+      "read": "2027-01-02"
+    },
+    "db": {
+      "title": "Database code, leveldb_impl.rs",
+      "url": "https://github.com/sigp/lighthouse/blob/b31bb4ede94963a33392ab1925f530650dd70ea0/beacon_node/store/src/database/leveldb_impl.rs",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, July 2018",
+      "url": "https://github.com/sigp/lighthouse/commit/7db81b167f992c8fd96b4f02c4de774940ef7282",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "July 2018",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Rust",
+      "sources": [
+        "cargo"
+      ]
+    },
+    "packages": {
+      "value": "About 150",
+      "sources": [
+        "cargo",
+        "prog"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Block and epoch rules are its own Rust code, as are the steps for each network upgrade from Altair on.",
+      "sources": [
+        "rules",
+        "upg"
+      ]
+    },
+    {
+      "text": "Its own scheduler, the BeaconProcessor, queues work from the network and turns work away when overloaded.",
+      "sources": [
+        "proc"
+      ]
+    },
+    {
+      "text": "Prysm's slasher credits Sigma Prime, the team behind Lighthouse, with its design.",
+      "sources": [
+        "prysm",
+        "readme"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Its signature code is a wrapper. The file says that external libraries should do the cryptography.",
+      "sources": [
+        "bls"
+      ]
+    },
+    {
+      "text": "Its links to other nodes run on rust-libp2p, from connections to the spread of messages.",
+      "sources": [
+        "net",
+        "cargo"
+      ]
+    },
+    {
+      "text": "Other clients' notes trace its fork choice to Protolambda's Proto-Array, and its state differences to A. Nashatyrev.",
+      "sources": [
+        "nimbus",
+        "hdiff"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether libp2p's gossipsub counts as outside work. It lives in rust-libp2p, but its main file carries Sigma Prime's copyright.",
+    "sources": [
+      "gossip",
+      "net"
+    ]
+  },
+  "parts": [
+    {
+      "label": "rust-libp2p",
+      "note": "Connections to peers and the spread of messages",
+      "sources": [
+        "net"
+      ]
+    },
+    {
+      "label": "blst",
+      "note": "Signature math, behind Lighthouse's wrapper",
+      "sources": [
+        "bls"
+      ]
+    },
+    {
+      "label": "rust-eth-kzg",
+      "note": "Proofs for blob data",
+      "sources": [
+        "kzg"
+      ]
+    },
+    {
+      "label": "LevelDB",
+      "note": "Stores the chain on disk",
+      "sources": [
+        "db"
+      ]
+    },
+    {
+      "label": "Proto-Array",
+      "note": "The structure behind its fork choice, by Protolambda",
+      "sources": [
+        "nimbus"
+      ]
+    },
+    {
+      "label": "ethereum/beacon_chain",
+      "note": "Early Ethereum code that its first README calls a base",
+      "sources": [
+        "firstreadme"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,210 @@
+{
+  "item": "remix-project-org/remix-project",
+  "summary": {
+    "text": "A workbench in the browser or on the desktop to write, test and debug smart contracts.",
+    "sources": [
+      "readme",
+      "libs"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Remix Project README",
+      "url": "https://github.com/remix-project-org/remix-project/blob/58aa28e6c1e4bb8063535d6fca9c5f8e13ddc2fd/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Round 2 market on Seer",
+      "url": "https://app.seer.pm/markets/10/0x65a2befa680ef9474285dbab98a10cd2d98dc5f3",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, July 2015",
+      "url": "https://github.com/remix-project-org/remix-project/commit/ed6f3caf55f95d90a0f546c52b53522b5ee268aa",
+      "read": "2027-01-02"
+    },
+    "libs": {
+      "title": "Remix libraries, README",
+      "url": "https://github.com/remix-project-org/remix-project/blob/58aa28e6c1e4bb8063535d6fca9c5f8e13ddc2fd/libs/README.md",
+      "read": "2027-01-02"
+    },
+    "deps": {
+      "title": "Package list, package.json",
+      "url": "https://github.com/remix-project-org/remix-project/blob/58aa28e6c1e4bb8063535d6fca9c5f8e13ddc2fd/package.json",
+      "read": "2027-01-02"
+    },
+    "decoder": {
+      "title": "Variable decoder, solidity-decoder folder",
+      "url": "https://github.com/remix-project-org/remix-project/tree/58aa28e6c1e4bb8063535d6fca9c5f8e13ddc2fd/libs/remix-debug/src/solidity-decoder",
+      "read": "2027-01-02"
+    },
+    "checks": {
+      "title": "List of checks, list.ts",
+      "url": "https://github.com/remix-project-org/remix-project/blob/58aa28e6c1e4bb8063535d6fca9c5f8e13ddc2fd/libs/remix-analyzer/src/solidity-analyzer/modules/list.ts",
+      "read": "2027-01-02"
+    },
+    "ui": {
+      "title": "Interface parts, remix-ui folder",
+      "url": "https://github.com/remix-project-org/remix-project/tree/58aa28e6c1e4bb8063535d6fca9c5f8e13ddc2fd/libs/remix-ui",
+      "read": "2027-01-02"
+    },
+    "vm": {
+      "title": "Built-in chain, vm-context.ts",
+      "url": "https://github.com/remix-project-org/remix-project/blob/58aa28e6c1e4bb8063535d6fca9c5f8e13ddc2fd/libs/remix-simulator/src/vm-context.ts",
+      "read": "2027-01-02"
+    },
+    "editor": {
+      "title": "Code editor, remix-ui-editor.tsx",
+      "url": "https://github.com/remix-project-org/remix-project/blob/58aa28e6c1e4bb8063535d6fca9c5f8e13ddc2fd/libs/remix-ui/editor/src/lib/remix-ui-editor.tsx",
+      "read": "2027-01-02"
+    },
+    "monaco": {
+      "title": "Editor types, monaco.ts",
+      "url": "https://github.com/remix-project-org/remix-project/blob/58aa28e6c1e4bb8063535d6fca9c5f8e13ddc2fd/libs/remix-ui/editor/src/types/monaco.ts",
+      "read": "2027-01-02"
+    },
+    "compiler": {
+      "title": "Compiling, compiler.ts",
+      "url": "https://github.com/remix-project-org/remix-project/blob/58aa28e6c1e4bb8063535d6fca9c5f8e13ddc2fd/libs/remix-solidity/src/compiler/compiler.ts",
+      "read": "2027-01-02"
+    },
+    "solhint": {
+      "title": "Solhint tab, SolhintPluginClient.ts",
+      "url": "https://github.com/remix-project-org/remix-project/blob/58aa28e6c1e4bb8063535d6fca9c5f8e13ddc2fd/apps/solhint/src/app/SolhintPluginClient.ts",
+      "read": "2027-01-02"
+    },
+    "ai": {
+      "title": "AI assistant, DeepAgentInferencer.ts",
+      "url": "https://github.com/remix-project-org/remix-project/blob/58aa28e6c1e4bb8063535d6fca9c5f8e13ddc2fd/libs/remix-ai-core/src/inferencers/deepagent/DeepAgentInferencer.ts",
+      "read": "2027-01-02"
+    },
+    "engine": {
+      "title": "Plugin engine, remixEngine.js",
+      "url": "https://github.com/remix-project-org/remix-project/blob/58aa28e6c1e4bb8063535d6fca9c5f8e13ddc2fd/apps/remix-ide/src/remixEngine.js",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "78.3%",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "July 2015",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "TypeScript",
+      "sources": [
+        "ui",
+        "decoder"
+      ]
+    },
+    "packages": {
+      "value": "About 130",
+      "sources": [
+        "deps"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its debugger has its own decoder, which reads Solidity variables from the stack, memory and storage.",
+      "sources": [
+        "decoder"
+      ]
+    },
+    {
+      "text": "Its Solidity analyser has 21 checks of its own, such as gas costs, tx.origin and transfers in loops.",
+      "sources": [
+        "checks"
+      ]
+    },
+    {
+      "text": "Its interface is made of more than 50 parts in this repository, from the editor panel to the deploy tab.",
+      "sources": [
+        "ui"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "The chain that runs inside the browser is built from EthereumJS: its VM, its blocks and its state.",
+      "sources": [
+        "vm"
+      ]
+    },
+    {
+      "text": "The code editor is Microsoft's Monaco. The oldest commit, in 2015, used another ready-made editor, ACE.",
+      "sources": [
+        "editor",
+        "monaco",
+        "first"
+      ]
+    },
+    {
+      "text": "The solc package compiles the Solidity code, and the linting tab runs the Solhint package.",
+      "sources": [
+        "compiler",
+        "solhint"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors judge Remix by the whole workbench, or by the parts it wrote, such as the debugger and the analyser.",
+    "sources": [
+      "libs",
+      "deps"
+    ]
+  },
+  "parts": [
+    {
+      "label": "Remix plugin engine",
+      "note": "Connects the parts of the workbench, from separate @remixproject packages",
+      "sources": [
+        "engine",
+        "deps"
+      ]
+    },
+    {
+      "label": "EthereumJS",
+      "note": "The chain inside the browser: VM, blocks and state",
+      "sources": [
+        "vm"
+      ]
+    },
+    {
+      "label": "Monaco",
+      "note": "The code editor",
+      "sources": [
+        "editor",
+        "monaco"
+      ]
+    },
+    {
+      "label": "solc",
+      "note": "Compiles Solidity",
+      "sources": [
+        "compiler"
+      ]
+    },
+    {
+      "label": "Solhint",
+      "note": "Checks the style of the code in its own tab",
+      "sources": [
+        "solhint"
+      ]
+    },
+    {
+      "label": "LangChain's Deep Agents",
+      "note": "Drives the AI assistant",
+      "sources": [
+        "ai"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,244 @@
+{
+  "item": "OffchainLabs/prysm",
+  "summary": {
+    "text": "A program in Go that runs Ethereum's proof of stake, for nodes and validators.",
+    "sources": [
+      "readme",
+      "core"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Prysm README",
+      "url": "https://github.com/OffchainLabs/prysm/blob/37217027734bf2f3753e82414b8ab7e466acda89/README.md",
+      "read": "2027-01-02"
+    },
+    "gomod": {
+      "title": "Package list, go.mod",
+      "url": "https://github.com/OffchainLabs/prysm/blob/37217027734bf2f3753e82414b8ab7e466acda89/go.mod",
+      "read": "2027-01-02"
+    },
+    "firstreadme": {
+      "title": "README of the first commit, July 2015",
+      "url": "https://github.com/OffchainLabs/prysm/blob/8bf9cd853fdeb722ee0a5c1a2e79a0bece390981/README.md",
+      "read": "2027-01-02"
+    },
+    "geth": {
+      "title": "Commit that removed most geth code, July 2018",
+      "url": "https://github.com/OffchainLabs/prysm/commit/68eba02cc27fc52f879634cc31a2ed0a0f3a9167",
+      "read": "2027-01-02"
+    },
+    "tree": {
+      "title": "Fork choice types, types.go",
+      "url": "https://github.com/OffchainLabs/prysm/blob/37217027734bf2f3753e82414b8ab7e466acda89/beacon-chain/forkchoice/doubly-linked-tree/types.go",
+      "read": "2027-01-02"
+    },
+    "treedoc": {
+      "title": "Fork choice notes, doc.go",
+      "url": "https://github.com/OffchainLabs/prysm/blob/37217027734bf2f3753e82414b8ab7e466acda89/beacon-chain/forkchoice/doubly-linked-tree/doc.go",
+      "read": "2027-01-02"
+    },
+    "proto": {
+      "title": "Notes of the older fork choice, doc.go",
+      "url": "https://github.com/OffchainLabs/prysm/blob/8d889f169ea9518e8974f2f9db4da9eca77cb7c6/beacon-chain/forkchoice/protoarray/doc.go",
+      "read": "2027-01-02"
+    },
+    "mvs": {
+      "title": "Shared lists, multi_value_slice.go",
+      "url": "https://github.com/OffchainLabs/prysm/blob/37217027734bf2f3753e82414b8ab7e466acda89/container/multi-value-slice/multi_value_slice.go",
+      "read": "2027-01-02"
+    },
+    "mvsuse": {
+      "title": "Where states use them, multi_value_slices.go",
+      "url": "https://github.com/OffchainLabs/prysm/blob/37217027734bf2f3753e82414b8ab7e466acda89/beacon-chain/state/state-native/multi_value_slices.go",
+      "read": "2027-01-02"
+    },
+    "core": {
+      "title": "Chain rules, core folder",
+      "url": "https://github.com/OffchainLabs/prysm/tree/37217027734bf2f3753e82414b8ab7e466acda89/beacon-chain/core",
+      "read": "2027-01-02"
+    },
+    "slasher": {
+      "title": "Slasher notes, doc.go",
+      "url": "https://github.com/OffchainLabs/prysm/blob/37217027734bf2f3753e82414b8ab7e466acda89/beacon-chain/slasher/doc.go",
+      "read": "2027-01-02"
+    },
+    "hdiff": {
+      "title": "Notes on state differences, state_diff.md",
+      "url": "https://github.com/OffchainLabs/prysm/blob/37217027734bf2f3753e82414b8ab7e466acda89/consensus-types/hdiff/state_diff.md",
+      "read": "2027-01-02"
+    },
+    "disc": {
+      "title": "Peer discovery, discovery.go",
+      "url": "https://github.com/OffchainLabs/prysm/blob/37217027734bf2f3753e82414b8ab7e466acda89/beacon-chain/p2p/discovery.go",
+      "read": "2027-01-02"
+    },
+    "p2p": {
+      "title": "Network service, service.go",
+      "url": "https://github.com/OffchainLabs/prysm/blob/37217027734bf2f3753e82414b8ab7e466acda89/beacon-chain/p2p/service.go",
+      "read": "2027-01-02"
+    },
+    "scoring": {
+      "title": "Message scoring, gossip_scoring_params.go",
+      "url": "https://github.com/OffchainLabs/prysm/blob/37217027734bf2f3753e82414b8ab7e466acda89/beacon-chain/p2p/gossip_scoring_params.go",
+      "read": "2027-01-02"
+    },
+    "blst": {
+      "title": "Signature checks, signature.go",
+      "url": "https://github.com/OffchainLabs/prysm/blob/37217027734bf2f3753e82414b8ab7e466acda89/crypto/bls/blst/signature.go",
+      "read": "2027-01-02"
+    },
+    "sign": {
+      "title": "Signing, secret_key.go",
+      "url": "https://github.com/OffchainLabs/prysm/blob/37217027734bf2f3753e82414b8ab7e466acda89/crypto/bls/blst/secret_key.go",
+      "read": "2027-01-02"
+    },
+    "keys": {
+      "title": "Key storage, keystore.go",
+      "url": "https://github.com/OffchainLabs/prysm/blob/37217027734bf2f3753e82414b8ab7e466acda89/crypto/keystore/keystore.go",
+      "read": "2027-01-02"
+    },
+    "feed": {
+      "title": "Event code, feed.go",
+      "url": "https://github.com/OffchainLabs/prysm/blob/37217027734bf2f3753e82414b8ab7e466acda89/async/event/feed.go",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, July 2015",
+      "url": "https://github.com/OffchainLabs/prysm/commit/8bf9cd853fdeb722ee0a5c1a2e79a0bece390981",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "July 2015",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Go",
+      "sources": [
+        "core"
+      ]
+    },
+    "packages": {
+      "value": "About 80",
+      "sources": [
+        "gomod"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its fork choice, which picks the chain to follow, turns the known Proto-Array design into a tree of linked blocks.",
+      "sources": [
+        "tree",
+        "treedoc"
+      ]
+    },
+    {
+      "text": "It has its own list type for chain states, so that many copies can share the values they have in common.",
+      "sources": [
+        "mvs",
+        "mvsuse"
+      ]
+    },
+    {
+      "text": "It writes the rules for blocks and epochs itself, with a Go package for most network upgrades.",
+      "sources": [
+        "core"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Its history starts with go-ethereum's code from 2015. A commit in July 2018 took out most of what was left.",
+      "sources": [
+        "firstreadme",
+        "geth"
+      ]
+    },
+    {
+      "text": "Its notes trace the slasher's layout to Sigma Prime, and the state differences to A. Nashatyrev, through Lighthouse.",
+      "sources": [
+        "slasher",
+        "hdiff"
+      ]
+    },
+    {
+      "text": "It finds peers with go-ethereum's discovery code and talks to them through go-libp2p.",
+      "sources": [
+        "disc",
+        "p2p"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "How much its start inside go-ethereum still counts. A few files, such as the key storage, still carry that project's copyright.",
+    "sources": [
+      "keys",
+      "feed",
+      "geth"
+    ]
+  },
+  "parts": [
+    {
+      "label": "go-ethereum",
+      "note": "Peer discovery, and the origin of files such as key storage",
+      "sources": [
+        "disc",
+        "keys"
+      ]
+    },
+    {
+      "label": "go-libp2p and its pubsub package",
+      "note": "Connections to peers and the spread of messages",
+      "sources": [
+        "p2p"
+      ]
+    },
+    {
+      "label": "blst",
+      "note": "Checks and makes the validators' signatures",
+      "sources": [
+        "blst",
+        "sign"
+      ]
+    },
+    {
+      "label": "Proto-Array",
+      "note": "The design behind its fork choice, by Protolambda",
+      "sources": [
+        "proto",
+        "treedoc"
+      ]
+    },
+    {
+      "label": "Sigma Prime and Lighthouse",
+      "note": "How the slasher lays out past votes, and a base for message scoring",
+      "sources": [
+        "slasher",
+        "scoring"
+      ]
+    },
+    {
+      "label": "State differences, as in Lighthouse",
+      "note": "How it stores old chain states, a design by A. Nashatyrev",
+      "sources": [
+        "hdiff"
+      ]
+    }
+  ]
+}

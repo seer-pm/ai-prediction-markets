@@ -1,0 +1,138 @@
+{
+  "item": "libp2p/libp2p",
+  "summary": {
+    "text": "The entry page of the libp2p network project. It links to the libraries but holds none.",
+    "sources": [
+      "readme",
+      "files"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "libp2p README",
+      "url": "https://github.com/libp2p/libp2p/blob/b4334aef00fc0d513bf985e8e626dd15f07b3c8f/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Round 2 market on Seer",
+      "url": "https://app.seer.pm/markets/10/0xe245467480e269e0e9e62fd2524e3104acd68c34",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, June 2016",
+      "url": "https://github.com/libp2p/libp2p/commit/a66d54a60cac19f9d972769a5b0207c8c6b52f16",
+      "read": "2027-01-02"
+    },
+    "files": {
+      "title": "All files of the repository",
+      "url": "https://github.com/libp2p/libp2p/tree/b4334aef00fc0d513bf985e8e626dd15f07b3c8f",
+      "read": "2027-01-02"
+    },
+    "licence": {
+      "title": "Licence, LICENSE",
+      "url": "https://github.com/libp2p/libp2p/blob/b4334aef00fc0d513bf985e8e626dd15f07b3c8f/LICENSE",
+      "read": "2027-01-02"
+    },
+    "specs": {
+      "title": "libp2p specifications",
+      "url": "https://github.com/libp2p/specs#readme",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "90%",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "June 2016",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Markdown",
+      "sources": [
+        "readme",
+        "files"
+      ]
+    },
+    "packages": {
+      "value": "None, it is text",
+      "sources": [
+        "files"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its README, logos and slides are about its own project, and its licence names libp2p as copyright holder.",
+      "sources": [
+        "readme",
+        "files",
+        "licence"
+      ]
+    },
+    {
+      "text": "The specifications and six of the libraries on its list are in the same libp2p account on GitHub.",
+      "sources": [
+        "readme"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "It holds no libp2p code. The protocols and the libraries are in other repositories, which it links to.",
+      "sources": [
+        "files",
+        "readme"
+      ]
+    },
+    {
+      "text": "Of the 18 active libraries on its list, 12 are in other accounts, such as those of Parity and Nethermind.",
+      "sources": [
+        "readme"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors score these few pages, or the whole libp2p project that they introduce.",
+    "sources": [
+      "files",
+      "readme"
+    ]
+  },
+  "parts": [
+    {
+      "label": "libp2p/specs",
+      "note": "Describes the protocols; the README sends readers there",
+      "sources": [
+        "readme",
+        "specs"
+      ]
+    },
+    {
+      "label": "go-libp2p, js-libp2p and rust-libp2p",
+      "note": "Three of the libraries on its list, by the same project",
+      "sources": [
+        "readme"
+      ]
+    },
+    {
+      "label": "Libraries in other GitHub accounts",
+      "note": "Such as litep2p by Parity and dotnet-libp2p by Nethermind",
+      "sources": [
+        "readme"
+      ]
+    },
+    {
+      "label": "IPFS",
+      "note": "The project that libp2p grew out of",
+      "sources": [
+        "readme"
+      ]
+    }
+  ]
+}

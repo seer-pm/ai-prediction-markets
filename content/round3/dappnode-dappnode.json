@@ -1,0 +1,241 @@
+{
+  "item": "dappnode/DAppNode",
+  "summary": {
+    "text": "The installer and install discs for DAppNode, a system for running blockchain nodes.",
+    "sources": [
+      "readme",
+      "install"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "DAppNode README",
+      "url": "https://github.com/dappnode/DAppNode/blob/dce1cc4cb94cd2d93042947cbe1cb5ea68c75ba7/README.md",
+      "read": "2027-01-02"
+    },
+    "install": {
+      "title": "Installer, dappnode_install.sh",
+      "url": "https://github.com/dappnode/DAppNode/blob/dce1cc4cb94cd2d93042947cbe1cb5ea68c75ba7/scripts/dappnode_install.sh",
+      "read": "2027-01-02"
+    },
+    "profile": {
+      "title": "Package versions, .dappnode_profile",
+      "url": "https://github.com/dappnode/DAppNode/blob/dce1cc4cb94cd2d93042947cbe1cb5ea68c75ba7/.dappnode_profile",
+      "read": "2027-01-02"
+    },
+    "pre": {
+      "title": "Docker setup, dappnode_install_pre.sh",
+      "url": "https://github.com/dappnode/DAppNode/blob/dce1cc4cb94cd2d93042947cbe1cb5ea68c75ba7/scripts/dappnode_install_pre.sh",
+      "read": "2027-01-02"
+    },
+    "debian": {
+      "title": "Debian disc script",
+      "url": "https://github.com/dappnode/DAppNode/blob/dce1cc4cb94cd2d93042947cbe1cb5ea68c75ba7/iso/scripts/generate_dappnode_iso_debian.sh",
+      "read": "2027-01-02"
+    },
+    "ubuntu": {
+      "title": "Ubuntu disc script",
+      "url": "https://github.com/dappnode/DAppNode/blob/dce1cc4cb94cd2d93042947cbe1cb5ea68c75ba7/iso/scripts/generate_dappnode_iso_ubuntu.sh",
+      "read": "2027-01-02"
+    },
+    "e2e": {
+      "title": "Disc test, e2e_iso_install.sh",
+      "url": "https://github.com/dappnode/DAppNode/blob/dce1cc4cb94cd2d93042947cbe1cb5ea68c75ba7/test/e2e_iso_install.sh",
+      "read": "2027-01-02"
+    },
+    "sgx": {
+      "title": "Intel SGX driver file",
+      "url": "https://github.com/dappnode/DAppNode/blob/dce1cc4cb94cd2d93042947cbe1cb5ea68c75ba7/iso/sgx/sgx_linux_x64_driver.bin",
+      "read": "2027-01-02"
+    },
+    "ui": {
+      "title": "Web interface in DNP_DAPPMANAGER",
+      "url": "https://github.com/dappnode/DNP_DAPPMANAGER/tree/fe16667647f5a3ac469ed552bbc49c86fc597d95/packages/admin-ui",
+      "read": "2027-01-02"
+    },
+    "manager": {
+      "title": "DNP_DAPPMANAGER README",
+      "url": "https://github.com/dappnode/DNP_DAPPMANAGER/blob/fe16667647f5a3ac469ed552bbc49c86fc597d95/README.md",
+      "read": "2027-01-02"
+    },
+    "ipfs": {
+      "title": "IPFS package, Dockerfile",
+      "url": "https://github.com/dappnode/DNP_IPFS/blob/99b8c0265e01b1fa9dbf3c420b16d7ea5c57f19b/src/Dockerfile",
+      "read": "2027-01-02"
+    },
+    "bind": {
+      "title": "Name server package, Dockerfile",
+      "url": "https://github.com/dappnode/DNP_BIND/blob/2b7e724db593338d4fc3a51106ef124d6759d3f4/bind/Dockerfile",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, February 2018",
+      "url": "https://github.com/dappnode/DAppNode/commit/662fa8e9efba597c7e76ed33d41120f2f86ee4e3",
+      "read": "2027-01-02"
+    },
+    "moved": {
+      "title": "Installer moved in, July 2021",
+      "url": "https://github.com/dappnode/DAppNode/commit/c5dfcfee22c6f2e07b2d6237ae7eadd950710f63",
+      "read": "2027-01-02"
+    },
+    "common": {
+      "title": "Shared disc script",
+      "url": "https://github.com/dappnode/DAppNode/blob/dce1cc4cb94cd2d93042947cbe1cb5ea68c75ba7/iso/scripts/common_iso_generation.sh",
+      "read": "2027-01-02"
+    },
+    "oldrepo": {
+      "title": "The older installer repository",
+      "url": "https://github.com/dappnode/DAppNode_Installer",
+      "read": "2027-01-02"
+    },
+    "r1": {
+      "title": "Package type, DNP_IPFS",
+      "url": "https://github.com/dappnode/DNP_IPFS/blob/99b8c0265e01b1fa9dbf3c420b16d7ea5c57f19b/dappnode_package.json",
+      "read": "2027-01-02"
+    },
+    "r2": {
+      "title": "Package type, DNP_BIND",
+      "url": "https://github.com/dappnode/DNP_BIND/blob/2b7e724db593338d4fc3a51106ef124d6759d3f4/dappnode_package.json",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "February 2018",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Shell",
+      "sources": [
+        "install",
+        "debian"
+      ]
+    },
+    "packages": {
+      "value": "9 core packages by default",
+      "sources": [
+        "profile",
+        "install"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its installer, now 1,644 lines long, and its first disc scripts came in July 2021 from the same team's older repository.",
+      "sources": [
+        "install",
+        "moved",
+        "oldrepo"
+      ]
+    },
+    {
+      "text": "Its scripts rebuild the Debian and Ubuntu install discs so that they set up DAppNode, with or without questions.",
+      "sources": [
+        "debian",
+        "ubuntu",
+        "common"
+      ]
+    },
+    {
+      "text": "One test installs such a disc on a virtual machine, restarts it and checks the DAppNode that results.",
+      "sources": [
+        "e2e"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "The web interface and the package manager are not here. The installer downloads them from DNP_DAPPMANAGER.",
+      "sources": [
+        "install",
+        "ui",
+        "manager"
+      ]
+    },
+    {
+      "text": "Core packages wrap other projects: the IPFS package runs Kubo, the BIND package a patched dnscrypt-proxy.",
+      "sources": [
+        "ipfs",
+        "bind",
+        "r1",
+        "r2"
+      ]
+    },
+    {
+      "text": "The discs start as Debian's and Ubuntu's own. Intel's SGX driver is kept here as a finished file.",
+      "sources": [
+        "debian",
+        "ubuntu",
+        "sgx"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors score only the installer kept here, or also the DAppNode packages that it downloads.",
+    "sources": [
+      "install",
+      "profile"
+    ]
+  },
+  "parts": [
+    {
+      "label": "DNP_DAPPMANAGER",
+      "note": "DAppNode's web interface and package manager",
+      "sources": [
+        "ui",
+        "manager"
+      ]
+    },
+    {
+      "label": "Debian and Ubuntu",
+      "note": "The systems under DAppNode, and the base of its discs",
+      "sources": [
+        "debian",
+        "ubuntu"
+      ]
+    },
+    {
+      "label": "Docker",
+      "note": "Runs every package in a container",
+      "sources": [
+        "pre",
+        "install"
+      ]
+    },
+    {
+      "label": "IPFS Kubo",
+      "note": "File sharing network, inside the IPFS package",
+      "sources": [
+        "ipfs"
+      ]
+    },
+    {
+      "label": "dnscrypt-proxy",
+      "note": "Answers name lookups, inside the BIND package",
+      "sources": [
+        "bind"
+      ]
+    },
+    {
+      "label": "Intel SGX driver",
+      "note": "Intel's driver for its protected memory, which the installer runs if present",
+      "sources": [
+        "sgx",
+        "install"
+      ]
+    }
+  ]
+}
