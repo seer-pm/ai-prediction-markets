@@ -1,0 +1,198 @@
+{
+  "item": "ethereum/eips",
+  "summary": {
+    "text": "The proposals that describe changes to Ethereum, and the rules for writing them.",
+    "sources": [
+      "readme",
+      "eip1"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "EIPs README",
+      "url": "https://github.com/ethereum/EIPs/blob/052f084ebe44492b87fe912043768dab98860df1/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Round 2 market on Seer",
+      "url": "https://app.seer.pm/markets/10/0xe9332e982b38bd6fc330f06304e982dee367e42c",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, October 2015",
+      "url": "https://github.com/ethereum/EIPs/commit/5e932181f5ced8b256c02476c9b013a93f382352",
+      "read": "2027-01-02"
+    },
+    "eip1": {
+      "title": "Purpose and process, EIP-1",
+      "url": "https://github.com/ethereum/EIPs/blob/052f084ebe44492b87fe912043768dab98860df1/EIPS/eip-1.md",
+      "read": "2027-01-02"
+    },
+    "folder": {
+      "title": "All proposals, EIPS folder",
+      "url": "https://github.com/ethereum/EIPs/tree/052f084ebe44492b87fe912043768dab98860df1/EIPS",
+      "read": "2027-01-02"
+    },
+    "eip1559": {
+      "title": "Fee market, EIP-1559",
+      "url": "https://github.com/ethereum/EIPs/blob/052f084ebe44492b87fe912043768dab98860df1/EIPS/eip-1559.md",
+      "read": "2027-01-02"
+    },
+    "fusaka": {
+      "title": "Fusaka upgrade, EIP-7607",
+      "url": "https://github.com/ethereum/EIPs/blob/052f084ebe44492b87fe912043768dab98860df1/EIPS/eip-7607.md",
+      "read": "2027-01-02"
+    },
+    "eip152": {
+      "title": "BLAKE2 contract, EIP-152",
+      "url": "https://github.com/ethereum/EIPs/blob/052f084ebe44492b87fe912043768dab98860df1/EIPS/eip-152.md",
+      "read": "2027-01-02"
+    },
+    "eip7951": {
+      "title": "secp256r1 contract, EIP-7951",
+      "url": "https://github.com/ethereum/EIPs/blob/052f084ebe44492b87fe912043768dab98860df1/EIPS/eip-7951.md",
+      "read": "2027-01-02"
+    },
+    "peerdas": {
+      "title": "PeerDAS, EIP-7594",
+      "url": "https://github.com/ethereum/EIPs/blob/052f084ebe44492b87fe912043768dab98860df1/EIPS/eip-7594.md",
+      "read": "2027-01-02"
+    },
+    "eip20": {
+      "title": "ERC-20, moved file eip-20.md",
+      "url": "https://github.com/ethereum/EIPs/blob/052f084ebe44492b87fe912043768dab98860df1/EIPS/eip-20.md",
+      "read": "2027-01-02"
+    },
+    "eip7549": {
+      "title": "Attestation change, EIP-7549",
+      "url": "https://github.com/ethereum/EIPs/blob/052f084ebe44492b87fe912043768dab98860df1/EIPS/eip-7549.md",
+      "read": "2027-01-02"
+    },
+    "config": {
+      "title": "Website settings, _config.yml",
+      "url": "https://github.com/ethereum/EIPs/blob/052f084ebe44492b87fe912043768dab98860df1/_config.yml",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "96%",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "October 2015",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Markdown",
+      "sources": [
+        "folder"
+      ]
+    },
+    "packages": {
+      "value": "None, it is text",
+      "sources": [
+        "folder"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "EIP-1 makes these documents the primary way to propose new features and record Ethereum's design decisions.",
+      "sources": [
+        "eip1"
+      ]
+    },
+    {
+      "text": "It holds the specification of EIP-1559, the base fee that moves with demand and is burned.",
+      "sources": [
+        "eip1559"
+      ]
+    },
+    {
+      "text": "It records upgrades such as Fusaka: EIP-7607 lists its 13 EIPs and when four networks switched.",
+      "sources": [
+        "fusaka"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "EIP-1 says it was derived heavily from Bitcoin's BIP-0001, with text in many places simply copied and modified.",
+      "sources": [
+        "eip1"
+      ]
+    },
+    {
+      "text": "Some EIPs bring in outside cryptography: EIP-152 uses BLAKE2 from RFC 7693, EIP-7951 a curve standardized by NIST.",
+      "sources": [
+        "eip152",
+        "eip7951"
+      ]
+    },
+    {
+      "text": "ERC standards such as ERC-20 have moved to another repository, and PeerDAS's detailed rules are in consensus-specs.",
+      "sources": [
+        "readme",
+        "eip20",
+        "peerdas"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors credit the repository for its authors' proposals, when its editors do only the administrative and editorial part.",
+    "sources": [
+      "eip1"
+    ]
+  },
+  "parts": [
+    {
+      "label": "Bitcoin's BIP-0001",
+      "note": "The text that EIP-1 was derived from",
+      "sources": [
+        "eip1"
+      ]
+    },
+    {
+      "label": "RIP-7212",
+      "note": "An earlier proposal whose function and interface EIP-7951 takes over",
+      "sources": [
+        "eip7951"
+      ]
+    },
+    {
+      "label": "RFC 7693",
+      "note": "Defines the BLAKE2 function that EIP-152 adds",
+      "sources": [
+        "eip152"
+      ]
+    },
+    {
+      "label": "NIST SP 800-186 and FIPS 186-5",
+      "note": "The curve and the signature check in EIP-7951",
+      "sources": [
+        "eip7951"
+      ]
+    },
+    {
+      "label": "ethereum/consensus-specs",
+      "note": "Detailed rules for changes to the consensus layer",
+      "sources": [
+        "peerdas",
+        "eip7549"
+      ]
+    },
+    {
+      "label": "Jekyll and its minima theme",
+      "note": "Turn the text files into the website",
+      "sources": [
+        "readme",
+        "config"
+      ]
+    }
+  ]
+}

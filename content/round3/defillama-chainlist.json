@@ -1,0 +1,218 @@
+{
+  "item": "DefiLlama/chainlist",
+  "summary": {
+    "text": "The website chainlist.org, where people find a chain's servers and add it to a wallet.",
+    "sources": [
+      "fetch",
+      "addnet",
+      "start"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Chainlist README",
+      "url": "https://github.com/DefiLlama/chainlist/blob/fbf8349bfcda5f8b3ce27bde65481e03b82ba61d/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Round 2 market on Seer",
+      "url": "https://app.seer.pm/markets/10/0x16de39b0e972d160c62b2b5f246e3de363175819",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, March 2021",
+      "url": "https://github.com/DefiLlama/chainlist/commit/1b5208c8df5e1447d780d4e011182a47473b5e30",
+      "read": "2027-01-02"
+    },
+    "fetch": {
+      "title": "How the list is built, fetch.js",
+      "url": "https://github.com/DefiLlama/chainlist/blob/fbf8349bfcda5f8b3ce27bde65481e03b82ba61d/utils/fetch.js",
+      "read": "2027-01-02"
+    },
+    "addnet": {
+      "title": "Wallet button, useAddToNetwork.jsx",
+      "url": "https://github.com/DefiLlama/chainlist/blob/fbf8349bfcda5f8b3ce27bde65481e03b82ba61d/hooks/useAddToNetwork.jsx",
+      "read": "2027-01-02"
+    },
+    "pkg": {
+      "title": "package.json",
+      "url": "https://github.com/DefiLlama/chainlist/blob/fbf8349bfcda5f8b3ce27bde65481e03b82ba61d/package.json",
+      "read": "2027-01-02"
+    },
+    "extra": {
+      "title": "Extra servers, extraRpcs.js",
+      "url": "https://github.com/DefiLlama/chainlist/blob/fbf8349bfcda5f8b3ce27bde65481e03b82ba61d/constants/extraRpcs.js",
+      "read": "2027-01-02"
+    },
+    "registry": {
+      "title": "Own chain entries, one file per chain",
+      "url": "https://github.com/DefiLlama/chainlist/tree/fbf8349bfcda5f8b3ce27bde65481e03b82ba61d/constants/additionalChainRegistry",
+      "read": "2027-01-02"
+    },
+    "ping": {
+      "title": "Server test, useRPCData.js",
+      "url": "https://github.com/DefiLlama/chainlist/blob/fbf8349bfcda5f8b3ce27bde65481e03b82ba61d/hooks/useRPCData.js",
+      "read": "2027-01-02"
+    },
+    "table": {
+      "title": "Server table, RPCList",
+      "url": "https://github.com/DefiLlama/chainlist/blob/fbf8349bfcda5f8b3ce27bde65481e03b82ba61d/components/RPCList/index.js",
+      "read": "2027-01-02"
+    },
+    "providers": {
+      "title": "Chains per provider, providerRpcs.js",
+      "url": "https://github.com/DefiLlama/chainlist/blob/fbf8349bfcda5f8b3ce27bde65481e03b82ba61d/constants/providerRpcs.js",
+      "read": "2027-01-02"
+    },
+    "provider": {
+      "title": "Provider settings, rpcProviders.js",
+      "url": "https://github.com/DefiLlama/chainlist/blob/fbf8349bfcda5f8b3ce27bde65481e03b82ba61d/constants/rpcProviders.js",
+      "read": "2027-01-02"
+    },
+    "lists": {
+      "title": "ethereum-lists/chains README",
+      "url": "https://github.com/ethereum-lists/chains/blob/0e9e704dd9e1127e3b4192ffab615574c7672b83/README.md",
+      "read": "2027-01-02"
+    },
+    "older": {
+      "title": "Same first commit in networklist-org",
+      "url": "https://github.com/antonnell/networklist-org/commit/1b5208c8df5e1447d780d4e011182a47473b5e30",
+      "read": "2027-01-02"
+    },
+    "closed": {
+      "title": "networklist-org, last commit",
+      "url": "https://github.com/antonnell/networklist-org/commit/310c3682e20acb06233e78f0eb7087447f98ee1c",
+      "read": "2027-01-02"
+    },
+    "start": {
+      "title": "chainlist.org added, March 2022",
+      "url": "https://github.com/DefiLlama/chainlist/commit/d89f901c044d2130807eae2e34d512fbf72d3b8b",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "80%",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "March 2021",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "JavaScript",
+      "sources": [
+        "fetch",
+        "table"
+      ]
+    },
+    "packages": {
+      "value": "11",
+      "sources": [
+        "pkg"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its own file adds RPC servers for more than 950 chains, with notes on what many providers track.",
+      "sources": [
+        "extra"
+      ]
+    },
+    {
+      "text": "It has its own entries for more than 570 chains. They replace the base list's entry or add a chain that it lacks.",
+      "sources": [
+        "registry",
+        "fetch"
+      ]
+    },
+    {
+      "text": "Its server table asks each address for the latest block, then sorts by block height and response time.",
+      "sources": [
+        "ping",
+        "table"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Its base list of chains is loaded from chainid.network, the output of ethereum-lists/chains.",
+      "sources": [
+        "fetch",
+        "lists"
+      ]
+    },
+    {
+      "text": "The code started as antonnell's networklist-org: both repositories have the same first commit.",
+      "sources": [
+        "first",
+        "older"
+      ]
+    },
+    {
+      "text": "Its README asks for pull requests: others send in new chains and RPC servers as additions to its files.",
+      "sources": [
+        "readme"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors credit DefiLlama with the whole site, or only with what it added from March 2022, when networklist-org posted a shutdown notice.",
+    "sources": [
+      "start",
+      "closed"
+    ]
+  },
+  "parts": [
+    {
+      "label": "ethereum-lists/chains",
+      "note": "The base list of chains, with names and currencies",
+      "sources": [
+        "fetch",
+        "lists"
+      ]
+    },
+    {
+      "label": "antonnell/networklist-org",
+      "note": "The earlier site whose code it continues",
+      "sources": [
+        "older"
+      ]
+    },
+    {
+      "label": "DefiLlama API",
+      "note": "Value locked per chain, which sets the order of the list",
+      "sources": [
+        "fetch"
+      ]
+    },
+    {
+      "label": "thirdweb",
+      "note": "Server addresses that a script adds",
+      "sources": [
+        "providers",
+        "provider"
+      ]
+    },
+    {
+      "label": "wallet_addEthereumChain",
+      "note": "The wallet call behind the button that adds a chain",
+      "sources": [
+        "addnet"
+      ]
+    },
+    {
+      "label": "Next.js and React",
+      "note": "The framework that the pages are built with",
+      "sources": [
+        "pkg",
+        "table"
+      ]
+    }
+  ]
+}

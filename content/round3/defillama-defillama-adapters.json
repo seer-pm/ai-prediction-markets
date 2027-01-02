@@ -1,0 +1,184 @@
+{
+  "item": "DefiLlama/DefiLlama-Adapters",
+  "summary": {
+    "text": "The scripts with which DefiLlama works out the value locked in crypto projects.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "DefiLlama Adapters README",
+      "url": "https://github.com/DefiLlama/DefiLlama-Adapters/blob/e7df1dc83396be818662ea60440a5e98426ff5f0/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, November 2020",
+      "url": "https://github.com/DefiLlama/DefiLlama-Adapters/commit/7853174f7f9bce9071d2173ab58f1c0a289ed100",
+      "read": "2027-01-02"
+    },
+    "pkg": {
+      "title": "package.json",
+      "url": "https://github.com/DefiLlama/DefiLlama-Adapters/blob/e7df1dc83396be818662ea60440a5e98426ff5f0/package.json",
+      "read": "2027-01-02"
+    },
+    "projects": {
+      "title": "Adapters, projects folder",
+      "url": "https://github.com/DefiLlama/DefiLlama-Adapters/tree/e7df1dc83396be818662ea60440a5e98426ff5f0/projects",
+      "read": "2027-01-02"
+    },
+    "form": {
+      "title": "Form for new adapters",
+      "url": "https://github.com/DefiLlama/DefiLlama-Adapters/blob/e7df1dc83396be818662ea60440a5e98426ff5f0/pull_request_template.md",
+      "read": "2027-01-02"
+    },
+    "v2": {
+      "title": "Uniswap V2 program and settings",
+      "url": "https://github.com/DefiLlama/DefiLlama-Adapters/blob/e7df1dc83396be818662ea60440a5e98426ff5f0/registries/uniswapV2.js",
+      "read": "2027-01-02"
+    },
+    "unwrap": {
+      "title": "Shared token counter, unwrapLPs.js",
+      "url": "https://github.com/DefiLlama/DefiLlama-Adapters/blob/e7df1dc83396be818662ea60440a5e98426ff5f0/projects/helper/unwrapLPs.js",
+      "read": "2027-01-02"
+    },
+    "uniswap": {
+      "title": "Uniswap V3 adapter",
+      "url": "https://github.com/DefiLlama/DefiLlama-Adapters/blob/e7df1dc83396be818662ea60440a5e98426ff5f0/projects/uniswap/index.js",
+      "read": "2027-01-02"
+    },
+    "solana": {
+      "title": "Solana reader, solana.js",
+      "url": "https://github.com/DefiLlama/DefiLlama-Adapters/blob/e7df1dc83396be818662ea60440a5e98426ff5f0/projects/helper/solana.js",
+      "read": "2027-01-02"
+    },
+    "test": {
+      "title": "Adapter runner, test.js",
+      "url": "https://github.com/DefiLlama/DefiLlama-Adapters/blob/e7df1dc83396be818662ea60440a5e98426ff5f0/test.js",
+      "read": "2027-01-02"
+    },
+    "sdk": {
+      "title": "DefiLlama SDK repository",
+      "url": "https://github.com/DefiLlama/defillama-sdk",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "November 2020",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "JavaScript",
+      "sources": [
+        "projects"
+      ]
+    },
+    "packages": {
+      "value": "23",
+      "sources": [
+        "pkg"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its rules want locked value computed from blockchain data. New adapters that only fetch it are not accepted.",
+      "sources": [
+        "readme",
+        "form"
+      ]
+    },
+    {
+      "text": "Its shared code works out which tokens, and how many, sit inside a Uniswap V3 or V4 position.",
+      "sources": [
+        "unwrap"
+      ]
+    },
+    {
+      "text": "One shared program measures exchanges built like Uniswap V2, with settings for more than 800 projects.",
+      "sources": [
+        "v2"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Reads from EVM contracts go through @defillama/sdk, a library that DefiLlama keeps in another repository.",
+      "sources": [
+        "unwrap",
+        "sdk"
+      ]
+    },
+    {
+      "text": "People from the measured projects can write the adapters: the form asks if the sender is on the core team.",
+      "sources": [
+        "form"
+      ]
+    },
+    {
+      "text": "On seven chains, including Ethereum, the Uniswap V3 adapter takes its list of pools from a subgraph, then reads balances.",
+      "sources": [
+        "uniswap"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors count adapters that outside teams send in as this repository's own work, or as contributions from those teams.",
+    "sources": [
+      "form",
+      "readme"
+    ]
+  },
+  "parts": [
+    {
+      "label": "@defillama/sdk",
+      "note": "Calls contracts on many chains and adds up balances",
+      "sources": [
+        "unwrap",
+        "sdk"
+      ]
+    },
+    {
+      "label": "ethers and bignumber.js",
+      "note": "Encode contract data and handle large numbers",
+      "sources": [
+        "unwrap"
+      ]
+    },
+    {
+      "label": "@solana/web3.js",
+      "note": "Connects to Solana and reads its accounts",
+      "sources": [
+        "solana"
+      ]
+    },
+    {
+      "label": "Uniswap subgraphs",
+      "note": "List the V3 pools on seven chains",
+      "sources": [
+        "uniswap"
+      ]
+    },
+    {
+      "label": "coins.llama.fi",
+      "note": "DefiLlama's price service, used when an adapter is tested",
+      "sources": [
+        "test"
+      ]
+    }
+  ]
+}

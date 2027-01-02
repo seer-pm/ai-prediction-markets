@@ -1,0 +1,205 @@
+{
+  "item": "ethereum/consensus-specs",
+  "summary": {
+    "text": "The rules of Ethereum's proof of stake, for the clients that run it.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Consensus specs README",
+      "url": "https://github.com/ethereum/consensus-specs/blob/96c24f0bf94be8d38c7e116b8fa94e05d41c4e95/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Round 2 market on Seer",
+      "url": "https://app.seer.pm/markets/10/0x949e88444afe7d0c76ce744248f4eed19c9d978b",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, September 2018",
+      "url": "https://github.com/ethereum/consensus-specs/commit/0001b7b9de2bf87ff267547acdb99788cf9b463c",
+      "read": "2027-01-02"
+    },
+    "beacon": {
+      "title": "State changes, beacon-chain.md",
+      "url": "https://github.com/ethereum/consensus-specs/blob/96c24f0bf94be8d38c7e116b8fa94e05d41c4e95/specs/phase0/beacon-chain.md",
+      "read": "2027-01-02"
+    },
+    "fork": {
+      "title": "Fork choice, fork-choice.md",
+      "url": "https://github.com/ethereum/consensus-specs/blob/96c24f0bf94be8d38c7e116b8fa94e05d41c4e95/specs/phase0/fork-choice.md",
+      "read": "2027-01-02"
+    },
+    "p2p": {
+      "title": "Networking, p2p-interface.md",
+      "url": "https://github.com/ethereum/consensus-specs/blob/96c24f0bf94be8d38c7e116b8fa94e05d41c4e95/specs/phase0/p2p-interface.md",
+      "read": "2027-01-02"
+    },
+    "das": {
+      "title": "Data sampling, das-core.md",
+      "url": "https://github.com/ethereum/consensus-specs/blob/96c24f0bf94be8d38c7e116b8fa94e05d41c4e95/specs/fulu/das-core.md",
+      "read": "2027-01-02"
+    },
+    "generate": {
+      "title": "Package builder, generate_specs.py",
+      "url": "https://github.com/ethereum/consensus-specs/blob/96c24f0bf94be8d38c7e116b8fa94e05d41c4e95/pysetup/generate_specs.py",
+      "read": "2027-01-02"
+    },
+    "pyspec": {
+      "title": "Executable spec and tests, README",
+      "url": "https://github.com/ethereum/consensus-specs/blob/96c24f0bf94be8d38c7e116b8fa94e05d41c4e95/tests/core/pyspec/README.md",
+      "read": "2027-01-02"
+    },
+    "formats": {
+      "title": "Client test formats, README",
+      "url": "https://github.com/ethereum/consensus-specs/blob/96c24f0bf94be8d38c7e116b8fa94e05d41c4e95/tests/formats/README.md",
+      "read": "2027-01-02"
+    },
+    "bls": {
+      "title": "Signature functions, bls.py",
+      "url": "https://github.com/ethereum/consensus-specs/blob/96c24f0bf94be8d38c7e116b8fa94e05d41c4e95/tests/core/pyspec/eth_consensus_specs/utils/bls.py",
+      "read": "2027-01-02"
+    },
+    "pyproject": {
+      "title": "Package list, pyproject.toml",
+      "url": "https://github.com/ethereum/consensus-specs/blob/96c24f0bf94be8d38c7e116b8fa94e05d41c4e95/pyproject.toml",
+      "read": "2027-01-02"
+    },
+    "sszout": {
+      "title": "SSZ documents removed, August 2026",
+      "url": "https://github.com/ethereum/consensus-specs/commit/498449f83228304263b05cce1b052f44b7531d8c",
+      "read": "2027-01-02"
+    },
+    "kzgout": {
+      "title": "KZG functions removed, July 2026",
+      "url": "https://github.com/ethereum/consensus-specs/commit/26343543931168c0d68cc5df38cc9c9c454ecf86",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "95%",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "September 2018",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Python",
+      "sources": [
+        "generate",
+        "beacon"
+      ]
+    },
+    "packages": {
+      "value": "About 5",
+      "sources": [
+        "pyproject"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "It defines how each block changes the beacon chain's state, and how a client picks the head of the chain.",
+      "sources": [
+        "beacon",
+        "fork"
+      ]
+    },
+    {
+      "text": "The rules for blocks are Python code inside the documents. Its own script turns them into modules that run.",
+      "sources": [
+        "beacon",
+        "generate"
+      ]
+    },
+    {
+      "text": "It also makes the test cases that consensus clients use to check themselves against the rules.",
+      "sources": [
+        "pyspec",
+        "formats"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Validator signatures follow the IETF's BLS draft. The runnable version calls the arkworks library for them.",
+      "sources": [
+        "beacon",
+        "bls"
+      ]
+    },
+    {
+      "text": "Its network layer is a profile of libp2p, with gossipsub for messages and discv5 to find peers.",
+      "sources": [
+        "p2p"
+      ]
+    },
+    {
+      "text": "Two building blocks are defined in other repositories: SSZ encoding, and the KZG functions for data cells.",
+      "sources": [
+        "beacon",
+        "das"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors still count the KZG functions and SSZ as its own work. Both were specified here until July and August 2026.",
+    "sources": [
+      "sszout",
+      "kzgout"
+    ]
+  },
+  "parts": [
+    {
+      "label": "IETF BLS signature draft, version 4",
+      "note": "Defines how validators sign and how signatures combine",
+      "sources": [
+        "beacon"
+      ]
+    },
+    {
+      "label": "libp2p",
+      "note": "Connections, encryption and message spreading between nodes",
+      "sources": [
+        "p2p"
+      ]
+    },
+    {
+      "label": "discv5",
+      "note": "Finds other nodes on the network",
+      "sources": [
+        "p2p"
+      ]
+    },
+    {
+      "label": "Casper FFG",
+      "note": "The rules that decide when a validator's votes can be punished",
+      "sources": [
+        "beacon"
+      ]
+    },
+    {
+      "label": "ethereum/ssz-specs and cryptography-specs",
+      "note": "How objects are encoded and hashed, and the KZG functions",
+      "sources": [
+        "beacon",
+        "das"
+      ]
+    },
+    {
+      "label": "Swap-or-not shuffle",
+      "note": "A published algorithm that it uses to shuffle validators",
+      "sources": [
+        "beacon"
+      ]
+    }
+  ]
+}
