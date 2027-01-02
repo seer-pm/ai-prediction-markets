@@ -25,7 +25,8 @@ Never write them in a file.
 3. Give every claim the source that shows it. Link a file on GitHub at a full commit id.
 4. `npm run check:items -- <item>` until it says the file is right.
 5. Let a fresh reader check every claim against its source. Give them the file and the sources, not your
-   opinion. Correct what they find and run the check again.
+   opinion. They also say what the sources say that the page leaves out. Correct what they find and run the
+   check again.
 6. Look at the page at 1440 and 390 wide.
 
 `npm run build` and the unit tests run the same check without the links, so a broken file stops the deploy.

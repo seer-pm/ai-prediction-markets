@@ -3,6 +3,12 @@
 .ip-h1 {
   overflow-wrap: anywhere;
 }
+@media (max-width: 767px) {
+  /* A letter is about 0.6 of the size wide, and the page has 16px at each side */
+  .ip-h1 {
+    font-size: min(var(--fs-3xl), calc((100vw - 32px) / (var(--longest) * 0.6)));
+  }
+}
 .ip-page .dp-head {
   align-items: flex-start;
 }

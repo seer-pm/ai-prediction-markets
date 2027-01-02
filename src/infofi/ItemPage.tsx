@@ -19,7 +19,7 @@ import { areOwnMarkets, seerMarketUrl } from "@/utils/seerLinks";
 import { SITE } from "@/utils/shareMeta";
 import { contestPath } from "@/utils/views";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { rankingRows, type RankingRow } from "./deepRuntime";
 import { useDeepEnvData } from "./useDeepEnv";
 
@@ -140,7 +140,7 @@ function Head({ contestId, slug, item, kind, finished, vote }: HeadProps) {
             </span>
           )}
         </p>
-        <h1 className="sa-h1 ip-h1">{item.item}</h1>
+        <Name>{item.item}</Name>
         <p className="sa-lede">
           {item.summary.text}
           <Refs item={item} ids={item.summary.sources} />
@@ -158,6 +158,21 @@ function Head({ contestId, slug, item, kind, finished, vote }: HeadProps) {
         </a>
       </div>
     </header>
+  );
+}
+
+/** An item's name: a repository's breaks after its slash, and on a phone it is as large as its longest word allows */
+function Name({ children }: { children: string }) {
+  const longest = Math.max(...children.split(/[\s/-]+/).map((word) => word.length));
+  return (
+    <h1 className="sa-h1 ip-h1" style={{ "--longest": longest } as CSSProperties}>
+      {children.split(/(?<=\/)/).map((part, i) => (
+        <Fragment key={i}>
+          {i > 0 && <wbr />}
+          {part}
+        </Fragment>
+      ))}
+    </h1>
   );
 }
 
