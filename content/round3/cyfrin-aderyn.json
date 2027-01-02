@@ -1,0 +1,228 @@
+{
+  "item": "Cyfrin/aderyn",
+  "summary": {
+    "text": "A retired tool that searches Solidity code for security problems without running it.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Aderyn README",
+      "url": "https://github.com/Cyfrin/aderyn/blob/a902831fcb31a83e97c62e0b7c3a2794f2f2f9a2/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, August 2023",
+      "url": "https://github.com/Cyfrin/aderyn/commit/3c8125be180be41f97181fb3edc94b4f0ce170c7",
+      "read": "2027-01-02"
+    },
+    "depsmain": {
+      "title": "Main program, aderyn/Cargo.toml",
+      "url": "https://github.com/Cyfrin/aderyn/blob/a902831fcb31a83e97c62e0b7c3a2794f2f2f9a2/aderyn/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "depscore": {
+      "title": "Core library, aderyn_core/Cargo.toml",
+      "url": "https://github.com/Cyfrin/aderyn/blob/a902831fcb31a83e97c62e0b7c3a2794f2f2f9a2/aderyn_core/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "depsdriver": {
+      "title": "Driver, aderyn_driver/Cargo.toml",
+      "url": "https://github.com/Cyfrin/aderyn/blob/a902831fcb31a83e97c62e0b7c3a2794f2f2f9a2/aderyn_driver/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "detectors": {
+      "title": "Detectors, detect folder",
+      "url": "https://github.com/Cyfrin/aderyn/tree/a902831fcb31a83e97c62e0b7c3a2794f2f2f9a2/aderyn_core/src/detect",
+      "read": "2027-01-02"
+    },
+    "flow": {
+      "title": "Control flow graph, flow.rs",
+      "url": "https://github.com/Cyfrin/aderyn/blob/a902831fcb31a83e97c62e0b7c3a2794f2f2f9a2/aderyn_core/src/context/flow.rs",
+      "read": "2027-01-02"
+    },
+    "reentrancy": {
+      "title": "Reentrancy, reentrancy_state_change.rs",
+      "url": "https://github.com/Cyfrin/aderyn/blob/a902831fcb31a83e97c62e0b7c3a2794f2f2f9a2/aderyn_core/src/detect/high/reentrancy_state_change.rs",
+      "read": "2027-01-02"
+    },
+    "lsp": {
+      "title": "Server for editors, lsp.rs",
+      "url": "https://github.com/Cyfrin/aderyn/blob/a902831fcb31a83e97c62e0b7c3a2794f2f2f9a2/aderyn/src/lsp.rs",
+      "read": "2027-01-02"
+    },
+    "mcp": {
+      "title": "Tools for AI agents, mcp folder",
+      "url": "https://github.com/Cyfrin/aderyn/tree/a902831fcb31a83e97c62e0b7c3a2794f2f2f9a2/aderyn_core/src/context/mcp",
+      "read": "2027-01-02"
+    },
+    "compile": {
+      "title": "Reading a project, compile.rs",
+      "url": "https://github.com/Cyfrin/aderyn/blob/a902831fcb31a83e97c62e0b7c3a2794f2f2f9a2/aderyn_driver/src/compile.rs",
+      "read": "2027-01-02"
+    },
+    "solast": {
+      "title": "solidity-ast-rs, Cargo.toml",
+      "url": "https://github.com/Cyfrin/solidity-ast-rs/blob/42bdeb19b9c48fcf2e52b87c0ff51d7959e9a08f/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "yul": {
+      "title": "Yul syntax tree, yul.rs",
+      "url": "https://github.com/Cyfrin/aderyn/blob/a902831fcb31a83e97c62e0b7c3a2794f2f2f9a2/aderyn_core/src/ast/yul.rs",
+      "read": "2027-01-02"
+    },
+    "caret": {
+      "title": "Caret detector, incorrect_caret_operator.rs",
+      "url": "https://github.com/Cyfrin/aderyn/blob/a902831fcb31a83e97c62e0b7c3a2794f2f2f9a2/aderyn_core/src/detect/high/incorrect_caret_operator.rs",
+      "read": "2027-01-02"
+    },
+    "shadow": {
+      "title": "Name detector, builtin_symbol_shadowing.rs",
+      "url": "https://github.com/Cyfrin/aderyn/blob/a902831fcb31a83e97c62e0b7c3a2794f2f2f9a2/aderyn_core/src/detect/low/builtin_symbol_shadowing.rs",
+      "read": "2027-01-02"
+    },
+    "solclib": {
+      "title": "solidity-ast-rs, lib.rs",
+      "url": "https://github.com/Cyfrin/solidity-ast-rs/blob/42bdeb19b9c48fcf2e52b87c0ff51d7959e9a08f/src/lib.rs",
+      "read": "2027-01-02"
+    },
+    "treecommit": {
+      "title": "Commit that adds the tree code, October 2023",
+      "url": "https://github.com/Cyfrin/aderyn/commit/84cd3ff7976bf64137d445ff6959a7c525ed8a38",
+      "read": "2027-01-02"
+    },
+    "solcast": {
+      "title": "solc-ast-rs, code and Readme",
+      "url": "https://github.com/hrkrshnn/solc-ast-rs/tree/22897f09a951aeb36f447dab6c887610f51e446e",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "August 2023",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Rust",
+      "sources": [
+        "detectors",
+        "flow"
+      ]
+    },
+    "packages": {
+      "value": "39 for its three packages",
+      "sources": [
+        "depsmain",
+        "depscore",
+        "depsdriver"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "It has more than 80 detectors, sorted into high and low severity, each in a file of its own.",
+      "sources": [
+        "detectors"
+      ]
+    },
+    {
+      "text": "It builds its own graph of the paths through a function. The reentrancy detector works on that graph.",
+      "sources": [
+        "flow",
+        "reentrancy"
+      ]
+    },
+    {
+      "text": "Besides reports, it has a server for code editors and a set of tools that AI agents can call.",
+      "sources": [
+        "lsp",
+        "mcp"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "It does not read Solidity itself: the compiler solc makes the syntax trees that its detectors search.",
+      "sources": [
+        "compile",
+        "solclib"
+      ]
+    },
+    {
+      "text": "Finding a project's settings and running solc is the job of solidity-ast-rs, a Cyfrin library built on Foundry's code.",
+      "sources": [
+        "compile",
+        "solast"
+      ]
+    },
+    {
+      "text": "Its syntax tree code began in 2023 as a copy of solc-ast-rs, whose types come almost entirely from solidity-rs.",
+      "sources": [
+        "treecommit",
+        "solcast"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether the jury's score rests on the detectors, or also on who wrote the code that turns contracts into syntax trees.",
+    "sources": [
+      "detectors",
+      "compile"
+    ]
+  },
+  "parts": [
+    {
+      "label": "solc",
+      "note": "The Solidity compiler, which makes the syntax trees that Aderyn reads",
+      "sources": [
+        "compile",
+        "solclib"
+      ]
+    },
+    {
+      "label": "solidity-ast-rs",
+      "note": "Reads the project settings, runs solc and returns the syntax trees",
+      "sources": [
+        "compile"
+      ]
+    },
+    {
+      "label": "Foundry's compiler library",
+      "note": "Does the compiling inside solidity-ast-rs",
+      "sources": [
+        "solast"
+      ]
+    },
+    {
+      "label": "solc-ast-rs and solidity-rs",
+      "note": "The origin of the first code for syntax trees, and of the types for Yul",
+      "sources": [
+        "treecommit",
+        "solcast",
+        "yul"
+      ]
+    },
+    {
+      "label": "Slither",
+      "note": "The origin of one method and one list of names in two detectors",
+      "sources": [
+        "caret",
+        "shadow"
+      ]
+    }
+  ]
+}
