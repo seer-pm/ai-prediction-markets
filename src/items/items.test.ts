@@ -47,7 +47,7 @@ describe("the contests with item pages", () => {
 
   it("gives an item without a file no page", () => {
     expect(itemPageOf("zcash-q4", "LeoDex")).toBe("/contests/zcash-q4/leodex");
-    expect(itemPageOf("zcash-q4", "Zebra Block Suppression and IPv6 Ban Evasion Fix")).toBeUndefined();
+    expect(itemPageOf("zcash-q4", "No such proposal")).toBeUndefined();
     expect(itemPageOf("round3", "LeoDex")).toBeUndefined();
     expect(itemPageOf("zcash", "LeoDex")).toBeUndefined();
     expect(hasItemPage("constructor", "name")).toBe(false);
@@ -58,6 +58,21 @@ describe("the contests with item pages", () => {
 describe("Round 3", () => {
   it("has a page for every repository", () => {
     expect(ITEM_CONTESTS.round3.items.filter((item) => !itemPageOf("round3", item))).toEqual([]);
+  });
+});
+
+describe("Zcash Grants Round 2", () => {
+  const pages = Object.entries(FILES).flatMap(([path, item]) => (path.startsWith("/content/zcash-q4/") ? [item] : []));
+
+  it("has a page for every proposal", () => {
+    expect(ITEM_CONTESTS["zcash-q4"].items.filter((item) => !itemPageOf("zcash-q4", item))).toEqual([]);
+  });
+
+  it("gives the official outcome of each: 11 of 55 approved, for $1,771,880", () => {
+    const approved = pages.filter((item) => item.decision!.approved);
+    expect(approved).toHaveLength(11);
+    expect(approved.reduce((sum, { item }) => sum + ITEM_CONTESTS["zcash-q4"].askedUsd![item], 0)).toBe(1_771_880);
+    for (const { decision } of pages) expect(decision!.title).toBe(decision!.approved ? "Coinholders approved it" : "Coinholders did not approve it");
   });
 });
 
@@ -72,6 +87,7 @@ describe("the check refuses", () => {
     ["a source that is not listed", (i) => (i.against[1].sources = ["nowhere"]), /names the source "nowhere"/],
     ["a source no claim uses", (i) => (i.sources.more = { title: "More", url: "https://example.org", read: TODAY }), /sources.more: no claim uses it/],
     ["amounts that don't add up", (i) => (i.parts[0].usd = 7000), /add up to \$39000, but \$40000 was asked for/],
+    ["one line as a split", (i) => (i.parts = [{ ...i.parts[0], usd: 40000 }]), /one line is no split/],
     ["a part without an amount", (i) => delete i.parts[0].usd, /parts\[0\]: needs an amount/],
     ["a name the contest does not have", (i) => (i.item = "Leodex"), /"Leodex" is not an item of zcash-q4/],
     ["a text that is too long", (i) => (i.for[1].text = `${"word ".repeat(40)}end.`), /for\[1\]: 204 characters, at most 125/],
@@ -98,7 +114,16 @@ describe("the check refuses", () => {
 
   it("facts in a form of their own", () => {
     expect(after(BLST, blst, (i) => (i.facts.lastScore.value = "0.99"))).toMatch(/must be written like "70%"/);
+    expect(after(LEODEX, leodex, (i) => (i.facts.workDone.value = "3 months"))).toMatch(/must be written like "Sep to Nov 2026"/);
+    expect(after(LEODEX, leodex, (i) => (i.facts.replies.value = "Two"))).toMatch(/must be written like "None"/);
     expect(after(BLST, blst, (i) => (i.facts.started.value = "2020"))).toMatch(/must be written like "June 2020"/);
+  });
+
+  it("an amount without a split, unless the page says how it was reached", () => {
+    expect(after(LEODEX, leodex, (i) => (i.parts = []))).toMatch(/add up to \$0/);
+    expect(after(LEODEX, leodex, (i) => Object.assign(i, { parts: [], partsNote: { text: "It asks for one sum.", sources: ["application"] } }))).toBe("");
+    expect(after(LEODEX, leodex, (i) => Object.assign(i, { parts: [], partsNote: { text: "It asks for one sum.", sources: [] } }))).toMatch(/partsNote: has no source/);
+    expect(after(BLST, blst, (i) => (i.partsNote = { text: "It asks for one sum.", sources: ["readme"] }))).toMatch(/only for amounts of money/);
   });
 
   it("a file under another item's name, or of a contest without an entry", () => {

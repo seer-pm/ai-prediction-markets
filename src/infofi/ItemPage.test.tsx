@@ -84,7 +84,7 @@ describe("an item's page", () => {
     expect(screen.getByText("Ended")).toBeTruthy();
     expect(screen.getByText("Closed 29 December, 20:00 UTC")).toBeTruthy();
     expect(screen.getByText("Coinholders approved it")).toBeTruthy();
-    expect(screen.getByText("Where the $40,000 goes")).toBeTruthy();
+    expect(screen.getByText("What the $40,000 is for")).toBeTruthy();
     expect(screen.queryByText("What could change voters' minds")).toBeNull();
     expect(screen.queryByText("How to vote ↗")).toBeNull();
     expect(screen.queryByTestId("box")).toBeNull();
@@ -136,7 +136,7 @@ describe("an item's page", () => {
   });
 
   it("an item without a page sends the reader to its contest", async () => {
-    await open("zcash-q4", "zebra-block-suppression-and-ipv6-ban-evasion-fix");
+    await open("zcash-q4", "no-such-proposal");
     await waitFor(() => expect(navigate).toHaveBeenCalledWith("/contests/zcash-q4", { replace: true }));
     expect(screen.queryByRole("main")).toBeNull();
   });

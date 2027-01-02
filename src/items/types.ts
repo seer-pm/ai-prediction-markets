@@ -47,6 +47,11 @@ export interface ItemContent {
   /** What the outcome could still turn on. Shown only while the contest is open. */
   swing?: Claim;
   parts: Part[];
+  /**
+   * Grants only, in a sentence: how the amount was reached where the application gives no split (`parts` is then
+   * empty), or why its own lines don't add up to what it asked for.
+   */
+  partsNote?: Claim;
   /** Once a vote is over: what was decided, from its official announcement */
   decision?: { title: string; approved: boolean } & Claim;
 }

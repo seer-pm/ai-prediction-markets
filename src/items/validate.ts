@@ -11,6 +11,7 @@ export const LIMITS = {
   fact: 28,
   label: 44,
   note: 80,
+  partsNote: 160,
   sourceTitle: 48,
 } as const;
 
@@ -112,8 +113,13 @@ export function checkItem(file: { contestId: string; slug: string }, data: unkno
     const asked = contest.askedUsd?.[item.item];
     const sum = parts.reduce((total, part) => total + (part.usd ?? 0), 0);
     if (asked === undefined) out.push("parts: the contest does not say how much this item asked for (askedUsd)");
-    else if (Math.abs(sum - asked) > 0.005) out.push(`parts: add up to $${sum}, but $${asked} was asked for`);
-  } else if (!parts.length) out.push("parts: is empty");
+    else if (!item.partsNote && Math.abs(sum - asked) > 0.005) out.push(`parts: add up to $${sum}, but $${asked} was asked for; say why in "partsNote" if the application has it so`);
+    if (parts.length === 1) out.push("parts: one line is no split; leave it out and say what the amount is for in \"partsNote\"");
+    if (item.partsNote) claim("partsNote", item.partsNote, LIMITS.partsNote);
+  } else {
+    if (!parts.length) out.push("parts: is empty");
+    if (item.partsNote) out.push("partsNote: only for amounts of money");
+  }
 
   for (const id of Object.keys(item.sources ?? {})) if (!used.has(id)) out.push(`sources.${id}: no claim uses it`);
   return out;

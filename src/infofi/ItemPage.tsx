@@ -256,7 +256,7 @@ function Article({ item, contest, kind, isOpen }: { item: ItemContent; contest: 
   const asked = contest.askedUsd?.[item.item];
   // All the lines from one place, as a budget is: said once, beside the heading
   const [first] = item.parts;
-  const isOneSource = item.parts.every((part) => part.sources.join() === first.sources.join());
+  const isOneSource = item.parts.length > 0 && item.parts.every((part) => part.sources.join() === first.sources.join());
   const sources = Object.values(item.sources);
   const read = sources.every((source) => source.read === sources[0].read) ? sources[0].read : undefined;
   const most = Math.max(...item.parts.map((part) => part.usd ?? 0));
@@ -302,26 +302,34 @@ function Article({ item, contest, kind, isOpen }: { item: ItemContent; contest: 
           {kind.parts(asked === undefined ? undefined : dollars(asked))}
           {isOneSource && <Refs item={item} ids={first.sources} />}
         </h2>
-        <ul className={kind.partsAreAmounts ? "ip-parts ip-parts--usd" : "ip-parts"}>
-          {item.parts.map((part) => (
-            <li key={part.label}>
-              <span className="ip-part-name">
-                {part.label}
-                {!isOneSource && <Refs item={item} ids={part.sources} />}
-              </span>
-              {part.usd !== undefined ? (
-                <>
-                  <span className="ip-bar" aria-hidden="true">
-                    <span style={{ width: `${(100 * part.usd) / most}%` }} />
-                  </span>
-                  <span className="ip-usd">{dollars(part.usd)}</span>
-                </>
-              ) : (
-                <span className="ip-part-note">{part.note}</span>
-              )}
-            </li>
-          ))}
-        </ul>
+        {item.partsNote && (
+          <p className="ip-parts-note">
+            {item.partsNote.text}
+            <Refs item={item} ids={item.partsNote.sources} />
+          </p>
+        )}
+        {item.parts.length > 0 && (
+          <ul className={kind.partsAreAmounts ? "ip-parts ip-parts--usd" : "ip-parts"}>
+            {item.parts.map((part) => (
+              <li key={part.label}>
+                <span className="ip-part-name">
+                  {part.label}
+                  {!isOneSource && <Refs item={item} ids={part.sources} />}
+                </span>
+                {part.usd !== undefined ? (
+                  <>
+                    <span className="ip-bar" aria-hidden="true">
+                      <span style={{ width: `${(100 * part.usd) / most}%` }} />
+                    </span>
+                    <span className="ip-usd">{dollars(part.usd)}</span>
+                  </>
+                ) : (
+                  <span className="ip-part-note">{part.note}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
       <section>
         <h2 className="sa-h2">Sources</h2>

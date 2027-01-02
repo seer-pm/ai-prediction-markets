@@ -21,6 +21,8 @@ export interface ItemKind {
   result: (share: number) => string;
 }
 
+const MONTH = "(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)";
+
 const percent = (share: number) => `${Number((share * 100).toFixed(1))}%`;
 
 export const ITEM_KINDS = {
@@ -29,12 +31,12 @@ export const ITEM_KINDS = {
     for: "The case for",
     against: "The case against",
     swing: "What could change voters' minds",
-    parts: (asked) => (asked ? `Where the ${asked} goes` : "Where the money goes"),
+    parts: (asked) => (asked ? `What the ${asked} is for` : "What the money is for"),
     partsAreAmounts: true,
     facts: [
-      { key: "workDone", label: "For work done" },
+      { key: "workDone", label: "For work done", form: { is: new RegExp(`^(${MONTH}( 20\\d\\d)? to )?${MONTH} 20\\d\\d$|^None yet, for 20\\d\\d$`), like: '"Sep to Nov 2026" or "Nov 2026"' } },
       { key: "otherGrants", label: "Other grants for this work" },
-      { key: "replies", label: "Replies on the forum" },
+      { key: "replies", label: "Replies on the forum", form: { is: /^(None|\d+ from (one person|\d+ people))$/, like: '"None" or "5 from 3 people"' } },
     ],
     open: "Voting open",
     price: { open: "chance it's approved", ended: "chance of approval" },

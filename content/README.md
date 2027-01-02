@@ -25,9 +25,10 @@ Never write them in a file.
 3. Give every claim the source that shows it. Link a file on GitHub at a full commit id.
 4. `npm run check:items -- <item>` until it says the file is right. With the `gh` program signed in, the links to
    GitHub take seconds.
-5. Let a fresh reader check every claim against its source. Give them the file and the sources, not your
-   opinion. They also say what the sources say that the page leaves out. Correct what they find and run the
-   check again.
+5. Commit the file, then let a fresh reader check every claim against its source. Give them the file and the
+   sources, not your opinion. They also say what the sources say that the page leaves out. Correct what they
+   find, run the check again, and let a fresh reader read each corrected sentence once more: git shows which
+   ones changed since the commit.
 6. Look at the page at 1440 and 390 wide.
 
 `npm run build` and the unit tests run the same check without the links, so a broken file stops the deploy.
@@ -42,7 +43,18 @@ Never write them in a file.
 - Short, plain sentences. No praise, no guesses. The check lists the words that it refuses.
 - `swing` is the one open question that could still change the outcome. The page hides it after the vote.
 - `decision` is the official result of a vote. Add it from the organiser's announcement when the vote is over.
-- Grants: the amounts in `parts` add up to the amount asked for.
+- Two sides after the vote: write what a voter could read before it closed, without hindsight. Best is a writer
+  who does not know the result.
+- Grants: the amounts in `parts` are the application's own budget lines and add up to the amount asked for. Where it
+  gives no split, leave `parts` empty and say in `partsNote` how the amount was reached. Where its lines add up to
+  another sum, `partsNote` says why. Never invent a part.
+- Grants facts have one form on every page:
+  - `workDone`: "Sep to Nov 2026" or "Nov 2026", as the application has it.
+  - `otherGrants`: "None, it says", or the sum and who gave it.
+  - `replies`: posts by others than the applicant and the organiser in its own thread until voting closed, as
+    "5 from 3 people", "1 from one person" or "None".
+- A security report: only what the applicant, the project or the published advisory says, the effect in general
+  words and the version that fixed it. Never how the attack works.
 - Originality: `parts` are the main projects it builds on, each with what it does there. For a specification or a
   list these are the documents and projects it takes from.
 - Originality facts have one form on every page:
