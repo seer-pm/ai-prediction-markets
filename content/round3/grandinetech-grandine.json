@@ -1,0 +1,211 @@
+{
+  "item": "grandinetech/grandine",
+  "summary": {
+    "text": "An Ethereum consensus client in Rust, built to do its work in parallel.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Grandine README",
+      "url": "https://github.com/grandinetech/grandine/blob/b3b821a407fc59f6147bb97ea4195ad9ba12791d/README.md",
+      "read": "2027-01-02"
+    },
+    "cargo": {
+      "title": "Shared package list, Cargo.toml",
+      "url": "https://github.com/grandinetech/grandine/blob/b3b821a407fc59f6147bb97ea4195ad9ba12791d/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "fc": {
+      "title": "Fork choice notes, lib.rs",
+      "url": "https://github.com/grandinetech/grandine/blob/b3b821a407fc59f6147bb97ea4195ad9ba12791d/fork_choice_store/src/lib.rs",
+      "read": "2027-01-02"
+    },
+    "ssz": {
+      "title": "SSZ types, ssz folder",
+      "url": "https://github.com/grandinetech/grandine/tree/b3b821a407fc59f6147bb97ea4195ad9ba12791d/ssz/src",
+      "read": "2027-01-02"
+    },
+    "list": {
+      "title": "Lists for states, persistent_list.rs",
+      "url": "https://github.com/grandinetech/grandine/blob/b3b821a407fc59f6147bb97ea4195ad9ba12791d/ssz/src/persistent_list.rs",
+      "read": "2027-01-02"
+    },
+    "rules": {
+      "title": "Chain rules, transition_functions",
+      "url": "https://github.com/grandinetech/grandine/tree/b3b821a407fc59f6147bb97ea4195ad9ba12791d/transition_functions/src",
+      "read": "2027-01-02"
+    },
+    "net": {
+      "title": "eth2_libp2p README",
+      "url": "https://github.com/grandinetech/eth2_libp2p/blob/4126b7f68a835de2991329b6454dd14d0963dfca/README.md",
+      "read": "2027-01-02"
+    },
+    "p2p": {
+      "title": "Network code, network.rs",
+      "url": "https://github.com/grandinetech/grandine/blob/b3b821a407fc59f6147bb97ea4195ad9ba12791d/p2p/src/network.rs",
+      "read": "2027-01-02"
+    },
+    "db": {
+      "title": "Database code, lib.rs",
+      "url": "https://github.com/grandinetech/grandine/blob/b3b821a407fc59f6147bb97ea4195ad9ba12791d/database/src/lib.rs",
+      "read": "2027-01-02"
+    },
+    "bls": {
+      "title": "Signatures, signature.rs",
+      "url": "https://github.com/grandinetech/grandine/blob/b3b821a407fc59f6147bb97ea4195ad9ba12791d/bls/bls-blst/src/signature.rs",
+      "read": "2027-01-02"
+    },
+    "bls2": {
+      "title": "Second signature library, signature.rs",
+      "url": "https://github.com/grandinetech/grandine/blob/b3b821a407fc59f6147bb97ea4195ad9ba12791d/bls/bls-zkcrypto/src/signature.rs",
+      "read": "2027-01-02"
+    },
+    "kzg": {
+      "title": "Blob proof settings, kzg_utils Cargo.toml",
+      "url": "https://github.com/grandinetech/grandine/blob/b3b821a407fc59f6147bb97ea4195ad9ba12791d/kzg_utils/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "e2": {
+      "title": "Old chain files, reader.rs",
+      "url": "https://github.com/grandinetech/grandine/blob/b3b821a407fc59f6147bb97ea4195ad9ba12791d/e2store/src/reader.rs",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, March 2024",
+      "url": "https://github.com/grandinetech/grandine/commit/6037d7fab1ae5b577798d19fb2460be3245eb06b",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "March 2024",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Rust",
+      "sources": [
+        "ssz"
+      ]
+    },
+    "packages": {
+      "value": "About 140",
+      "sources": [
+        "cargo"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its fork choice keeps blocks in segments, one per fork. Proto-Array inspired it, but the layout is different.",
+      "sources": [
+        "fc"
+      ]
+    },
+    {
+      "text": "It has its own SSZ package, with list types made for the long lists in the chain state.",
+      "sources": [
+        "ssz",
+        "list"
+      ]
+    },
+    {
+      "text": "Its own transition_functions package holds the chain's rules, with a folder for each stage from phase0 to gloas.",
+      "sources": [
+        "rules"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Its network library, eth2_libp2p, was taken from Lighthouse. Below it runs Sigma Prime's version of rust-libp2p.",
+      "sources": [
+        "net",
+        "cargo"
+      ]
+    },
+    {
+      "text": "Its database code uses Reth's libmdbx bindings, a fork of work by the maintainer of Akula, its README says.",
+      "sources": [
+        "db",
+        "cargo",
+        "readme"
+      ]
+    },
+    {
+      "text": "Its signature code is a layer over outside libraries: blst, or zkcrypto's bls12_381 as an alternative.",
+      "sources": [
+        "bls",
+        "bls2",
+        "cargo"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Who wrote what before March 2024. The first commit already adds about 124,000 lines, under the name Grandine Team.",
+    "sources": [
+      "first"
+    ]
+  },
+  "parts": [
+    {
+      "label": "eth2_libp2p, from Lighthouse",
+      "note": "Links to other nodes and the messages between them",
+      "sources": [
+        "p2p",
+        "net"
+      ]
+    },
+    {
+      "label": "libmdbx bindings, from Reth",
+      "note": "Store the chain on disk",
+      "sources": [
+        "db",
+        "cargo"
+      ]
+    },
+    {
+      "label": "blst",
+      "note": "Makes and checks signatures",
+      "sources": [
+        "bls"
+      ]
+    },
+    {
+      "label": "rust-kzg",
+      "note": "Proofs for blob data. The Grandine team keeps it",
+      "sources": [
+        "kzg",
+        "cargo"
+      ]
+    },
+    {
+      "label": "Proto-Array",
+      "note": "The idea that its fork choice started from",
+      "sources": [
+        "fc"
+      ]
+    },
+    {
+      "label": "e2store, from Nimbus",
+      "note": "The file format for old chain data",
+      "sources": [
+        "e2"
+      ]
+    }
+  ]
+}

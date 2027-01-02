@@ -1,0 +1,227 @@
+{
+  "item": "status-im/nimbus-eth2",
+  "summary": {
+    "text": "An Ethereum consensus client in Nim, also meant for small devices like Raspberry Pis.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Nimbus README",
+      "url": "https://github.com/status-im/nimbus-eth2/blob/0608140f37b2abf9ac3a3bbc1d5579fc0904e019/README.md",
+      "read": "2027-01-02"
+    },
+    "nimble": {
+      "title": "Package list, beacon_chain.nimble",
+      "url": "https://github.com/status-im/nimbus-eth2/blob/0608140f37b2abf9ac3a3bbc1d5579fc0904e019/beacon_chain.nimble",
+      "read": "2027-01-02"
+    },
+    "mods": {
+      "title": "Linked repositories, .gitmodules",
+      "url": "https://github.com/status-im/nimbus-eth2/blob/0608140f37b2abf9ac3a3bbc1d5579fc0904e019/.gitmodules",
+      "read": "2027-01-02"
+    },
+    "blk": {
+      "title": "Block rules, state_transition_block.nim",
+      "url": "https://github.com/status-im/nimbus-eth2/blob/0608140f37b2abf9ac3a3bbc1d5579fc0904e019/beacon_chain/spec/state_transition_block.nim",
+      "read": "2027-01-02"
+    },
+    "epoch": {
+      "title": "Epoch rules, state_transition_epoch.nim",
+      "url": "https://github.com/status-im/nimbus-eth2/blob/0608140f37b2abf9ac3a3bbc1d5579fc0904e019/beacon_chain/spec/state_transition_epoch.nim",
+      "read": "2027-01-02"
+    },
+    "e2": {
+      "title": "File format for old chain data, e2store.md",
+      "url": "https://github.com/status-im/nimbus-eth2/blob/0608140f37b2abf9ac3a3bbc1d5579fc0904e019/docs/e2store.md",
+      "read": "2027-01-02"
+    },
+    "grandine": {
+      "title": "Grandine's file reader, reader.rs",
+      "url": "https://github.com/grandinetech/grandine/blob/b3b821a407fc59f6147bb97ea4195ad9ba12791d/e2store/src/reader.rs",
+      "read": "2027-01-02"
+    },
+    "fc": {
+      "title": "Fork choice, proto_array.nim",
+      "url": "https://github.com/status-im/nimbus-eth2/blob/0608140f37b2abf9ac3a3bbc1d5579fc0904e019/beacon_chain/fork_choice/proto_array.nim",
+      "read": "2027-01-02"
+    },
+    "score": {
+      "title": "Message scoring, topic_params.nim",
+      "url": "https://github.com/status-im/nimbus-eth2/blob/0608140f37b2abf9ac3a3bbc1d5579fc0904e019/beacon_chain/networking/topic_params.nim",
+      "read": "2027-01-02"
+    },
+    "crypto": {
+      "title": "Signatures, crypto.nim",
+      "url": "https://github.com/status-im/nimbus-eth2/blob/0608140f37b2abf9ac3a3bbc1d5579fc0904e019/beacon_chain/spec/crypto.nim",
+      "read": "2027-01-02"
+    },
+    "bls": {
+      "title": "nim-blscurve README",
+      "url": "https://github.com/status-im/nim-blscurve/blob/7f740a3b48b126069ef1a9e33a0e60a603bdca3b/README.md",
+      "read": "2027-01-02"
+    },
+    "kzg": {
+      "title": "nim-kzg4844 README",
+      "url": "https://github.com/status-im/nim-kzg4844/blob/2f55729b4cb2f74e8b3466bbd1d1b88cb0f341d6/README.md",
+      "read": "2027-01-02"
+    },
+    "das": {
+      "title": "Blob data, peerdas_helpers.nim",
+      "url": "https://github.com/status-im/nimbus-eth2/blob/0608140f37b2abf9ac3a3bbc1d5579fc0904e019/beacon_chain/spec/peerdas_helpers.nim",
+      "read": "2027-01-02"
+    },
+    "net": {
+      "title": "Network code, eth2_network.nim",
+      "url": "https://github.com/status-im/nimbus-eth2/blob/0608140f37b2abf9ac3a3bbc1d5579fc0904e019/beacon_chain/networking/eth2_network.nim",
+      "read": "2027-01-02"
+    },
+    "chronos": {
+      "title": "nim-chronos README",
+      "url": "https://github.com/status-im/nim-chronos/blob/5982e249e9510cd29a4b4740fd7b11db6dfea9f6/README.md",
+      "read": "2027-01-02"
+    },
+    "db": {
+      "title": "Database code, beacon_chain_db.nim",
+      "url": "https://github.com/status-im/nimbus-eth2/blob/0608140f37b2abf9ac3a3bbc1d5579fc0904e019/beacon_chain/beacon_chain_db.nim",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Round 2 market on Seer",
+      "url": "https://app.seer.pm/markets/10/0xa5e2d591ac8c618217d60e986d6a743e36239206",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, July 2018",
+      "url": "https://github.com/status-im/nimbus-eth2/commit/a5ae8ef0aacb56be97c7f311399284267cf1662a",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "96%",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "July 2018",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Nim",
+      "sources": [
+        "fc"
+      ]
+    },
+    "packages": {
+      "value": "About 35",
+      "sources": [
+        "nimble"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its own Nim code carries out the rules for blocks and epochs. Its notes say to keep it similar to the written spec.",
+      "sources": [
+        "blk",
+        "epoch"
+      ]
+    },
+    {
+      "text": "Of the 51 repositories that it links in, 35 are in the GitHub account of Status, the company behind Nimbus.",
+      "sources": [
+        "mods",
+        "nimble"
+      ]
+    },
+    {
+      "text": "Its docs define e2store, a file format for old chain data. Another client, Grandine, cites that document.",
+      "sources": [
+        "e2",
+        "grandine"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Fork choice, the step that picks the chain to follow, is a port of Lighthouse's code, itself a port of Proto-Array.",
+      "sources": [
+        "fc"
+      ]
+    },
+    {
+      "text": "Its scoring of peers' messages says it is inspired by Lighthouse, and also names Prysm's code.",
+      "sources": [
+        "score"
+      ]
+    },
+    {
+      "text": "Signatures run in Supranational's BLST, and blob proofs in Ethereum's c-kzg. Nim packages wrap both.",
+      "sources": [
+        "crypto",
+        "bls",
+        "kzg"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "How jurors treat the Nim libraries that Status wrote for general use, such as Chronos for asynchronous code.",
+    "sources": [
+      "mods",
+      "chronos"
+    ]
+  },
+  "parts": [
+    {
+      "label": "Lighthouse",
+      "note": "The origin of its fork choice, and a model for message scoring",
+      "sources": [
+        "fc",
+        "score"
+      ]
+    },
+    {
+      "label": "nim-libp2p",
+      "note": "Connections to peers and the spread of messages",
+      "sources": [
+        "net"
+      ]
+    },
+    {
+      "label": "Chronos",
+      "note": "Runs network and other tasks side by side",
+      "sources": [
+        "chronos",
+        "net"
+      ]
+    },
+    {
+      "label": "BLST, through nim-blscurve",
+      "note": "Signature math",
+      "sources": [
+        "crypto",
+        "bls"
+      ]
+    },
+    {
+      "label": "c-kzg-4844, through nim-kzg4844",
+      "note": "Proofs for blob data",
+      "sources": [
+        "das",
+        "kzg"
+      ]
+    },
+    {
+      "label": "SQLite",
+      "note": "Stores the chain on disk",
+      "sources": [
+        "db"
+      ]
+    }
+  ]
+}

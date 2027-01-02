@@ -1,0 +1,247 @@
+{
+  "item": "lambdaclass/lambda_ethereum_consensus",
+  "summary": {
+    "text": "LambdaClass's Ethereum consensus client in Elixir, archived in favour of ethlambda.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Project README",
+      "url": "https://github.com/lambdaclass/lambda_ethereum_consensus/blob/18cd542d1c00b8b2b00bcd34b70240a650a39f9c/README.md",
+      "read": "2027-01-02"
+    },
+    "mix": {
+      "title": "Elixir package list, mix.exs",
+      "url": "https://github.com/lambdaclass/lambda_ethereum_consensus/blob/18cd542d1c00b8b2b00bcd34b70240a650a39f9c/mix.exs",
+      "read": "2027-01-02"
+    },
+    "st": {
+      "title": "Chain rules in Elixir",
+      "url": "https://github.com/lambdaclass/lambda_ethereum_consensus/tree/18cd542d1c00b8b2b00bcd34b70240a650a39f9c/lib/lambda_ethereum_consensus/state_transition",
+      "read": "2027-01-02"
+    },
+    "fc": {
+      "title": "Fork choice in Elixir",
+      "url": "https://github.com/lambdaclass/lambda_ethereum_consensus/tree/18cd542d1c00b8b2b00bcd34b70240a650a39f9c/lib/lambda_ethereum_consensus/fork_choice",
+      "read": "2027-01-02"
+    },
+    "sszex": {
+      "title": "Elixir SSZ library, ssz_ex.ex",
+      "url": "https://github.com/lambdaclass/lambda_ethereum_consensus/blob/18cd542d1c00b8b2b00bcd34b70240a650a39f9c/lib/ssz_ex/ssz_ex.ex",
+      "read": "2027-01-02"
+    },
+    "req": {
+      "title": "Requests between nodes, req_resp.ex",
+      "url": "https://github.com/lambdaclass/lambda_ethereum_consensus/blob/18cd542d1c00b8b2b00bcd34b70240a650a39f9c/lib/lambda_ethereum_consensus/p2p/req_resp.ex",
+      "read": "2027-01-02"
+    },
+    "att": {
+      "title": "Outgoing votes, attestation.ex",
+      "url": "https://github.com/lambdaclass/lambda_ethereum_consensus/blob/18cd542d1c00b8b2b00bcd34b70240a650a39f9c/lib/lambda_ethereum_consensus/p2p/gossip/attestation.ex",
+      "read": "2027-01-02"
+    },
+    "state": {
+      "title": "State hash, state_transition.ex",
+      "url": "https://github.com/lambdaclass/lambda_ethereum_consensus/blob/18cd542d1c00b8b2b00bcd34b70240a650a39f9c/lib/lambda_ethereum_consensus/state_transition/state_transition.ex",
+      "read": "2027-01-02"
+    },
+    "val": {
+      "title": "Validator code",
+      "url": "https://github.com/lambdaclass/lambda_ethereum_consensus/tree/18cd542d1c00b8b2b00bcd34b70240a650a39f9c/lib/lambda_ethereum_consensus/validator",
+      "read": "2027-01-02"
+    },
+    "bls": {
+      "title": "BLS package list, Cargo.toml",
+      "url": "https://github.com/lambdaclass/lambda_ethereum_consensus/blob/18cd542d1c00b8b2b00bcd34b70240a650a39f9c/native/bls_nif/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "blsrs": {
+      "title": "BLS wrapper, lib.rs",
+      "url": "https://github.com/lambdaclass/lambda_ethereum_consensus/blob/18cd542d1c00b8b2b00bcd34b70240a650a39f9c/native/bls_nif/src/lib.rs",
+      "read": "2027-01-02"
+    },
+    "disc": {
+      "title": "Peer discovery, discovery.go",
+      "url": "https://github.com/lambdaclass/lambda_ethereum_consensus/blob/18cd542d1c00b8b2b00bcd34b70240a650a39f9c/native/libp2p_port/internal/discovery/discovery.go",
+      "read": "2027-01-02"
+    },
+    "utils": {
+      "title": "Key conversion, utils.go",
+      "url": "https://github.com/lambdaclass/lambda_ethereum_consensus/blob/18cd542d1c00b8b2b00bcd34b70240a650a39f9c/native/libp2p_port/internal/utils/utils.go",
+      "read": "2027-01-02"
+    },
+    "gomod": {
+      "title": "Go package list, go.mod",
+      "url": "https://github.com/lambdaclass/lambda_ethereum_consensus/blob/18cd542d1c00b8b2b00bcd34b70240a650a39f9c/native/libp2p_port/go.mod",
+      "read": "2027-01-02"
+    },
+    "block": {
+      "title": "Incoming blocks, beacon_block.ex",
+      "url": "https://github.com/lambdaclass/lambda_ethereum_consensus/blob/18cd542d1c00b8b2b00bcd34b70240a650a39f9c/lib/lambda_ethereum_consensus/p2p/gossip/beacon_block.ex",
+      "read": "2027-01-02"
+    },
+    "ssz": {
+      "title": "Rust SSZ bridge, ssz.ex",
+      "url": "https://github.com/lambdaclass/lambda_ethereum_consensus/blob/18cd542d1c00b8b2b00bcd34b70240a650a39f9c/lib/ssz.ex",
+      "read": "2027-01-02"
+    },
+    "sszc": {
+      "title": "Rust SSZ package list, Cargo.toml",
+      "url": "https://github.com/lambdaclass/lambda_ethereum_consensus/blob/18cd542d1c00b8b2b00bcd34b70240a650a39f9c/native/ssz_nif/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "kzg": {
+      "title": "Blob proof package list, Cargo.toml",
+      "url": "https://github.com/lambdaclass/lambda_ethereum_consensus/blob/18cd542d1c00b8b2b00bcd34b70240a650a39f9c/native/kzg_nif/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, July 2023",
+      "url": "https://github.com/lambdaclass/lambda_ethereum_consensus/commit/94daf75ebaf68d09afeff76102d0c2dab346d928",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "July 2023",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Elixir",
+      "sources": [
+        "st"
+      ]
+    },
+    "packages": {
+      "value": "About 45",
+      "sources": [
+        "mix",
+        "gomod",
+        "bls",
+        "sszc",
+        "kzg"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "It wrote both the chain's rules and the fork choice, which picks the chain to follow, in Elixir.",
+      "sources": [
+        "st",
+        "fc"
+      ]
+    },
+    {
+      "text": "It includes its own SSZ library in Elixir, used for requests between nodes and some outgoing messages.",
+      "sources": [
+        "sszex",
+        "req",
+        "att"
+      ]
+    },
+    {
+      "text": "Its own Elixir code also works out validators' duties and builds their blocks.",
+      "sources": [
+        "val"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Signature checks call Lighthouse's bls package, through a thin layer of Rust.",
+      "sources": [
+        "bls",
+        "blsrs"
+      ]
+    },
+    {
+      "text": "Its network part is in Go, on go-libp2p and go-ethereum. Several functions are marked as taken from Prysm.",
+      "sources": [
+        "gomod",
+        "disc",
+        "utils"
+      ]
+    },
+    {
+      "text": "It decodes blocks and hashes the chain state with Rust packages, ethereum_ssz and tree_hash, through a bridge.",
+      "sources": [
+        "block",
+        "state",
+        "ssz",
+        "sszc"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors look at the Elixir core alone, or also at the Go and Rust parts that call other clients' libraries.",
+    "sources": [
+      "st",
+      "gomod",
+      "bls"
+    ]
+  },
+  "parts": [
+    {
+      "label": "Lighthouse's bls package",
+      "note": "Makes and checks signatures",
+      "sources": [
+        "bls",
+        "blsrs"
+      ]
+    },
+    {
+      "label": "go-libp2p",
+      "note": "Connections to peers",
+      "sources": [
+        "gomod",
+        "disc"
+      ]
+    },
+    {
+      "label": "go-ethereum",
+      "note": "Finds peers with its discovery code",
+      "sources": [
+        "disc"
+      ]
+    },
+    {
+      "label": "Prysm",
+      "note": "The origin of several helper functions in the Go part",
+      "sources": [
+        "disc",
+        "utils"
+      ]
+    },
+    {
+      "label": "ethereum_ssz and tree_hash",
+      "note": "Decode network messages and hash the chain state",
+      "sources": [
+        "block",
+        "state",
+        "sszc"
+      ]
+    },
+    {
+      "label": "c-kzg",
+      "note": "Proofs for blob data",
+      "sources": [
+        "kzg"
+      ]
+    }
+  ]
+}
