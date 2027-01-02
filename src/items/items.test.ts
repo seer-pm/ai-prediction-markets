@@ -1,0 +1,90 @@
+import { describe, expect, it } from "vitest";
+import leodex from "../../content/zcash-q4/leodex.json";
+import blst from "../../content/round3/supranational-blst.json";
+import { DEEP_CONTESTS, type Contest } from "@/utils/contests";
+import { itemSharePage } from "@/utils/shareMeta";
+import { hasItemPage, itemPageOf } from "./content";
+import { ITEM_CONTESTS } from "./contests";
+import { itemSlug } from "./slug";
+import type { ItemContent } from "./types";
+import { checkItem, sameSlugs } from "./validate";
+
+const FILES = import.meta.glob<ItemContent>("/content/*/*.json", { import: "default", eager: true });
+const TODAY = new Date().toISOString().slice(0, 10);
+const LEODEX = { contestId: "zcash-q4", slug: "leodex" };
+const BLST = { contestId: "round3", slug: "supranational-blst" };
+
+/** What is wrong with a good file after one change to it */
+const after = (file: typeof LEODEX, good: unknown, change: (item: ItemContent) => void) => {
+  const item = structuredClone(good) as ItemContent;
+  change(item);
+  return checkItem(file, item, ITEM_CONTESTS[file.contestId], TODAY).join("\n");
+};
+
+describe("the content files", () => {
+  it.each(Object.keys(FILES))("%s keeps every rule", (path) => {
+    const [, , contestId, name] = path.split("/");
+    expect(checkItem({ contestId, slug: name.replace(".json", "") }, FILES[path], ITEM_CONTESTS[contestId], TODAY)).toEqual([]);
+  });
+
+  it.each(Object.keys(FILES))("%s makes a link preview short enough to be shown whole", (path) => {
+    const [, , contestId, name] = path.split("/");
+    const { item, summary } = FILES[path];
+    const page = itemSharePage(contestId, name.replace(".json", ""), item, summary.text);
+    expect(page.path).toBe(itemPageOf(contestId, item));
+    expect(page.description.length).toBeLessThanOrEqual(160);
+    expect(page.title.startsWith(item)).toBe(true);
+  });
+});
+
+describe("the contests with item pages", () => {
+  it.each(Object.keys(ITEM_CONTESTS))("%s is a contest of the site, and no two items share an address", (id) => {
+    const contest = (DEEP_CONTESTS as readonly Contest[]).find((c) => c.id === id);
+    expect(contest).toBeDefined();
+    expect(contest!.incorrect).toBeFalsy();
+    expect(sameSlugs(ITEM_CONTESTS[id])).toEqual([]);
+  });
+
+  it("gives an item without a file no page", () => {
+    expect(itemPageOf("zcash-q4", "LeoDex")).toBe("/contests/zcash-q4/leodex");
+    expect(itemPageOf("round3", "sigp/lighthouse")).toBeUndefined();
+    expect(itemPageOf("round3", "LeoDex")).toBeUndefined();
+    expect(itemPageOf("zcash", "LeoDex")).toBeUndefined();
+    expect(hasItemPage("constructor", "name")).toBe(false);
+    expect(itemSlug("Zcash: Café & Co.")).toBe("zcash-cafe-co");
+  });
+});
+
+describe("the check refuses", () => {
+  it("nothing in the two files the cases below start from", () => {
+    expect(after(LEODEX, leodex, () => {})).toBe("");
+    expect(after(BLST, blst, () => {})).toBe("");
+  });
+
+  it.each<[string, (item: ItemContent) => void, RegExp]>([
+    ["a claim without a source", (i) => (i.for[0].sources = []), /for\[0\]: has no source/],
+    ["a source that is not listed", (i) => (i.against[1].sources = ["nowhere"]), /names the source "nowhere"/],
+    ["a source no claim uses", (i) => (i.sources.more = { title: "More", url: "https://example.org", read: TODAY }), /sources.more: no claim uses it/],
+    ["amounts that don't add up", (i) => (i.parts[0].usd = 7000), /add up to \$39000, but \$40000 was asked for/],
+    ["a part without an amount", (i) => delete i.parts[0].usd, /parts\[0\]: needs an amount/],
+    ["a name the contest does not have", (i) => (i.item = "Leodex"), /"Leodex" is not an item of zcash-q4/],
+    ["a text that is too long", (i) => (i.for[1].text = `${"word ".repeat(40)}end.`), /for\[1\]: 204 characters, at most 125/],
+    ["a third point missing on one side", (i) => i.against.pop(), /against: has 2 points/],
+    ["a missing fact", (i) => delete i.facts.replies, /facts.replies: has no text/],
+    ["a fact the kind does not have", (i) => (i.facts.price = { value: "22.4%", sources: ["application"] }), /facts.price: this kind of page has no such fact/],
+    ["a guess", (i) => (i.for[0].text = "It is probably the largest one."), /"probably" is an opinion/],
+    ["a day that has not come", (i) => (i.sources.application.read = "2999-01-01"), /has not come yet/],
+    ["a link that is not https", (i) => (i.sources.application.url = "javascript:alert(1)"), /needs an https address/],
+  ])("%s", (_name, change, problem) => {
+    expect(after(LEODEX, leodex, (item) => void change(item))).toMatch(problem);
+  });
+
+  it("a file on a branch, which can change under the claim", () => {
+    expect(after(BLST, blst, (i) => (i.sources.readme.url = "https://github.com/supranational/blst/blob/master/README.md"))).toMatch(/at a full commit id/);
+  });
+
+  it("a file under another item's name, or of a contest without an entry", () => {
+    expect(checkItem({ contestId: "round3", slug: "blst" }, blst, ITEM_CONTESTS.round3, TODAY).join()).toMatch(/must be called supranational-blst\.json/);
+    expect(checkItem({ contestId: "new", slug: "x" }, blst, undefined, TODAY).join()).toMatch(/no entry in src\/items\/contests\.ts/);
+  });
+});

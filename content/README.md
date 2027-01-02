@@ -1,0 +1,47 @@
+# Item pages
+
+One page per entry of a contest (a grant proposal, a repository), at `/contests/<contest>/<item>`. Each page is
+one file here: `content/<contest>/<item>.json`. The page, its share preview and the "Read" link in the ranking
+follow from the file. An item without a file has no page and no link.
+
+The price, the result, the closing date and the amount asked for are read live or from the site's own lists.
+Never write them in a file.
+
+## A new contest
+
+1. Add it to `src/items/contests.ts`: its kind, its item names and, for grants, the amount each one asked for
+   and the link that explains how to vote. The names must be the ones its ranking shows.
+2. Look at the kinds in `src/items/kinds.ts`: `grants` and `originality`. If neither fits, add one. It names the
+   two sides, the key facts and the last section.
+3. Check the contest's closing date in `agent/contests.ts`. Without one, the page shows no date.
+4. Write the files, as below.
+
+## One item
+
+1. Read the sources first: the application and its comments, the forum thread, the repository's README, its list
+   of dependencies and its code. Use only what its author, the organiser or the code itself says. No news, no
+   summaries, no memory.
+2. Copy a file of the same kind and fill it in. `src/items/types.ts` explains each field.
+3. Give every claim the source that shows it. Link a file on GitHub at a full commit id.
+4. `npm run check:items -- <item>` until it says the file is right.
+5. Let a fresh reader check every claim against its source. Give them the file and the sources, not your
+   opinion. Correct what they find and run the check again.
+6. Look at the page at 1440 and 390 wide.
+
+`npm run build` and the unit tests run the same check without the links, so a broken file stops the deploy.
+
+## What to write
+
+- Three points on each side, equally strong. Take the best argument each side really has.
+- A point is a fact that the reader can look up. Write "LeoDex counts 1,500 swaps" when only LeoDex says so.
+- Short, plain sentences. No praise, no guesses. The check lists the words that it refuses.
+- `swing` is the one open question that could still change the outcome. The page hides it after the vote.
+- `decision` is the official result of a vote. Add it from the organiser's announcement when the vote is over.
+- Grants: the amounts in `parts` add up to the amount asked for.
+- Originality: `parts` are the main projects it builds on, each with what it does there. The jury's score is the
+  UP share of the repository's market in the round before, in percent. Write "Not scored" if it had none.
+
+## Keep it true
+
+Sources change. Read a file again when its contest has a new stage (a vote ends, an application is edited), and
+set `read` to that day.

@@ -33,6 +33,8 @@ README lists what they check. Browser checks live in `e2e/` and use that test ki
   working, asks (the wallet), needs, done, stopped (a No: nothing was sent), failed, unknown (sent, no answer yet), warn.
   A read that failed is never shown as "none" or 0: `fetchTokensBalances` returns `[]` then, so ask `useUnreadBalances`.
 - Never shorten a toast's progress bar animation: react-toastify closes the toast when it ends.
+- A new contest can have a page per entry, with the case for and against: one entry in `src/items/contests.ts` and a
+  file per item in `content/<contest>/`. Follow `content/README.md`; never a price or a claim without its source.
 - A new contest: give every row a `seer` (market, and the outcome's place in the market's on-chain list) in
   `src/infofi/live/build.ts`. That makes its direct Seer links; `src/infofi/seerLinks.test.tsx` fails for a contest in
   `DEEP_CONTESTS` without them. On another chain, also set the contest's `chainId`.

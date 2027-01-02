@@ -34,6 +34,7 @@ export function view<T extends ComponentType<any>>(load: () => Promise<T>) {
 
 export const Tab = view(() => import("./Tab").then((m) => m.Tab));
 export const DeepEndedPage = view(() => import("@/infofi/DeepEndedPage").then((m) => m.DeepEndedPage));
+export const ItemPage = view(() => import("@/infofi/ItemPage").then((m) => m.ItemPage));
 export const DeepRunPage = view(() => import("@/infofi/DeepRunPage").then((m) => m.DeepRunPage));
 export const LeaderboardPanel = view(() => import("./leaderboard/LeaderboardPanel").then((m) => m.LeaderboardPanel));
 export const GuidePage = view(() => import("./pages/GuidePage").then((m) => m.GuidePage));
@@ -65,6 +66,7 @@ export async function preloadRoute(view: View): Promise<void> {
   const views: Partial<Record<View, { preload: () => Promise<unknown> }>> = {
     // Not the contest's own panel: it is under the page, and would hold the page itself back
     markets: Tab,
+    item: ItemPage,
     leaderboard: LeaderboardPanel,
     run: DeepRunPage,
     ended: DeepEndedPage,

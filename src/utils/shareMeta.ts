@@ -77,6 +77,17 @@ export const PAGES: SharedPage[] = [
   },
 ];
 
+/** An item's own page (src/items): the build makes one for every file in `content/` */
+export function itemSharePage(contestId: string, slug: string, item: string, summary: string): SharedPage {
+  const contestPage = PAGES.find((page) => page.path === `/contests/${contestId}`);
+  if (!contestPage) throw new Error(`content/${contestId}: no contest page of that name in PAGES`);
+  return {
+    path: `${contestPage.path}/${slug}`,
+    title: `${item} · ${contestPage.title}`,
+    description: `${summary} The case for and against, and what traders expect.`,
+  };
+}
+
 const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
 /** The <title> and share tags of one page */

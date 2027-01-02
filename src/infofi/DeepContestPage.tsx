@@ -29,6 +29,8 @@ import { isEndedContest } from "@/utils/endedContests";
 import { ENDED_PATH } from "@/utils/views";
 import { useWalletStore } from "@/stores/walletStore";
 import { areOwnMarkets, seerMarketUrl } from "@/utils/seerLinks";
+import { itemPageOf } from "@/items/content";
+import { dollars, ITEM_CONTESTS } from "@/items/contests";
 import {
   closeSheetIn,
   dataVersion,
@@ -281,6 +283,11 @@ export function DeepContestPage({
           listen: ls.listen,
           mine: (_id, row) => mineHTML(mineRef.current?.[row.key]),
           holdings,
+          asked: (name) => {
+            const usd = ITEM_CONTESTS[contestId]?.askedUsd?.[name];
+            return usd === undefined ? undefined : dollars(usd);
+          },
+          pageOf: (name) => itemPageOf(contestId, name),
           picked: pickedRow.current,
           onTree: (t) => {
             treeRef.current = t;

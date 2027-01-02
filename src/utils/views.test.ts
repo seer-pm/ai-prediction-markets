@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   contestIdFromPath,
   contestPath,
+  itemSlugFromPath,
   PATHS,
   RECOVER_POSITIONS_PATH,
   ROUND3_WITHDRAW_PATH,
@@ -42,6 +43,14 @@ describe("viewFromPath", () => {
     expect(contestIdFromPath("/leaderboard")).toBeNull();
   });
 
+  it("opens an item's own page, which still names its contest", () => {
+    expect(viewFromPath("/contests/round3/supranational-blst")).toBe("item");
+    expect(viewFromPath("/Contests/Zcash-Q4/LeoDex/")).toBe("item");
+    expect(contestIdFromPath("/contests/zcash-q4/leodex")).toBe("zcash-q4");
+    expect(itemSlugFromPath("/contests/zcash-q4/leodex/")).toBe("leodex");
+    expect(itemSlugFromPath("/contests/zcash-q4")).toBeNull();
+  });
+
   it("keeps the run page path working", () => {
     expect(viewFromPath("/run")).toBe("run");
     expect(viewFromPath("/run/")).toBe("run");
@@ -52,7 +61,7 @@ describe("viewFromPath", () => {
     expect(viewFromPath("")).toBe("contests");
     expect(viewFromPath("/round3")).toBe("contests");
     expect(viewFromPath("/round3-withdraw/extra")).toBe("contests");
-    expect(viewFromPath("/contests/round3/extra")).toBe("contests");
+    expect(viewFromPath("/contests/round3/one/more")).toBe("contests");
   });
 
   it("gives every view a distinct path", () => {

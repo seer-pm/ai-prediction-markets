@@ -4,8 +4,8 @@ import { runAgentPath } from "@/utils/agentContests";
 import { isEndedContest } from "@/utils/endedContests";
 import { PATHS, type View } from "@/utils/views";
 
-const NAV: Array<{ label: string; view: View; current: View[] }> = [
-  { label: "Contests", view: "contests", current: ["contests", "markets"] },
+const NAV: Array<{ label: string; view: keyof typeof PATHS; current: View[] }> = [
+  { label: "Contests", view: "contests", current: ["contests", "markets", "item"] },
   { label: "Leaderboard", view: "leaderboard", current: ["leaderboard"] },
   { label: "Ended contests", view: "ended", current: ["ended"] },
 ];
@@ -77,8 +77,8 @@ interface Props {
 export function SiteHeader({ view, contestId, navigate, wallet, menuWallet, onProfile }: Props) {
   // The coloured button is in the menu sheet's list for the narrowest phones only, where the bar has no
   // room for it. The kit has one list for the bar and the sheet; deep-app.css shows one of the two.
-  // The page of a closed contest belongs to "Ended contests", not to "Contests"
-  const past = view === "markets" && isEndedContest(contestId);
+  // The pages of a closed contest and its items belong to "Ended contests", not to "Contests"
+  const past = (view === "markets" || view === "item") && isEndedContest(contestId);
   const here = (item: (typeof NAV)[number]) =>
     past ? item.view === "ended" : item.current.includes(view);
   const navItems: NavItem[] = [

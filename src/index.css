@@ -5,6 +5,7 @@
 /* The winner's Deep page CSS, last in the same layer as the kit's, as its <link> order had it */
 @import "./infofi/deep.css" layer(components);
 @import "./infofi/deep-app.css" layer(components);
+@import "./infofi/item-page.css" layer(components);
 
 /* ---------------------------------------------------------------------------
    Design tokens come from @seer-pm/ui-kit: the InfoFi design (Seer Rebrand

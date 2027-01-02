@@ -1,12 +1,13 @@
 import { useEffect } from "react";
-import { contestIdFromPath, guideSlugFromPath, movedPath, viewFromPath, type View } from "@/utils/views";
+import { contestIdFromPath, guideSlugFromPath, itemSlugFromPath, movedPath, viewFromPath, type View } from "@/utils/views";
 
 /** Where the URL points. Shared by the app and the first screen, which is up before it. */
-export type Route = { view: View; contestId: string | null; guideSlug: string | null };
+export type Route = { view: View; contestId: string | null; itemSlug: string | null; guideSlug: string | null };
 
 export const routeFromPath = (pathname: string): Route => ({
   view: viewFromPath(pathname),
   contestId: contestIdFromPath(pathname),
+  itemSlug: itemSlugFromPath(pathname),
   guideSlug: guideSlugFromPath(pathname),
 });
 

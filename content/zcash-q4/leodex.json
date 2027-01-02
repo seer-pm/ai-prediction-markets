@@ -1,0 +1,163 @@
+{
+  "item": "LeoDex",
+  "summary": {
+    "text": "A swap app that brings ZEC from other chains, with no account.",
+    "sources": [
+      "application"
+    ]
+  },
+  "sources": {
+    "application": {
+      "title": "LeoDex's application",
+      "url": "https://github.com/Financial-Privacy-Foundation/ZcashCoinholderGrantsProgram/issues/113",
+      "read": "2027-01-02"
+    },
+    "thread": {
+      "title": "LeoDex's forum thread",
+      "url": "https://forum.zcashcommunity.com/t/retroactive-grant-application-leodex/59261",
+      "read": "2027-01-02"
+    },
+    "results": {
+      "title": "Official vote results",
+      "url": "https://forum.zcashcommunity.com/t/60272/32",
+      "read": "2027-01-02"
+    },
+    "answers": {
+      "title": "LeoDex on its public code, 12 November",
+      "url": "https://github.com/Financial-Privacy-Foundation/ZcashCoinholderGrantsProgram/issues/113#issuecomment-6833026761",
+      "read": "2027-01-02"
+    },
+    "code": {
+      "title": "leodex-shielded on GitHub",
+      "url": "https://github.com/steemleo/leodex-shielded",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "workDone": {
+      "value": "May 2025 to Nov 2026",
+      "sources": [
+        "application"
+      ]
+    },
+    "otherGrants": {
+      "value": "None, it says",
+      "sources": [
+        "application"
+      ]
+    },
+    "replies": {
+      "value": "None",
+      "sources": [
+        "thread"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "LeoDex counts over 1,500 ZEC swaps, nearly $20M. About two thirds of those into ZEC went to shielded or unified addresses.",
+      "sources": [
+        "application"
+      ]
+    },
+    {
+      "text": "It reports support for two Zcash upgrades, NU6.3 and NU7, before each one went live.",
+      "sources": [
+        "application"
+      ]
+    },
+    {
+      "text": "Its shielded wallet signer is open source. LeoDex says anyone can rebuild the file that its site serves.",
+      "sources": [
+        "answers",
+        "code"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "It already earns a 0.45% fee on swaps. LeoDex says this doesn't cover the ZEC work.",
+      "sources": [
+        "application"
+      ]
+    },
+    {
+      "text": "The site and its backend are closed source. Only parts of two budget lines have public code.",
+      "sources": [
+        "answers"
+      ]
+    },
+    {
+      "text": "The swaps run on NEAR Intents, Maya and THORChain. LeoDex says it builds the app and the Zcash parts.",
+      "sources": [
+        "application"
+      ]
+    }
+  ],
+  "decision": {
+    "title": "Coinholders approved it",
+    "approved": true,
+    "text": "94.26% voted for it: about 1,533,800 ZEC for and 93,400 against, 1,600 of that for a lower amount.",
+    "sources": [
+      "results"
+    ]
+  },
+  "parts": [
+    {
+      "label": "ZEC swaps across three networks",
+      "usd": 8000,
+      "sources": [
+        "application"
+      ]
+    },
+    {
+      "label": "Payments from any Zcash wallet",
+      "usd": 6000,
+      "sources": [
+        "application"
+      ]
+    },
+    {
+      "label": "TRON USDT to shielded ZEC",
+      "usd": 4000,
+      "sources": [
+        "application"
+      ]
+    },
+    {
+      "label": "Support for the NU6.3 and NU7 upgrades",
+      "usd": 8000,
+      "sources": [
+        "application"
+      ]
+    },
+    {
+      "label": "Browser shielded wallet and AnyPay",
+      "usd": 8000,
+      "sources": [
+        "application"
+      ]
+    },
+    {
+      "label": "Fund safety and monitoring",
+      "usd": 3000,
+      "sources": [
+        "application"
+      ]
+    },
+    {
+      "label": "Running costs",
+      "usd": 2000,
+      "sources": [
+        "application"
+      ]
+    },
+    {
+      "label": "Education and support",
+      "usd": 1000,
+      "sources": [
+        "application"
+      ]
+    }
+  ]
+}

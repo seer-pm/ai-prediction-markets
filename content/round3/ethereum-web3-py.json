@@ -1,0 +1,205 @@
+{
+  "item": "ethereum/web3.py",
+  "summary": {
+    "text": "A Python library for working with the Ethereum blockchain and its smart contracts.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "web3.py README",
+      "url": "https://github.com/ApeWorX/web3.py/blob/507d31eb1ebf579a6f6866b563adfd5557d81e83/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Round 2 market on Seer",
+      "url": "https://app.seer.pm/markets/10/0x7889247bfa964185f4629c7b2c423817263d57ce",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, April 2016",
+      "url": "https://github.com/ApeWorX/web3.py/commit/907e3cfe",
+      "read": "2027-01-02"
+    },
+    "pyproject": {
+      "title": "pyproject.toml",
+      "url": "https://github.com/ApeWorX/web3.py/blob/507d31eb1ebf579a6f6866b563adfd5557d81e83/pyproject.toml",
+      "read": "2027-01-02"
+    },
+    "contract": {
+      "title": "Contract code",
+      "url": "https://github.com/ApeWorX/web3.py/tree/507d31eb1ebf579a6f6866b563adfd5557d81e83/web3/contract",
+      "read": "2027-01-02"
+    },
+    "events": {
+      "title": "Event code, events.py",
+      "url": "https://github.com/ApeWorX/web3.py/blob/507d31eb1ebf579a6f6866b563adfd5557d81e83/web3/_utils/events.py",
+      "read": "2027-01-02"
+    },
+    "providers": {
+      "title": "Connection code",
+      "url": "https://github.com/ApeWorX/web3.py/tree/507d31eb1ebf579a6f6866b563adfd5557d81e83/web3/providers",
+      "read": "2027-01-02"
+    },
+    "normalization": {
+      "title": "ENS name rules, _normalization.py",
+      "url": "https://github.com/ApeWorX/web3.py/blob/507d31eb1ebf579a6f6866b563adfd5557d81e83/ens/_normalization.py",
+      "read": "2027-01-02"
+    },
+    "abi": {
+      "title": "ABI helpers, abi.py",
+      "url": "https://github.com/ApeWorX/web3.py/blob/507d31eb1ebf579a6f6866b563adfd5557d81e83/web3/_utils/abi.py",
+      "read": "2027-01-02"
+    },
+    "signing": {
+      "title": "Signing, signing.py",
+      "url": "https://github.com/ApeWorX/web3.py/blob/507d31eb1ebf579a6f6866b563adfd5557d81e83/web3/middleware/signing.py",
+      "read": "2027-01-02"
+    },
+    "ethabi": {
+      "title": "eth-abi on GitHub",
+      "url": "https://github.com/ApeWorX/eth-abi",
+      "read": "2027-01-02"
+    },
+    "ethaccount": {
+      "title": "eth-account on GitHub",
+      "url": "https://github.com/ApeWorX/eth-account",
+      "read": "2027-01-02"
+    },
+    "ethutils": {
+      "title": "eth-utils on GitHub",
+      "url": "https://github.com/ethereum/eth-utils",
+      "read": "2027-01-02"
+    },
+    "ethtyping": {
+      "title": "eth-typing on GitHub",
+      "url": "https://github.com/ethereum/eth-typing",
+      "read": "2027-01-02"
+    },
+    "ethhash": {
+      "title": "eth-hash on GitHub",
+      "url": "https://github.com/ethereum/eth-hash",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "70%",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "April 2016",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Python",
+      "sources": [
+        "readme"
+      ]
+    },
+    "packages": {
+      "value": "11 to 13, by system",
+      "sources": [
+        "pyproject"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "It has its own code to call contracts, read events and build transactions.",
+      "sources": [
+        "contract",
+        "events"
+      ]
+    },
+    {
+      "text": "It has its own code to reach a node over HTTP, WebSocket and IPC, on top of network packages.",
+      "sources": [
+        "providers"
+      ]
+    },
+    {
+      "text": "It includes its own ENS module, with its own code for the ENSIP-15 name rules.",
+      "sources": [
+        "normalization"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "It began in 2016 as \"a python implementation of web3.js\", a JavaScript library.",
+      "sources": [
+        "first"
+      ]
+    },
+    {
+      "text": "Encoding and decoding contract data is done by another package, eth-abi.",
+      "sources": [
+        "abi",
+        "pyproject"
+      ]
+    },
+    {
+      "text": "Keys and signatures are handled by another package, eth-account.",
+      "sources": [
+        "signing",
+        "pyproject"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors count eth-abi and eth-account as outside work. ApeWorX, which runs web3.py, runs both.",
+    "sources": [
+      "ethabi",
+      "ethaccount"
+    ]
+  },
+  "parts": [
+    {
+      "label": "eth-abi",
+      "note": "Encodes and decodes contract data",
+      "sources": [
+        "abi",
+        "ethabi"
+      ]
+    },
+    {
+      "label": "eth-account",
+      "note": "Keys and signatures",
+      "sources": [
+        "signing",
+        "ethaccount"
+      ]
+    },
+    {
+      "label": "eth-utils and eth-typing",
+      "note": "Common Ethereum types and conversions",
+      "sources": [
+        "pyproject",
+        "ethutils",
+        "ethtyping"
+      ]
+    },
+    {
+      "label": "eth-hash with pycryptodome",
+      "note": "The Keccak hash",
+      "sources": [
+        "pyproject",
+        "ethhash"
+      ]
+    },
+    {
+      "label": "aiohttp, requests, websockets",
+      "note": "Network connections",
+      "sources": [
+        "pyproject",
+        "providers"
+      ]
+    }
+  ]
+}
