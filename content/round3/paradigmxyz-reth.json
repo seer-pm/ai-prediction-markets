@@ -1,0 +1,220 @@
+{
+  "item": "paradigmxyz/reth",
+  "summary": {
+    "text": "An Ethereum execution client in Rust, whose parts can also be used as libraries.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Reth README",
+      "url": "https://github.com/paradigmxyz/reth/blob/f14d6ab233c10eb547bd00f950ae19221f2b2bf6/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Round 2 market on Seer",
+      "url": "https://app.seer.pm/markets/10/0xb411f385cc2962770dff92058841cca36530e5db",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, September 2022",
+      "url": "https://github.com/paradigmxyz/reth/commit/978527367f159ff3d9f90723e73cf2560c8f54b8",
+      "read": "2027-01-02"
+    },
+    "cargo": {
+      "title": "Package list, Cargo.toml",
+      "url": "https://github.com/paradigmxyz/reth/blob/f14d6ab233c10eb547bd00f950ae19221f2b2bf6/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "sparse": {
+      "title": "Sparse trie, lib.rs",
+      "url": "https://github.com/paradigmxyz/reth/blob/f14d6ab233c10eb547bd00f950ae19221f2b2bf6/crates/trie/sparse/src/lib.rs",
+      "read": "2027-01-02"
+    },
+    "parallel": {
+      "title": "Parallel proofs, lib.rs",
+      "url": "https://github.com/paradigmxyz/reth/blob/f14d6ab233c10eb547bd00f950ae19221f2b2bf6/crates/trie/parallel/src/lib.rs",
+      "read": "2027-01-02"
+    },
+    "types": {
+      "title": "Kinds of static files, segment.rs",
+      "url": "https://github.com/paradigmxyz/reth/blob/f14d6ab233c10eb547bd00f950ae19221f2b2bf6/crates/static-file/types/src/segment.rs",
+      "read": "2027-01-02"
+    },
+    "storage": {
+      "title": "Storage V2 guide",
+      "url": "https://github.com/paradigmxyz/reth/blob/f14d6ab233c10eb547bd00f950ae19221f2b2bf6/docs/vocs/docs/pages/run/storage.mdx",
+      "read": "2027-01-02"
+    },
+    "nippy": {
+      "title": "NippyJar format, lib.rs",
+      "url": "https://github.com/paradigmxyz/reth/blob/f14d6ab233c10eb547bd00f950ae19221f2b2bf6/crates/storage/nippy-jar/src/lib.rs",
+      "read": "2027-01-02"
+    },
+    "exex": {
+      "title": "Execution extensions, lib.rs",
+      "url": "https://github.com/paradigmxyz/reth/blob/f14d6ab233c10eb547bd00f950ae19221f2b2bf6/crates/exex/exex/src/lib.rs",
+      "read": "2027-01-02"
+    },
+    "evm": {
+      "title": "EVM settings, lib.rs",
+      "url": "https://github.com/paradigmxyz/reth/blob/f14d6ab233c10eb547bd00f950ae19221f2b2bf6/crates/ethereum/evm/src/lib.rs",
+      "read": "2027-01-02"
+    },
+    "evm2": {
+      "title": "evm2 1.0.0",
+      "url": "https://github.com/alloy-rs/evm2/tree/6ebb43443d0c93853dd94d1b9cfd6a5ee6a97e69",
+      "read": "2027-01-02"
+    },
+    "mdbx": {
+      "title": "MDBX bindings README",
+      "url": "https://github.com/paradigmxyz/reth/blob/f14d6ab233c10eb547bd00f950ae19221f2b2bf6/crates/storage/libmdbx-rs/README.md",
+      "read": "2027-01-02"
+    },
+    "rpc": {
+      "title": "JSON-RPC server README",
+      "url": "https://github.com/paradigmxyz/reth/blob/f14d6ab233c10eb547bd00f950ae19221f2b2bf6/crates/rpc/jsonrpsee/README.md",
+      "read": "2027-01-02"
+    },
+    "discv5": {
+      "title": "Peer discovery README",
+      "url": "https://github.com/paradigmxyz/reth/blob/f14d6ab233c10eb547bd00f950ae19221f2b2bf6/crates/net/discv5/README.md",
+      "read": "2027-01-02"
+    },
+    "author": {
+      "title": "Author of evm2, Cargo.toml",
+      "url": "https://github.com/alloy-rs/evm2/blob/6ebb43443d0c93853dd94d1b9cfd6a5ee6a97e69/Cargo.toml",
+      "read": "2027-01-02"
+    },
+    "swap": {
+      "title": "Reth moves from revm to evm2",
+      "url": "https://github.com/paradigmxyz/reth/commit/9d1638f32855dd0cffd98f28675ed584bf4920ef",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "80%",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "September 2022",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Rust",
+      "sources": [
+        "readme",
+        "cargo"
+      ]
+    },
+    "packages": {
+      "value": "About 160",
+      "sources": [
+        "cargo"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "It updates the state trie with its own crates: a sparse trie, and proofs computed in parallel.",
+      "sources": [
+        "sparse",
+        "parallel"
+      ]
+    },
+    {
+      "text": "Headers, transactions, receipts and state changes go to static files in a format of its own, called NippyJar.",
+      "sources": [
+        "types",
+        "nippy"
+      ]
+    },
+    {
+      "text": "Its Execution Extensions let extra tasks run alongside the node and react to each executed block.",
+      "sources": [
+        "exex"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Transactions run in evm2, an EVM that is developed in another project, alloy-rs.",
+      "sources": [
+        "evm",
+        "evm2"
+      ]
+    },
+    {
+      "text": "By its own README, staged sync and the choice of the MDBX database come from Erigon.",
+      "sources": [
+        "readme"
+      ]
+    },
+    {
+      "text": "Its JSON-RPC server is a changed copy of Parity's jsonrpsee. Its MDBX bindings and peer encryption are forks from Akula.",
+      "sources": [
+        "rpc",
+        "readme"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "How far jurors separate reth from evm2. DaniPopes, its named author, also helped to move reth from revm to evm2 in October 2026.",
+    "sources": [
+      "author",
+      "swap"
+    ]
+  },
+  "parts": [
+    {
+      "label": "evm2",
+      "note": "Runs transactions and contracts",
+      "sources": [
+        "evm",
+        "evm2"
+      ]
+    },
+    {
+      "label": "Alloy",
+      "note": "Ethereum types such as headers, addresses and hashes",
+      "sources": [
+        "evm"
+      ]
+    },
+    {
+      "label": "libmdbx",
+      "note": "The database, with forked Rust bindings",
+      "sources": [
+        "mdbx",
+        "readme"
+      ]
+    },
+    {
+      "label": "RocksDB",
+      "note": "History indices and transaction lookups",
+      "sources": [
+        "storage"
+      ]
+    },
+    {
+      "label": "jsonrpsee",
+      "note": "The JSON-RPC server, copied and changed",
+      "sources": [
+        "rpc"
+      ]
+    },
+    {
+      "label": "sigp/discv5",
+      "note": "The base of its peer discovery code",
+      "sources": [
+        "discv5"
+      ]
+    }
+  ]
+}

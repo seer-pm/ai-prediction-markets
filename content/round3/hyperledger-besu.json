@@ -1,0 +1,234 @@
+{
+  "item": "hyperledger/besu",
+  "summary": {
+    "text": "An Ethereum execution client in Java, for the public networks and for private ones.",
+    "sources": [
+      "readme",
+      "threat"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Besu README",
+      "url": "https://github.com/besu-eth/besu/blob/7c0b30589ebefb88d68cac2e5cb55a3bb1d20ca4/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, October 2018",
+      "url": "https://github.com/besu-eth/besu/commit/7dfc2e4085e8fde416890b4c8a8b67558a899d83",
+      "read": "2027-01-02"
+    },
+    "platform": {
+      "title": "Package versions, platform/build.gradle",
+      "url": "https://github.com/besu-eth/besu/blob/7c0b30589ebefb88d68cac2e5cb55a3bb1d20ca4/platform/build.gradle",
+      "read": "2027-01-02"
+    },
+    "app": {
+      "title": "Main program, app/build.gradle",
+      "url": "https://github.com/besu-eth/besu/blob/7c0b30589ebefb88d68cac2e5cb55a3bb1d20ca4/app/build.gradle",
+      "read": "2027-01-02"
+    },
+    "qbft": {
+      "title": "Consensus modules",
+      "url": "https://github.com/besu-eth/besu/tree/7c0b30589ebefb88d68cac2e5cb55a3bb1d20ca4/consensus",
+      "read": "2027-01-02"
+    },
+    "threat": {
+      "title": "Overview of its networks, threat_model.md",
+      "url": "https://github.com/besu-eth/besu/blob/7c0b30589ebefb88d68cac2e5cb55a3bb1d20ca4/.oss-scanner/threat_model.md",
+      "read": "2027-01-02"
+    },
+    "format": {
+      "title": "Storage formats, DataStorageFormat.java",
+      "url": "https://github.com/besu-eth/besu/blob/7c0b30589ebefb88d68cac2e5cb55a3bb1d20ca4/services/kvstore/plugin-api/src/main/java/org/hyperledger/besu/plugin/services/storage/DataStorageFormat.java",
+      "read": "2027-01-02"
+    },
+    "bonsai": {
+      "title": "Bonsai code",
+      "url": "https://github.com/besu-eth/besu/tree/7c0b30589ebefb88d68cac2e5cb55a3bb1d20ca4/ethereum/core/src/main/java/org/hyperledger/besu/ethereum/trie/pathbased/bonsai",
+      "read": "2027-01-02"
+    },
+    "change": {
+      "title": "Changelog",
+      "url": "https://github.com/besu-eth/besu/blob/7c0b30589ebefb88d68cac2e5cb55a3bb1d20ca4/CHANGELOG.md",
+      "read": "2027-01-02"
+    },
+    "evmtree": {
+      "title": "EVM module",
+      "url": "https://github.com/besu-eth/besu/tree/7c0b30589ebefb88d68cac2e5cb55a3bb1d20ca4/evm/src/main/java/org/hyperledger/besu/evm",
+      "read": "2027-01-02"
+    },
+    "exec": {
+      "title": "EVM for other programs, EVMExecutor.java",
+      "url": "https://github.com/besu-eth/besu/blob/7c0b30589ebefb88d68cac2e5cb55a3bb1d20ca4/evm/src/main/java/org/hyperledger/besu/evm/fluent/EVMExecutor.java",
+      "read": "2027-01-02"
+    },
+    "bnpre": {
+      "title": "Curve contracts, AbstractAltBn...java",
+      "url": "https://github.com/besu-eth/besu/blob/7c0b30589ebefb88d68cac2e5cb55a3bb1d20ca4/evm/src/main/java/org/hyperledger/besu/evm/precompile/AbstractAltBnPrecompiledContract.java",
+      "read": "2027-01-02"
+    },
+    "secp": {
+      "title": "Signatures, SECP256K1.java",
+      "url": "https://github.com/besu-eth/besu/blob/7c0b30589ebefb88d68cac2e5cb55a3bb1d20ca4/crypto/algorithms/src/main/java/org/hyperledger/besu/crypto/SECP256K1.java",
+      "read": "2027-01-02"
+    },
+    "bnpoint": {
+      "title": "Curve points, AltBn128Point.java",
+      "url": "https://github.com/besu-eth/besu/blob/7c0b30589ebefb88d68cac2e5cb55a3bb1d20ca4/crypto/algorithms/src/main/java/org/hyperledger/besu/crypto/altbn128/AltBn128Point.java",
+      "read": "2027-01-02"
+    },
+    "notice": {
+      "title": "NOTICE",
+      "url": "https://github.com/besu-eth/besu/blob/7c0b30589ebefb88d68cac2e5cb55a3bb1d20ca4/NOTICE",
+      "read": "2027-01-02"
+    },
+    "wei": {
+      "title": "Amounts in wei, Wei.java",
+      "url": "https://github.com/besu-eth/besu/blob/7c0b30589ebefb88d68cac2e5cb55a3bb1d20ca4/datatypes/src/main/java/org/hyperledger/besu/datatypes/Wei.java",
+      "read": "2027-01-02"
+    },
+    "rocks": {
+      "title": "Database code, rocksdb plugin",
+      "url": "https://github.com/besu-eth/besu/tree/7c0b30589ebefb88d68cac2e5cb55a3bb1d20ca4/plugins/rocksdb/src/main/java/org/hyperledger/besu/plugin/services/storage/rocksdb",
+      "read": "2027-01-02"
+    },
+    "p2p": {
+      "title": "Peer search, PeerDiscoveryAgentFactoryV5",
+      "url": "https://github.com/besu-eth/besu/blob/7c0b30589ebefb88d68cac2e5cb55a3bb1d20ca4/ethereum/p2p/src/main/java/org/hyperledger/besu/ethereum/p2p/discovery/discv5/PeerDiscoveryAgentFactoryV5.java",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "October 2018",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Java",
+      "sources": [
+        "readme"
+      ]
+    },
+    "packages": {
+      "value": "About 80",
+      "sources": [
+        "platform",
+        "app"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "For private networks it has its own modules for two consensus methods, IBFT 2.0 and QBFT.",
+      "sources": [
+        "qbft",
+        "threat"
+      ]
+    },
+    {
+      "text": "Bonsai, its default storage format, keeps one state trie plus logs to move it back and forward.",
+      "sources": [
+        "format",
+        "change",
+        "bonsai"
+      ]
+    },
+    {
+      "text": "Its EVM is written here as a module by itself, with a Java class that lets other programs run contracts.",
+      "sources": [
+        "evmtree",
+        "exec"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Where it can, it hands signatures and curve math to native libraries: libsecp256k1 and gnark.",
+      "sources": [
+        "secp",
+        "bnpre"
+      ]
+    },
+    {
+      "text": "Its Java fallback for these is adapted from BitcoinJ, web3j and the Python library py_ecc.",
+      "sources": [
+        "secp",
+        "bnpoint"
+      ]
+    },
+    {
+      "text": "Basic types such as bytes and amounts in wei are built on Tuweni, a Java library kept elsewhere.",
+      "sources": [
+        "notice",
+        "wei",
+        "platform"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors see Tuweni as outside code. Besu takes it from packages published by Consensys, where Besu began under the name Pantheon.",
+    "sources": [
+      "platform",
+      "first"
+    ]
+  },
+  "parts": [
+    {
+      "label": "Tuweni",
+      "note": "Bytes and 256-bit numbers",
+      "sources": [
+        "wei"
+      ]
+    },
+    {
+      "label": "libsecp256k1",
+      "note": "Fast signatures, in native code",
+      "sources": [
+        "secp"
+      ]
+    },
+    {
+      "label": "gnark",
+      "note": "Fast curve math for the built-in contracts of the EVM",
+      "sources": [
+        "bnpre"
+      ]
+    },
+    {
+      "label": "RocksDB",
+      "note": "Stores the chain and the state",
+      "sources": [
+        "rocks"
+      ]
+    },
+    {
+      "label": "Consensys discovery",
+      "note": "Node records, and version 5 of the search for peers",
+      "sources": [
+        "p2p",
+        "platform"
+      ]
+    },
+    {
+      "label": "BitcoinJ and web3j",
+      "note": "The original of its Java signature code",
+      "sources": [
+        "secp"
+      ]
+    }
+  ]
+}
