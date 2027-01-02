@@ -1,0 +1,198 @@
+{
+  "item": "eth-infinitism/account-abstraction",
+  "summary": {
+    "text": "The ERC-4337 contracts that let smart contract wallets send and pay for operations.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Account abstraction README",
+      "url": "https://github.com/eth-infinitism/account-abstraction/blob/1c6b669d0eea734e09a87e095ba15e076151718a/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Round 2 market on Seer",
+      "url": "https://app.seer.pm/markets/10/0xfa93413296a5dc1c55034df48e7e31dfafc8225a",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, July 2021",
+      "url": "https://github.com/eth-infinitism/account-abstraction/commit/894034e4761e6f1b1e0e5bf8c2da058b39dc4f3a",
+      "read": "2027-01-02"
+    },
+    "pkg": {
+      "title": "Package file, contracts/package.json",
+      "url": "https://github.com/eth-infinitism/account-abstraction/blob/1c6b669d0eea734e09a87e095ba15e076151718a/contracts/package.json",
+      "read": "2027-01-02"
+    },
+    "tests": {
+      "title": "Tests in TypeScript",
+      "url": "https://github.com/eth-infinitism/account-abstraction/tree/1c6b669d0eea734e09a87e095ba15e076151718a/test",
+      "read": "2027-01-02"
+    },
+    "erc4337": {
+      "title": "ERC-4337, its authors and text",
+      "url": "https://github.com/ethereum/ERCs/blob/f71faacc5ece95866462c71ff029ca437377f886/ERCS/erc-4337.md",
+      "read": "2027-01-02"
+    },
+    "entry": {
+      "title": "Central contract, EntryPoint.sol",
+      "url": "https://github.com/eth-infinitism/account-abstraction/blob/1c6b669d0eea734e09a87e095ba15e076151718a/contracts/core/EntryPoint.sol",
+      "read": "2027-01-02"
+    },
+    "stake": {
+      "title": "Deposits and stakes, StakeManager.sol",
+      "url": "https://github.com/eth-infinitism/account-abstraction/blob/1c6b669d0eea734e09a87e095ba15e076151718a/contracts/core/StakeManager.sol",
+      "read": "2027-01-02"
+    },
+    "nonce": {
+      "title": "Account nonces, NonceManager.sol",
+      "url": "https://github.com/eth-infinitism/account-abstraction/blob/1c6b669d0eea734e09a87e095ba15e076151718a/contracts/core/NonceManager.sol",
+      "read": "2027-01-02"
+    },
+    "account": {
+      "title": "Sample account, SimpleAccount.sol",
+      "url": "https://github.com/eth-infinitism/account-abstraction/blob/1c6b669d0eea734e09a87e095ba15e076151718a/contracts/accounts/SimpleAccount.sol",
+      "read": "2027-01-02"
+    },
+    "factory": {
+      "title": "SimpleAccountFactory.sol",
+      "url": "https://github.com/eth-infinitism/account-abstraction/blob/1c6b669d0eea734e09a87e095ba15e076151718a/contracts/accounts/SimpleAccountFactory.sol",
+      "read": "2027-01-02"
+    },
+    "stakeable": {
+      "title": "Paymaster owner, Stakeable.sol",
+      "url": "https://github.com/eth-infinitism/account-abstraction/blob/1c6b669d0eea734e09a87e095ba15e076151718a/contracts/core/Stakeable.sol",
+      "read": "2027-01-02"
+    },
+    "paymaster": {
+      "title": "Paymaster base, BasePaymaster.sol",
+      "url": "https://github.com/eth-infinitism/account-abstraction/blob/1c6b669d0eea734e09a87e095ba15e076151718a/contracts/core/BasePaymaster.sol",
+      "read": "2027-01-02"
+    },
+    "e7702": {
+      "title": "EIP-7702 accounts, Eip7702Support.sol",
+      "url": "https://github.com/eth-infinitism/account-abstraction/blob/1c6b669d0eea734e09a87e095ba15e076151718a/contracts/core/Eip7702Support.sol",
+      "read": "2027-01-02"
+    },
+    "uniswap": {
+      "title": "Uniswap stand-in for tests, TestUniswap.sol",
+      "url": "https://github.com/eth-infinitism/account-abstraction/blob/1c6b669d0eea734e09a87e095ba15e076151718a/contracts/test/TestUniswap.sol",
+      "read": "2027-01-02"
+    },
+    "create2": {
+      "title": "Deployment helper, Create2Factory.ts",
+      "url": "https://github.com/eth-infinitism/account-abstraction/blob/1c6b669d0eea734e09a87e095ba15e076151718a/src/Create2Factory.ts",
+      "read": "2027-01-02"
+    },
+    "yoav": {
+      "title": "Commit by Yoav Weiss on the first day",
+      "url": "https://github.com/eth-infinitism/account-abstraction/commit/61cedbd08ba5e8e48f1803fec7f78cfa47b3f10d",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "65%",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "July 2021",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Solidity and TypeScript",
+      "sources": [
+        "entry",
+        "tests"
+      ]
+    },
+    "packages": {
+      "value": "1",
+      "sources": [
+        "pkg",
+        "uniswap"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Kristof Gazso and Yoav Weiss, two authors of ERC-4337, began it with a contract made from \"Yoav's pseudocode\".",
+      "sources": [
+        "first",
+        "yoav",
+        "erc4337"
+      ]
+    },
+    {
+      "text": "Its EntryPoint contract has its own code to check, run and bill operations, and to keep deposits and nonces.",
+      "sources": [
+        "entry",
+        "stake",
+        "nonce"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "EntryPoint uses OpenZeppelin's EIP712 and MessageHashUtils to make the hash that accounts check.",
+      "sources": [
+        "entry"
+      ]
+    },
+    {
+      "text": "The signature recovery, upgrades and proxy of its sample account are OpenZeppelin's. So is its paymaster owner code.",
+      "sources": [
+        "account",
+        "factory",
+        "stakeable",
+        "paymaster"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "Whether jurors count ERC-4337 itself as this team's work. Vitalik Buterin is the first of its seven authors.",
+    "sources": [
+      "erc4337"
+    ]
+  },
+  "parts": [
+    {
+      "label": "ERC-4337",
+      "note": "The standard whose EntryPoint and accounts it implements",
+      "sources": [
+        "readme",
+        "erc4337"
+      ]
+    },
+    {
+      "label": "OpenZeppelin Contracts",
+      "note": "Signatures, typed hashes, proxies, upgrades and ownership",
+      "sources": [
+        "entry",
+        "account",
+        "factory"
+      ]
+    },
+    {
+      "label": "EIP-7702",
+      "note": "Lets ordinary accounts use the code of a smart account",
+      "sources": [
+        "e7702"
+      ]
+    },
+    {
+      "label": "Arachnid's deployment proxy",
+      "note": "Contract that its deployment helper sends new code to",
+      "sources": [
+        "create2"
+      ]
+    }
+  ]
+}

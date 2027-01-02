@@ -1,0 +1,220 @@
+{
+  "item": "dl-solarity/solidity-lib",
+  "summary": {
+    "text": "Solidity modules for access, upgradeable systems, Merkle trees, cryptography and Bitcoin.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Solarity library README",
+      "url": "https://github.com/dl-solarity/solidity-lib/blob/9569fe316705fbbf260a4aa565116e4e070650b1/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, May 2022",
+      "url": "https://github.com/dl-solarity/solidity-lib/commit/f7b3599b2ebbdc0a5d25db8af0354abf3d89aa54",
+      "read": "2027-01-02"
+    },
+    "pkg": {
+      "title": "package.json",
+      "url": "https://github.com/dl-solarity/solidity-lib/blob/9569fe316705fbbf260a4aa565116e4e070650b1/package.json",
+      "read": "2027-01-02"
+    },
+    "tests": {
+      "title": "Tests in TypeScript",
+      "url": "https://github.com/dl-solarity/solidity-lib/tree/9569fe316705fbbf260a4aa565116e4e070650b1/test",
+      "read": "2027-01-02"
+    },
+    "erc6224": {
+      "title": "ERC-6224, its author and text",
+      "url": "https://github.com/ethereum/ERCs/blob/f71faacc5ece95866462c71ff029ca437377f886/ERCS/erc-6224.md",
+      "read": "2027-01-02"
+    },
+    "erc7947": {
+      "title": "ERC-7947, its author and text",
+      "url": "https://github.com/ethereum/ERCs/blob/f71faacc5ece95866462c71ff029ca437377f886/ERCS/erc-7947.md",
+      "read": "2027-01-02"
+    },
+    "u512": {
+      "title": "512-bit math, U512.sol",
+      "url": "https://github.com/dl-solarity/solidity-lib/blob/9569fe316705fbbf260a4aa565116e4e070650b1/contracts/libs/bn/U512.sol",
+      "read": "2027-01-02"
+    },
+    "ecdsa384": {
+      "title": "384-bit signatures, ECDSA384.sol",
+      "url": "https://github.com/dl-solarity/solidity-lib/blob/9569fe316705fbbf260a4aa565116e4e070650b1/contracts/libs/crypto/ECDSA384.sol",
+      "read": "2027-01-02"
+    },
+    "cmt": {
+      "title": "CartesianMerkleTree.sol",
+      "url": "https://github.com/dl-solarity/solidity-lib/blob/9569fe316705fbbf260a4aa565116e4e070650b1/contracts/libs/data-structures/CartesianMerkleTree.sol",
+      "read": "2027-01-02"
+    },
+    "smt": {
+      "title": "SparseMerkleTree.sol",
+      "url": "https://github.com/dl-solarity/solidity-lib/blob/9569fe316705fbbf260a4aa565116e4e070650b1/contracts/libs/data-structures/SparseMerkleTree.sol",
+      "read": "2027-01-02"
+    },
+    "ecdsa256": {
+      "title": "256-bit signatures, ECDSA256.sol",
+      "url": "https://github.com/dl-solarity/solidity-lib/blob/9569fe316705fbbf260a4aa565116e4e070650b1/contracts/libs/crypto/ECDSA256.sol",
+      "read": "2027-01-02"
+    },
+    "proxy": {
+      "title": "Upgradeable proxy, AdminableProxy.sol",
+      "url": "https://github.com/dl-solarity/solidity-lib/blob/9569fe316705fbbf260a4aa565116e4e070650b1/contracts/proxy/adminable/AdminableProxy.sol",
+      "read": "2027-01-02"
+    },
+    "bridge": {
+      "title": "Token bridging, ERC20Handler.sol",
+      "url": "https://github.com/dl-solarity/solidity-lib/blob/9569fe316705fbbf260a4aa565116e4e070650b1/contracts/bridge/handlers/ERC20Handler.sol",
+      "read": "2027-01-02"
+    },
+    "account": {
+      "title": "Smart account, ARecoverableAccount.sol",
+      "url": "https://github.com/dl-solarity/solidity-lib/blob/9569fe316705fbbf260a4aa565116e4e070650b1/contracts/account-abstraction/ARecoverableAccount.sol",
+      "read": "2027-01-02"
+    },
+    "diamond": {
+      "title": "Diamond proxy, Diamond.sol",
+      "url": "https://github.com/dl-solarity/solidity-lib/blob/9569fe316705fbbf260a4aa565116e4e070650b1/contracts/diamond/Diamond.sol",
+      "read": "2027-01-02"
+    },
+    "roles": {
+      "title": "Roles, ARBAC.sol",
+      "url": "https://github.com/dl-solarity/solidity-lib/blob/9569fe316705fbbf260a4aa565116e4e070650b1/contracts/access/ARBAC.sol",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "May 2022",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "Solidity and TypeScript",
+      "sources": [
+        "readme",
+        "tests"
+      ]
+    },
+    "packages": {
+      "value": "3",
+      "sources": [
+        "pkg"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Artem Chystiakov, who made its first commit, wrote two proposed standards it implements, ERC-6224 and ERC-7947.",
+      "sources": [
+        "first",
+        "erc6224",
+        "erc7947",
+        "readme"
+      ]
+    },
+    {
+      "text": "It checks 384-bit signatures with its own library for 512-bit numbers. Neither file imports a package.",
+      "sources": [
+        "ecdsa384",
+        "u512"
+      ]
+    },
+    {
+      "text": "Its README calls its Cartesian Merkle tree the reference implementation. That file imports nothing.",
+      "sources": [
+        "readme",
+        "cmt"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Its sparse Merkle tree is a changed version of a design that iden3 first implemented.",
+      "sources": [
+        "smt"
+      ]
+    },
+    {
+      "text": "Its admin proxy is based on OpenZeppelin's, and its 256-bit signature check gives OpenZeppelin's P256 as reference.",
+      "sources": [
+        "proxy",
+        "ecdsa256"
+      ]
+    },
+    {
+      "text": "Its roles, token bridge and diamond proxy all import OpenZeppelin code. Its account batches calls with Solady.",
+      "sources": [
+        "roles",
+        "bridge",
+        "diamond",
+        "account"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "How much jurors value changed versions of known designs next to the parts that start here, such as ERC-6224.",
+    "sources": [
+      "smt",
+      "diamond",
+      "erc6224"
+    ]
+  },
+  "parts": [
+    {
+      "label": "OpenZeppelin Contracts",
+      "note": "Sets, safe token transfers, signature recovery and the base of its proxies",
+      "sources": [
+        "diamond",
+        "bridge",
+        "account",
+        "proxy"
+      ]
+    },
+    {
+      "label": "Solady",
+      "note": "Runs several calls in one for its smart account",
+      "sources": [
+        "account"
+      ]
+    },
+    {
+      "label": "iden3's sparse Merkle tree",
+      "note": "First version of the tree that it changes",
+      "sources": [
+        "smt"
+      ]
+    },
+    {
+      "label": "ERC-2535 Diamond standard",
+      "note": "Design of its proxy with many parts",
+      "sources": [
+        "diamond"
+      ]
+    },
+    {
+      "label": "ERC-4337 and EIP-7702",
+      "note": "Rules that its recoverable account follows",
+      "sources": [
+        "account"
+      ]
+    }
+  ]
+}

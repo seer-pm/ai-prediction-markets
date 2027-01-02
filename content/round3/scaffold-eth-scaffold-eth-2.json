@@ -1,0 +1,225 @@
+{
+  "item": "scaffold-eth/scaffold-eth-2",
+  "summary": {
+    "text": "A starter kit that creates an Ethereum app with a web page and smart contracts.",
+    "sources": [
+      "readme"
+    ]
+  },
+  "sources": {
+    "readme": {
+      "title": "Scaffold-ETH 2 README",
+      "url": "https://github.com/scaffold-eth/scaffold-eth-2/blob/d3a8ed46c0f5e3ba67b50ea2934847b59ab5a5f6/README.md",
+      "read": "2027-01-02"
+    },
+    "round2": {
+      "title": "Repositories scored in Round 2",
+      "url": "https://app.seer.pm/markets/10/0xdb3aae8d1c964767eeaa17805be25cded7a17210",
+      "read": "2027-01-02"
+    },
+    "first": {
+      "title": "First commit, September 2022",
+      "url": "https://github.com/scaffold-eth/scaffold-eth-2/commit/fe3de5fbfe5a9fd07fb49bd169bdaa7f7f6ff2e1",
+      "read": "2027-01-02"
+    },
+    "app": {
+      "title": "Web app, package.json",
+      "url": "https://github.com/scaffold-eth/scaffold-eth-2/blob/d3a8ed46c0f5e3ba67b50ea2934847b59ab5a5f6/templates/base/packages/nextjs/package.json",
+      "read": "2027-01-02"
+    },
+    "cli": {
+      "title": "Project builder, copy-template-files.ts",
+      "url": "https://github.com/scaffold-eth/scaffold-eth-2/blob/d3a8ed46c0f5e3ba67b50ea2934847b59ab5a5f6/src/tasks/copy-template-files.ts",
+      "read": "2027-01-02"
+    },
+    "write": {
+      "title": "useScaffoldWriteContract.ts",
+      "url": "https://github.com/scaffold-eth/scaffold-eth-2/blob/d3a8ed46c0f5e3ba67b50ea2934847b59ab5a5f6/templates/base/packages/nextjs/hooks/scaffold-eth/useScaffoldWriteContract.ts",
+      "read": "2027-01-02"
+    },
+    "read": {
+      "title": "useScaffoldReadContract.ts",
+      "url": "https://github.com/scaffold-eth/scaffold-eth-2/blob/d3a8ed46c0f5e3ba67b50ea2934847b59ab5a5f6/templates/base/packages/nextjs/hooks/scaffold-eth/useScaffoldReadContract.ts",
+      "read": "2027-01-02"
+    },
+    "abif": {
+      "title": "Foundry script, generateTsAbis.js",
+      "url": "https://github.com/scaffold-eth/scaffold-eth-2/blob/d3a8ed46c0f5e3ba67b50ea2934847b59ab5a5f6/templates/solidity-frameworks/foundry/packages/foundry/scripts-js/generateTsAbis.js",
+      "read": "2027-01-02"
+    },
+    "abih": {
+      "title": "Hardhat script, generateTsAbis.ts",
+      "url": "https://github.com/scaffold-eth/scaffold-eth-2/blob/d3a8ed46c0f5e3ba67b50ea2934847b59ab5a5f6/templates/solidity-frameworks/hardhat/packages/hardhat/scripts/generateTsAbis.ts",
+      "read": "2027-01-02"
+    },
+    "debug": {
+      "title": "Contract page, ContractUI.tsx",
+      "url": "https://github.com/scaffold-eth/scaffold-eth-2/blob/d3a8ed46c0f5e3ba67b50ea2934847b59ab5a5f6/templates/base/packages/nextjs/app/debug/_components/ContractUI.tsx",
+      "read": "2027-01-02"
+    },
+    "faucet": {
+      "title": "Test funds window, Faucet.tsx",
+      "url": "https://github.com/scaffold-eth/scaffold-eth-2/blob/d3a8ed46c0f5e3ba67b50ea2934847b59ab5a5f6/templates/base/packages/nextjs/components/scaffold-eth/Faucet.tsx",
+      "read": "2027-01-02"
+    },
+    "ui": {
+      "title": "scaffold-ui packages",
+      "url": "https://github.com/scaffold-eth/scaffold-ui/tree/d6c0d0259316c685a702c97d548664a8666bbef6/packages",
+      "read": "2027-01-02"
+    },
+    "wallets": {
+      "title": "Wallet list, wagmiConnectors.tsx",
+      "url": "https://github.com/scaffold-eth/scaffold-eth-2/blob/d3a8ed46c0f5e3ba67b50ea2934847b59ab5a5f6/templates/base/packages/nextjs/services/web3/wagmiConnectors.tsx",
+      "read": "2027-01-02"
+    },
+    "hardhat": {
+      "title": "Hardhat project, package.json",
+      "url": "https://github.com/scaffold-eth/scaffold-eth-2/blob/d3a8ed46c0f5e3ba67b50ea2934847b59ab5a5f6/templates/solidity-frameworks/hardhat/packages/hardhat/package.json",
+      "read": "2027-01-02"
+    },
+    "make": {
+      "title": "Foundry project, Makefile template",
+      "url": "https://github.com/scaffold-eth/scaffold-eth-2/blob/d3a8ed46c0f5e3ba67b50ea2934847b59ab5a5f6/templates/solidity-frameworks/foundry/packages/foundry/Makefile.template.mjs",
+      "read": "2027-01-02"
+    },
+    "skills": {
+      "title": "AI agent guides, skills-lock.json",
+      "url": "https://github.com/scaffold-eth/scaffold-eth-2/blob/d3a8ed46c0f5e3ba67b50ea2934847b59ab5a5f6/templates/base/skills-lock.json",
+      "read": "2027-01-02"
+    },
+    "merge": {
+      "title": "Merge of create-eth, November 2026",
+      "url": "https://github.com/scaffold-eth/scaffold-eth-2/commit/ad12187eacd6435604759228a92aa966f56f6f01",
+      "read": "2027-01-02"
+    }
+  },
+  "facts": {
+    "lastScore": {
+      "value": "Not scored",
+      "sources": [
+        "round2"
+      ]
+    },
+    "started": {
+      "value": "September 2022",
+      "sources": [
+        "first"
+      ]
+    },
+    "language": {
+      "value": "TypeScript",
+      "sources": [
+        "cli",
+        "write"
+      ]
+    },
+    "packages": {
+      "value": "21 for the web app it makes",
+      "sources": [
+        "app"
+      ]
+    }
+  },
+  "for": [
+    {
+      "text": "Its create-eth command builds a project from templates. Both came from the team's create-eth repository in November 2026.",
+      "sources": [
+        "cli",
+        "merge"
+      ]
+    },
+    {
+      "text": "Its hooks find a contract by its name, and writeContractAsync tests a write by default before it sends it.",
+      "sources": [
+        "write",
+        "read"
+      ]
+    },
+    {
+      "text": "Its own scripts write the addresses and ABIs of deployed contracts into a TypeScript file for the web app.",
+      "sources": [
+        "abif",
+        "abih"
+      ]
+    }
+  ],
+  "against": [
+    {
+      "text": "Its hooks to read and write contracts are wrappers around wagmi's hooks, as their own comments say.",
+      "sources": [
+        "read",
+        "write"
+      ]
+    },
+    {
+      "text": "The contract debug page and the address fields come from scaffold-ui, another repository of the same team.",
+      "sources": [
+        "debug",
+        "faucet",
+        "ui"
+      ]
+    },
+    {
+      "text": "Hardhat or Foundry compiles and tests the contracts. In Hardhat projects, hardhat-deploy deploys them.",
+      "sources": [
+        "hardhat",
+        "make"
+      ]
+    }
+  ],
+  "swing": {
+    "text": "How much jurors credit the code that joins other tools, when those tools compile, serve pages and connect wallets.",
+    "sources": [
+      "readme",
+      "cli"
+    ]
+  },
+  "parts": [
+    {
+      "label": "wagmi and viem",
+      "note": "Read and write contracts from the web app",
+      "sources": [
+        "read",
+        "readme"
+      ]
+    },
+    {
+      "label": "Next.js, React and RainbowKit",
+      "note": "Run the web app and connect wallets",
+      "sources": [
+        "app",
+        "wallets"
+      ]
+    },
+    {
+      "label": "Hardhat and Foundry",
+      "note": "Local chain, compiler and tests",
+      "sources": [
+        "hardhat",
+        "make"
+      ]
+    },
+    {
+      "label": "hardhat-deploy and rocketh",
+      "note": "Deploy the contracts in Hardhat projects",
+      "sources": [
+        "hardhat"
+      ]
+    },
+    {
+      "label": "scaffold-ui",
+      "note": "Address, balance and contract debug components",
+      "sources": [
+        "debug",
+        "faucet"
+      ]
+    },
+    {
+      "label": "austintgriffith/ethskills",
+      "note": "Source of 21 guides for AI agents in each new app",
+      "sources": [
+        "skills"
+      ]
+    }
+  ]
+}
