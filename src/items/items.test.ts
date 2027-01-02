@@ -47,11 +47,17 @@ describe("the contests with item pages", () => {
 
   it("gives an item without a file no page", () => {
     expect(itemPageOf("zcash-q4", "LeoDex")).toBe("/contests/zcash-q4/leodex");
-    expect(itemPageOf("round3", "sigp/lighthouse")).toBeUndefined();
+    expect(itemPageOf("zcash-q4", "Zebra Block Suppression and IPv6 Ban Evasion Fix")).toBeUndefined();
     expect(itemPageOf("round3", "LeoDex")).toBeUndefined();
     expect(itemPageOf("zcash", "LeoDex")).toBeUndefined();
     expect(hasItemPage("constructor", "name")).toBe(false);
     expect(itemSlug("Zcash: Café & Co.")).toBe("zcash-cafe-co");
+  });
+});
+
+describe("Round 3", () => {
+  it("has a page for every repository", () => {
+    expect(ITEM_CONTESTS.round3.items.filter((item) => !itemPageOf("round3", item))).toEqual([]);
   });
 });
 

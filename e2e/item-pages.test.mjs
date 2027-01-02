@@ -90,10 +90,10 @@ describe('item pages', { concurrency: 4 }, () => {
   });
 
   test('an item without a page opens its contest', async () => {
-    const { context, page } = await open('computer', '/contests/round3/sigp-lighthouse');
+    const { context, page } = await open('computer', '/contests/zcash-q4/zebra-block-suppression-and-ipv6-ban-evasion-fix');
     try {
       await page.locator('#dp-tree .dp-br').first().waitFor();
-      assert.equal(new URL(page.url()).pathname, '/contests/round3');
+      assert.equal(new URL(page.url()).pathname, '/contests/zcash-q4');
     } finally { await context.close(); }
   });
 

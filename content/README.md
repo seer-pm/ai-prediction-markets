@@ -23,7 +23,8 @@ Never write them in a file.
    summaries, no memory.
 2. Copy a file of the same kind and fill it in. `src/items/types.ts` explains each field.
 3. Give every claim the source that shows it. Link a file on GitHub at a full commit id.
-4. `npm run check:items -- <item>` until it says the file is right.
+4. `npm run check:items -- <item>` until it says the file is right. With the `gh` program signed in, the links to
+   GitHub take seconds.
 5. Let a fresh reader check every claim against its source. Give them the file and the sources, not your
    opinion. They also say what the sources say that the page leaves out. Correct what they find and run the
    check again.

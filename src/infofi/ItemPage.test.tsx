@@ -136,8 +136,8 @@ describe("an item's page", () => {
   });
 
   it("an item without a page sends the reader to its contest", async () => {
-    await open("round3", "sigp-lighthouse");
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/contests/round3", { replace: true }));
+    await open("zcash-q4", "zebra-block-suppression-and-ipv6-ban-evasion-fix");
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith("/contests/zcash-q4", { replace: true }));
     expect(screen.queryByRole("main")).toBeNull();
   });
 });
